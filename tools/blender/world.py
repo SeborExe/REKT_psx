@@ -1,16 +1,30 @@
-"""Salt Town: geometria miasteczka, kolizje, kamery i strefy.
+"""Salt Town według mapy z wersji w Minecrafcie: geometria, kolizje i kamery.
 
-Tylko opis świata. Renderowaniem i eksportem zajmuje się render.py.
+Położenia podaje się w pikselach mapy, bo tak najłatwiej porównać je z oryginałem.
+Fontanna na placu to środek świata, a jeden piksel to 16 cm. Wszystko, po czym chodzi gracz,
+leży na wysokości 0. Renderowaniem i eksportem zajmuje się render.py.
 """
 import math
 
 import bpy
+import numpy as np
 from mathutils import Vector
 
 import kit
 from kit import *
 
-COL = []  # kolizje 2D: ("r", x0, y0, x1, y1) albo ("c", x, y, r)
+S = 0.16
+X = lambda px: (px - 644) * S
+Y = lambda py: (638 - py) * S
+P2 = lambda px, py: (X(px), Y(py))
+COL = []        # przeszkody: ("r", x0, y0, x1, y1) albo ("c", x, y, r)
+BLOCK = []      # bryły budynków: zasłaniają światło i strzały
+CELL = 0.25
+
+
+def rc(px0, py0, px1, py1):
+    a, b, c, d = X(px0), X(px1), Y(py0), Y(py1)
+    return min(a, b), min(c, d), max(a, b), max(c, d)
 
 
 def cr(x0, y0, x1, y1):
@@ -21,305 +35,209 @@ def cc(x, y, r):
     COL.append(("c", x, y, r))
 
 
-def hs(x0, y0, x1, y1, *a, **k):
-    cr(x0, y0, x1, y1)
-    house(x0, y0, x1, y1, *a, **k)
+def solid(q):
+    cr(*q); BLOCK.append(q)
+    return q
 
 
-RED = ((0.20, 0.075, 0.05), (0.11, 0.045, 0.035))
-DARKRED = ((0.12, 0.055, 0.042), (0.06, 0.032, 0.028))
-DOORWOOD = lambda c=(0.10, 0.055, 0.03): planks(c, 0.16, "z")
-GREEN = (0.05, 0.085, 0.07)
-BLUE = (0.05, 0.075, 0.11)
-OXBLOOD = (0.13, 0.035, 0.03)
+RED, DARKRED = ((0.20, 0.075, 0.05), (0.11, 0.045, 0.035)), ((0.12, 0.055, 0.042), (0.06, 0.032, 0.028))
+DOOR = lambda c=(0.10, 0.055, 0.03): planks(c, 0.16, "z")
+GREEN, BLUE, OXBLOOD, BROWN = (0.05, 0.085, 0.07), (0.05, 0.075, 0.11), (0.13, 0.035, 0.03), (0.10, 0.065, 0.04)
+WOODROOF = lambda ax: tiles((0.17, 0.105, 0.055), ax)
+SLATE = lambda ax: tiles((0.060, 0.066, 0.080), ax)
+DARKROOF = lambda ax: tiles((0.075, 0.042, 0.028), ax)
+PAPER = lambda: flat((0.62, 0.58, 0.48), .7)
 
 
-def port():
-    # morze, nabrzeże i molo
-    bx(-80, -120, -1.6, 80, -8.0, -1.35, water())
-    bx(-30, -8, -4, 24, 4.2, 0, slabs())
-    st = stone((0.26, 0.25, 0.23), 1.4, False)
-    bx(-30, -8.35, -0.16, -1.7, -7.55, 0.05, st)
-    bx(1.7, -8.35, -0.16, 24, -7.55, 0.05, st)
-    dk = planks((0.19, 0.14, 0.09), 0.24, "x")
-    bx(-1.6, -24.2, -0.1, 1.6, -7.9, 0.0, dk)
-    pw = flat((0.09, 0.065, 0.045), 0.8, 0.8)
-    for y in range(-24, -7, 3):
-        for x in (-1.5, 1.5):
-            lathe((x, y, -4), [(0.14, 0), (0.13, 4.62 if y % 2 == 0 else 4.25)], pw, 9)
-        beam((-1.6, y, -0.25), (1.6, y, -0.25), 0.2, pw)
-    for x in (-1.5, 1.5):
-        rope((x, -24, 0.5), (x, -18, 0.5), 0.025, flat((0.3, 0.25, 0.16), 0.95), 0.18)
-    cr(-3, -26, -1.35, -7.6); cr(1.35, -26, 3, -7.6); cr(-3, -26, 3, -23.8)
-    cr(-30, -9, -1.35, -7.45); cr(1.35, -9, 24, -7.45)
-    boat(2.75, -21.2, -1.45, 6)
-    boat(-9.5, -11.2, -1.45, 84, 5.2, (0.16, 0.05, 0.04))
-    boat(10.2, -10.0, -1.45, 95, 4.8, (0.17, 0.15, 0.12))
-    rope((1.5, -21, 0.4), (2.3, -21.5, -0.7), 0.02, flat((0.3, 0.25, 0.16), 0.95), 0.1)
-    coil(-1.0, -22.6); crate(-0.95, -15.2, s=0.6, rot=12); cr(-1.35, -15.55, -0.6, -14.85)
-    for x in (-10, -5.2, 4.6, 12.0):
-        bollard(x, -6.9); cc(x, -6.9, 0.3)
-    lamp_post(-1.9, -8.6 + 1.6, True, WARM, 330); cc(-1.9, -7.0, 0.2)
-    lamp_post(1.45, -23.4, True, COLD, 110, h=2.7)
-
-    # kapitanat portu
-    pl = plaster((0.30, 0.33, 0.31))
-    hs(-13, -1, -7, 4.4, 3.1, pl, "y", 1.7, chimney=True)
-    e, s = Face("E", -7), Face("S", -1)
-    e.door(1.3, mat=DOORWOOD(GREEN)); e.window(-0.0, 1.0, 0.7, 1.0, shutters=DOORWOOD(GREEN))
-    e.window(2.9, 1.0, 0.8, 1.1, lit=False, boarded=True)
-    s.window(-8.6, 1.0, 0.9, 1.15, lit=True, shutters=DOORWOOD(GREEN)); s.window(-11.0, 1.0, 0.9, 1.15, shutters=DOORWOOD(GREEN))
-    e.box(-0.55, 3.2, 0.05, 0.12, 2.55, 2.98, flat((0.035, 0.05, 0.055), 0.6))
-    e.text("KAPITANAT PORTU", 1.32, 2.765, 0.30, flat((0.6, 0.58, 0.5), 0.6), 0.13)
-    e.lantern(2.05, 2.25, True, WARM, 150)
-    kit.lamp((-8.6, -1.9, 1.5), WARM, 45, 0.3)
-    barrel(-6.5, 3.6); barrel(-6.45, 2.85); cr(-7, 2.4, -6.1, 4.2)
-    crate(-5.9, -2.6, s=0.75, rot=8); cr(-6.3, -3.0, -5.5, -2.2)
-    crate(-8.4, -3.2, s=1.0, rot=-5); crate(-8.3, -3.1, 1.0, 0.7, 20); cr(-9, -3.8, -7.8, -2.6)
-    coil(-4.6, -5.9); cc(-4.6, -5.9, 0.35)
-    cr(-30, -9, -10.5, 5)
-
-    # magazyny soli i brama
-    for i, x in enumerate((-10.6, -7.4, -4.4)):
-        f = Face("S", 4.4); f.window(x, 4.1, 1.0, 1.4, boarded=(i == 1))
-    hs(-16, 4.4, -2.2, 10, 6.4, brick(*RED), "x", 2.6)
-    hs(2.2, 4.4, 18, 9, 6.4, brick(*DARKRED), "x", 2.4)
-    f = Face("S", 4.4)
-    f.cornice(-16, -2.2, 6.1, 0.25); f.cornice(2.2, 18, 6.1, 0.25)
-    for x in (4.2, 9.6, 12.4):
-        f.window(x, 3.9, 1.0, 1.4, boarded=x == 9.6)
-    f.window(4.0, 1.1, 1.0, 1.3)
-    f.box(5.4, 8.6, -0.05, 0.05, 0, 3.0, DOORWOOD((0.12, 0.10, 0.08)))
-    f.box(5.25, 5.4, 0, 0.14, 0, 3.15, IRON()); f.box(8.6, 8.75, 0, 0.14, 0, 3.15, IRON()); f.box(5.25, 8.75, 0, 0.14, 3.0, 3.2, IRON())
-    f.beam(5.5, 0.2, 7.0, 2.8, 0.14, DOORWOOD((0.09, 0.075, 0.06)), 0.08); f.beam(7.0, 0.2, 8.5, 2.8, 0.14, DOORWOOD((0.09, 0.075, 0.06)), 0.08)
-    f.box(6.985, 7.015, 0, 0.09, 0, 3.0, IRON())
-    f.box(4.9, 9.1, 0.03, 0.1, 3.36, 3.86, flat((0.10, 0.095, 0.085), 0.7))
-    f.text("MAGAZYN SOLI  No 2", 7.0, 3.61, 0.36, flat((0.55, 0.53, 0.47), 0.7), 0.11)
-    f.lantern(9.35, 2.6, True, SODIUM, 230, flicker=True)
-    f.pipe(-2.6, 6.2); f.pipe(2.7, 6.2)
-    gate_wall()
-
-    # towary na wschodnim nabrzeżu
-    for q in ((9.6, 3.4, 0, 1.1, 4), (10.8, 3.5, 0, 1.1, -7), (9.9, 3.45, 1.1, 0.95, 14), (10.9, 2.2, 0, 1.0, 25), (12.2, 3.0, 0, 1.2, 0)):
-        crate(*q)
-    cr(9.0, 1.6, 24, 5)
-    for i, (x, y) in enumerate(((3.1, 3.7), (3.9, 3.75), (4.6, 3.6), (3.45, 3.2))):
-        sack(x, y, 0, i * 40); sack(x + .25, y + .05, .24, i * 70 + 20)
-    sack(3.9, 3.6, .48, 10); cr(2.6, 2.9, 5.0, 4.4)
-    heap((11.6, -1.2, 0), 1.9, 1.25, salt(), 3); cc(11.6, -1.2, 1.55)
-    heap((13.2, 0.4, 0), 1.6, 1.0, salt(), 5); cr(11.4, -3, 24, 2)
-    box((10.3, -2.4, 0.42), (1.35, 0.05, 0.36), DOORWOOD(), 60, -50)
-    crane(8.6, -5.2)
-    barrel(3.6, -6.4, lying=20); cc(3.6, -6.4, 0.5); barrel(4.5, -5.8); cc(4.5, -5.8, 0.38)
-    lamp_post(6.9, 0.6 + 2.9, False); cc(6.9, 3.5, 0.2)
-    plank_pile(5.6, -4.6, 15)
-    cr(13, -9, 24, 5)
-    # zabudowa domykająca nabrzeże z obu stron
-    house(17, -9, 30, 4.4, 5.0, brick(*RED), "y", 2.2)
-    f = Face("W", 17); f.box(-5.6, -3.0, -.05, .05, 0, 2.8, DOORWOOD((0.12, 0.10, 0.08))); f.window(-1.0, 1.1, 1.0, 1.3, boarded=True); f.window(-7.2, 1.1, 1.0, 1.3)
-    house(-26, -7.6, -17.5, 9, 3.6, planks((0.13, 0.095, 0.065), .22, "z"), "y", 1.9, chimney=False)
-    f = Face("E", -17.5); f.box(-4.2, -1.6, -.05, .06, 0, 2.7, DOORWOOD((0.09, 0.075, 0.06))); f.window(1.2, 1.1, 1.0, 1.2, boarded=True); f.lantern(-1.0, 2.4, True, SODIUM, 130)
-    for q in ((-15.2, -5.6, 0, 1.1, 8), (-14.0, -5.9, 0, 1.0, -6), (-15.0, -5.6, 1.1, .9, 30)):
-        crate(*q)
-    boat(-15.0, 1.4, .45, 78, 4.4, (0.14, 0.13, 0.11))
-    kit.R.seed(4)
-    for _ in range(26):
-        x, y = kit.R.uniform(-6, 9), kit.R.uniform(-6.5, 3.6)
-        box((x, y, 0), (kit.R.uniform(.05, .22), kit.R.uniform(.03, .1), .02), planks((0.2, 0.15, 0.1), .2, "x"), kit.R.uniform(0, 180))
+# ------------------------------------------------------------ gdzie wolno iść ---
+# Prostokąty w pikselach mapy: ulice, plac, park, podwórka, molo.
+WALK = {
+    "molo": (480, 627, 542, 652), "poklad": (536, 645, 592, 668), "pomost": (513, 675, 562, 682), "nabrzeze": (550, 660, 576, 716),
+    "wieza": (524, 712, 590, 722), "wieza_bok": (563, 700, 575, 762),
+    "ulica_poludnie": (573, 690, 590, 840), "ulica_plac": (588, 588, 604, 700), "ulica_polnoc": (563, 250, 580, 598), "przy_osemce": (563, 583, 606, 599),
+    "plac": (588, 592, 711, 700), "wschod_dol": (684, 690, 709, 792), "tyl_piatki": (586, 783, 710, 797), "wschod_gora": (702, 376, 720, 600),
+    "alejka_poludnie": (563, 490, 806, 507), "alejka_polnoc": (563, 369, 722, 386), "park": (604, 380, 706, 494),
+    "altanka": (722, 500, 806, 572), "kosciol": (772, 470, 807, 606), "cmentarz": (795, 588, 886, 664),
+    "czternastka": (772, 436, 808, 506), "droga_willa": (796, 437, 1120, 453), "podjazd": (1052, 353, 1156, 376), "podjazd_droga": (1096, 370, 1120, 452),
+    "dom4": (518, 828, 652, 841), "ogrod4_przejscie": (518, 836, 531, 954), "ogrod4": (518, 906, 567, 954),
+    "pola_poludnie": (563, 268, 782, 281), "pola_srodek": (636, 200, 650, 272), "pola_polnoc": (563, 199, 796, 213), "pola_zachod": (563, 199, 578, 262),
+    "dwunastka": (529, 226, 543, 268), "dwunastka_droga": (529, 254, 570, 268), "mostek": (731, 208, 749, 272), "szesnastka": (690, 191, 796, 208),
+    "stodola13": (606, 343, 645, 378), "stodola11": (511, 338, 570, 356), "dziewiatka": (556, 458, 570, 496), "pietnastka": (697, 362, 796, 392),
+}
+ISLAND = (300, 690, 372, 806)
+STARTS = [(500, 640), (330, 700)]  # miasteczko i wyspa
+WALK["wyspa"] = ISLAND
+WALK["wyspa_brzeg"] = (366, 738, 412, 758)
 
 
-def gate_wall():
-    st = stone((0.27, 0.25, 0.22), 1.1)
-    for s in (-1, 1):
-        bx(s * 1.35, 4.0, 0, s * 2.35, 4.9, 3.5, st)
-        bx(s * 1.25, 3.9, 3.0, s * 2.45, 5.0, 3.16, st)
-        heap((s * 2.15, 3.9, 0), 0.6, 0.3, salt(), 8 + s)
-    cr(-2.4, 3.95, -1.3, 5); cr(1.3, 3.95, 2.4, 5)
-    n = 14  # łuk nad bramą
-    for i in range(n):
-        a, b = math.pi * i / n, math.pi * (i + 1) / n
-        ri, ro, z = 1.36, 1.95, 3.1
-        P = lambda r, t, y: (r * math.cos(t), y, z + r * 0.62 * math.sin(t))
-        v = [P(ri, a, 4.05), P(ro, a, 4.05), P(ro, b, 4.05), P(ri, b, 4.05), P(ri, a, 4.85), P(ro, a, 4.85), P(ro, b, 4.85), P(ri, b, 4.85)]
-        mesh(v, [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)], st)
-    bx(-1.75, 3.84, 4.42, 1.75, 3.98, 5.02, planks((0.13, 0.085, 0.05), 0.3, "x"))
-    text("SALT TOWN", (0, 3.82, 4.72), 0.46, flat((0.66, 0.63, 0.55), 0.7), "S")
-    for s in (-1, 1):
-        rod((s * 1.5, 4.0, 5.0), (s * 1.5, 4.0, 5.8), 0.025, IRON())
-    for s in (-1, 1):
-        lamp_head((s * 1.85, 4.45, 3.5), s < 0, SODIUM, 240)
-    gate_leaves(4.45)
+def ground_strip(name, mat, z=0.0, grow=1.0):
+    q, z = WALK[name], z - .0006 * list(WALK).index(name)  # nakładające się ulice nie mogą leżeć w jednej płaszczyźnie
+    x0, y0, x1, y1 = rc(q[0] - grow, q[1] - grow, q[2] + grow, q[3] + grow)
+    bx(x0, y0, -.35, x1, y1, z, mat)
 
 
-def gate_leaves(y):
-    """Kuta brama. Osobna funkcja, bo ta sama brama gra w animacji przejścia."""
-    m = metal((0.045, 0.045, 0.05), 0.5)
-    for s in (-1, 1):
-        for x in (0.03, 1.28):
-            bx(s * x, y - .03, .06, s * (x + .06), y + .03, 2.95, m)
-        for z in (.08, 1.05, 1.25, 2.85):
-            bx(s * .03, y - .025, z, s * 1.33, y + .025, z + .07, m)
-        bx(s * .08, y - .008, .14, s * 1.3, y + .008, 1.06, metal((0.05, 0.05, 0.05), 0.42))
-        for i in range(1, 8):
-            x = s * (.06 + i * 1.24 / 8)
-            rod((x, y, 1.3), (x, y, 3.0 + .25 * math.sin(i / 8 * math.pi * .5 + (0 if s > 0 else 0))), .014, m, 6)
-    bx(-.16, y - .07, 1.02, .16, y + .07, 1.32, metal((0.12, 0.1, 0.06), 0.55))
+COAST = [(250, 330), (355, 360), (395, 400), (405, 480), (425, 570), (480, 592), (545, 598), (545, 700), (548, 716), (530, 742), (525, 800), (470, 830), (420, 870), (370, 930),
+         (370, 1100), (760, 1100), (755, 960), (790, 870), (830, 800), (880, 760), (1010, 740), (1080, 760), (1200, 640), (1240, 480), (1300, 420), (1390, 330), (1560, 240), (1560, -160), (250, -160)]
 
 
-def crane(x, y):
-    m, wd = metal((0.11, 0.09, 0.04), 0.46), planks((0.14, 0.1, 0.065), .2, "z")
-    box((x, y, 0), (1.5, 1.5, .5), stone((0.2, 0.2, 0.2), 1, False))
-    beam((x, y, .5), (x, y, 5.2), .3, wd)
-    tip = (x + 1.6, y - 3.4, 6.6)
-    beam((x, y, 1.2), tip, .22, wd)
-    rod((x, y, 5.1), tip, .03, m); rod((x, y, 5.1), (x - .7, y + .7, .5), .03, m)
-    rod(tip, (tip[0], tip[1], 2.6), .015, m)
-    lathe((tip[0], tip[1], 2.2), [(.02, 0), (.12, .1), (.12, .3), (.02, .42)], m, 8)
-    lathe((x + .2, y - .55, 1.4), [(.22, -.35), (.22, .35)], m, 12, (1, .4, 0))
-    cr(x - .8, y - .8, x + .8, y + .8)
+def inside(poly, px, py):
+    ok = np.zeros(px.shape, bool)
+    for (x0, y0), (x1, y1) in zip(poly, poly[1:] + poly[:1]):
+        k = (y0 > py) != (y1 > py)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            ok ^= k & (px < (x1 - x0) * (py - y0) / (y1 - y0) + x0)
+    return ok
 
 
-def street():
-    bx(-3, 4.2, -0.3, 15, 25, 0.0, cobble())
-    gut = stone((0.2, 0.2, 0.2), 1.3, False)
-    # chodniki wzdłuż murów
-    for q in ((-2.25, 5, -1.75, 17), (1.75, 5, 2.25, 13), (-2.2, 16.5, 10, 17), (2.2, 13, 14, 13.5), (13.5, 13, 14, 25), (10, 17, 10.45, 24)):
-        bx(q[0], q[1], -.1, q[2], q[3], 0.045, gut)
-    ch = (0.36, 0.30, 0.20)
-    hs(-11, 10, -2.2, 18.5, 5.6, plaster(ch), "y", 2.8)
-    w = Face("E", -2.2)
-    w.box(10, 18.5, 0, .35, 2.95, 3.1, DOORWOOD()); beamwork(w, 10, 18.5, 3.1, 5.6)
-    w.door(11.2, mat=DOORWOOD(OXBLOOD)); w.window(13.0, 1.0, shutters=DOORWOOD(BLUE), lit=False)
-    w.window(15.6, 1.0, shutters=DOORWOOD(BLUE), boarded=True); w.window(11.6, 3.6, lit=True); w.window(14.6, 3.6); w.window(16.8, 3.6)
-    w.lantern(14.2, 2.75, True, WARM, 120)
-    w4 = Face("E", -2.2); w4.window(7.2, 3.6, 1.0, 1.3, boarded=True); w4.window(7.2, 1.0, 1.0, 1.2); w4.pipe(9.6, 6.2)
-    w4.box(5.4, 6.1, .01, .02, 1.2, 2.1, flat((0.45, 0.40, 0.28), 0.9)); w4.text("ZAGINĄŁ", 5.75, 1.95, .13, flat((0.05, 0.02, 0.02)), .025)
+def land():
+    """Jedna siatka terenu: plaże przy brzegu, płaskie miasteczko, wzgórza wokół niego."""
+    from scipy.ndimage import distance_transform_edt, gaussian_filter
+    st = 1.0
+    xs, ys = np.arange(X(170), X(1580), st), np.arange(Y(1120), Y(-180), st)
+    gx, gy = np.meshgrid(xs, ys)
+    px, py = gx / S + 644, 638 - gy / S
+    isl = ((px - 350) / 72) ** 2 + ((py - 748) / 82) ** 2 < 1
+    m = inside(COAST, px, py) | isl
+    d = distance_transform_edt(m) * st - distance_transform_edt(~m) * st
+    flat_ = np.zeros(m.shape, bool)
+    for q in list(WALK.values()) + [tuple(b) for b in BUILDINGS.values()]:
+        x0, y0, x1, y1 = rc(*q)
+        flat_ |= (gx > x0 - 2) & (gx < x1 + 2) & (gy > y0 - 2) & (gy < y1 + 2)
+    away = distance_transform_edt(~flat_) * st
+    rng = np.random.default_rng(3)
+    bumps = gaussian_filter(rng.standard_normal(m.shape), 6)
+    bumps /= np.abs(bumps).max()
+    t = np.clip((away - 5) / 26, 0, 1)
+    h = np.minimum(np.clip((d - 1.5) * .30, -3.5, .0), 0) - .04
+    h = np.where(d > 6, h + t * t * (3 - 2 * t) * (4.2 + 2.6 * bumps) * np.clip((d - 6) / 14, 0, 1), h)
+    h = np.where(isl | (px < 440) & (py > 640) & (py < 860), np.minimum(h, -.05), h)
+    n, k = len(ys), len(xs)
+    v = np.stack([gx, gy, h], -1).reshape(-1, 3)
+    f = [(j * k + i, j * k + i + 1, (j + 1) * k + i + 1, (j + 1) * k + i) for j in range(n - 1) for i in range(k - 1)]
+    mesh(v.tolist(), f, terrain(), "land", True)
+    bx(-160, -160, -1.6, 220, 180, -1.35, water())
 
-    hs(2.2, 9, 14, 13, 5.2, plaster((0.25, 0.28, 0.30), wear=0.56), "x", 2.0)
-    e = Face("W", 2.2); e.window(10.9, 1.0, shutters=DOORWOOD(GREEN)); e.window(10.9, 3.5, lit=False); e.pipe(9.2, 5.0)
-    e1 = Face("W", 2.2); e1.window(6.8, 3.7, 1.0, 1.4); e1.door(7.4, 1.1, 2.2, DOORWOOD((0.07, 0.065, 0.06)))
-    n = Face("N", 13)
-    n.window(3.9, 1.0, shutters=DOORWOOD(OXBLOOD)); n.door(6.2, mat=DOORWOOD(BLUE)); n.window(8.4, 1.0, shutters=DOORWOOD(OXBLOOD), boarded=True)
-    n.window(11.6, 1.0, shutters=DOORWOOD(OXBLOOD)); n.window(4.0, 3.4); n.window(6.8, 3.4); n.window(9.6, 3.4, lit=True); n.window(12.2, 3.4)
-    n.lantern(7.3, 2.6, True, SODIUM, 170, flicker=True); n.cornice(2.2, 14, 2.95, .12); n.pipe(13.4, 5)
-
-    hs(-2.6, 17, 4.6, 24, 5.8, brick(*DARKRED), "x", 2.4)
-    s = Face("S", 17)
-    s.window(-1.0, 1.0, shutters=DOORWOOD(GREEN)); s.door(1.2, mat=DOORWOOD((0.09, 0.07, 0.05))); s.window(3.2, 1.0, 1.1, 1.3, lit=True, shutters=DOORWOOD(GREEN))
-    s.window(-.8, 3.7); s.window(1.4, 3.7, boarded=True); s.window(3.4, 3.7)
-    s.box(-.1, 2.5, .05, .12, 2.5, 2.95, flat((0.09, 0.035, 0.03), .6)); s.text("PIEKARNIA", 1.2, 2.72, .32, flat((0.7, 0.62, 0.42), .6), .13)
-    kit.lamp((3.2, 16.4, 1.5), WARM, 60, .3)
-    hs(4.6, 17, 10, 23.6, 5.0, plaster((0.33, 0.24, 0.17)), "y", 2.4)
-    s.window(6.0, 1.0, shutters=DOORWOOD()); s.door(8.0, mat=DOORWOOD(GREEN)); beamwork(s, 4.6, 10, 2.9, 5.0); s.window(6.0, 3.35, h=1.1); s.window(8.6, 3.35, h=1.1, boarded=True)
-    x = Face("E", 10); x.window(18.6, 1.0, shutters=DOORWOOD()); x.window(21.4, 1.0, shutters=DOORWOOD()); beamwork(x, 17, 23.6, 2.9, 5.0); x.window(20, 3.35, h=1.1)
-    hs(14, 9, 24, 24, 6.0, brick((0.17, 0.10, 0.07), (0.10, 0.06, 0.045)), "y", 2.8)
-    v = Face("W", 14)
-    v.window(14.8, 1.0, shutters=DOORWOOD(BLUE), boarded=True); v.window(15.0, 3.7, lit=True); v.door(18.4, mat=DOORWOOD(OXBLOOD)); v.window(21, 1.0, shutters=DOORWOOD(BLUE)); v.window(18.4, 3.7); v.window(21.2, 3.7)
-    v.lantern(19.9, 2.7, True, WARM, 150); v.cornice(9, 24, 3.0, .14)
-
-    # zagracenie
-    for q in ((1.75, 5.7), (1.72, 6.4)):
-        barrel(*q); cc(*q, .35)
-    crate(-1.65, 6.75, s=.8, rot=5); crate(-1.6, 6.75, .8, .55, 30); cr(-2.2, 6.3, -1.2, 7.2)
-    cart(4.7, 16.0, 176); cr(3.4, 15.35, 6.0, 17)
-    crate(12.9, 13.9, s=.85, rot=12); barrel(13.6, 14.9); cr(12.4, 13, 14, 15.2)
-    sack(12.0, 13.8, 0, 30); cc(12, 13.8, .35)
-    barrel(-1.7, 15.9, lying=70); cr(-2.2, 15.3, -1.2, 17)
-    for a, b, h in (((-2.2, 8.4), (2.2, 9.6), 4.7), ((3.0, 13), (3.4, 17), 4.6), ((9.0, 13), (9.6, 17), 4.4)):
-        rope((*a, h), (*b, h), .012, IRON(), .3)
-    cl = [flat(c, .95, .9) for c in ((0.35, 0.34, 0.31), (0.14, 0.16, 0.2), (0.28, 0.12, 0.1))]
-    for i, t in enumerate((.3, .47, .66)):
-        zz = 4.6 - .3 * 4 * t * (1 - t)
-        bx(3.0 + .4 * t - .012, 13 + 4 * t - .28, zz - .85 - .1 * i, 3.0 + .4 * t + .012, 13 + 4 * t + .28, zz, cl[i])
-    kit.R.seed(9)
-    for _ in range(34):
-        x, y = (kit.R.uniform(-2, 2), kit.R.uniform(5, 17)) if _ % 2 else (kit.R.uniform(0, 14), kit.R.uniform(13.2, 16.9))
-        box((x, y, 0), (kit.R.uniform(.05, .2), kit.R.uniform(.04, .15), .015), flat((0.3, 0.27, 0.2)) if _ % 3 else planks((0.2, 0.15, 0.1), .2, "x"), kit.R.uniform(0, 180))
-    cr(-2.4, 4.0, 2.4, 4.7)
+    def height(x, y):
+        i, j = int(round((x - xs[0]) / st)), int(round((y - ys[0]) / st))
+        return (h[j, i], d[j, i], away[j, i]) if 0 <= i < k and 0 <= j < n else (-9, -9, 0)
+    return height
 
 
-def beamwork(f, a, b, z0, z1):
-    m = planks((0.065, 0.042, 0.028), .3, "z")
-    f.box(a, b, 0, .06, z0, z0 + .16, m); f.box(a, b, 0, .06, z1 - .16, z1, m)
-    n = max(2, round((b - a) / 1.7))
+# prostokąty budynków z mapy (lewo, góra, prawo, dół)
+BUILDINGS = {
+    "1": (541, 606, 586, 646), "3": (528, 723, 562, 761), "4": (567, 846, 633, 966), "4t": (531, 853, 567, 904), "5": (612, 702, 660, 780), "5t": (660, 702, 682, 748),
+    "6": (711, 744, 782, 828), "7": (718, 610, 768, 676), "7n": (716, 585, 767, 610), "7s": (718, 676, 768, 706), "8": (607, 529, 674, 587), "8n": (616, 510, 664, 529),
+    "9": (456, 392, 526, 500), "9w": (436, 428, 456, 500), "9e": (526, 414, 555, 500), "9b": (467, 500, 522, 524), "10": (808, 468, 902, 580), "11": (471, 331, 510, 376),
+    "12": (512, 142, 558, 226), "13": (592, 283, 667, 342), "13s": (644, 356, 684, 379), "14": (724, 397, 796, 436), "14s": (724, 436, 770, 474), "15": (699, 283, 794, 361),
+    "16": (704, 44, 800, 188), "16w": (681, 44, 704, 152), "17": (952, 190, 1210, 352), "17e": (1210, 180, 1380, 330), "17n": (1020, 140, 1100, 190),
+}
+B = lambda k: rc(*BUILDINGS[k])
+
+
+def cottage(k, h, wall, roof, ridge, rh=2.6, chimney=True, gable=None, over=.45):
+    q = solid(B(k))
+    house(*q, h, wall, ridge, rh, over, roof, chimney, gable)
+    return q, Face("S", q[1]), Face("N", q[3]), Face("W", q[0]), Face("E", q[2])
+
+
+def terrace(k, h, mat, rail=True):
+    """Płaski taras z balustradą, na mapie jasne deski otoczone płotkiem."""
+    q = solid(B(k))
+    bx(q[0], q[1], 0, q[2], q[3], h, mat)
+    bx(q[0] - .15, q[1] - .15, h, q[2] + .15, q[3] + .15, h + .14, planks((0.20, 0.14, 0.08), .22, "x"))
+    if rail:
+        for a, b in (((q[0], q[1]), (q[2], q[1])), ((q[2], q[1]), (q[2], q[3])), ((q[2], q[3]), (q[0], q[3])), ((q[0], q[3]), (q[0], q[1]))):
+            railing((*a, h + .14), (*b, h + .14))
+    return q
+
+
+def railing(a, b, h=.95):
+    a, b, up = Vector(a), Vector(b), Vector((0, 0, 1))
+    wd = planks((0.12, 0.08, 0.05), .2, "z")
+    n = max(1, round((b - a).length / .42))
+    beam(a + up * h, b + up * h, .08, wd)
     for i in range(n + 1):
-        u = a + (b - a) * i / n
-        f.box(max(a, u - .07), min(b, u + .07), 0, .055, z0, z1, m)
-    for u, s in ((a, 1), (b, -1)):
-        f.beam(u, z0 + .1, u + s * (b - a) / n * .9, z1 - .1, .13, m, .01)
+        p = a.lerp(b, i / n)
+        beam(p, p + up * h, .10 if i % 4 == 0 else .04, wd)
 
 
-def square():
-    bx(-20, 24, -.3, 27, 50, 0.0, cobble((0.15, 0.145, 0.14), 4.6, .5))
-    ground_mesh()
-    # południowa pierzeja
-    n = Face("N", 24); n.window(-1, 1.0, shutters=DOORWOOD(GREEN)); n.door(1.2); n.window(3.2, 1.0, shutters=DOORWOOD(GREEN)); n.window(-1, 3.7); n.window(1.2, 3.7, lit=True); n.window(3.2, 3.7)
-    m = Face("N", 23.6); m.window(6, 1.0); m.window(8.4, 1.0, boarded=True); beamwork(m, 4.6, 10, 2.9, 5.0); m.window(7.3, 3.35, h=1.1)
-    q = Face("N", 24); q.window(15.6, 1.0, shutters=DOORWOOD(OXBLOOD)); q.door(17.6); q.window(19.6, 1.0, shutters=DOORWOOD(OXBLOOD), boarded=True); q.window(16, 3.7); q.window(19, 3.7, lit=True); q.lantern(18.6, 2.6, False)
-    hs(23.9, 18, 34, 26, 5.6, plaster((0.27, 0.29, 0.26)), "x", 2.4)
-    hs(-16, 18.6, -2.6, 27, 5.4, plaster((0.34, 0.27, 0.2)), "x", 2.4)
-    k = Face("N", 27); k.window(-4.4, 1.0, shutters=DOORWOOD(BLUE)); k.window(-4.4, 3.5); k.window(-3.2, 3.5) ; cr(-6, 24, -2.6, 27)
-    kk = Face("E", -2.6); kk.window(25.5, 1.0, shutters=DOORWOOD(BLUE)); kk.window(25.5, 3.5, lit=True)
-    cr(-20, 26, -6, 29); cr(-20, 42.5, -6, 50); cr(25.8, 24, 27, 48); cr(-6, 47, 26, 50)
-    for a, b, c in (((-6, 43.4), (3.0, 43.4), (3.0, 47)), ((26, 41.8), (18.8, 41.8), (18.8, 47))):
-        fence((*a, 0), (*b, 0), 1.2); fence((*b, 0), (*c, 0), 1.2)  # zapuszczone ogródki w narożnikach
-        cr(a[0], a[1], b[0], c[1]); bx(a[0], a[1], -.1, b[0], c[1], .06, ground())
-    dead_tree(-2.6, 45.2, 5.0, 11); dead_tree(23.8, 45.0, 4.5, 12)
-    town_hall()
-    church()
-    east_side()
-    fountain(10, 34.5)
-    stall(1.2, 39.5, 20, OXBLOOD); cr(-.3, 38.3, 2.7, 40.7)
-    stall(20.2, 29.6, -80, GREEN); cr(19, 28, 21.4, 31.2)
-    cart(21.2, 42.4, 30); cr(20, 41.4, 22.9, 43.5)
-    for x, y, l, fl in ((4.2, 30.6, True, False), (16.4, 41.2, True, False), (16.2, 27.6, True, True), (4.2, 43.4, False, False)):
-        lamp_post(x, y, l, WARM, 420, fl); cc(x, y, .22)
-    for x, y, r in ((6.6, 30.4, 0), (13.4, 30.4, 0), (15.0, 37.6, 90)):
-        bench(x, y, r); cr(x - (.85 if r == 0 else .3), y - (.3 if r == 0 else .85), x + (.85 if r == 0 else .3), y + (.3 if r == 0 else .85))
-    crate(-1.6, 28.6, s=.9, rot=9); barrel(-.7, 28.4); cr(-2.6, 27, -.3, 29.2)
-    kit.R.seed(12)
-    for _ in range(50):
-        x, y = kit.R.uniform(-5, 25), kit.R.uniform(24, 45)
-        box((x, y, 0), (kit.R.uniform(.06, .24), kit.R.uniform(.05, .18), .015), flat((0.32, 0.29, 0.22)) if _ % 3 else planks((0.2, 0.15, 0.1), .2, "x"), kit.R.uniform(0, 180))
+def stairs(f, u, w, h, mat, run=None, side=1):
+    """Schody na zewnątrz ściany, biegnące wzdłuż niej."""
+    n = max(3, round(h / .2))
+    for i in range(n):
+        a = u + side * (i * .27)
+        f.box(a, a + side * .29, 0.02, w, 0, h * (i + 1) / n, mat)
 
 
-def bench(x, y, rot):
-    wd = planks((0.12, 0.08, 0.045), .14, "x")
-    a = math.radians(rot)
-    P = lambda u, v, z: (x + u * math.cos(a) - v * math.sin(a), y + u * math.sin(a) + v * math.cos(a), z)
-    for v in (-.18, 0, .18):
-        box(P(0, v, .43), (1.6, .15, .04), wd, rot)
-    for z in (.6, .78):
-        box(P(0, -.27, z), (1.6, .04, .13), wd, rot)
-    for u in (-.7, .7):
-        box(P(u, 0, 0), (.06, .5, .43), IRON(), rot); box(P(u, -.27, .4), (.05, .05, .55), IRON(), rot)
+def sign(f, u, z, s, w=2.4, size=.32, c=(0.05, 0.05, 0.045)):
+    f.box(u - w / 2, u + w / 2, .05, .12, z - .24, z + .24, flat(c, .6))
+    f.text(s, u, z, size, PAPER(), .135)
 
 
-def stall(x, y, rot, col):
-    a = math.radians(rot)
-    P = lambda u, v, z: (x + u * math.cos(a) - v * math.sin(a), y + u * math.sin(a) + v * math.cos(a), z)
-    wd = planks((0.15, 0.10, 0.06), .18, "x")
-    box(P(0, 0, .75), (2.3, 1.1, .07), wd, rot); box(P(0, -.5, 0), (2.3, .05, .8), wd, rot)
-    for u in (-1.1, 1.1):
-        for v, h in ((-.6, 2.0), (.6, 2.5)):
-            beam(P(u, v, 0), P(u, v, h), .07, wd)
-    cl, wh = flat(col, .95, .6), flat((0.36, 0.33, 0.27), .95, .6)
-    for i in range(8):  # pasiasta plandeka
-        u0, u1 = -1.35 + i * .3375, -1.35 + (i + 1) * .3375
-        sag = lambda u: -.07 * math.sin((u + 1.35) / 2.7 * math.pi * 3) ** 2
-        mesh([P(u0, -.95, 1.86 + sag(u0)), P(u1, -.95, 1.86 + sag(u1)), P(u1, .75, 2.56 + sag(u1)), P(u0, .75, 2.56 + sag(u0)),
-              P(u0, -.97, 1.62), P(u1, -.97, 1.62 + .05 * (i % 2))], [(0, 1, 2, 3), (4, 5, 1, 0)], cl if i % 2 else wh)
-    for u in (-.8, -.35, .3, .8):
-        heap(P(u, 0, .82), .2, .14, salt() if u < 0 else flat((0.2, 0.1, 0.05)), int(u * 10))
+# -------------------------------------------------------------- ulice i place ---
+def streets():
+    cob, dirt = cobble((0.14, 0.135, 0.13), 4.8, .5), cobble((0.12, 0.105, 0.085), 7.0, .56)
+    for k in ("ulica_poludnie", "ulica_plac", "ulica_polnoc", "przy_osemce", "plac", "wschod_dol", "wschod_gora", "alejka_poludnie", "alejka_polnoc", "kosciol", "czternastka", "nabrzeze", "wieza", "wieza_bok", "podjazd", "altanka"):
+        ground_strip(k, cob)
+    for k in ("tyl_piatki", "droga_willa", "podjazd_droga", "dom4", "ogrod4_przejscie", "pola_poludnie", "pola_srodek", "pola_polnoc", "pola_zachod", "dwunastka", "dwunastka_droga", "szesnastka", "stodola13", "stodola11", "dziewiatka", "pietnastka"):
+        ground_strip(k, dirt, -.012)
+    q = rc(794, 587, 887, 665)
+    cobq = rc(840, 587, 850, 664)
+    bx(*cobq[:2], -.3, *cobq[2:], .0, dirt)
+    for i, a in enumerate(((604, 422, 706, 427), (666, 380, 672, 494), (604, 456, 632, 461), (652, 456, 706, 461))):  # alejki w parku
+        w = rc(*a)
+        bx(w[0], w[1], -.3, w[2], w[3], .003 + .002 * i, dirt)
+    dk = planks((0.19, 0.14, 0.09), .24, "y")
+    for k in ("molo", "poklad", "pomost"):
+        ground_strip(k, dk)
+    bx(*rc(505, 607, 541, 613)[:2], -.1, *rc(505, 607, 541, 613)[2:], 0, dk)
+    pw = flat((0.09, 0.065, 0.045), .8, .8)
+    for y in (625, 653):
+        for i, x in enumerate(range(480, 545, 12)):
+            lathe((X(x), Y(y), -3.5), [(.14, 0), (.13, 4.05 if i % 2 else 3.6)], pw, 9)
+    for x in range(514, 552, 12):
+        for y in (674, 683):
+            lathe((X(x), Y(y), -3.5), [(.10, 0), (.09, 3.62)], pw, 8)
+    rope((X(480), Y(653), .5), (X(504), Y(653), .5), .025, flat((0.3, 0.25, 0.16), .95), .16)
+    # kamienny mur nabrzeża
+    st = stone((0.24, 0.23, 0.21), 1.2, False)
+    bx(X(546), Y(716), -3, X(549), Y(683), .32, st); bx(X(546), Y(612), -3, X(588), Y(598), -.02, st)
 
 
-def fountain(x, y):
-    st = stone((0.30, 0.29, 0.27), .8, False)
-    lathe((x, y, 0), [(2.7, 0), (2.7, .16), (2.35, .16), (2.35, .62), (2.5, .66), (2.5, .8), (2.12, .8), (2.12, .4)], st, 8, smooth=False)
-    lathe((x, y, .4), [(2.12, 0), (2.12, .12)], water(), 8, smooth=False)
-    lathe((x, y, .4), [(.75, 0), (.7, .9), (.85, .95), (.85, 1.1), (.55, 1.2), (.5, 2.0), (.62, 2.06), (.62, 2.2)], st, 8, smooth=False)
-    b = metal((0.07, 0.10, 0.085), .6, .4)  # pomnik górnika z kilofem i lampą
-    z = 2.6
+def plaza():
+    st, tr = stone((0.33, 0.32, 0.30), .9, False), slabs((0.24, 0.235, 0.225), 1.0, .5)
+    x0, y0, x1, y1 = rc(612, 608, 676, 670)
+    cr(x0 + .4, y0 + .4, x1 - .4, y1 - .4)
+    bx(x0, y0, -.2, x1, y1, .10, tr)
+    for i, (r, h) in enumerate(((.5, .22), (1.0, .66))):
+        for a in ((x0 + r, y0 + r, x1 - r, y0 + r + .55), (x0 + r, y1 - r - .55, x1 - r, y1 - r), (x0 + r, y0 + r, x0 + r + .55, y1 - r), (x1 - r - .55, y0 + r, x1 - r, y1 - r)):
+            bx(a[0], a[1], 0, a[2], a[3], h + (.002 if a[2] - a[0] > 1 else 0), st)
+    bx(x0 + 1.2, y0 + 1.2, .1, x1 - 1.2, y1 - 1.2, .48, water())
+    for dx in (-1, 1):
+        for dy in (-1, 1):
+            bx(dx * 1.0 - .42, dy * 1.0 - .42, .1, dx * 1.0 + .42, dy * 1.0 + .42, 1.5, st)
+            bx(dx * 1.0 - .52, dy * 1.0 - .52, 1.5, dx * 1.0 + .52, dy * 1.0 + .52, 1.66, st)
+            lathe((dx * 1.0, dy * 1.0, 1.66), [(.30, 0), (.36, .1), (.2, .24)], st, 10)
+    miner(0, 0, 1.5, st)
+    for px, py in ((603, 607), (686, 607), (603, 686), (688, 686)):
+        x, y = P2(px, py)
+        oak(x, y, 5.4, px + py, px)
+        lathe((x, y, 0), [(.95, 0), (.95, .3), (.78, .3), (.78, .2)], st, 10, smooth=False); cc(x, y, 1.0)
+    for px, py, r in ((644, 602, 180), (644, 678, 0), (682, 640, 90), (605, 640, -90)):
+        x, y = P2(px, py)
+        bench(x, y, r); w, h = (.85, .32) if r in (0, 180) else (.32, .85); cr(x - w, y - h, x + w, y + h)
+    for px, py, lit, fl in ((609, 601, True, False), (681, 676, True, False), (681, 601, True, False), (609, 677, False, False)):
+        x, y = P2(px, py)
+        lamp_post(x, y, lit, WARM, 300, fl); cc(x, y, .2)
+    stall(X(697), Y(610), 90, OXBLOOD); cr(X(697) - .75, Y(610) - 1.3, X(697) + .75, Y(610) + 1.3)
+    cart(X(597), Y(691), 12); cr(X(597) - 1.1, Y(691) - .75, X(597) + 1.5, Y(691) + .75)
+
+
+def miner(x, y, z, st):
+    """Pomnik górnika z kilofem i lampą."""
+    b = metal((0.07, 0.10, 0.085), .6, .4)
+    lathe((x, y, .1), [(.6, 0), (.55, .9), (.68, .95), (.68, 1.1), (.45, 1.2), (.4, z - .1), (.5, z), (.5, z + .1)], st, 8, smooth=False)
+    z += .2
     for s in (-1, 1):
         lathe((x + s * .15, y, z), [(.14, 0), (.1, .12), (.1, .5), (.14, .95)], b, 8)
         rod((x + s * .3, y, z + 1.55), (x + s * .42, y - .18, z + 1.15), .075, b)
@@ -327,241 +245,593 @@ def fountain(x, y):
     lathe((x, y, z + 1.82), [(.07, 0), (.14, .08), (.15, .22), (.2, .24), (.13, .34), (.02, .4)], b, 10)
     rod((x - .42, y - .18, z + 1.15), (x - .55, y - .45, z + 1.7), .07, b)
     beam((x - .5, y - .55, z + .9), (x - .6, y - .35, z + 2.5), .05, b); beam((x - 1.0, y - .38, z + 2.3), (x - .15, y - .33, z + 2.42), .07, b)
-    rod((x + .42, y - .18, z + 1.15), (x + .46, y - .35, z + .95), .06, b)
-    lathe((x + .46, y - .36, z + .62), [(.07, 0), (.08, .2), (.02, .3)], b, 8)
-    heap((x + 1.5, y - 1.3, .45), .6, .22, salt(), 2)
-    cc(x, y, 2.85)
+    rod((x + .42, y - .18, z + 1.15), (x + .46, y - .35, z + .95), .06, b); lathe((x + .46, y - .36, z + .62), [(.07, 0), (.08, .2), (.02, .3)], b, 8)
 
 
-def town_hall():
-    w = plaster((0.38, 0.34, 0.26), wear=.64)
-    hs(-17, 28.6, -6, 43, 8.2, w, "y", 3.0, roof=tiles((0.05, 0.055, 0.065), "y"), chimney=False)
-    f = Face("E", -6)
-    tr = stone((0.33, 0.31, 0.28), 1.0, False)
-    for u in (28.7, 32.0, 39.6, 42.7):
-        f.box(u - .22, u + .22, 0, .14, 0, 8.0, tr)
-    f.cornice(28.6, 43, 4.0, .25, tr); f.cornice(28.6, 43, 7.95, .45, tr)
-    for u in (30.4, 33.6, 38.0, 41.2):
-        f.window(u, 1.3, 1.1, 1.9, boarded=u == 30.4); f.window(u, 5.1, 1.1, 1.9, lit=u == 38.0)
-    f.window(35.8, 5.1, 1.5, 2.1)
-    f.door(35.8, 1.7, 2.8, DOORWOOD((0.08, 0.05, 0.03))); f.box(35.78, 35.82, 0, .05, 0, 2.8, IRON())
-    for u in (34.4, 37.2):
-        o = f.p(u, 1.0, 0)
-        lathe(o, [(.28, 0), (.28, .2), (.2, .3), (.18, 3.3), (.28, 3.45), (.28, 3.6)], tr, 12); cc(o[0], o[1], .35)
-    f.box(33.9, 37.7, 0, 1.4, 3.6, 3.95, tr); f.box(34.0, 37.6, .2, 1.6, 0, .13, tr)
-    f.text("RATUSZ", 35.8, 3.78, .34, flat((0.05, 0.045, 0.04), .6), 1.41)
-    f.lantern(33.0, 2.9, True, WARM, 260); f.lantern(38.6, 2.9, False)
-    # wieżyczka z zegarem zatrzymanym o 3:07
-    bx(-9.4, 34.2, 8.2, -6.2, 37.4, 13.2, w); t = Face("E", -6.2)
-    t.cornice(34.2, 37.4, 13.0, .3, tr)
-    lathe(t.p(35.8, 0, 11.4), [(1.05, 0), (1.05, .08)], tr, 24, (1, 0, 0)); lathe(t.p(35.8, .08, 11.4), [(.92, 0), (.92, .02)], glow((0.85, 0.8, 0.55), .5), 24, (1, 0, 0))
+def park():
+    st = stone((0.29, 0.28, 0.265), .8, False)
+    x, y = P2(642, 459)  # kapliczka z mapy
+    bx(x - 1.75, y - 1.55, 0, x + 1.75, y + 1.55, .35, st); bx(x - 1.25, y - 1.05, .35, x + 1.25, y + 1.05, .8, st); bx(x - .6, y - .5, .8, x + .6, y + .5, 2.3, st); bx(x - .75, y - .65, 2.3, x + .75, y + .65, 2.5, st)
+    beam((x, y, 2.5), (x, y, 4.0), .2, st); beam((x - .5, y, 3.4), (x + .5, y, 3.4), .2, st); cr(x - 1.8, y - 1.6, x + 1.8, y + 1.6)
+    for d in (-.9, 0, .9):
+        lathe((x + d, y - 1.3, .35), [(.05, 0), (.05, .16)], glow((1, .5, .15), 6), 8)
+    kit.lamp((x, y - 1.7, .8), WARM, 40, .15)
+    x, y = P2(655, 409)  # studnia
+    lathe((x, y, 0), [(.85, 0), (.85, .8), (.62, .8), (.62, .1)], st, 12, smooth=False); cc(x, y, .95)
+    wd = planks((0.12, 0.08, 0.05), .2, "z")
+    for s in (-1, 1):
+        beam((x + s * .75, y, .6), (x + s * .75, y, 2.2), .11, wd)
+        mesh([(x - 1, y + s * .8, 2.0), (x + 1, y + s * .8, 2.0), (x + 1, y, 2.6), (x - 1, y, 2.6)], [(0, 1, 2, 3)], WOODROOF("x"))
+    rod((x - .75, y, 1.85), (x + .75, y, 1.85), .06, wd); rod((x, y, 1.85), (x, y, 1.0), .012, IRON()); lathe((x, y, .8), [(.13, 0), (.16, .25)], wd, 10)
+    for px, py, h in ((638, 396, 6.6), (690, 401, 6.0), (689, 441, 6.6), (621, 478, 6.4), (691, 477, 5.8), (687, 524, 6.2)):
+        a, b = P2(px, py)
+        oak(a, b, h, px, py); cc(a, b, .38)
+    for px, py, r in ((652, 433, 180), (677, 408, 90), (612, 440, -90), (680, 466, 180)):
+        a, b = P2(px, py)
+        bench(a, b, r); w, h = (.85, .32) if r == 180 else (.32, .85); cr(a - w, b - h, a + w, b + h)
+    for px, py, lit in ((609, 417, True), (676, 450, True), (676, 388, False), (612, 486, True)):
+        a, b = P2(px, py)
+        lamp_post(a, b, lit, WARM, 230, h=3.0); cc(a, b, .2)
+
+
+def gazebo():
+    """Altanka z ławkami między ósemką a kościołem."""
+    x0, y0, x1, y1 = rc(741, 511, 770, 559)
+    wd, pl = planks((0.16, 0.105, 0.06), .2, "z"), planks((0.20, 0.14, 0.085), .2, "x")
+    bx(x0, y0, -.2, x1, y1, .02, pl)
+    for px in (x0 + .15, x1 - .15):
+        for t in (0, 1 / 3, 2 / 3, 1):
+            y = y0 + .15 + (y1 - y0 - .3) * t
+            beam((px, y, 0), (px, y, 2.6), .15, wd); cc(px, y, .14)
+    m = (x0 + x1) / 2
+    for s, e in ((-1, x0 - .5), (1, x1 + .5)):
+        v = [(e, y0 - .5, 2.45), (e, y1 + .5, 2.45), (m, y1 + .5, 3.9), (m, y0 - .5, 3.9)]
+        mesh(v + [(a, b, c + .1) for a, b, c in v], [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (0, 3, 7, 4), (1, 5, 6, 2)], WOODROOF("y"), "roof")
+    for y in (y0 + .15, y1 - .15):
+        beam((x0, y, 2.55), (x1, y, 2.55), .14, wd); beam((m, y, 2.55), (m, y, 3.8), .1, wd)
+    for a in (x0 + .15, x1 - .15):
+        beam((a, y0, 2.55), (a, y1, 2.55), .14, wd)
+    railing((x0 + .15, y0 + .15, 0), (x0 + .15, y1 - .15, 0), .9); cr(x0, y0, x0 + .3, y1)
+    railing((x0 + .15, y1 - .15, 0), (x1 - .15, y1 - .15, 0), .9); cr(x0, y1 - .3, x1, y1)
+    for t in (.2, .5, .8):
+        y = y0 + (y1 - y0) * t
+        bench(x0 + .62, y, 90 + 180); cr(x0 + .3, y - .85, x0 + .95, y + .85)
+    lamp_head((m, (y0 + y1) / 2, 2.0), True, WARM, 170, True)
+    rod((m, (y0 + y1) / 2, 2.55), (m, (y0 + y1) / 2, 3.8), .01, IRON())
+
+
+# ---------------------------------------------------------------- 17 lokacji ---
+def houses():
+    limb = lambda f, a, b, z0, z1: beamwork(f, a, b, z0, z1)
+    pl = lambda *c: plaster(c, wear=.62)
+    # 1: chata rybacka, schody na piętro z boku
+    q, s, n, w, e = cottage("1", 5.0, planks((0.20, 0.165, 0.12), .22, "z"), SLATE("y"), "y", 2.2)
+    e.door(Y(636), mat=DOOR(BLUE)); e.window(Y(616), 1.0, shutters=DOOR(BLUE)); e.window(Y(617), 3.3, h=1.1); e.window(Y(634), 3.3, h=1.1, lit=True)
+    w.door(Y(628), 1.3, 2.2, DOOR(BROWN)); w.window(Y(614), 1.0, lit=True, shutters=DOOR(BLUE)); w.window(Y(640), 1.0); w.window(Y(620), 3.3, h=1.1); w.window(Y(634), 3.3, h=1.1)
+    w.lantern(Y(634.5), 2.5, True, WARM, 230)
+    s.window(X(555), 1.0, shutters=DOOR(BLUE)); s.door(X(576), .9, 2.0, DOOR(BROWN)); s.window(X(560), 3.3, h=1.1)
+    lad = planks((0.18, 0.13, 0.08), .2, "z")  # drabina na piętro do wędzarni
+    for d in (-.25, .25):
+        beam((X(549) + d, q[1] - .75, 0), (X(549) + d, q[1] - .08, 3.6), .07, lad)
+    for i in range(11):
+        t = (i + .5) / 11
+        beam((X(549) - .25, q[1] - .75 + .67 * t, 3.6 * t), (X(549) + .25, q[1] - .75 + .67 * t, 3.6 * t), .045, lad)
+    s.door(X(549), .8, 1.7, DOOR(BROWN)); cr(X(549) - .4, q[1] - .85, X(549) + .4, q[1])
+    for i in range(6):  # ryby na sznurze
+        fx = X(564) + i * .28
+        rod((fx, q[1] - .3, 2.5), (fx, q[1] - .3, 2.38), .006, IRON()); lathe((fx, q[1] - .3, 2.02), [(.01, 0), (.05, .1), (.055, .22), (.02, .33), (.05, .4)], flat((0.25, 0.24, 0.22), .35), 7)
+    rope((X(562), q[1] - .3, 2.55), (X(576), q[1] - .3, 2.55), .01, IRON(), .06)
+    # 3: wieża rybacka, obok klapa w ziemi
+    x0, y0, x1, y1 = B("3")
+    cr(x0, y0, x1, y1)
+    st, wd = stone((0.22, 0.21, 0.19), 1.0), planks((0.15, 0.10, 0.06), .2, "z")
+    bx(x0, y0, -2.5, x1, y1, .35, st)
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    for dx in (-1, 1):
+        for dy in (-1, 1):
+            beam((cx + dx * 2.0, cy + dy * 2.2, .3), (cx + dx * 1.45, cy + dy * 1.6, 8.6), .24, wd)
+    for z in (2.4, 4.6, 6.6):
+        k = 2.0 - .55 * z / 8.6
+        for dx in (-1, 1):
+            beam((cx + dx * k, cy - k * 1.1, z), (cx + dx * k, cy + k * 1.1, z), .14, wd); beam((cx - k, cy + dx * k * 1.1, z), (cx + k, cy + dx * k * 1.1, z), .14, wd)
+            beam((cx + dx * k, cy - k * 1.1, z), (cx + dx * (k - .1), cy + k * 1.05, z + 1.9), .09, wd); beam((cx - k, cy + dx * k * 1.1, z), (cx + k - .1, cy + dx * k * 1.05, z + 1.9), .09, wd)
+    bx(cx - 1.9, cy - 2.1, 6.55, cx + 1.9, cy + 2.1, 6.72, planks((0.20, 0.14, 0.085), .2, "x"))
+    for a, b in (((-1.8, -2), (1.8, -2)), ((1.8, -2), (1.8, 2)), ((1.8, 2), (-1.8, 2)), ((-1.8, 2), (-1.8, -2))):
+        railing((cx + a[0], cy + a[1], 6.72), (cx + b[0], cy + b[1], 6.72))
+    for s_ in (-1, 1):
+        mesh([(cx + s_ * 2.3, cy - 2.5, 8.3), (cx + s_ * 2.3, cy + 2.5, 8.3), (cx, cy + 2.5, 9.9), (cx, cy - 2.5, 9.9)], [(0, 1, 2, 3)], WOODROOF("y"))
+    lamp_head((cx, cy, 7.4), True, SODIUM, 420)
+    for d in (-.25, .25):
+        beam((x1 - .3, cy + d, .3), (x1 - .75, cy + d, 6.7), .07, wd)
+    for i in range(20):
+        t = (i + .5) / 20
+        beam((x1 - .3 - .45 * t, cy - .25, .3 + 6.4 * t), (x1 - .3 - .45 * t, cy + .25, .3 + 6.4 * t), .04, wd)
+    hx, hy = P2(569, 748)
+    bx(hx - .75, hy - .7, 0, hx + .75, hy + .7, .10, st); box((hx, hy, .10), (1.2, 1.1, .07), planks((0.13, 0.085, 0.05), .18, "y"))
+    for d in (-.35, .35):
+        box((hx, hy + d, .165), (1.2, .08, .02), IRON())
+    lathe((hx + .35, hy, .18), [(.09, 0), (.09, .02), (.06, .02), (.06, 0)], IRON(), 12)
+    # 4: większy dom z tarasem i ogrodem
+    q, s, n, w, e = cottage("4", 6.0, pl(.40, .37, .30), SLATE("y"), "y", 3.6)
+    limb(n, q[0], q[2], 2.9, 6.0); n.door(X(587), 1.2, 2.2, DOOR(GREEN)); dress(n, q[0], q[2], 2, (X(587),), 2.6, (3,), (), DOOR(GREEN))
+    dress(w, q[1], q[3], 2, (Y(935),), 3.0, (7,), (2,), DOOR(GREEN)); w.door(Y(935), mat=DOOR(BROWN)); n.lantern(X(600), 2.6, True, WARM, 230)
+    terrace("4t", 3.0, pl(.40, .37, .30)); t = B("4t")
+    tn = Face("N", t[3]); tn.window(X(541), 1.0, shutters=DOOR(GREEN)); tn.window(X(556), 1.0, shutters=DOOR(GREEN), lit=True); tw = Face("W", t[0]); tw.window(Y(868), 1.0); tw.window(Y(890), 1.0, boarded=True)
+    px0, py0, px1, py1 = rc(538, 914, 557, 944)
+    mt = slabs((0.40, 0.38, 0.31), .7, .5)
+    for a in ((px0 - .45, py0 - .45, px1 + .45, py0), (px0 - .45, py1, px1 + .45, py1 + .45), (px0 - .45, py0, px0, py1), (px1, py0, px1 + .45, py1)):
+        bx(a[0], a[1], -.3, a[2], a[3], .22, mt)
+    bx(px0, py0, -.2, px1, py1, .06, water()); cr(px0 - .45, py0 - .45, px1 + .45, py1 + .45)
+    lantern_post(X(524), Y(948), True, WARM, 130, rot=.8); cc(X(524), Y(948), .15)
+    # 5: dom mieszkalny
+    q, s, n, w, e = cottage("5", 5.8, brick(*RED), WOODROOF("y"), "y", 3.2)
+    n.door(X(636), mat=DOOR(OXBLOOD)); dress(n, q[0], q[2], 2, (X(636),), 2.4, (4,), (), DOOR(OXBLOOD)); s.window(X(625), 1.0, shutters=DOOR(OXBLOOD)); s.window(X(647), 1.0, shutters=DOOR(OXBLOOD), boarded=True); s.window(X(636), 3.7)
+    dress(w, q[1], q[3], 2, (), 3.0, (5,), (1,), DOOR(OXBLOOD)); n.lantern(X(646), 2.6, True, WARM, 200)
+    t = terrace("5t", 3.1, brick(*RED)); te = Face("E", t[2]); te.window(Y(715), 1.0, shutters=DOOR(OXBLOOD)); te.window(Y(736), 1.0, shutters=DOOR(OXBLOOD), lit=True); Face("N", t[3]).window(X(671), 1.0, shutters=DOOR(OXBLOOD))
+    e.window(Y(765), 1.0, boarded=True); e.window(Y(765), 3.7)
+    # 6: sklep, ciemne drewno i krzyżowy dach
+    q, s, n, w, e = cottage("6", 4.2, planks((0.10, 0.060, 0.038), .24, "x"), DARKROOF("y"), "y", 4.6)
+    m = (q[1] + q[3]) / 2
+    house(q[0] - .02, m - 3, q[2] + .02, m + 3, 4.21, planks((0.10, 0.060, 0.038), .24, "x"), "x", 3.6, .5, DARKROOF("x"), False)
+    w.door(Y(785), 1.2, 2.2, DOOR(GREEN)); sign(w, Y(785), 2.85, "SKLEP", 2.0, .36, (0.09, 0.035, 0.03)); w.window(Y(769), .9, 1.8, 1.3, boarded=True); w.window(Y(802), .9, 1.8, 1.3); w.window(Y(785), 4.6, h=1.0, lit=(.9, .12, .06)); w.lantern(Y(777), 2.7, True, SODIUM, 260, True)
+    n.window(X(730), 1.0, boarded=True); n.window(X(762), 1.0)
+    for i, (px, py) in enumerate(((706, 771), (706.5, 799))):
+        a, b = P2(px, py); barrel(a, b); cc(a, b, .36)
+    # 7: ratusz
+    w_ = pl(.42, .38, .29)
+    for k in ("7n", "7s"):
+        q, s, n, w, e = cottage(k, 5.4, w_, WOODROOF("x"), "x", 2.4, False)
+        c = (q[1] + q[3]) / 2
+        w.window(c, 1.1, 1.0, 1.6, boarded=k == "7s"); w.window(c, 3.6, 1.0, 1.4)
+    q, s, n, w, e = cottage("7", 9.0, stone((0.30, 0.285, 0.26), 1.2), SLATE("y"), "y", 3.0, False)
+    tr = stone((0.36, 0.34, 0.31), 1.0, False)
+    c = (q[1] + q[3]) / 2
+    w.cornice(q[1], q[3], 4.6, .22, tr); w.cornice(q[1], q[3], 8.8, .4, tr); w.door(c, 1.8, 2.8, DOOR((0.08, 0.05, 0.03)))
+    for u in (c - 3.4, c + 3.4):
+        w.window(u, 1.2, 1.1, 1.9); w.window(u, 5.4, 1.1, 1.9, lit=u > c)
+    lathe(w.p(c, 0, 6.6), [(1.15, 0), (1.15, .08)], tr, 24, (-1, 0, 0)); lathe(w.p(c, .08, 6.6), [(1.0, 0), (1.0, .02)], glow((0.85, 0.8, 0.55), .5), 24, (-1, 0, 0))
     for i in range(12):
-        a = i * math.pi / 6
-        t.beam(35.8 + .74 * math.sin(a), 11.4 + .74 * math.cos(a), 35.8 + .87 * math.sin(a), 11.4 + .87 * math.cos(a), .04, IRON(), .12)
-    for a, l in ((93.5, .45), (42, .72)):
-        a = math.radians(a); t.beam(35.8, 11.4, 35.8 + l * math.sin(a), 11.4 + l * math.cos(a), .06, IRON(), .13)
-    lathe((-7.8, 35.8, 13.2), [(2.4, 0), (1.5, .9), (1.3, 1.8), (.1, 4.2)], tiles((0.05, 0.055, 0.065)), 4, smooth=False).rotation_euler = (0, 0, math.pi / 4)
+        a = i * math.pi / 6; w.beam(c + .8 * math.sin(a), 6.6 + .8 * math.cos(a), c + .95 * math.sin(a), 6.6 + .95 * math.cos(a), .045, IRON(), .12)
+    for a, l in ((93.5, .5), (42, .8)):  # zegar stanął na 3:07, na ścianie zachodniej oś u biegnie w lewo
+        a = math.radians(-a); w.beam(c, 6.6, c + l * math.sin(a), 6.6 + l * math.cos(a), .06, IRON(), .13)
+    for u in (q[1] + .5, c - 1.7, c + 1.7, q[3] - .5):
+        o = w.p(u, 1.0, 0); lathe(o, [(.24, 0), (.24, .2), (.17, .3), (.15, 2.9), (.24, 3.05), (.24, 3.2)], tr, 12)
+    w.box(q[1], q[3], 0, 1.3, 3.2, 3.5, tr); railing(w.p(q[1], 1.2, 3.5), w.p(q[3], 1.2, 3.5)); cr(q[0] - 1.25, q[1], q[0], c - 1.1); cr(q[0] - 1.25, c + 1.1, q[0], q[3]); BLOCK.append(q)
+    w.text("RATUSZ", c, 3.35, .24, flat((0.05, 0.045, 0.04), .6), 1.31); w.lantern(c + 1.5, 2.3, True, WARM, 230)
+    # 8: dom z werandą od parku
+    q, s, n, w, e = cottage("8", 5.8, pl(.36, .30, .20), SLATE("y"), "y", 3.0)
+    limb(s, q[0], q[2], 2.95, 5.8); s.door(X(640), 1.1, 2.2, DOOR(GREEN)); dress(s, q[0], q[2], 2, (X(640),), 2.6, (6,), (3,), DOOR(GREEN)); s.lantern(X(650), 2.55, True, WARM, 230)
+    dress(w, q[1], q[3], 2, (), 3.0, (1,), (), DOOR(GREEN)); limb(w, q[1], q[3], 2.95, 5.8)
+    q2, s, n, w, e = cottage("8n", 2.9, planks((0.17, 0.115, 0.07), .2, "z"), WOODROOF("x"), "x", 1.2, False); n.window(X(628), .9, 1.1, 1.2); n.window(X(652), .9, 1.1, 1.2, lit=True); n.door(X(640), .9, 2.0)
+    # 9: dom burmistrza
+    q, s, n, w, e = cottage("9", 7.0, brick(*DARKRED), SLATE("y"), "y", 4.0); cottage("9w", 4.6, brick(*DARKRED), SLATE("y"), "y", 1.6, False)
+    q, s, n, w, e = cottage("9e", 5.8, brick(*DARKRED), SLATE("x"), "x", 3.2, False)
+    e.door(Y(477), 1.5, 2.6, DOOR(OXBLOOD)); dress(e, q[1], q[3], 2, (Y(477),), 2.7, (5, 9), (1,), DOOR((0.16, 0.15, 0.13)))
+    for d in (-1.1, 1.1):
+        o = e.p(Y(477) + d, .85, 0); lathe(o, [(.2, 0), (.15, .2), (.14, 2.8), (.22, 3.0)], tr, 12); cc(o[0], o[1], .25)
+    e.box(Y(477) - 1.5, Y(477) + 1.5, 0, 1.15, 3.0, 3.3, tr); e.lantern(Y(488), 2.7, True, WARM, 260); e.cornice(q[1], q[3], 3.35, .16, tr)
+    terrace("9b", 3.0, brick(*DARKRED))
+    # 10: kościół
+    church()
+    # 11 i 13: stodoły
+    red = planks((0.17, 0.055, 0.04), .24, "z")
+    q, s, n, w, e = cottage("11", 3.4, red, WOODROOF("y"), "y", 2.2, False); barn(e, (q[1] + q[3]) / 2, 2.6, 2.6); e.lantern(q[1] + .6, 2.2, True, SODIUM, 160)
+    q, s, n, w, e = cottage("13", 4.4, planks((0.20, 0.135, 0.08), .24, "z"), WOODROOF("x"), "x", 3.4, False); barn(s, X(630), 3.4, 3.2, True); s.window(X(603), 1.4, .8, .9); s.window(X(656), 1.4, .8, .9, boarded=True); n.window(X(608), 1.4, .8, .9); n.window(X(630), 1.4, .8, .9, boarded=True); n.window(X(652), 1.4, .8, .9); s.lantern(X(643), 2.9, True, SODIUM, 220)
+    q, s, n, w, e = cottage("13s", 2.6, planks((0.18, 0.12, 0.07), .2, "z"), WOODROOF("x"), "x", 1.1, False); s.window(X(664), 1.0, .8, .9); w.door(Y(366), .9, 1.9)
+    # 12: wejście do kopalni soli
+    q, s, n, w, e = cottage("12", 3.8, planks((0.13, 0.095, 0.065), .24, "z"), WOODROOF("y"), "y", 2.2, False)
+    barn(s, X(535), 2.4, 2.7, True); sign(s, X(535), 3.4, "KOPALNIA SOLI", 3.0, .32); s.window(X(551), 1.1, .8, 1.0, boarded=True); s.lantern(X(546), 2.6, True, SODIUM, 260, True); s.window(X(519), 1.1, .8, 1.0)
+    e.window(Y(210), 1.1, .8, 1.0); e.window(Y(190), 1.1, .8, 1.0, boarded=True)
+    heap((X(526), Y(233), 0), .9, .55, salt(), 3); cc(X(526), Y(233), .7); heap((X(545.5), Y(236), 0), .8, .5, salt(), 6); cc(X(546), Y(236), .6)
+    # 14: góra to save room, dół to prywatna kopalnia
+    q, s, n, w, e = cottage("14", 6.0, stone((0.23, 0.22, 0.205), 1.1), SLATE("x"), "x", 2.6)
+    w.door(Y(416), 1.4, 2.4, DOOR(BROWN)); w.window(Y(404), 1.0, boarded=True); w.window(Y(405), 3.9, lit=(1.0, .62, .28)); w.window(Y(427), 3.9)
+    for a, b in ((-.8, .8), (.8, -.8)):  # łańcuchy
+        p0, p1 = w.p(Y(416) + a, .10, .5), w.p(Y(416) + b, .10, 2.1)
+        for i in range(17):
+            t_ = i / 16; lathe([p0[k] + (p1[k] - p0[k]) * t_ for k in range(3)], [(.055, -.02), (.055, .02)], metal((0.12, 0.12, 0.13), .55), 7, (1, 0, 0))
+    w.box(Y(416) - .13, Y(416) + .13, .06, .18, 1.16, 1.42, metal((0.25, 0.17, 0.05), .7))
+    t = terrace("14s", 3.0, stone((0.23, 0.22, 0.205), 1.1)); tw = Face("W", t[0]); tw.window(Y(446), 1.0, boarded=True); tw.window(Y(462), 1.0); ts = Face("S", t[1]); ts.window(X(736), 1.0); ts.window(X(755), 1.0, boarded=True); w.lantern(Y(424.5), 2.7, True, WARM, 190)
+    stp = stone((0.26, 0.25, 0.23), .8, False)
+    te = Face("E", t[2]); n_ = 14  # schody na górę od strony zbocza
+    for i in range(n_):
+        y = Y(474) + i * .30
+        bx(t[2], y, 0, t[2] + 1.3, y + .31, 3.0 * (i + 1) / n_, stp)
+    cr(t[2], Y(474) + .5, t[2] + 1.35, Y(436)); cr(t[2], Y(474), t[2] + 1.35, Y(436)); bx(t[2], Y(474) + n_ * .30, 0, t[2] + 1.3, q[1], 3.0, stp)
+    s14 = Face("S", q[1]); s14.window(X(784), 4.0, .9, 1.1, lit=(1.0, .62, .28)); s14.lantern(X(776), 5.1, True, WARM, 150)
+    BLOCK.append((t[0], t[1], t[2], t[3]))
+    # 15: dom księdza
+    q, s, n, w, e = cottage("15", 6.2, pl(.46, .44, .40), SLATE("y"), "y", 4.2)
+    s.door(X(745), 1.2, 2.3, DOOR((0.06, 0.045, 0.04))); dress(s, q[0], q[2], 2, (X(745),), 2.6, (1, 7), (), DOOR(BROWN)); limb(s, q[0], q[2], 2.95, 6.2)
+    n.door(X(740), 1.0, 2.1, DOOR(BROWN)); dress(n, q[0], q[2], 2, (X(740),), 2.6, (9,), (4,), DOOR(BROWN)); dress(w, q[1], q[3], 2, (), 3.0, (), (1,), DOOR(BROWN))
+    wd = planks((0.13, 0.085, 0.05), .2, "z")
+    s.box(X(728), X(762), 0, 1.7, 2.85, 3.0, planks((0.20, 0.14, 0.085), .2, "x")); railing(s.p(X(728), 1.65, 3.0), s.p(X(762), 1.65, 3.0)); railing(s.p(X(728), 0, 3.0), s.p(X(728), 1.65, 3.0)); railing(s.p(X(762), 0, 3.0), s.p(X(762), 1.65, 3.0))
+    for u in (X(729), X(761)):
+        o = s.p(u, 1.6, 0); beam(o, (o[0], o[1], 2.9), .16, wd); cc(o[0], o[1], .16)
+    s.lantern(X(753), 2.2, True, WARM, 230)
+    # 16: duży dom za mostkiem
+    q, s, n, w, e = cottage("16", 6.4, planks((0.17, 0.12, 0.075), .26, "x"), WOODROOF("y"), "y", 5.0); cottage("16w", 4.4, planks((0.17, 0.12, 0.075), .26, "x"), WOODROOF("y"), "y", 1.6, False)
+    s.door(X(740), 1.3, 2.4, DOOR(OXBLOOD)); dress(s, q[0], q[2], 2, (X(740),), 2.6, (4, 8), (1,), DOOR(OXBLOOD)); limb(s, q[0], q[2], 2.95, 6.4); s.lantern(X(752), 2.6, True, WARM, 230)
+    villa()
+
+
+def barn(f, u, w, h, chained=False):
+    wd, tr = planks((0.12, 0.085, 0.055), .2, "z"), planks((0.30, 0.26, 0.20), .3, "z")
+    f.box(u - w / 2, u + w / 2, -.05, .05, 0, h, wd)
+    for a, b in ((u - w / 2 - .12, u - w / 2), (u + w / 2, u + w / 2 + .12), (u - .06, u + .06)):
+        f.box(a, b, 0, .11, 0, h + .12, tr)
+    f.box(u - w / 2 - .12, u + w / 2 + .12, 0, .11, h, h + .14, tr)
+    for s in (-1, 1):
+        a, b = u + s * .1, u + s * (w / 2 - .04)
+        f.beam(a, .2, b, h - .2, .12, tr, .07); f.beam(a, h - .2, b, .2, .12, tr, .07)
+    if chained:
+        f.beam(u - .6, 1.25, u + .6, 1.05, .07, IRON(), .13); f.box(u - .1, u + .1, .1, .22, 1.0, 1.25, metal((0.25, 0.17, 0.05), .7))
 
 
 def church():
-    st = stone((0.24, 0.225, 0.21), 1.5)
-    bx(5.2, 50, 0, 14.8, 72, 8.5, st); cr(5, 46.2, 15, 60)
-    house(5.2, 50, 14.8, 72, 8.5, st, "y", 5.5, chimney=False, roof=tiles((0.055, 0.05, 0.055), "y"))
-    bx(7.4, 46.4, 0, 12.6, 51, 17.5, st)
-    f = Face("S", 46.4)
-    tr = stone((0.33, 0.31, 0.29), .8, False)
-    for u in (7.4, 12.6):
-        for k, h in ((.9, 5.5), (.6, 10.5), (.35, 15)):
-            f.box(u - .35, u + .35, 0, k, 0, h, st)
-    for z in (5.6, 11.0, 17.0):
-        f.cornice(7.1, 12.9, z, .22, tr)
-    for k in range(4):  # ostrołukowy portal
-        w = 1.75 - k * .2
-        arch(f, 10, w, 2.4, .55 - k * .13, tr if k % 2 == 0 else st)
-    f.box(8.95, 11.05, -.1, .03, 0, 3.8, DOORWOOD((0.09, 0.045, 0.025))); f.box(9.985, 10.015, 0, .06, 0, 4, IRON())
-    for z in (.6, 1.6, 2.6):
-        f.box(9.0, 9.8, .02, .06, z, z + .09, IRON()); f.box(10.2, 11.0, .02, .06, z, z + .09, IRON())
-    for i in range(3):
-        bx(7.6 - i * .0 + i * .3, 45.0 + i * .4, 0, 12.4 - i * .3, 46.6, .08 + i * .08, tr)
-    cr(7.3, 45.5, 12.7, 47)
-    lathe(f.p(10, .02, 8.2), [(1.55, 0), (1.55, .16), (1.25, .16), (1.25, 0)], tr, 24, (0, -1, 0))
-    lathe(f.p(10, .0, 8.2), [(1.25, 0), (1.25, .06)], glow((0.75, 0.12, 0.05), 1.3), 24, (0, -1, 0))
+    st, tr = stone((0.26, 0.245, 0.225), 1.4), stone((0.34, 0.32, 0.30), .8, False)
+    q = solid(B("10"))
+    house(*q, 7.0, st, "x", 6.0, .5, WOODROOF("x"), False)
+    f = Face("W", q[0]); c = (q[1] + q[3]) / 2
+    for k in range(4):
+        arch(f, c, 1.75 - k * .2, 2.4, .55 - k * .13, tr if k % 2 == 0 else st)
+    f.box(c - 1.05, c + 1.05, -.1, .03, 0, 3.8, DOOR((0.09, 0.045, 0.025))); f.box(c - .015, c + .015, 0, .06, 0, 4, IRON())
+    lathe(f.p(c, .02, 8.0), [(1.55, 0), (1.55, .16), (1.25, .16), (1.25, 0)], tr, 24, (-1, 0, 0)); lathe(f.p(c, 0, 8.0), [(1.25, 0), (1.25, .06)], glow((0.75, 0.12, 0.05), 1.3), 24, (-1, 0, 0))
     for i in range(8):
-        a = i * math.pi / 8
-        f.beam(10 - 1.3 * math.cos(a), 8.2 - 1.3 * math.sin(a), 10 + 1.3 * math.cos(a), 8.2 + 1.3 * math.sin(a), .08, tr, .1)
-    for u in (9.0, 11.0):
-        f.box(u - .5, u + .5, -.1, .04, 12.2, 15.6, flat((0.004, 0.004, 0.005)))
-        for z in (12.6, 13.1, 13.6, 14.1, 14.6, 15.1):
-            f.box(u - .5, u + .5, .0, .1, z, z + .12, DOORWOOD())
-        for s in (-1, 1):
-            f.box(u + s * .5, u + s * .66, 0, .12, 12.1, 15.7, tr)
-    lathe((10, 48.7, 17.5), [(3.9, 0), (3.0, 1.3), (.06, 12)], tiles((0.05, 0.05, 0.06)), 4, smooth=False).rotation_euler = (0, 0, math.pi / 4)
-    rod((10, 48.7, 29), (10, 48.7, 31.4), .06, IRON()); beam((9.4, 48.7, 30.6), (10.6, 48.7, 30.6), .1, IRON())
-    f.lantern(8.0, 2.8, True, WARM, 330); f.lantern(12.0, 2.8, True, WARM, 330)
-    # cmentarz za ogrodzeniem
-    for a, b in ((-6, 5), (15, 25.9)):
-        fence((a, 47, 0), (b, 47, 0), 1.7); cr(a, 46.8, b, 50)
-        for x in (a, (a + b) / 2, b):
-            box((x, 47, 0), (.45, .45, 1.9), st); lathe((x, 47, 1.9), [(.34, 0), (.34, .1), (.02, .4)], tr, 4, smooth=False)
+        a = i * math.pi / 8; f.beam(c - 1.3 * math.cos(a), 8.0 - 1.3 * math.sin(a), c + 1.3 * math.cos(a), 8.0 + 1.3 * math.sin(a), .08, tr, .1)
+    for u in (q[1] + .4, q[3] - .4):
+        f.box(u - .45, u + .45, 0, .8, 0, 5.0, st); f.box(u - .45, u + .45, 0, .45, 5, 7.0, st)
+    for u in (c - 5.2, c + 5.2):
+        f.window(u, 1.8, 1.0, 2.6, lit=(.6, .16, .08) if u > c else False)
+    f.lantern(c - 2.2, 2.7, True, WARM, 280); f.lantern(c + 2.2, 2.7, True, WARM, 280)
+    s = Face("S", q[1])
+    for px in (822, 838):
+        s.window(X(px), 1.8, 1.0, 2.6)
+    # wieża z mapy: południowy wschód
+    t = solid(rc(858, 548, 900, 588))
+    bx(t[0], t[1], 0, t[2], t[3], 15.5, st)
+    for sd, a, b, k in (("S", t[0], t[2], t[1]), ("W", t[1], t[3], t[0]), ("N", t[0], t[2], t[3]), ("E", t[1], t[3], t[2])):
+        g = Face(sd, k); m = (a + b) / 2
+        g.cornice(a, b, 9.4, .22, tr); g.cornice(a, b, 15.2, .3, tr)
+        for u in (m - 1.2, m + 1.2):
+            g.box(u - .5, u + .5, -.1, .04, 10.6, 13.8, flat((0.004, 0.004, 0.005)))
+            for i in range(6):
+                g.box(u - .5, u + .5, 0, .1, 10.9 + i * .5, 11.02 + i * .5, DOOR())
+    mx, my = (t[0] + t[2]) / 2, (t[1] + t[3]) / 2
+    lathe((mx, my, 15.5), [(4.9, 0), (3.6, 1.3), (.06, 11)], SLATE("x"), 4, smooth=False).rotation_euler = (0, 0, math.pi / 4)
+    rod((mx, my, 26), (mx, my, 28.4), .06, IRON()); beam((mx - .6, my, 27.6), (mx + .6, my, 27.6), .1, IRON())
+    # cmentarz
     kit.R.seed(31)
-    for i in range(26):
-        x = kit.R.uniform(-5, 4.2) if i % 2 else kit.R.uniform(15.8, 25)
-        y = kit.R.uniform(48.6, 57)
-        box((x, y, 0), (kit.R.uniform(.5, .8), .16, kit.R.uniform(.7, 1.3)), stone((0.25, 0.25, 0.24), .8, False), kit.R.uniform(-9, 9), kit.R.uniform(-10, 10))
-        if i % 4 == 0:
-            beam((x + 1, y, 0), (x + 1, y, 1.6), .12, tr); beam((x + .65, y, 1.15), (x + 1.35, y, 1.15), .12, tr)
-    for x, y, h, s in ((-3.2, 52, 7.5, 1), (2.8, 55, 6.5, 2), (18.4, 51, 8, 3), (23.6, 54, 7, 4)):
-        dead_tree(x, y, h, s)
+    for i, (px, py) in enumerate([(a, b) for b in (604, 620, 636, 652) for a in (806, 818, 830, 860, 872)]):
+        x, y = X(px) + kit.R.uniform(-.25, .25), Y(py) + kit.R.uniform(-.2, .2)
+        if i % 5 == 3:
+            beam((x, y, 0), (x, y, 1.5), .14, tr); beam((x - .4, y, 1.05), (x + .4, y, 1.05), .14, tr); cc(x, y, .3)
+        else:
+            box((x, y, -.03), (kit.R.uniform(.55, .8), .17, kit.R.uniform(.7, 1.2)), stone((0.25, 0.25, 0.24), .8, False), kit.R.uniform(-9, 9), kit.R.uniform(-9, 9)); cr(x - .42, y - .2, x + .42, y + .2)
+        heap((x, y - .85, -.05), .55, .16, ground(), i, 1.5)
+    dead_tree(*P2(880, 600), 6.0, 5); cc(*P2(880, 600), .35); dead_tree(*P2(800, 656), 5.4, 7); cc(*P2(800, 656), .35)
+    lantern_post(X(853.5), Y(616), True, COLD, 170, rot=3.1); cc(X(853.5), Y(616), .15); lantern_post(X(838), Y(655), True, WARM, 140); cc(X(838), Y(655), .15)
 
 
-def arch(f, u, w, z, o, mat):
-    n, pts = 8, []
+def villa():
+    """Wielka willa na wschodzie. Fasada od południa, reszta tylko jako bryła."""
+    w, r = plaster((0.36, 0.33, 0.28), wear=.68), lambda a: tiles((0.105, 0.062, 0.042), a)
+    q, s, n, wf, e = cottage("17", 8.6, w, r("x"), "x", 6.0); cottage("17e", 8.0, w, r("x"), "x", 5.0); cottage("17n", 9.5, w, r("y"), "y", 5.0)
+    tr = stone((0.34, 0.32, 0.29), 1.1, False)
+    d = X(1107)
+    for a, b, h in ((q[0] - .1, q[0] + 9, 10.2), (q[2] - 8, q[2] + 1, 10.2)):  # ryzality z własnymi szczytami
+        house(a, q[1] - 1.6, b, q[1] + 8, h, w, "y", 5.2, .5, r("y"), False); cr(a, q[1] - 1.6, b, q[1]); BLOCK.append((a, q[1] - 1.6, b, q[1]))
+        f = Face("S", q[1] - 1.6); m = (a + b) / 2
+        for z, ln in ((1.4, False), (4.8, a > d), (8.0, False)):
+            for u in ((m - 2.2, m + 2.2) if z < 8 else (m,)):
+                f.window(u, z, 1.3, 2.1, lit=(1.0, .35, .08) if ln and u > m else False)
+        f.cornice(a, b, 4.1, .2, tr); f.cornice(a, b, 7.6, .2, tr)
+    for u in (d - 9, d - 6, d - 3.4, d + 3.4, d + 6, d + 9):
+        s.window(u, 1.4, 1.2, 2.1, boarded=u == d - 6); s.window(u, 5.0, 1.2, 2.1)
+    s.door(d, 1.9, 3.0, DOOR((0.07, 0.035, 0.025))); s.window(d, 5.0, 1.6, 2.4); s.cornice(q[0], q[2], 4.1, .2, tr)
+    for u in (d - 2.2, d + 2.2):
+        for o in (.3, 2.0):
+            p = s.p(u, o, 0); lathe(p, [(.32, 0), (.32, .25), (.22, .35), (.2, 3.6), (.32, 3.8), (.32, 4.0)], tr, 12); cc(p[0], p[1], .35)
+    s.box(d - 2.8, d + 2.8, 0, 2.5, 4.0, 4.35, tr); railing(s.p(d - 2.7, 2.4, 4.35), s.p(d + 2.7, 2.4, 4.35), 1.0); s.box(d - 2.8, d + 2.8, 0, 2.7, -.05, .03, tr)
+    s.lantern(d - 1.5, 2.8, True, SODIUM, 260); s.lantern(d + 1.5, 2.8, True, SODIUM, 260, True)
+    for px in (1091, 1125):  # brama na podjazd
+        x, y = P2(px, 378)
+        box((x, y, 0), (.7, .7, 2.6), tr); lathe((x, y, 2.6), [(.5, 0), (.5, .12), (.3, .2), (.32, .5), (.02, .75)], tr, 12, smooth=False); cr(x - .35, y - .35, x + .35, y + .35)
+        fence((x, y, 0), (X(1050 if px < 1100 else 1166), y, 0), 2.1)
+    dead_tree(*P2(1070, 392), 8, 21); dead_tree(*P2(1150, 394), 7.5, 22)
+
+
+# ------------------------------------------------------- pola, mostek i woda ---
+def fields():
+    kit.R.seed(7)
+    st, soil = stone((0.24, 0.23, 0.21), 1.0, False), flat((0.05, 0.034, 0.022), .95, .9)
+    for px0, px1 in ((582, 634), (653, 700)):
+        q = rc(px0, 216, px1, 264); cr(*q)
+        bx(q[0], q[1], -.3, q[2], q[3], .05, soil)
+        for r in range(6):
+            y = q[1] + .5 + r * 1.25
+            x = q[0] + .3
+            while x < q[2] - .2:
+                if kit.R.random() < .9:
+                    tuft(x, y + kit.R.uniform(-.15, .15), .03, kit.R.uniform(.7, 1.25), "wheat", kit.R.randrange(99))
+                x += .30
+    x, y = P2(608, 240)  # strach na wróble
+    wd = planks((0.12, 0.08, 0.05), .2, "z")
+    beam((x, y, 0), (x, y, 2.3), .08, wd); beam((x - .8, y, 1.6), (x + .8, y, 1.6), .06, wd); lathe((x, y, .95), [(.18, 0), (.26, .35), (.24, .72), (.1, .8)], flat((0.16, 0.12, 0.08), .95, .8), 10); lathe((x, y, 1.8), [(.05, 0), (.16, .1), (.17, .28), (.05, .4)], flat((0.34, 0.27, 0.16), .95), 10)
+    lathe((x, y, 2.08), [(.32, 0), (.16, .04), (.14, .22), (.02, .24)], flat((0.06, 0.045, 0.03), .95), 10)
+    # strumień i mostek do szesnastki
+    bx(X(702), Y(252), -.3, X(815), Y(229), -.02, water())
+    br = planks((0.20, 0.14, 0.085), .22, "y")
+    bx(X(729), Y(260), -.1, X(751), Y(218), .0, br)
+    for px in (729.5, 750.5):
+        railing((X(px), Y(262), 0), (X(px), Y(214), 0), 1.0)
+        for py in (262, 214):
+            a, b = P2(px, py); box((a, b, 0), (.5, .5, 1.3), st); cr(a - .25, b - .25, a + .25, b + .25)
+        cr(X(px) - .12, Y(262), X(px) + .12, Y(214))
+    # zagroda nad stawem na zachodzie
+    bx(X(500), Y(312), -.3, X(550), Y(272), -.02, water())
+    for i in range(3):
+        bx(X(502 + i * 17), Y(308), -.1, X(512 + i * 17), Y(276), .08, br)
+    heap((X(604), Y(366), 0), 1.0, .9, flat((0.30, 0.22, 0.09), .95, .9), 4); cc(X(604), Y(366), .9)
+
+
+def island():
+    """Wyspa z mięsnym krzyżem i grobowcem."""
+    x0, y0, x1, y1 = rc(*ISLAND)
+    bx(x0, y0, -.6, x1, y1, .0, slabs((0.36, 0.35, 0.32), 1.6, .9))
+    bx(*rc(366, 740, 408, 756)[:2], -.4, *rc(366, 740, 408, 756)[2:], -.004, slabs((0.30, 0.29, 0.27), 1.1, .6))
+    c, y = X(326), Y(748)
+    me = bpy.data.metaballs.new("cross")
+    me.resolution = .11
+    me.threshold = .55
+    rr = random.Random(13)
+
+    def blob(p, r):
+        e = me.elements.new()
+        e.co, e.radius = p, r
+    for i in range(27):  # trzon rozszerzony u podstawy
+        t = i / 26
+        r = .98 - .30 * t + (.62 * (1 - t / .2) if t < .2 else 0)
+        blob((rr.uniform(-.07, .07), rr.uniform(-.08, .08), .1 + 8.2 * t), r)
+    for i in range(27):
+        t = i / 26 * 2 - 1
+        blob((rr.uniform(-.08, .08), 2.55 * t, 5.9 + .35 * abs(t) + rr.uniform(-.08, .08)), .72 - .1 * abs(t))
+    for _ in range(46):
+        a, z = rr.uniform(0, 6.28), rr.uniform(.2, 7.8)
+        blob((.52 * math.cos(a), .52 * math.sin(a), z), rr.uniform(.24, .46))
+    for i in range(9):  # korzenie wpełzające na płyty
+        a, l = i * .7 + rr.uniform(-.2, .2), rr.uniform(1.6, 2.7)
+        for k in range(12):
+            t = k / 11
+            blob((l * t * math.cos(a + t * .6), l * t * math.sin(a + t * .6), .22 * (1 - t)), .55 - .36 * t)
+    tmp = bpy.data.objects.new("cross", me)
+    bpy.context.scene.collection.objects.link(tmp)
+    bpy.context.view_layer.update()
+    m = bpy.data.meshes.new_from_object(tmp.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    bpy.data.objects.remove(tmp)
+    m.materials.clear(); m.materials.append(flesh()); m.shade_smooth()
+    put(m, c, y); cc(c, y, 1.75)
+    # płyty grobowca od wschodu, z mosiężną kłódką
+    g, d = c + 3.6, stone((0.28, 0.27, 0.25), 1.3, False)
+    bx(g - 1.4, y - 1.2, 0, g + 1.4, y + 1.2, .22, d); box((g, y - .58, .22), (2.5, 1.12, .14), d); box((g, y + .58, .22), (2.5, 1.12, .14), d)
     for s in (-1, 1):
-        f.box(u + s * w, u + s * (w - .2), 0, o, 0, z, mat)
-        prev = None
-        for i in range(n + 1):
-            t = i / n * math.radians(62)
-            r = w * 1.9
-            p = (u + s * (w - r + r * math.cos(t)), z + r * math.sin(t))
-            if s * (p[0] - u) < 0:
-                p = (u, p[1])
-            if prev:
-                a, b = f.p(prev[0], o / 2, prev[1]), f.p(p[0], o / 2, p[1])
-                beam(a, b, .2, mat, o) if f.side in "EW" else beam(a, b, .2, mat, o)
-            prev = p
+        box((g + .7, y + s * .12, .36), (.16, .1, .12), IRON())
+    box((g + .7, y, .33), (.30, .26, .30), metal((0.45, 0.30, 0.08), .75, .3)); cr(g - 1.4, y - 1.2, g + 1.4, y + 1.2)
+    for a, b, l in ((-2.2, 5.4, True), (4.8, 5.6, False), (4.8, -5.6, True), (-2.2, -5.4, False)):
+        lathe((c + a, y + b, 0), [(.35, 0), (.25, .2), (.2, 1.0), (.42, 1.2), (.42, 1.35), (.3, 1.25)], d, 10); cc(c + a, y + b, .45)
+        if l:
+            lathe((c + a, y + b, 1.2), [(.3, 0), (.2, .25), (.02, .55)], glow((1.0, .38, .08), 9), 9).visible_shadow = False
+            kit.lamp((c + a, y + b, 1.9), SODIUM, 260, .2)
+    boat(X(418), Y(748), -1.42, 20, 4.4)
 
 
-def ground_mesh():
-    """Wzgórza za miasteczkiem, na których stoją willa i szyb kopalni."""
-    v, f, n, m = [], [], 40, 40
-    H = lambda x, y: (max(0, x - 34) * .24 if x < 78 else 10.5) * (1 + .12 * math.sin(y * .13)) + .7 * math.sin(x * .4) * math.sin(y * .33) * min(1, max(0, x - 34) / 10) - .05
-    for i in range(n + 1):
-        for j in range(m + 1):
-            x, y = 26 + 90 * i / n, 14 + 96 * j / m
-            v.append((x, y, H(x, y)))
-    for i in range(n):
-        for j in range(m):
-            a = i * (m + 1) + j
-            f.append((a, a + m + 1, a + m + 2, a + 1))
-    mesh(v, f, ground(), "hill", True)
-    bx(-60, 46, -.4, 60, 110, -.04, ground())
+def greenery(height):
+    """Las wokół miasteczka, żywopłoty i trawa przy ścieżkach."""
+    kit.R.seed(77)
+    r = kit.R
+    clear = [rc(q[0] - 9, q[1] - 9, q[2] + 9, q[3] + 9) for q in list(WALK.values()) + list(BUILDINGS.values()) + [(495, 268, 555, 318), (578, 212, 820, 266)]]
+    hit = lambda x, y, m=0: any(a - m < x < c + m and b - m < y < d + m for a, b, c, d in clear)
+    def in_view(x, y):  # żadne drzewo nie może stanąć tuż przed kamerą
+        for (a, b, z), (c, d, _), _f in SHOTS.values():
+            p, q = Vector(P2(a, b)), Vector(P2(c, d))
+            t = max(-.15, min(1, (Vector((x, y)) - p).dot(q - p) / (q - p).length_squared))
+            if (p.lerp(q, t) - Vector((x, y))).length < 3.8 + 1.5 * max(t, 0):
+                return True
+        return False
+    n = 0
+    while n < 820:
+        px, py = r.uniform(260, 1420), r.uniform(-60, 1010)
+        x, y = P2(px, py)
+        z, d, away = height(x, y)
+        west_wood = py < 330 and px < 700 or px < 560 and py < 400
+        if d < 7 or hit(x, y, .8) or in_view(x, y) or away > 62 or (not west_wood and r.random() < .62 and away < 22):
+            continue
+        if west_wood or r.random() < .55:
+            pine(x, y, z - .1, r.uniform(8, 14), r.randrange(9), r.uniform(0, 6))
+        else:
+            oak(x, y, r.uniform(5.4, 8), r.randrange(4), r.uniform(0, 6), z - .1)
+        n += 1
+    for px, py, h in ((440, 555, 6.5), (478, 560, 6.2), (541, 588, 5.6), (585, 432, 5.8), (585, 480, 6.2), (586, 538, 6.0), (582, 356, 6.2), (535, 330, 6.5), (836, 300, 6.5), (820, 345, 6.0), (826, 375, 6.2), (900, 426, 6.5), (985, 464, 6.0), (1062, 400, 6.4), (1090, 466, 6.2), (488, 985, 7.5), (490, 925, 7.0), (675, 970, 7.0), (655, 865, 6.5), (850, 480 - 40, 6.0)):
+        x, y = P2(px, py)
+        if not any(a - .3 < x < c + .3 and b - .3 < y < d + .3 for a, b, c, d in [rc(*q) for q in WALK.values()]):
+            oak(x, y, h, px, py)
+    n = 0
+    walk = [rc(*q) for k, q in WALK.items() if k not in ("molo", "poklad", "pomost", "wyspa", "wyspa_brzeg", "plac")]
+    while n < 5200:  # kępy trawy, najgęściej przy brzegach ścieżek
+        a, b, c, d = r.choice(walk)
+        if r.random() < .5:
+            x, y = r.uniform(a - 2.5, c + 2.5), r.choice((b - abs(r.gauss(0, .8)), d + abs(r.gauss(0, .8))))
+        else:
+            x, y = r.choice((a - abs(r.gauss(0, .8)), c + abs(r.gauss(0, .8)))), r.uniform(b - 2.5, d + 2.5)
+        if height(x, y)[1] < 2.5 or any(e < x < g and f < y < h for e, f, g, h in walk + [rc(*q) for q in BUILDINGS.values()]):
+            n += 1; continue
+        tuft(x, y, max(-.05, height(x, y)[0]), r.uniform(.7, 1.5), "grass", r.randrange(99)); n += 1
+    for _ in range(420):  # trawnik w parku i na cmentarzu
+        q = rc(604, 380, 706, 490) if _ % 3 else rc(795, 588, 886, 664)
+        tuft(r.uniform(q[0], q[2]), r.uniform(q[1], q[3]), -.04, r.uniform(.45, .8), "grass", r.randrange(99))
 
 
-def east_side():
-    hs(26, 26, 35, 32, 5.6, brick(*RED), "x", 2.4)
-    hs(26, 39, 35, 47, 6.0, plaster((0.22, 0.27, 0.29)), "x", 2.4)
-    w = Face("W", 26)
-    w.window(27.4, 1.0, shutters=DOORWOOD(GREEN)); w.door(29.4, mat=DOORWOOD(BLUE)); w.window(31, 1.0, .7, 1.2); w.window(27.6, 3.6, lit=True); w.window(30.4, 3.6)
-    w.window(42.8, 1.0, shutters=DOORWOOD()); w.door(40.4, mat=DOORWOOD(OXBLOOD)); w.window(45, 1.0, shutters=DOORWOOD(), boarded=True); w.window(41, 3.7); w.window(44.4, 3.7)
-    w.box(39.2, 41.6, .05, .13, 2.55, 3.0, flat((0.05, 0.06, 0.045), .6)); w.text("GOSPODA", 40.4, 2.77, .32, flat((0.62, 0.55, 0.36), .6), .14)
-    w.lantern(31.6, 2.7, True, SODIUM, 300)
-    # droga do kopalni, zabarykadowana
-    mesh([(26, 32.6, .02), (26, 38.4, .02), (34, 38, .05), (34, 33.4, .05), (62, 41, 6.9), (62, 38, 6.9)], [(0, 3, 2, 1), (3, 5, 4, 2)], cobble((0.12, 0.11, 0.1), 4.6, .5))
-    wd = planks((0.19, 0.13, 0.08), .2, "x")
-    for i in range(7):
-        y = 32.8 + i * .85
-        beam((27.2 + (i % 2) * .5, y - .7, .1), (27.0 + (i % 3) * .3, y + .7, 1.5), .16, wd, .07)
-    for z in (.6, 1.2):
-        beam((27.2, 32.2, z), (27.3, 38.8, z + .1), .2, wd, .08)
-    crate(28.2, 34, s=1.1, rot=20); barrel(28.0, 36.4); barrel(28.4, 37.2)
-    cr(26.4, 32, 30, 39.5)
-    beam((25.6, 39.0, 0), (25.6, 39.0, 2.9), .12, wd)
-    box((25.4, 38.4, 2.2), (.06, 1.9, .42), planks((0.22, 0.16, 0.1), .5, "y")); text("KOPALNIA", (25.36, 38.4, 2.41), .30, flat((0.03, 0.025, 0.02)), "W", depth=.006); cc(25.6, 39, .2)
-    headframe(54, 45.5, 5.2)
-    villa(70, 36, 9.5)
+def lights_and_clutter():
+    for px, py, lit, rot, fl in ((506, 656, True, 1.6, False), (592, 716, True, 0, False), (571, 800, True, 3.14, False), (592, 772, False, 0, False), (561, 556, True, 3.14, False), (561, 440, False, 3.14, False),
+                                 (582, 392, True, 0, False), (561, 322, True, 3.14, False), (582, 292, False, 0, False), (651.5, 272, True, 0, False), (634.5, 214, True, 3.14, False), (561, 214, True, 3.14, False),
+                                 (690, 189, True, 1.6, False), (721.5, 486, True, 0, False), (700, 560, False, 3.14, False), (722, 390, True, 0, False), (840, 455, True, -1.57, False), (900, 435, True, 1.57, False), (965, 455, True, -1.57, False), (1035, 435, True, 1.57, False), (1094, 455, True, -1.57, False),
+                                 (682, 772, True, 3.14, False), (640, 799, True, -1.57, False), (650, 826, True, 1.57, False), (808, 588, False, 1.57, False), (527, 252, True, 1.57, False), (785, 268, True, 0, False)):
+        x, y = P2(px, py)
+        lantern_post(x, y, lit, WARM, 150, fl, rot); cc(x, y, .15)
+    for px, py, s, rot in ((511, 631, .85, 8), (517, 630.5, .7, 30), (556, 706, .9, 5), (567, 666.0, .75, -6), (707, 745, .9, 12), (608, 791, .8, 6), (566, 288, .8, 9), (800, 212, .9, 9), (776, 566, .8, 14), (668, 350, .8, 4)):
+        x, y = P2(px, py)
+        crate(x, y, 0, s, rot); cr(x - s * .55, y - s * .55, x + s * .55, y + s * .55)
+    crate(X(707), Y(745), .9, .65, 40)
+    for px, py in ((552, 712), (566, 672), (590, 704.5), (703, 595), (568, 502), (697, 388), (569, 370.5), (803, 503)):
+        x, y = P2(px, py)
+        barrel(x, y); cc(x, y, .36)
+    coil(*P2(500, 631)); cc(*P2(500, 631), .35); bollard(*P2(484, 650)); cc(*P2(484, 650), .25); sack(*P2(523, 630), 0, 30); cc(*P2(523, 630), .3)
+    boat(X(476), Y(660), -1.45, 80, 4.6); boat(X(511), Y(688), -1.45, 95, 4.2, (0.16, 0.05, 0.04))
+    kit.R.seed(12)
+    for i in range(260):
+        q = rc(*kit.R.choice([v for k, v in WALK.items() if k not in ("pomost", "wyspa", "wyspa_brzeg")]))
+        box((kit.R.uniform(q[0], q[2]), kit.R.uniform(q[1], q[3]), .0), (kit.R.uniform(.05, .2), kit.R.uniform(.04, .15), .012), flat((0.3, 0.27, 0.2)) if i % 3 else planks((0.2, 0.15, 0.1), .2, "x"), kit.R.uniform(0, 180))
 
 
-def headframe(x, y, z):
-    """Wieża szybowa kopalni soli."""
-    m = metal((0.05, 0.05, 0.055), .5)
-    top = z + 15
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            beam((x + sx * 2.6, y + sy * 2.2, z), (x + sx * .9, y + sy * .9, top), .34, m)
-    for i in range(6):
-        t, u = i / 6, (i + 1) / 6
-        a, b, zz, zy = 2.6 - 1.7 * t, 2.6 - 1.7 * u, z + 15 * t, z + 15 * u
-        for sy in (-1, 1):
-            k = (2.2 - 1.3 * t) * sy, (2.2 - 1.3 * u) * sy
-            beam((x - a, y + k[0], zz), (x + b, y + k[1], zy), .15, m); beam((x + a, y + k[0], zz), (x - b, y + k[1], zy), .15, m); beam((x - a, y + k[0], zz), (x + a, y + k[0], zz), .15, m)
-        beam((x - a, y - 2.2, zz), (x - b, y + 2.2, zy), .15, m)
-    box((x, y, top), (3.2, 3.0, .3), m)
-    for d in (-.6, .6):
-        c = Vector((x + d, y, top + 2.0))
-        lathe(c, [(1.5, 0), (1.7, 0), (1.7, .14), (1.5, .14), (1.5, 0)], m, 26, (1, 0, 0))
-        for i in range(6):
-            a = i * math.pi / 3
-            rod(c, c + Vector((0, math.cos(a), math.sin(a))) * 1.6, .05, m)
-    for s in (-1, 1):
-        beam((x - 1, y + s, top + 2), (x - 10, y + s * 2.6, z), .3, m)
-    house(x - 9, y - 4, x + 8, y + 9, 5 + z, brick(*DARKRED), "x", 2, chimney=False)
-    lamp_head((x - 1.4, y - 1.2, top + .3), True, (1.0, .08, .03), 500)
+# --------------------------------------------------- granice terenu do chodzenia ---
+def walk_grid():
+    x0, y0, x1, y1 = X(270), Y(980), X(1180), Y(170)
+    nx, ny = int((x1 - x0) / CELL), int((y1 - y0) / CELL)
+    gx, gy = np.meshgrid(x0 + (np.arange(nx) + .5) * CELL, y0 + (np.arange(ny) + .5) * CELL)
+    m = np.zeros((ny, nx), bool)
+    for q in WALK.values():
+        a, b, c, d = rc(*q)
+        m |= (gx > a) & (gx < c) & (gy > b) & (gy < d)
+    return m, gx, gy, x0, y0
 
 
-def villa(x, y, z):
-    w = plaster((0.30, 0.30, 0.31), wear=.7)
-    r = tiles((0.045, 0.045, 0.055), "y")
-    for q in ((x, y - 8, x + 9, y + 8, 9, 3.5), (x - 2, y - 11, x + 6, y - 5, 10.5, 4), (x - 2, y + 5, x + 6, y + 11, 10.5, 4)):
-        bx(q[0], q[1], z - 2, q[2], q[3], z + q[4], w)
-        house(q[0], q[1], q[2], q[3], z + q[4], w, "x" if q[4] > 10 else "y", q[5], roof=r)
-    f, g = Face("W", x), Face("W", x - 2)
-    for u in (y - 3.4, y, y + 3.4):
-        f.window(u, z + 1, 1.3, 2.3); f.window(u, z + 5.2, 1.3, 2.3)
-    for u in (y - 8, y + 8):
-        g.window(u, z + 1, 1.5, 2.4); g.window(u, z + 5.4, 1.5, 2.4, lit=(1.0, .35, .08) if u > y else False)
-    fence((x - 9, y - 14, z - 1.6), (x - 9, y + 14, z - 1.6), 2.6, .5)
-    for i, (a, b) in enumerate(((x - 7, y - 14), (x - 6, y + 15), (x - 10, y + 5))):
-        dead_tree(a, b, 9, 20 + i)
-        bpy.context.view_layer.update()
+def runs(mask, x0, y0, cell=CELL):
+    """Zamienia siatkę na możliwie duże prostokąty."""
+    m, out = mask.copy(), []
+    ny, nx = m.shape
+    for j in range(ny):
+        i = 0
+        while i < nx:
+            if m[j, i]:
+                k = i
+                while k < nx and m[j, k]:
+                    k += 1
+                t = j + 1
+                while t < ny and m[t, i:k].all():
+                    t += 1
+                m[j:t, i:k] = False
+                out.append((x0 + i * cell, y0 + j * cell, x0 + k * cell, y0 + t * cell))
+                i = k
+            else:
+                i += 1
+    return out
 
 
-# ------------------------------------------------------------------ kamery ---
-# zone: prostokąty (x0, y0, x1, y1), w których obowiązuje dane ujęcie. Strefy lekko
-# zachodzą na siebie, dzięki czemu kamera nie skacze w kółko na granicy.
-# fill: dodatkowe światła "filmowe" widoczne tylko w tym ujęciu.
-CAMERAS = {
-    "port_molo": dict(room="port", pos=(4.9, -11.6, 3.7), at=(0.4, -20.6, -0.2), fov=52, zone=[(-1.6, -25, 1.6, -14.2)],
-                      fill=[((4, -17, 4.5), COLD, 420)]),
-    "port_wejscie": dict(room="port", pos=(-4.6, -17.6, 1.5), at=(0.6, -6.5, 1.5), fov=48, zone=[(-1.6, -14.6, 1.6, -7.3)],
-                         fill=[((-3, -14, 4), COLD, 130)]),
-    "port_kapitanat": dict(room="port", pos=(6.4, -7.3, 4.9), at=(-4.6, 0.2, 0.4), fov=50, zone=[(-11, -7.6, 2.7, -1.0), (-11, -1.2, -3.0, 4.4)],
-                           fill=[((-3, -4, 5), COLD, 130)]),
-    "port_magazyn": dict(room="port", pos=(-1.2, -6.9, 4.4), at=(6.8, -0.4, 0.3), fov=54, zone=[(2.4, -8, 14, 4.4)],
-                         fill=[((5, -5, 5), COLD, 160)]),
-    "port_brama": dict(room="port", pos=(1.4, -5.9, 0.6), at=(-0.35, 4.2, 2.35), fov=52, zone=[(-3.2, -1.4, 2.7, 4.4)],
-                       fill=[((0, -2, 4), COLD, 130)]),
-    "ulica_wejscie": dict(room="town", pos=(1.55, 13.4, 4.3), at=(-0.35, 6.6, 0.3), fov=52, zone=[(-2.4, 4.4, 2.4, 10.6)],
-                          fill=[((0, 8, 5), COLD, 90)]),
-    "ulica_zakret": dict(room="town", pos=(-1.7, 8.1, 0.85), at=(1.0, 16.2, 1.65), fov=52, zone=[(-2.4, 10.0, 2.7, 17)],
-                         fill=[((0, 13, 5), COLD, 80)]),
-    "zaulek": dict(room="town", pos=(12.6, 15.3, 3.3), at=(5.0, 14.75, 0.3), fov=50, zone=[(2.1, 13, 10.5, 17)],
-                   fill=[((8, 15, 5), COLD, 100)]),
-    "zaulek_zblizenie": dict(room="town", pos=(6.9, 14.35, 0.62), at=(9.0, 15.25, 0.95), fov=42, zone=[],
-                             fill=[((7.2, 16, 2.6), COLD, 60)]),
-    "przejscie": dict(room="town", pos=(10.5, 13.4, 0.75), at=(11.9, 22.0, 2.4), fov=56, zone=[(10.3, 13, 14, 25.6)],
-                      fill=[((12, 17, 5), COLD, 80)]),
-    "rynek_gora": dict(room="town", pos=(13.0, 21.6, 6.8), at=(11.4, 32.5, 0.6), fov=58, zone=[(7.4, 25.5, 17.8, 39.4)],
-                       fill=[((10, 28, 9), COLD, 500)]),
-    "rynek_ratusz": dict(room="town", pos=(10.4, 26.0, 2.3), at=(-5.0, 36.2, 3.9), fov=58, zone=[(-6, 27.0, 5.2, 43.4), (5.1, 29.0, 7.6, 41.5)],
-                         fill=[((0, 33, 8), COLD, 420)]),
-    "rynek_kosciol": dict(room="town", pos=(13.7, 33.4, 0.9), at=(10.0, 45.6, 5.0), fov=64, zone=[(7.4, 39.0, 18.8, 47), (3.0, 41.2, 7.6, 47)],
-                          fill=[((10, 41, 7), COLD, 420)]),
-    "rynek_kopalnia": dict(room="town", pos=(13.4, 29.4, 2.0), at=(28.0, 37.8, 3.9), fov=58, zone=[(17.6, 31.0, 26, 42)],
-                           fill=[((20, 35, 8), COLD, 420)]),
-    "rynek_poludnie": dict(room="town", pos=(18.9, 45.9, 6.2), at=(13.8, 28.6, 0.4), fov=58, zone=[(-6, 23.6, 10.4, 29.1), (13.9, 23.6, 26, 31.2)],
-                           fill=[((14, 34, 9), COLD, 500)]),
-}
+def borders():
+    """Wszystko poza WALK jest zablokowane, a na krawędzi stoi żywopłot, murek albo płot."""
+    from scipy.ndimage import binary_dilation
+    m, gx, gy, x0, y0 = walk_grid()
+    ring = binary_dilation(m, iterations=3) & ~m
+    COL.extend(("r", *q) for q in runs(ring, x0, y0))
+    hard = np.zeros(m.shape, bool)
+    for a, b, c, d in [B(k) for k in BUILDINGS]:
+        hard |= (gx > a - .8) & (gx < c + .8) & (gy > b - .8) & (gy < d + .8)
+    px, py = gx / S + 644, 638 - gy / S
+    sea = (px < 550) & (py > 590) & (py < 770) | (px < 440)
+    brook = (py > 214) & (py < 262) & (px > 700)
+    crop = (py > 213) & (py < 266) & (px > 578) & (px < 704)
+    ok = ~hard & ~sea & ~brook & ~crop & ~((px > 1050) & (py < 384))
+    kit.R.seed(5)
 
-CAMERAS["tytul"] = dict(room="title", pos=(-13.5, -31.0, 6.4), at=(6.5, 12.0, 6.2), fov=46, zone=[], fill=[((-2, -12, 9), COLD, 900)])
+    def style(a, b, qx, qy):
+        L = math.dist(a, b)
+        if L < .7:
+            return
+        if qy > 800 or qx > 805 and qy > 560:
+            low_wall(a, b)
+        elif qx > 805 or qy < 345:
+            rail_fence(a, b)
+        elif 594 < qx < 720 and 365 < qy < 600 or 730 < qy < 800:
+            hedge(a, b)
+        elif int(qx / 37) % 3 == 0:
+            low_wall(a, b)
+        else:
+            hedge(a, b)
+    for dj, di in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        out = np.roll(m, (-dj, -di), (0, 1))  # sąsiad w danym kierunku
+        e = m & ~out & np.roll(ok, (-dj, -di), (0, 1))
+        ax = 1 if dj else 0
+        for r in range(e.shape[1 - ax]):
+            line = e[r, :] if ax else e[:, r]
+            i = 0
+            while i < len(line):
+                if line[i]:
+                    k = i
+                    while k < len(line) and line[k]:
+                        k += 1
+                    if ax:
+                        y = y0 + (r + (1 if dj > 0 else 0)) * CELL + dj * .22
+                        a, b = (x0 + i * CELL, y), (x0 + k * CELL, y)
+                    else:
+                        x = x0 + (r + (1 if di > 0 else 0)) * CELL + di * .22
+                        a, b = (x, y0 + i * CELL), (x, y0 + k * CELL)
+                    style(a, b, (a[0] + b[0]) / 2 / S + 644, 638 - (a[1] + b[1]) / 2 / S)
+                    i = k
+                else:
+                    i += 1
 
-SKY = (0.018, 0.027, 0.040)
-FOG = dict(color=(0.030, 0.041, 0.052), start=7.0, density=0.022)
+
+FOG = dict(color=(0.030, 0.041, 0.052), start=9.0, density=0.019)
+SKY = (0.024, 0.036, 0.053)
+MOON = 0.62
 
 
 def build():
-    port(); street(); square()
+    height = land()
+    streets(); plaza(); park(); gazebo(); houses(); fields(); island(); lights_and_clutter(); borders(); greenery(height)
     sun = bpy.data.lights.new("moon", "SUN")
-    sun.color, sun.energy, sun.angle = (0.55, 0.72, 1.0), 0.32, math.radians(3)
+    sun.color, sun.energy, sun.angle = (0.55, 0.72, 1.0), MOON, math.radians(3)
     ob = bpy.data.objects.new("moon", sun)
     ob.rotation_euler = (math.radians(48), 0, math.radians(-38))
     bpy.context.scene.collection.objects.link(ob)
+
+
+# -------------------------------------------------------------------- kamery ---
+# nazwa: (skąd: x, y mapy i wysokość w metrach), (dokąd), kąt widzenia w pionie.
+# Strefy, w których kamera działa, wylicza zones.py.
+SHOTS = {
+    "molo": ((466, 668, 3.4), (522, 636, 1.2), 50), "molo_dom": ((528, 694, 4.4), (560, 654, .9), 52), "pomost": ((498, 712, 3.8), (540, 674, .8), 50),
+    "nabrzeze": ((598, 728, 5.6), (560, 680, .6), 50), "wieza": ((584, 794, 4.8), (566, 738, .9), 52),
+    "dom4_ulica": ((560, 770, 5.2), (584, 815, .8), 52), "dom4": ((628, 812, 4.6), (572, 838, .9), 52), "dom4_przejscie": ((530, 822, 4.6), (524, 880, .6), 50), "ogrod4": ((512, 962, 4.8), (545, 925, .7), 52),
+    "tyl_zachod": ((590, 806, 4.4), (640, 788, .8), 50), "tyl_wschod": ((705, 806, 4.6), (660, 786, .9), 50), "sklep": ((668, 762, 3.6), (712, 786, 1.3), 54), "wschod_dol": ((706, 680, 4.8), (694, 735, .6), 50),
+    "ratusz": ((655, 690, 3.0), (712, 640, 2.2), 56), "plac_polnoc": ((676, 630, 4.2), (620, 594, 1.0), 52), "plac_fontanna": ((645, 592, 5.8), (645, 650, .4), 52), "plac_zachod": ((578, 700, 4.6), (604, 640, .8), 50),
+    "plac_wschod": ((713, 574, 4.6), (690, 612, .8), 54),
+    "zachodnia_1": ((594, 612, 4.4), (568, 552, 1.0), 50), "dziewiatka": ((592, 455, 4.0), (560, 480, 1.6), 54), "zachodnia_2": ((588, 378, 5.0), (568, 430, .8), 50), "zachodnia_3": ((556, 392, 5.0), (574, 335, .9), 50),
+    "stodola11": ((574, 364, 4.2), (528, 346, 1.0), 50), "zachodnia_4": ((582, 306, 5.0), (568, 262, .8), 52), "pola_zachod": ((584, 268, 4.8), (570, 215, .8), 50), "dwunastka": ((575, 272, 4.4), (532, 232, 1.4), 52),
+    "pola_polnoc_1": ((640, 222, 4.0), (595, 204, .8), 52), "pola_srodek": ((660, 282, 5.0), (642, 232, .8), 50), "pola_polnoc_2": ((655, 192, 4.4), (705, 206, .8), 52), "szesnastka": ((812, 224, 4.8), (756, 196, 1.4), 54), "mostek": ((775, 228, 3.2), (738, 238, .9), 52),
+    "pola_poludnie_1": ((655, 264, 4.2), (600, 276, .8), 50), "pola_poludnie_2": ((628, 262, 4.4), (686, 277, .8), 50), "pola_poludnie_3": ((800, 264, 4.8), (745, 277, 1.0), 52),
+    "pietnastka": ((715, 398, 4.6), (758, 366, 1.6), 54), "aleja_1": ((580, 392, 4.6), (625, 374, 1.0), 50), "stodola13": ((606, 392, 4.4), (636, 352, 1.6), 54), "aleja_2": ((710, 394, 4.6), (668, 376, .8), 50),
+    "czternastka": ((703, 454, 3.8), (724, 410, 1.5), 54), "wschodnia_1": ((726, 508, 5.0), (708, 460, .8), 50), "wschodnia_2": ((698, 500, 4.8), (714, 550, .8), 50),
+    "park_1": ((606, 394, 4.6), (640, 430, .8), 52), "park_2": ((700, 490, 4.8), (668, 455, .8), 52), "kapliczka": ((627, 491, 3.0), (645, 450, 1.5), 54), "studnia": ((676, 428, 3.2), (650, 402, 1.0), 54),
+    "osemka_1": ((584, 512, 4.4), (628, 497, 1.0), 50), "osemka_2": ((706, 512, 4.4), (660, 498, 1.0), 50), "altanka": ((776, 580, 4.6), (752, 532, 1.2), 54), "altanka_wejscie": ((728, 500, 2.6), (755, 535, 1.0), 56),
+    "kosciol": ((768, 575, 3.2), (808, 522, 2.8), 60), "kosciol_droga": ((784, 606, 4.6), (794, 550, .9), 52), "cmentarz_1": ((800, 592, 4.2), (845, 630, .7), 52), "cmentarz_2": ((888, 668, 4.6), (850, 630, 1.2), 54), "cmentarz_3": ((836, 596, 4.4), (802, 620, .6), 54),
+    "schody": ((778, 522, 4.8), (790, 460, 1.4), 55), "droga_1": ((816, 462, 4.0), (860, 444, .9), 50), "droga_2": ((950, 460, 4.4), (905, 443, .9), 50), "droga_3": ((946, 432, 4.2), (1000, 446, .9), 50), "droga_4": ((1130, 464, 4.6), (1084, 442, .9), 54),
+    "willa_brama": ((1107, 432, 4.4), (1107, 352, 3.2), 58), "willa": ((1118, 389, 2.7), (1099, 354, 2.2), 60), "willa_podjazd": ((1166, 382, 4.4), (1120, 364, 1.0), 52),
+    "wyspa_brzeg": ((404, 772, 3.0), (376, 745, 1.2), 54), "wyspa_krzyz": ((372, 800, 2.4), (326, 745, 4.0), 60), "wyspa_grob": ((358, 712, 4.2), (344, 752, .6), 54), "wyspa_polnoc": ((300, 688, 4.4), (328, 730, .8), 54), "wyspa_poludnie": ((304, 806, 4.4), (336, 775, .8), 54),
+    "aleja_wschod": ((775, 480, 4.2), (738, 500, .8), 54),
+    "plac_poludnie_2": ((696, 701, 2.5), (650, 684, 1.0), 54),
+    "podjazd": ((1128, 440, 4.8), (1107, 396, .8), 52),
+    "altanka_zblizenie": ((774.6, 538, .72), (762.4, 543.6, .95), 42),
+    "tytul": ((452, 700, 2.2), (560, 640, 4.6), 46),
+}
+
+
+def shot(name):
+    a, b, fov = SHOTS[name]
+    return dict(room="town", zone=[], hold=[], fill=[], pos=(X(a[0]), Y(a[1]), a[2]), at=(X(b[0]), Y(b[1]), b[2]), fov=fov)
+
+
+CAMERAS = {k: shot(k) for k in SHOTS}
+CAMERAS["tytul"]["room"] = "tytul"
+CAMERAS["altanka_zblizenie"]["fill"] = [((20.6, 14.2, 2.6), COLD, 60)]
+CUTS = ("altanka_zblizenie", "wyspa_krzyz", "tytul")  # ujęcia tylko do scenek, bez stref

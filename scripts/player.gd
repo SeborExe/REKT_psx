@@ -198,6 +198,6 @@ func _footsteps() -> void:
 		return
 	var phase := fposmod(anim.current_animation_position / anim.current_animation_length, 1.0)
 	if (_last_phase > 0.75 and phase < 0.5) or (_last_phase < 0.5 and phase >= 0.5):
-		var wood := absf(position.x) < 1.6 and position.z > 7.9
+		var wood := world.on_wood(position)
 		Sfx.play_any("step_wood" if wood else "step_stone", 3, -5.0 if velocity.length() > 2.0 else -10.0)
 	_last_phase = phase

@@ -8,12 +8,12 @@ const CYLINDER := 6
 const KEYS := {
 	"forward": [KEY_W, KEY_UP], "back": [KEY_S, KEY_DOWN], "left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT],
 	"run": [KEY_SHIFT], "aim": [KEY_CTRL, KEY_K], "action": [KEY_E, KEY_SPACE, KEY_ENTER], "reload": [KEY_R],
-	"turn_around": [KEY_Q], "inventory": [KEY_TAB, KEY_I], "cancel": [KEY_ESCAPE, KEY_BACKSPACE],
+	"turn_around": [KEY_Q], "inventory": [KEY_TAB, KEY_I], "map": [KEY_M], "cancel": [KEY_ESCAPE, KEY_BACKSPACE],
 }
 const PAD := {
 	"forward": [JOY_BUTTON_DPAD_UP], "back": [JOY_BUTTON_DPAD_DOWN], "left": [JOY_BUTTON_DPAD_LEFT], "right": [JOY_BUTTON_DPAD_RIGHT],
 	"run": [JOY_BUTTON_X], "action": [JOY_BUTTON_A], "reload": [JOY_BUTTON_Y], "aim": [JOY_BUTTON_RIGHT_SHOULDER],
-	"turn_around": [JOY_BUTTON_LEFT_SHOULDER], "inventory": [JOY_BUTTON_BACK], "cancel": [JOY_BUTTON_B, JOY_BUTTON_START],
+	"turn_around": [JOY_BUTTON_LEFT_SHOULDER], "inventory": [JOY_BUTTON_BACK], "map": [JOY_BUTTON_RIGHT_STICK], "cancel": [JOY_BUTTON_B, JOY_BUTTON_START],
 }
 const PAD_AXES := {
 	"forward": [JOY_AXIS_LEFT_Y, -1.0], "back": [JOY_AXIS_LEFT_Y, 1.0], "left": [JOY_AXIS_LEFT_X, -1.0], "right": [JOY_AXIS_LEFT_X, 1.0],
@@ -69,8 +69,8 @@ func reset() -> void:
 	checkpoint = {}
 
 
-func save_checkpoint(room: String) -> void:
-	checkpoint = {"room": room, "hp": maxi(hp, 60), "loaded": loaded, "items": items.duplicate(), "counts": counts.duplicate(), "flags": flags.duplicate()}
+func save_checkpoint(at: Vector3, yaw: float) -> void:
+	checkpoint = {"at": at, "yaw": yaw, "hp": maxi(hp, 60), "loaded": loaded, "items": items.duplicate(), "counts": counts.duplicate(), "flags": flags.duplicate()}
 
 
 func restore_checkpoint() -> void:
@@ -96,6 +96,10 @@ func take(item: String, amount := 1) -> void:
 	if counts[item] <= 0:
 		counts.erase(item)
 		items.erase(item)
+
+
+func places_found() -> int:
+	return Story.PLACES.keys().filter(func(n: int) -> bool: return flags.get("place_%d" % n, false)).size()
 
 
 ## Przenosi naboje z pudełka do bębna. Zwraca, ile się zmieściło.

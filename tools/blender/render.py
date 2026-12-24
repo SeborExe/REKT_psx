@@ -21,6 +21,7 @@ from PIL import Image
 
 import kit
 import world
+import zones
 
 ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
 W, H = 320, 240       # rozdzielczość gry
@@ -46,22 +47,27 @@ def g3(v):
     return [round(v[0], 4), round(v[2], 4), round(-v[1], 4)]
 
 
+def rects(rs):
+    return [[round(r[0], 3), round(-r[3], 3), round(r[2], 3), round(-r[1], 3)] for r in rs]
+
+
 def export_json():
+    zones.fill_cameras()
     cams = {}
     for name, c in world.CAMERAS.items():
         m = cam_matrix(c)
         cams[name] = dict(room=c["room"], pos=g3(m.translation), right=g3(m.col[0]), up=g3(m.col[1]), back=g3(m.col[2]),
                           fov=c["fov"], flicker=has_flicker(c),
-                          zone=[[r[0], -r[3], r[2], -r[1]] for r in c["zone"]],
+                          zone=rects(c["zone"]), hold=rects(c["hold"]),
                           fill=[dict(pos=g3(p), color=list(k), power=e) for p, k, e in c["fill"]])
-    col = [["r", a[1], -a[4], a[3], -a[2]] if a[0] == "r" else ["c", a[1], -a[2], a[3]] for a in world.COL]
+    col = [["r", *rects([a[1:]])[0]] if a[0] == "r" else ["c", round(a[1], 3), round(-a[2], 3), a[3]] for a in world.COL]
     moon = bpy.data.objects["moon"].matrix_world.to_3x3() @ Vector((0, 0, 1))
     data = dict(far=FAR, exposure=EXPOSURE, fog=world.FOG, sky=world.SKY,
-                moon=dict(dir=g3(moon), color=[0.55, 0.72, 1.0], energy=0.32),
-                lights=[dict(l, pos=g3(l["pos"])) for l in kit.LIGHTS], cameras=cams, colliders=col)
+                moon=dict(dir=g3(moon), color=[0.55, 0.72, 1.0], energy=world.MOON),
+                lights=[dict(l, pos=g3(l["pos"])) for l in kit.LIGHTS], cameras=cams, colliders=col, occluders=rects(world.BLOCK))
     os.makedirs(os.path.join(ROOT, "data"), exist_ok=True)
     with open(os.path.join(ROOT, "data", "world.json"), "w") as f:
-        json.dump(data, f, indent=1)
+        json.dump(data, f, separators=(",", ":"))
 
 
 def flicker_lamps():
@@ -72,7 +78,7 @@ def has_flicker(c):
     p, d = Vector(c["pos"]), (Vector(c["at"]) - Vector(c["pos"])).normalized()
     for l in kit.LIGHTS:
         v = Vector(l["pos"]) - p
-        if l["flicker"] and v.length < 22 and v.normalized().dot(d) > 0.35:
+        if l["flicker"] and v.length < 16 and v.normalized().dot(d) > 0.35:
             return True
     return False
 
@@ -176,7 +182,7 @@ def develop(rgb, z, c, flick):
 def main():
     a = argparse.ArgumentParser()
     a.add_argument("--cams", default="")
-    a.add_argument("--samples", type=int, default=32)
+    a.add_argument("--samples", type=int, default=16)
     a.add_argument("--preview", action="store_true")
     a.add_argument("--json-only", action="store_true")
     a.add_argument("--out", default=os.path.join(ROOT, "assets", "backgrounds"))
@@ -191,7 +197,9 @@ def main():
         return
     s = setup(24 if a.preview else a.samples)
     os.makedirs(a.out, exist_ok=True)
-    for name in (a.cams.split(",") if a.cams else world.CAMERAS):
+    for name in (a.cams.split(",") if a.cams else list(world.CAMERAS)):
+        if name not in world.CAMERAS:
+            continue
         c, t = world.CAMERAS[name], time.time()
         cam = bpy.data.objects.get("cam")
         if cam is None:

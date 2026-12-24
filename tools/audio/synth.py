@@ -4,6 +4,7 @@
 """
 import os
 import subprocess
+import sys
 import wave
 
 import numpy as np
@@ -131,12 +132,17 @@ def creak(d, a, b):
     return np.fft.irfft(np.fft.rfft(p, m) * np.fft.rfft(k, m), m)[:n] * np.sin(np.pi * np.linspace(0, 1, n)) ** .4
 
 
-def gate():
-    x = np.zeros(int(3.4 * SR))
-    put(x, click(1800), .0); put(x, metal_hit([(410, 1), (930, .6), (1710, .4)], .5, .07), .05, .5); put(x, metal_hit([(230, 1), (520, .7), (1240, .4)], .7, .12), .32, .8)
-    put(x, creak(1.8, 38, 85), .75, .9); put(x, creak(1.0, 60, 30), 1.5, .5); put(x, filt(noise(1.8), 80, 420) * np.sin(np.pi * np.linspace(0, 1, int(1.8 * SR))), .75, .25)
-    put(x, metal_hit([(95, 1), (187, .8), (420, .5), (910, .3)], .8, .2), 2.75, .9)
-    return reverb(x, 1.8, .35)
+def row():
+    """Kilka pociągnięć wiosłami."""
+    x = np.zeros(int(4.6 * SR))
+    for i in range(3):
+        at = .2 + i * 1.35
+        n = int(.8 * SR)
+        put(x, filt(noise(.8), 250, 2200) * np.sin(np.pi * np.linspace(0, 1, n)) ** 2 * slow(.8, 14, .3, 1), at, .9)
+        put(x, creak(.6, 26, 44), at + .1, .35)
+        for _ in range(7):
+            put(x, click(rng.uniform(500, 1300), .02), at + .7 + rng.uniform(0, .4), rng.uniform(.05, .2))
+    return reverb(x, 1.2, .2)
 
 
 def bell(f=146.8, d=6.5):
@@ -248,7 +254,7 @@ def reload():
 
 SOUNDS = {
     **{"step_wood%d" % i: (lambda: step("wood"), .5) for i in (1, 2, 3)}, **{"step_stone%d" % i: (lambda: step("stone"), .5) for i in (1, 2, 3)},
-    "gunshot": (gunshot, .97), "empty": (lambda: click(2600), .4), "bite": (bite, .7), "thud": (thud, .8), "gate": (gate, .8), "bell": (bell, .85), "sting": (sting, .8),
+    "gunshot": (gunshot, .97), "empty": (lambda: click(2600), .4), "bite": (bite, .7), "thud": (thud, .8), "bell": (bell, .85), "sting": (sting, .8),
     "reload": (reload, .5),
     "locked": (lambda: reverb(np.concatenate([metal_hit([(380, 1), (860, .6), (1900, .4)], .13, .04)] * 3 + [np.zeros(2000)]), .8, .3), .6),
     "ui_move": (lambda: tone(660, .06, .002, .05), .25), "ui_ok": (lambda: np.concatenate([tone(440, .07, .002, .03), tone(880, .16, .002, .14)]), .3), "ui_back": (lambda: np.concatenate([tone(520, .07, .002, .03), tone(300, .14, .002, .12)]), .3),
@@ -256,6 +262,7 @@ SOUNDS = {
     "zombie_idle1": (lambda: reverb(voice(1.9, [92, 118, 104, 74], [U_, O_, A_, U_], .35, .5), .7, .2), .6), "zombie_idle2": (lambda: reverb(voice(2.3, [80, 88, 126, 70], [O_, U_, O_, U_], .5, .6), .7, .2), .6),
     "zombie_attack": (lambda: reverb(voice(1.2, [120, 185, 150, 96], [O_, A_, E_, A_], .5, .8), .7, .2), .85), "zombie_hit": (lambda: voice(.55, [170, 140, 90], [E_, A_, O_], .5, .8), .8), "zombie_death": (lambda: reverb(voice(2.1, [165, 150, 96, 58], [A_, A_, O_, U_], .6, .9), .8, .25), .85),
     "hero_hurt": (lambda: voice(.42, [175, 205, 130], [A_, E_, A_], .3, .25), .75), "hero_death": (lambda: reverb(voice(1.5, [200, 170, 120, 84], [A_, A_, O_, U_], .4, .4), .8, .2), .8),
+    "row": (row, .6),
     "amb_port": (amb_port, .5), "amb_town": (amb_town, .5), "music_title": (music_title, .7), "music_danger": (music_danger, .6),
 }
 
@@ -263,6 +270,8 @@ SOUNDS = {
 def main():
     os.makedirs(OUT, exist_ok=True)
     for name, (fn, peak) in SOUNDS.items():
+        if len(sys.argv) > 1 and name not in sys.argv[1:]:
+            continue
         x = fn()
         assert np.isfinite(x).all(), name
         x = x / (np.abs(x).max() + 1e-9) * peak

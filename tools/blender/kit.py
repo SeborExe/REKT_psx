@@ -620,3 +620,264 @@ def boat(x, y, z, rot, L=4.6, c=(0.10, 0.16, 0.17)):
         box(p, (1.5, .28, .05), planks((0.2, 0.14, 0.08), .2, "x"), rot)
     p = m @ Vector((.25, -.1 * L, .55))
     beam(p, m @ Vector((-.5, .35 * L, .72)), .05, planks((0.25, 0.18, 0.1), .2, "y"))
+
+
+# ------------------------------------------------------- teren i roślinność ---
+@material
+def terrain(g):
+    """Trawa, a przy wodzie piasek. Przejście zależy od wysokości i szumu."""
+    pos = g.pos()
+    nz, fine = g.noise(pos, .7, 8.0, .72), g.noise(pos, 9.0, 6.0, .75)
+    grass = g.mix(nz, (0.022, 0.035, 0.014), (0.085, 0.085, 0.036))
+    grass = g.mix(g.step(fine, .35, .7), g.mix(.5, grass, (0.012, 0.018, 0.008)), grass)
+    sand = g.mix(fine, (0.22, 0.20, 0.165), (0.40, 0.38, 0.33))
+    k = g.step(g.math("ADD", g.height(), g.math("MULTIPLY", nz, .5)), .02, .16)
+    g.out(g.mix(k, sand, grass), g.step(g.height(), -1.4, -.9, .25, .95), g.bump(g.math("ADD", nz, g.math("MULTIPLY", fine, .4)), .9, .12))
+
+
+@material
+def leaves(g, a=(0.035, 0.055, 0.018), b=(0.12, 0.085, 0.025)):
+    r = g.n("ObjectInfo").outputs["Random"]
+    nz = g.noise(g.pos(), 2.5, 3.0)
+    g.out(g.mix(g.math("MULTIPLY", g.math("ADD", nz, r), .55), a, b), .8)
+
+
+@material
+def bark(g):
+    s = g.scaled(g.pos(), (9.0, 9.0, 1.3))
+    nz = g.noise(s, 1.6, 6.0, .7)
+    g.out(g.mix(nz, (0.02, 0.016, 0.012), (0.12, 0.095, 0.07)), .95, g.bump(nz, .9, .05))
+
+
+@material
+def flesh(g):
+    """Surowe mięso: włókna wzdłuż bryły, pasma tłuszczu i ciemne żyły."""
+    pos = g.pos()
+    fib = g.noise(g.scaled(pos, (9, 9, 1.4)), 1.0, 5.0, .65)
+    lump, fat = g.noise(pos, 1.5, 6.0, .65), g.noise(g.scaled(pos, (2.4, 2.4, 1.1)), 1.0, 9.0, .75)
+    col = g.mix(g.step(fib, .34, .66), (0.085, 0.008, 0.008), (0.27, 0.036, 0.030))
+    col = g.mix(g.step(lump, .56, .74), col, (0.20, 0.022, 0.030))
+    col = g.mix(g.step(g.math("ABSOLUTE", g.math("SUBTRACT", fat, .5)), .030, .012), col, (0.36, 0.22, 0.16))
+    col = g.mix(g.step(g.math("ABSOLUTE", g.math("SUBTRACT", lump, .44)), .018, .006), col, (0.05, 0.006, 0.014))
+    g.out(col, .24, g.bump(g.math("ADD", fib, lump), .9, .09))
+
+
+_shared = {}
+
+
+def shared(key, make):
+    """Jedna siatka, wiele kopii: las ma setki drzew, ale tylko kilka modeli."""
+    if key not in _shared:
+        v, f, mats, idx = make()
+        me = bpy.data.meshes.new(key)
+        me.from_pydata([tuple(q) for q in v], [], f)
+        for m in mats:
+            me.materials.append(m)
+        me.polygons.foreach_set("material_index", idx)
+        me.update()
+        _shared[key] = me
+    return _shared[key]
+
+
+def put(me, x, y, z=0.0, rot=0.0, s=1.0, sz=None):
+    ob = bpy.data.objects.new(me.name, me)
+    ob.matrix_world = Matrix.Translation((x, y, z)) @ Matrix.Rotation(rot, 4, "Z") @ Matrix.Diagonal((s, s, sz or s, 1))
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+def _tube(v, f, idx, p, q, r0, r1, n=6):
+    d = (q - p).to_track_quat("Z", "Y")
+    b = len(v)
+    for c, r in ((p, r0), (q, r1)):
+        for i in range(n):
+            a = 2 * math.pi * i / n
+            v.append(c + d @ Vector((r * math.cos(a), r * math.sin(a), 0)))
+    for i in range(n):
+        k = (i + 1) % n
+        f.append((b + i, b + k, b + n + k, b + n + i)); idx.append(0)
+
+
+def _oak(seed, h, leaf_n, spread):
+    def make():
+        rr, v, f, idx, tips = random.Random(seed), [], [], [], []
+
+        def grow(p, d, l, r, n):
+            q = p + d * l
+            _tube(v, f, idx, p, q, r, r * .7)
+            if n <= 1:
+                tips.append(q)
+            if n:
+                for _ in range(3):
+                    e = (d * .8 + Vector((rr.uniform(-1, 1), rr.uniform(-1, 1), rr.uniform(-.1, .7))) * spread).normalized()
+                    grow(q, e, l * rr.uniform(.6, .82), r * .6, n - 1)
+        grow(Vector((0, 0, -.2)), Vector((rr.uniform(-.08, .08), rr.uniform(-.08, .08), 1)).normalized(), h * .34, h * .042, 4)
+        for _ in range(leaf_n):
+            c = rr.choice(tips) + Vector((rr.gauss(0, .34), rr.gauss(0, .34), rr.gauss(0, .26)))
+            a, b = [Vector((rr.uniform(-1, 1), rr.uniform(-1, 1), rr.uniform(-1, 1))).normalized() * rr.uniform(.09, .19) for _ in "ab"]
+            k = len(v)
+            v.extend((c - a - b, c + a - b, c + a + b, c - a + b)); f.append((k, k + 1, k + 2, k + 3)); idx.append(1)
+        return v, f, (bark(), leaves()), idx
+    return make
+
+
+def oak(x, y, h=6.0, seed=0, rot=0.0, z=0.0):
+    k = seed % 4
+    put(shared("oak%d" % k, _oak(40 + k, 6.0, 1500, .75)), x, y, z, rot, h / 6.0)
+
+
+def pine(x, y, z=0.0, h=11.0, seed=0, rot=0.0):
+    k = seed % 3
+
+    def make():
+        rr, v, f, idx = random.Random(70 + k), [], [], []
+        _tube(v, f, idx, Vector((0, 0, -.5)), Vector((0, 0, 10)), .2, .03)
+        z0 = 1.1
+        while z0 < 10.2:
+            t = (z0 - 1.1) / 9.1
+            for i in range(11):
+                a, l = 2 * math.pi * (i + rr.random()) / 11, (2.3 * (1 - t) ** .85 + .16) * rr.uniform(.75, 1.15)
+                w = .22 * l + .07
+                d, s = Vector((math.cos(a), math.sin(a), 0)), Vector((-math.sin(a), math.cos(a), 0))
+                b, c = len(v), Vector((0, 0, z0 + rr.uniform(-.1, .1)))
+                v.extend((c + Vector((0, 0, .12)), c + d * l * .55 + s * w - Vector((0, 0, l * .14)), c + d * l - Vector((0, 0, l * .36)), c + d * l * .55 - s * w - Vector((0, 0, l * .14))))
+                f.append((b, b + 1, b + 2, b + 3)); idx.append(1)
+            z0 += .34 + .1 * (1 - t)
+        return v, f, (bark(), leaves((0.012, 0.024, 0.014), (0.03, 0.046, 0.024))), idx
+    put(shared("pine%d" % k, make), x, y, z, rot, h / 10.0)
+
+
+def tuft(x, y, z=0.0, s=1.0, kind="grass", seed=0):
+    """Kępa trawy, zboża albo krzak żywopłotu."""
+    k = seed % 3
+
+    def make():
+        rr, v, f, idx = random.Random(90 + k), [], [], []
+        n, h, w, r = {"grass": (16, .26, .022, .16), "wheat": (34, .85, .016, .22), "bush": (330, 0, 0, 0)}[kind]
+        for _ in range(n):
+            b = len(v)
+            if kind == "bush":
+                a, u = rr.uniform(0, 6.28), rr.uniform(-1, 1)
+                c = Vector((math.sqrt(1 - u * u) * math.cos(a) * .42, math.sqrt(1 - u * u) * math.sin(a) * .42, .45 + u * .45)) * rr.uniform(.75, 1.05)
+                p, q = [Vector((rr.uniform(-1, 1), rr.uniform(-1, 1), rr.uniform(-1, 1))).normalized() * rr.uniform(.05, .10) for _ in "ab"]
+                v.extend((c - p - q, c + p - q, c + p + q, c - p + q)); f.append((b, b + 1, b + 2, b + 3))
+            else:
+                a, d = rr.uniform(0, 6.28), rr.uniform(0, r)
+                c, s2 = Vector((d * math.cos(a), d * math.sin(a), 0)), Vector((-math.sin(a), math.cos(a), 0)) * w
+                tip = c + Vector((rr.uniform(-.1, .1), rr.uniform(-.1, .1), h * rr.uniform(.6, 1.1)))
+                v.extend((c - s2, c + s2, tip + s2 * (2.2 if kind == "wheat" else .2), tip - s2 * (2.2 if kind == "wheat" else .2))); f.append((b, b + 1, b + 2, b + 3))
+            idx.append(0)
+        m = {"grass": leaves((0.03, 0.045, 0.015), (0.10, 0.095, 0.04)), "wheat": leaves((0.12, 0.10, 0.035), (0.30, 0.23, 0.09)), "bush": leaves((0.016, 0.030, 0.012), (0.045, 0.058, 0.022))}[kind]
+        return v, f, (m,), idx
+    put(shared(kind + str(k), make), x, y, z, seed * 1.7, s)
+
+
+def hedge(a, b, h=1.0):
+    a, b = Vector((*a, 0)), Vector((*b, 0))
+    n = max(1, round((b - a).length / .5))
+    for i in range(n + 1):
+        p = a.lerp(b, i / n)
+        tuft(p.x + R.uniform(-.05, .05), p.y + R.uniform(-.05, .05), -.05, h * R.uniform(.92, 1.12), "bush", R.randrange(99))
+
+
+def low_wall(a, b, h=.62):
+    a, b = Vector((*a, 0)), Vector((*b, 0))
+    d, n = (b - a).normalized(), max(1, round((b - a).length / .42))
+    m, l = flat((0.17, 0.165, 0.155), .9, .8, .7), (b - a).length / n
+    for i in range(n):
+        for z in (0, h / 2):
+            p = a + d * l * (i + .5 + (.2 if z else 0))
+            box((p.x, p.y, z - .03), (l * .97, .30 + R.uniform(-.05, .06), h / 2 + .03 + R.uniform(-.03, .04)), m, math.degrees(math.atan2(d.y, d.x)) + R.uniform(-4, 4), 0, R.uniform(-2, 2))
+
+
+def rail_fence(a, b, h=1.05):
+    a, b = Vector((*a, 0)), Vector((*b, 0))
+    wd = planks((0.13, 0.095, 0.06), .2, "z")
+    n = max(1, round((b - a).length / 1.6))
+    up = Vector((0, 0, 1))
+    for i in range(n + 1):
+        p = a.lerp(b, i / n)
+        beam(p - up * .1, p + up * h + Vector((R.uniform(-.04, .04), R.uniform(-.04, .04), 0)), .10, wd)
+    for z in (.38, .82):
+        for i in range(n):
+            beam(a.lerp(b, i / n) + up * (z + R.uniform(-.04, .04)), a.lerp(b, (i + 1) / n) + up * (z + R.uniform(-.04, .04)), .07, wd, .035)
+
+
+def lantern_post(x, y, lit=True, color=WARM, power=130, flicker=False, rot=0.0):
+    wd = planks((0.10, 0.07, 0.045), .2, "z")
+    c, s = math.cos(rot), math.sin(rot)
+    beam((x, y, -.1), (x, y, 2.5), .13, wd)
+    beam((x - .1 * c, y - .1 * s, 2.32), (x + .62 * c, y + .62 * s, 2.32), .07, wd); beam((x, y, 1.9), (x + .42 * c, y + .42 * s, 2.3), .05, wd)
+    rod((x + .52 * c, y + .52 * s, 2.3), (x + .52 * c, y + .52 * s, 2.16), .008, IRON())
+    lamp_head((x + .52 * c, y + .52 * s, 1.72), lit, color, power, flicker)
+
+
+def dress(f, a, b, floors=2, doors=(), step=2.5, lit=(), boarded=(), sh=None, z0=1.0, fh=2.75, w=.85, h=1.25, skip=()):
+    """Okna w równych odstępach, z pominięciem drzwi. lit i boarded to numery okien."""
+    n = max(1, int((b - a - .8) / step))
+    k = 0
+    for fl in range(floors):
+        for i in range(n):
+            u = a + (b - a) * (i + .5) / n
+            if fl == 0 and any(abs(u - d) < 1.35 for d in doors) or k in skip:
+                k += 1; continue
+            f.window(u, z0 + fl * fh, w, h, lit=k in lit, shutters=sh, boarded=k in boarded)
+            k += 1
+
+
+def beamwork(f, a, b, z0, z1):
+    m = planks((0.065, 0.042, 0.028), .3, "z")
+    f.box(a, b, 0, .06, z0, z0 + .16, m); f.box(a, b, 0, .06, z1 - .16, z1, m)
+    n = max(2, round((b - a) / 1.7))
+    for i in range(n + 1):
+        u = a + (b - a) * i / n
+        f.box(max(a, u - .07), min(b, u + .07), 0, .055, z0, z1, m)
+    for u, s in ((a, 1), (b, -1)):
+        f.beam(u, z0 + .1, u + s * (b - a) / n * .9, z1 - .1, .13, m, .01)
+
+
+def bench(x, y, rot):
+    wd = planks((0.12, 0.08, 0.045), .14, "x")
+    a = math.radians(rot)
+    P = lambda u, v, z: (x + u * math.cos(a) - v * math.sin(a), y + u * math.sin(a) + v * math.cos(a), z)
+    for v in (-.18, 0, .18):
+        box(P(0, v, .43), (1.6, .15, .04), wd, rot)
+    for z in (.6, .78):
+        box(P(0, -.27, z), (1.6, .04, .13), wd, rot)
+    for u in (-.7, .7):
+        box(P(u, 0, 0), (.06, .5, .43), IRON(), rot); box(P(u, -.27, .4), (.05, .05, .55), IRON(), rot)
+
+
+def stall(x, y, rot, col):
+    a = math.radians(rot)
+    P = lambda u, v, z: (x + u * math.cos(a) - v * math.sin(a), y + u * math.sin(a) + v * math.cos(a), z)
+    wd = planks((0.15, 0.10, 0.06), .18, "x")
+    box(P(0, 0, .75), (2.3, 1.1, .07), wd, rot); box(P(0, -.5, 0), (2.3, .05, .8), wd, rot)
+    for u in (-1.1, 1.1):
+        for v, h in ((-.6, 2.0), (.6, 2.5)):
+            beam(P(u, v, 0), P(u, v, h), .07, wd)
+    cl, wh = flat(col, .95, .6), flat((0.36, 0.33, 0.27), .95, .6)
+    for i in range(8):  # pasiasta plandeka
+        u0, u1 = -1.35 + i * .3375, -1.35 + (i + 1) * .3375
+        sag = lambda u: -.07 * math.sin((u + 1.35) / 2.7 * math.pi * 3) ** 2
+        mesh([P(u0, -.95, 1.86 + sag(u0)), P(u1, -.95, 1.86 + sag(u1)), P(u1, .75, 2.56 + sag(u1)), P(u0, .75, 2.56 + sag(u0)),
+              P(u0, -.97, 1.62), P(u1, -.97, 1.62 + .05 * (i % 2))], [(0, 1, 2, 3), (4, 5, 1, 0)], cl if i % 2 else wh)
+    for u in (-.8, -.35, .3, .8):
+        heap(P(u, 0, .82), .2, .14, salt() if u < 0 else flat((0.2, 0.1, 0.05)), int(u * 10))
+
+
+def arch(f, u, w, z, o, mat):
+    n, pts = 8, []
+    for s in (-1, 1):
+        f.box(u + s * w, u + s * (w - .2), 0, o, 0, z, mat)
+        prev = None
+        for i in range(n + 1):
+            t = i / n * math.radians(62)
+            r = w * 1.9
+            p = (u + s * (w - r + r * math.cos(t)), z + r * math.sin(t))
+            if s * (p[0] - u) < 0:
+                p = (u, p[1])
+            if prev:
+                a, b = f.p(prev[0], o / 2, prev[1]), f.p(p[0], o / 2, p[1])
+                beam(a, b, .2, mat, o) if f.side in "EW" else beam(a, b, .2, mat, o)
+            prev = p

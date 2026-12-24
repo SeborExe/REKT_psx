@@ -1,14 +1,20 @@
 extends Node
-## Automatyczne przejście dema: steruje postacią wirtualnymi klawiszami i robi zrzuty ekranu.
+## Automatyczne przejście gry: steruje postacią wirtualnymi klawiszami i robi zrzuty ekranu.
 ##   godot --path . --fixed-fps 30 res://tests/playthrough.tscn -- --shots=/tmp/shots
-##   dodatkowe --from=town pomija port, a --menus sprawdza menu, śmierć i sterowanie nowoczesne
-## Kończy się kodem 0, gdy bot dojdzie do napisu końcowego.
+##   dodatkowe --menus sprawdza menu, śmierć i sterowanie nowoczesne,
+##   a --tour=a,b,c idzie tylko do wybranych miejsc i nie spotyka zombie
+## Kończy się kodem 0, gdy bot odkryje wszystkie 17 miejsc.
 
-const LIMIT := 420.0
+const LIMIT := 1500.0
+const CELL := 0.25
+const ROUTE := ["sailor", "hut", "ladder", "hatch", "house4", "pool", "house5", "cart", "shop", "town_hall", "stall", "house8", "shrine", "mayor", "barn11",
+	"mine", "salt", "field", "house16", "bridge", "barn13", "hay", "well", "priest", "chained", "townsman", "stairs", "church", "grave", "villa"]
 
 var main: Control
 var shots := ""
-var from_town := false
+var tour: PackedStringArray = []
+var nav: AStarGrid2D
+var seen_cameras := {}
 var menus := false
 var _held := {}
 var _t := 0.0
@@ -20,7 +26,8 @@ func _ready() -> void:
 		if a.begins_with("--shots="):
 			shots = a.trim_prefix("--shots=")
 			DirAccess.make_dir_recursive_absolute(shots)
-		from_town = from_town or a == "--from=town"
+		if a.begins_with("--tour="):
+			tour = a.trim_prefix("--tour=").split(",")
 		menus = menus or a == "--menus"
 	Game.modern_controls = false
 	main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
@@ -30,12 +37,14 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	if main.world and main.world.player:
+		seen_cameras[main.world.camera_name] = true
 	if _t > LIMIT:
 		fail("przekroczony czas")
 
 
 func fail(why: String) -> void:
-	print("BŁĄD: ", why, "  kamera=", main.world.camera_name if main.world else "-", " gracz=", main.world.player.position if main.world else Vector3.ZERO)
+	print("BŁĄD: ", why, "  kamera=", main.world.camera_name if main.world else "-", " gracz=", World.map_px(main.world.player.position) if main.world else Vector2.ZERO)
 	await shot("blad")
 	get_tree().quit(1)
 
@@ -77,7 +86,7 @@ func wait(s: float) -> void:
 ## Przeklikuje okna tekstu, dopóki gracz nie odzyska sterowania.
 func skip_text() -> void:
 	await wait(0.2)
-	while main._busy and main._leave == "":
+	while main._busy and main._leave == "" and main._fade > 0.9:
 		await tap("action")
 		await wait(0.05)
 
@@ -134,7 +143,168 @@ func use(at: Vector2) -> void:
 	await tap("action")
 
 
+## Siatka przejść z tych samych danych, z których gra buduje ściany.
+func _build_nav() -> void:
+	nav = AStarGrid2D.new()
+	nav.region = Rect2i(-240, -320, 620, 560)
+	nav.cell_size = Vector2(CELL, CELL)
+	nav.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	nav.update()
+	nav.fill_solid_region(nav.region, true)
+	var d := World.data()
+	for c: Dictionary in d["cameras"].values():
+		for r: Array in c["zone"]:
+			var from := Vector2i(floori(r[0] / CELL), floori(r[1] / CELL))
+			nav.fill_solid_region(Rect2i(from, Vector2i(ceili(r[2] / CELL), ceili(r[3] / CELL)) - from), false)
+	var m := 0.38
+	for c: Array in d["colliders"]:
+		var r: Array = c.slice(1) if c[0] == "r" else [c[1] - c[3], c[2] - c[3], c[1] + c[3], c[2] + c[3]]
+		var from := Vector2i(ceili((r[0] - m) / CELL), ceili((r[1] - m) / CELL))
+		var to := Vector2i(floori((r[2] + m) / CELL), floori((r[3] + m) / CELL))
+		nav.fill_solid_region(Rect2i(from, to - from + Vector2i.ONE), true)
+	# odcięte skrawki, na przykład za stertą siana, nie mogą być celem
+	var todo: Array[Vector2i] = [_nearest(World.px(Story.START)), _nearest(World.px(Story.LANDING))]
+	var reached := {}
+	while not todo.is_empty():
+		var q: Vector2i = todo.pop_back()
+		if reached.has(q) or nav.is_point_solid(q):
+			continue
+		reached[q] = true
+		for step: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			todo.append(q + step)
+	nav.fill_solid_region(nav.region, true)
+	for q: Vector2i in reached:
+		nav.set_point_solid(q, false)
+
+
+func _nearest(p: Vector2) -> Vector2i:
+	var c := Vector2i((p / CELL).round())
+	for r in 14:
+		var best := Vector2i.MAX
+		for x in range(-r, r + 1):
+			for y in range(-r, r + 1):
+				var q := c + Vector2i(x, y)
+				if nav.region.has_point(q) and not nav.is_point_solid(q) and (best == Vector2i.MAX or (Vector2(q) * CELL).distance_to(p) < (Vector2(best) * CELL).distance_to(p)):
+					best = q
+		if best != Vector2i.MAX:
+			return best
+	return c
+
+
+func here() -> Vector2:
+	return Vector2(main.world.player.position.x, main.world.player.position.z)
+
+
+## Idzie najkrótszą drogą, a po drodze walczy, jeśli coś go goni.
+func travel(to: Vector2) -> void:
+	for attempt in 12:
+		var cells := nav.get_id_path(_nearest(here()), _nearest(to))
+		if cells.is_empty():
+			await fail("brak drogi do %s" % World.map_px(Vector3(to.x, 0, to.y)))
+			return
+		var points: Array = []
+		for i in cells.size():
+			if i == cells.size() - 1 or i > 0 and cells[i + 1] - cells[i] != cells[i] - cells[i - 1]:
+				points.append(Vector2(cells[i]) * CELL)
+		await go(points, true, _threat)
+		if main._busy:
+			await _cutscene()
+		if not _threat():
+			return
+		await fight()
+
+
+func _threat() -> bool:
+	if main._busy or main.world.player.state == Player.State.GRABBED:
+		return true
+	if not Game.has("revolver"):
+		return false
+	var z: Zombie = main.world.closest_enemy(main.world.player.position, 6.5)
+	return z != null and z.dangerous()
+
+
+func _cutscene() -> void:
+	await wait(1.0)
+	await shot("zombie_zeruje")
+	await wait(2.6)
+	await shot("zombie_odwraca_glowe")
+	while main._busy:
+		await wait(0.1)
+	await wait(1.6)
+	await shot("zombie_wstaje")
+
+
+func fight() -> void:
+	release()
+	var pl: Player = main.world.player
+	var hp := Game.hp
+	var shots_fired := 0
+	press("aim", true)
+	while pl.state != Player.State.DEAD:
+		var z: Zombie = main.world.closest_enemy(pl.position, 8.0)
+		if pl.state == Player.State.GRABBED:
+			await tap("left")
+			press("aim", true)
+			continue
+		if z == null or not z.dangerous():
+			break
+		if Game.loaded + Game.counts.get("ammo", 0) == 0:
+			await fail("zabrakło nabojów")
+			return
+		var to := z.global_position - pl.position
+		if absf(pl.facing().signed_angle_to(to, Vector3.UP)) > 0.12 and pl.state in [Player.State.AIM, Player.State.FREE]:
+			await turn_to(Vector2(z.global_position.x, z.global_position.z))
+		var before := Game.loaded
+		press("action", true)
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		press("action", false)
+		if Game.loaded < before:
+			shots_fired += 1
+			if shots_fired == 2:
+				await shot("strzal")
+		await wait(0.3)
+	release()
+	print("walka: strzały %d, HP %d -> %d, naboje %d" % [shots_fired, hp, Game.hp, Game.loaded + Game.counts.get("ammo", 0)])
+	if pl.state == Player.State.DEAD:
+		await fail("bot zginął")
+	await wait(0.8)
+	if Game.hp < 45 and Game.has("bandage"):
+		Game.take("bandage")
+		Game.hp = mini(100, Game.hp + 60)
+
+
+func visit(id: String) -> void:
+	var s: Dictionary = Story.SPOTS.filter(func(q: Dictionary) -> bool: return q["id"] == id)[0]
+	var at := World.px(s["px"])
+	await travel(at)
+	var had := Game.items.size()
+	await shot(id)
+	await use(at)
+	await wait(0.3)
+	if not main._busy:
+		await fail("miejsce %s nie reaguje, odległość %.2f" % [id, here().distance_to(at)])
+		return
+	await wait(0.7)
+	await shot(id + "_tekst")
+	await skip_text()
+	if s.has("boat"):
+		while main._fade > 0.05:
+			await wait(0.1)
+		while main._fade < 0.95:
+			await wait(0.1)
+		await wait(1.0)
+		await shot(id + "_przeprawa")
+		while main.world.player.state != Player.State.FREE or main._busy:
+			await wait(0.1)
+	if s.has("item"):
+		await check(Game.items.size() > had or Game.flags.get(id, false), "zabrano: " + id)
+	if s.has("place"):
+		await check(Game.flags.get("place_%d" % s["place"], false), "odkryto miejsce %d" % s["place"])
+
+
 func _script() -> void:
+	_build_nav()
 	await wait(2.0)
 	await shot("tytul")
 	if menus:
@@ -146,143 +316,39 @@ func _script() -> void:
 	while main.world == null:
 		await tap("action")
 		await wait(0.1)
-	if from_town:
-		await wait(2.4)
-		await skip_text()
-		for item in ["revolver", "journal"]:
-			Game.give(item)
-		Game.give("ammo", 6)
-		Game.loaded = 5
-		main._leave = "town"
-	else:
-		await _port()
-	while main.world == null or main.world.room != "town":
-		await wait(0.1)
-	await wait(1.4)
-	await shot("ulica")
-	await go([Vector2(0, -8.5), Vector2(0.4, -12.6)])
-	await shot("zakret")
-	await go([Vector2(1.6, -14.6)])
-	await go([Vector2(4.3, -14.4)], true, func() -> bool: return main._busy)
-	await wait(1.0)
-	await shot("zombie_zeruje")
-	await wait(2.6)
-	await shot("zombie_odwraca_glowe")
-	while main._busy:
-		await wait(0.1)
-	await wait(1.6)
-	await shot("zombie_wstaje")
-	var z: Zombie = main.world.zombie
-	while z.state != Zombie.State.BITE:
-		await wait(0.1)
-	await wait(0.5)
-	await shot("chwyt")
-	while main.world.player.state != Player.State.FREE:
-		await tap("left")
-	print("HP po ugryzieniu: ", Game.hp)
-	press("back", true)
-	await wait(1.6)
-	press("back", false)
-	press("aim", true)
-	await wait(0.7)
-	var fired := 0
-	while z.alive() and Game.loaded + Game.counts.get("ammo", 0) > 0 and main.world.player.state != Player.State.DEAD:
-		if main.world.player.state == Player.State.GRABBED:
-			await tap("left")
-			continue
-		var before := Game.loaded
-		press("action", true)
-		await get_tree().physics_frame
-		await get_tree().physics_frame
-		press("action", false)
-		if Game.loaded < before:
-			fired += 1
-			if fired == 2:
-				await shot("strzal")
-		await wait(0.3)
-	release()
-	print("strzały: ", fired, "  zombie żyje: ", z.alive(), "  HP: ", Game.hp)
-	if z.alive():
-		await fail("zombie przeżył")
-		return
-	await wait(3.5)
-	await shot("po_walce")
-	await go([Vector2(6.8, -14.0), Vector2(9.6, -14.2 - 0.4)])
-	await use(Vector2(9.75, -15.2))
-	await skip_text()
-	await go([Vector2(11.8, -14.8), Vector2(12.0, -18.5)])
-	await shot("przejscie")
-	await go([Vector2(12.0, -27.0)])
-	await shot("rynek")
-	await go([Vector2(6.0, -31.6), Vector2(2.0, -34.0)])
-	await shot("ratusz")
-	await go([Vector2(5.8, -40.6), Vector2(8.0, -41.5)])
-	await shot("kosciol")
-	await go([Vector2(17.6, -38.0), Vector2(20.5, -35.6)])
-	await shot("kopalnia")
-	await go([Vector2(17.9, -33.0), Vector2(17.6, -27.0)])
-	await shot("rynek_poludnie")
-	await go([Vector2(17.6, -33.0), Vector2(16.6, -36.0), Vector2(14.4, -42.4), Vector2(10.0, -43.9)])
-	await use(Vector2(10, -45.6))
-	while main._leave == "":
-		await tap("action")
-		await wait(0.1)
-	await wait(4.0)
-	await shot("zakonczenie")
-	print("OK, przejście zajęło %.0f s" % _t)
-	get_tree().quit(0)
-
-
-func _port() -> void:
 	await wait(2.4)
-	await shot("molo")
+	await shot("start")
 	await skip_text()
-	await go([Vector2(0.1, 17.0)], false)
-	await shot("molo_marsz")
-	await go([Vector2(0, 10.5)])
-	await shot("wejscie_do_portu")
-	await go([Vector2(-0.5, 5.6), Vector2(-4.6, 3.4)])
-	await shot("kapitanat")
-	await go([Vector2(-0.6, -1.0), Vector2(0, -3.0)])
-	await shot("brama")
-	await use(Vector2(0, -4.3))
-	await wait(1.6)
-	await shot("brama_zamknieta")
-	await skip_text()
-	await go([Vector2(-3.5, 1.5), Vector2(-4.9, 2.3)])
-	await use(Vector2(-5.9, 2.6))
-	for i in 4:
-		await wait(0.2)
-		await tap("action")
-	await shot("dziennik")
-	await skip_text()
-	assert(Game.has("gate_key"))
-	await go([Vector2(-2.0, 1.0), Vector2(3.4, 0.5), Vector2(7.6, -1.5), Vector2(8.3, -2.7)])
-	await shot("doker")
-	await use(Vector2(8.45, -3.75))
-	await skip_text()
-	if not Game.has("revolver"):
-		await fail("brak rewolweru")
+	if not tour.is_empty():
+		for z: Zombie in main.world.zombies:
+			z.queue_free()
+		main.world.zombies.clear()
+		Game.flags["awake"] = true
+		for id in tour:
+			await visit(id)
+		print("OK, wycieczka")
+		get_tree().quit(0)
 		return
-	await tap("inventory")
-	await wait(0.4)
-	await shot("ekwipunek")
+	await visit("journal")
+	await check(Game.has("journal"), "dziennik")
+	for id: String in ROUTE:
+		await visit(id)
+	await tap("map")
+	await wait(0.5)
+	await tap("right")
+	await wait(0.1)
+	await shot("mapa")
 	await tap("cancel")
-	await wait(0.2)
-	press("aim", true)
-	await wait(0.6)
-	await shot("celowanie")
-	release()
 	await wait(0.3)
-	await go([Vector2(5.0, -0.5), Vector2(0.3, -1.6), Vector2(0, -3.1)])
-	await use(Vector2(0, -4.3))
-	while main._leave == "" and main.world != null and main.world.room == "port":
-		await tap("action")
-		await wait(0.1)
-		if main._fade < 0.05:
-			break
-	await wait(2.6)
-	await shot("animacja_bramy")
+	await visit("boat")
+	for id in ["tomb", "cross"]:
+		await visit(id)
+	await check(Game.places_found() == 17 and Game.flags.get("all_found", false), "wszystkie 17 miejsc")
+	await visit("boat_back")
+	await check(World.map_px(main.world.player.position).x > 500, "powrót z wyspy")
+	print("kamery użyte: %d z %d" % [seen_cameras.size(), World.data()["cameras"].size()])
+	print("OK, przejście zajęło %.0f s, HP %d, naboje %d" % [_t, Game.hp, Game.loaded + Game.counts.get("ammo", 0)])
+	get_tree().quit(0)
 
 
 func check(ok: bool, what: String) -> void:
@@ -341,10 +407,14 @@ func _menus() -> void:
 	await tap("cancel")
 	await wait(0.3)
 	await check(not main._busy, "powrót z ekwipunku")
-	main._leave = "town"
-	await wait(3.0)
-	pl = main.world.player
-	pl.position = Vector3(4.3, 0, -14.6)
+	await tap("map")
+	await wait(0.3)
+	await shot("mapa")
+	await tap("cancel")
+	await wait(0.3)
+	var gazebo := World.px(Vector2(764, 520))
+	pl.position = Vector3(gazebo.x, 0, gazebo.y)
+	Game.save_checkpoint(pl.position, 0.0)
 	Game.hp = 12
 	while pl.state != Player.State.DEAD:
 		await wait(0.1)
@@ -358,7 +428,9 @@ func _menus() -> void:
 		await tap("action")
 		await wait(0.1)
 	await wait(1.2)
-	await check(main.world.room == "town" and Game.hp == 85 and main.world.zombie.state == Zombie.State.FEEDING, "powrót do punktu kontrolnego")
+	await check(Game.hp == 85 and main.world.player.position.distance_to(Game.checkpoint["at"]) < 1.0 and not Game.flags.get("awake", false), "powrót do punktu kontrolnego")
+	while not Game.flags.get("awake", false) or main._busy:
+		await wait(0.1)
 	await tap("cancel")
 	await wait(0.4)
 	await shot("pauza")

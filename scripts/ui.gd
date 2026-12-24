@@ -10,11 +10,11 @@ const RED := Color(0.75, 0.12, 0.10)
 const ITEMS := {
 	"revolver": {"name": "Rewolwer", "about": "Sześciostrzałowy. Pachnie solą i prochem."},
 	"ammo": {"name": "Naboje .38", "about": "Pasują do rewolweru."},
-	"gate_key": {"name": "Klucz do bramy", "about": "Ciężki, mosiężny. Na zawieszce: PORT."},
 	"journal": {"name": "Dziennik kapitana", "about": "Ostatnie wpisy kapitana portu."},
 	"bandage": {"name": "Bandaż", "about": "Czysty opatrunek. Przywraca siły."},
 }
-const ICONS := {"revolver": "revolver", "ammo": "ammo", "gate_key": "key", "journal": "book", "bandage": "bandage"}
+const MAP_VIEW := Rect2(170, 38, 1380, 1035)  # wycinek mapy z Minecrafta widoczny na assets/ui/mapa.png
+const ICONS := {"revolver": "revolver", "ammo": "ammo", "journal": "book", "bandage": "bandage"}
 
 var modal := false
 
@@ -239,6 +239,67 @@ func menu(entries: Callable, at: Vector2, start := 0, cancellable := true, on_si
 	await frame()
 	modal = false
 	return i
+
+
+## Krótki napis u góry ekranu, nie zatrzymuje gry.
+func toast(text: String) -> void:
+	for old in get_tree().get_nodes_in_group("toast"):
+		old.queue_free()
+	var l := label(self, text, Rect2(10, 10, 300, 32), CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+	l.add_to_group("toast")
+	l.modulate.a = 0.0
+	var t := l.create_tween()
+	t.tween_property(l, "modulate:a", 1.0, 0.4)
+	t.tween_interval(2.8)
+	t.tween_property(l, "modulate:a", 0.0, 0.8)
+	t.tween_callback(l.queue_free)
+
+
+## Mapa miasteczka. Nazwy pojawiają się dopiero po odkryciu miejsca.
+func town_map(player_at: Vector2, player_yaw: float) -> void:
+	modal = true
+	Sfx.play("ui_ok")
+	var sheet := picture(self, "res://assets/ui/mapa.png", Vector2.ZERO)
+	var k := SIZE.x / MAP_VIEW.size.x
+	var known: Array = Story.PLACES.keys().filter(func(n: int) -> bool: return Game.flags.get("place_%d" % n, false))
+	var ink := Color(0.16, 0.09, 0.05)
+	var tags := {}
+	for n: int in Story.PLACES:
+		var at: Vector2 = (Story.PLACES[n]["map"] - MAP_VIEW.position) * k
+		var l := label(sheet, str(n) if n in known else "?", Rect2(at.x - 12, at.y - 9, 24, 16), Color(0.55, 0.05, 0.03) if n in known else Color(ink, 0.55), HORIZONTAL_ALIGNMENT_CENTER)
+		l.add_theme_color_override("font_shadow_color", Color(0.86, 0.78, 0.60, 0.9))
+		tags[n] = l
+	var me := Control.new()
+	me.position = (player_at - MAP_VIEW.position) * k
+	me.draw.connect(func() -> void:
+		var f := Vector2(sin(player_yaw), cos(player_yaw))
+		var side := f.orthogonal()
+		me.draw_colored_polygon(PackedVector2Array([f * 6.0, -f * 4.0 + side * 4.0, -f * 4.0 - side * 4.0]), Color(0.08, 0.05, 0.03))
+		me.draw_colored_polygon(PackedVector2Array([f * 4.0, -f * 2.8 + side * 2.6, -f * 2.8 - side * 2.6]), Color(0.95, 0.75, 0.2)))
+	sheet.add_child(me)
+	var bar := panel(Rect2(0, 220, 320, 20), Color(0.05, 0.035, 0.025, 0.92), Color(0.05, 0.035, 0.025))
+	var text := label(bar, "", Rect2(6, 1, 230, 16))
+	label(bar, "%d/%d" % [known.size(), Story.PLACES.size()], Rect2(240, 1, 74, 16), DIM, HORIZONTAL_ALIGNMENT_RIGHT)
+	var at := -1
+	var t := 0.0
+	await frame()
+	while not (pressed("cancel") or pressed("map") or pressed("action") or pressed("inventory")):
+		var step := int(pressed("right") or pressed("back")) - int(pressed("left") or pressed("forward"))
+		if step != 0 and not known.is_empty():
+			at = posmod(at + step, known.size()) if at >= 0 else (0 if step > 0 else known.size() - 1)
+			Sfx.play("ui_move")
+		text.text = "SALT TOWN" if at < 0 else "%d. %s: %s" % [known[at], Story.PLACES[known[at]]["name"], Story.PLACES[known[at]]["state"]]
+		text.size.x = 230
+		t += get_process_delta_time()
+		me.visible = fmod(t, 0.8) < 0.55
+		for n: int in tags:
+			tags[n].visible = at < 0 or known[at] != n or fmod(t, 0.4) < 0.25
+		await frame()
+	Sfx.play("ui_back")
+	sheet.queue_free()
+	bar.queue_free()
+	await frame()
+	modal = false
 
 
 # --------------------------------------------------------------- ekwipunek ---

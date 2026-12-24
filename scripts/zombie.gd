@@ -1,6 +1,6 @@
 class_name Zombie
 extends Actor
-## Zombie: żeruje, wstaje, człapie w stronę gracza, chwyta i gryzie.
+## Zombie: żeruje albo krąży po okolicy, człapie w stronę gracza, chwyta i gryzie.
 
 enum State { FEEDING, RISING, WANDER, CHASE, LUNGE, BITE, HIT, DEAD }
 
@@ -8,15 +8,21 @@ const SPEED := 0.52
 const TURN := 1.5
 const GRAB_RANGE := 0.92
 const BITE_DAMAGE := 11
-const HP := 6
+const HP := 5
+const NOTICE := 7.5   # z tylu metrów zauważa gracza
+const LOSE := 13.0    # powyżej tylu odpuszcza
+const ROAM := 1.8
 
+var id := ""
+var home := Vector3.ZERO
 var state := State.FEEDING
 var hp := HP
 
 var _timer := 0.0
 var _bite := 0.0
 var _moan := 3.0
-var _wander := Vector3.ZERO
+var _target := Vector3.ZERO
+var _blocked := 0.0
 
 
 func _physics_process(delta: float) -> void:
@@ -26,6 +32,8 @@ func _physics_process(delta: float) -> void:
 	var to_player := player.global_position - global_position
 	to_player.y = 0.0
 	var dist := to_player.length()
+	if dist > World.AWAKE_RANGE:
+		return
 	match state:
 		State.FEEDING:
 			if anim.current_animation != "turn_head":
@@ -33,9 +41,18 @@ func _physics_process(delta: float) -> void:
 		State.RISING:
 			if _timer == 0.0:
 				state = State.CHASE
+		State.WANDER:
+			_moans(delta)
+			_roam(delta)
+			if dist < NOTICE and player.state != Player.State.DEAD and _blocked <= 0.0 and world.sees(global_position + Vector3.UP, player.global_position + Vector3.UP):
+				state = State.CHASE
 		State.CHASE:
 			_moans(delta)
-			if player.state == Player.State.DEAD:
+			if dist > LOSE or _blocked > 5.0:
+				state = State.WANDER
+				home = global_position
+				_target = home
+			elif player.state == Player.State.DEAD:
 				play("idle", 1.0, 0.3)
 			else:
 				var off := turn_towards(player.global_position, TURN * delta)
@@ -73,9 +90,37 @@ func _physics_process(delta: float) -> void:
 				velocity = -facing() * 0.8
 			if _timer == 0.0:
 				state = State.CHASE
+	var before := global_position
 	move_and_slide()
 	position.y = 0.0
+	# przy płocie w końcu rezygnuje, a po chwili znów zaczyna się rozglądać
+	if state == State.CHASE and velocity.length() > 0.1 and global_position.distance_to(before) < 0.25 * SPEED * delta:
+		_blocked += delta
+	else:
+		_blocked = maxf(0.0, _blocked - delta * (0.5 if state == State.WANDER else 2.0))
 	animate(delta)
+
+
+func _roam(delta: float) -> void:
+	if _timer > 0.0:
+		play("idle", 1.0, 0.3)
+		return
+	var to := _target - global_position
+	to.y = 0.0
+	if to.length() < 0.3 or _target == Vector3.ZERO or get_slide_collision_count() > 0:
+		_target = home + Vector3(randf_range(-ROAM, ROAM), 0, randf_range(-ROAM, ROAM))
+		_timer = randf_range(1.5, 4.5)
+		return
+	var off := turn_towards(_target, TURN * delta)
+	play("walk", 0.8, 0.3)
+	velocity = facing() * SPEED * 0.7 * _gait() * (1.0 if off < 1.0 else 0.2)
+
+
+## Strzał słychać z daleka.
+func hear() -> void:
+	if state == State.WANDER:
+		state = State.CHASE
+		_blocked = 0.0
 
 
 ## Człapanie: przyspiesza na zdrowej nodze, zwalnia na ciągniętej.
@@ -126,8 +171,7 @@ func shot(damage: int) -> void:
 		world.enemy_died(self)
 	elif state == State.FEEDING:
 		rise()
-		world.zombie_awake.emit()
-	elif state in [State.CHASE, State.LUNGE, State.HIT]:
+	elif state in [State.WANDER, State.CHASE, State.LUNGE, State.HIT]:
 		Sfx.play("zombie_hit", -3.0, randf_range(0.92, 1.08))
 		_stagger(length_of("hit"))
 
@@ -137,4 +181,4 @@ func alive() -> bool:
 
 
 func dangerous() -> bool:
-	return state not in [State.DEAD, State.FEEDING]
+	return state not in [State.DEAD, State.FEEDING, State.WANDER]

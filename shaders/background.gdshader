@@ -4,7 +4,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_always, fog_disabled, shadows_disabled;
 #include "ps1_common.gdshaderinc"
 
-const int SHADOWS = 4;
+const int SHADOWS = 6;
 
 uniform sampler2D image_on : filter_nearest, repeat_disable;
 uniform sampler2D image_off : filter_nearest, repeat_disable;

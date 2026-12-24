@@ -5,22 +5,23 @@ extends Node3D
 
 const BG_SHADER := preload("res://shaders/background.gdshader")
 const BG_PATH := "res://assets/backgrounds/%s.png"
-const OCCLUDER_AREA := 12.0
-const NEAREST_ENEMY_VIEW := 13.0
+const MAP_ORIGIN := Vector2(644, 638)  # fontanna, środek świata
+const MAP_SCALE := 0.16                # metry na piksel mapy
+const SHADOWS := 6
+const AWAKE_RANGE := 30.0              # dalsze postacie stoją w miejscu
+const WOOD := [Rect2(478, 625, 66, 29), Rect2(534, 643, 60, 28), Rect2(511, 673, 53, 11), Rect2(741, 511, 29, 48), Rect2(729, 212, 22, 50)]
 
 signal interacted(spot: Dictionary)
 signal player_died
-signal zombie_awake
-signal zombie_dead
+signal place_found(number: int)
 
 static var _data := {}
 
-var room := ""
 var camera: Camera3D
 var camera_name := ""
 var camera_locked := false
 var player: Player
-var zombie: Zombie
+var zombies: Array[Zombie] = []
 var spots: Array[Dictionary] = []
 
 var _bg: ShaderMaterial
@@ -44,17 +45,25 @@ static func vec(a: Array) -> Vector3:
 	return Vector3(a[0], a[1], a[2])
 
 
-func build(room_name: String) -> void:
-	room = room_name
+## Piksel mapy na położenie w świecie (x, z).
+static func px(p: Vector2) -> Vector2:
+	return (p - MAP_ORIGIN) * MAP_SCALE
+
+
+static func map_px(p: Vector3) -> Vector2:
+	return Vector2(p.x, p.z) / MAP_SCALE + MAP_ORIGIN
+
+
+func build() -> void:
 	var d := data()
 	for l: Dictionary in d["lights"]:
 		_lights.append({"pos": vec(l["pos"]), "color": vec(l["color"]), "power": l["power"], "flicker": l["flicker"]})
 	for cam_name: String in d["cameras"]:
 		var c: Dictionary = d["cameras"][cam_name]
-		if c["room"] == room:
+		if not c["zone"].is_empty():
 			_cams[cam_name] = c
 	_build_camera()
-	_build_colliders(d["colliders"])
+	_build_colliders(d["colliders"], d["occluders"])
 
 
 func _build_camera() -> void:
@@ -79,40 +88,47 @@ func _build_camera() -> void:
 	camera.environment = env
 
 
-func _build_colliders(list: Array) -> void:
-	var walls := StaticBody3D.new()
-	walls.collision_layer = 1
-	walls.collision_mask = 0
-	var blockers := StaticBody3D.new()  # tylko duże bryły zasłaniają światło i strzały
-	blockers.collision_layer = 2
-	blockers.collision_mask = 0
-	add_child(walls)
-	add_child(blockers)
+func _build_colliders(list: Array, occluders: Array) -> void:
+	var walls := _body(1)
 	for c: Array in list:
-		var shape := CollisionShape3D.new()
 		if c[0] == "r":
-			var box := BoxShape3D.new()
-			box.size = Vector3(c[3] - c[1], 4.0, c[4] - c[2])
-			shape.shape = box
-			shape.position = Vector3((c[1] + c[3]) / 2.0, 2.0, (c[2] + c[4]) / 2.0)
-			var over_water: bool = c[2] > 7.0
-			if box.size.x * box.size.z > OCCLUDER_AREA and not over_water:
-				blockers.add_child(shape.duplicate())
+			walls.add_child(_box(c.slice(1)))
 		else:
+			var shape := CollisionShape3D.new()
 			var cylinder := CylinderShape3D.new()
 			cylinder.radius = c[3]
 			cylinder.height = 4.0
 			shape.shape = cylinder
 			shape.position = Vector3(c[1], 2.0, c[2])
-		walls.add_child(shape)
+			walls.add_child(shape)
+	var blockers := _body(2)  # tylko budynki zasłaniają światło i strzały
+	for r: Array in occluders:
+		blockers.add_child(_box(r))
 
 
-func add_player(at: Vector2, yaw_deg: float) -> void:
+func _body(layer: int) -> StaticBody3D:
+	var b := StaticBody3D.new()
+	b.collision_layer = layer
+	b.collision_mask = 0
+	add_child(b)
+	return b
+
+
+func _box(r: Array) -> CollisionShape3D:
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(r[2] - r[0], 4.0, r[3] - r[1])
+	shape.shape = box
+	shape.position = Vector3((r[0] + r[2]) / 2.0, 2.0, (r[1] + r[3]) / 2.0)
+	return shape
+
+
+func add_player(at: Vector3, yaw: float) -> void:
 	player = Player.new()
 	add_child(player)
 	player.setup("hero", self)
-	player.position = Vector3(at.x, 0, at.y)
-	player.yaw = deg_to_rad(yaw_deg)
+	player.position = at
+	player.yaw = yaw
 	player.play("idle")
 	player.gun.visible = Game.has("revolver")
 	player.fired.connect(_on_fired)
@@ -120,13 +136,19 @@ func add_player(at: Vector2, yaw_deg: float) -> void:
 	_choose_camera()
 
 
-func add_zombie(at: Vector2, yaw_deg: float) -> void:
-	zombie = Zombie.new()
-	add_child(zombie)
-	zombie.setup("zombie", self)
-	zombie.position = Vector3(at.x, 0, at.y)
-	zombie.yaw = deg_to_rad(yaw_deg)
-	zombie.play("feed")
+func add_zombie(id: String, at: Vector2, yaw_deg: float, feeding: bool) -> Zombie:
+	var z := Zombie.new()
+	add_child(z)
+	z.setup("zombie", self)
+	z.id = id
+	z.position = Vector3(at.x, 0, at.y)
+	z.home = z.position
+	z.yaw = deg_to_rad(yaw_deg)
+	z.state = Zombie.State.FEEDING if feeding else Zombie.State.WANDER
+	z.play("feed" if feeding else "idle")
+	z.anim.seek(randf(), true)
+	zombies.append(z)
+	return z
 
 
 func add_corpse(model: String, animation: String, at: Vector2, yaw_deg: float) -> Actor:
@@ -174,19 +196,19 @@ static func _spark_texture() -> Texture2D:
 
 
 # ------------------------------------------------------------------ kamery ---
-func _in_zone(cam_name: String, p: Vector3) -> bool:
-	for r: Array in _cams[cam_name]["zone"]:
+func _in_zone(cam_name: String, p: Vector3, kind: String) -> bool:
+	for r: Array in _cams[cam_name][kind]:
 		if p.x >= r[0] and p.x <= r[2] and p.z >= r[1] and p.z <= r[3]:
 			return true
 	return false
 
 
-## Kamera zostaje, dopóki gracz jest w jej strefie. Dopiero potem szukamy następnej.
+## Kamera zostaje, dopóki gracz jest w jej szerszej strefie "hold", żeby na granicy nic nie migało.
 func camera_for(p: Vector3, current := "") -> String:
-	if current != "" and _in_zone(current, p):
+	if _cams.has(current) and _in_zone(current, p, "hold"):
 		return current
 	for cam_name: String in _cams:
-		if _in_zone(cam_name, p):
+		if _in_zone(cam_name, p, "zone"):
 			return cam_name
 	return current
 
@@ -252,7 +274,10 @@ func _physics_process(delta: float) -> void:
 		if l["flicker"]:
 			l["base"] = l.get_or_add("base", l["power"])
 			l["power"] = l["base"] * maxf(_flicker, 0.02)
-	for a in actors():
+	var near := actors().filter(func(a: Actor) -> bool: return a.global_position.distance_to(camera.global_position) < AWAKE_RANGE)
+	near.sort_custom(func(a: Actor, b: Actor) -> bool:
+		return a.global_position.distance_squared_to(camera.global_position) < b.global_position.distance_squared_to(camera.global_position))
+	for a: Actor in near:
 		a.update_lights(delta)
 		var m := a.material
 		m.set_shader_parameter("moon_dir", vec(d["moon"]["dir"]))
@@ -260,8 +285,7 @@ func _physics_process(delta: float) -> void:
 		m.set_shader_parameter("ambient", vec(d["sky"]) * 1.7 + Vector3(0.9, 0.7, 0.4) * _flash * 0.25)
 		var hips := a.bone_position("hips")
 		shadows.append(Vector4(hips.x, 0.0, hips.z, 0.62))
-	while shadows.size() < 4:
-		shadows.append(Vector4.ZERO)
+	shadows.resize(SHADOWS)
 	_bg.set_shader_parameter("shadows", PackedVector4Array(shadows))
 	_bg.set_shader_parameter("flicker", _flicker)
 	_bg.set_shader_parameter("flash", Vector4(_flash_pos.x, _flash_pos.y, _flash_pos.z, _flash))
@@ -270,10 +294,26 @@ func _physics_process(delta: float) -> void:
 		var k := maxf(0.0, 1.0 - absf(beat - 0.2) / 0.2)
 		s.visible = k > 0.05
 		s.pixel_size = 0.0034 * camera.global_position.distance_to(s.global_position) * k
+	_find_places()
 	if player.state == Player.State.FREE and Input.is_action_just_pressed("action"):
 		var spot := spot_in_reach()
 		if not spot.is_empty():
 			interacted.emit(spot)
+
+
+func _find_places() -> void:
+	var p := Vector2(player.position.x, player.position.z)
+	for s in spots:
+		var key := "place_%d" % s.get("place", 0)
+		if s.has("place") and not Game.flags.get(key, false) and p.distance_to(s["at"]) < maxf(s["r"] + 1.0, 3.2):
+			Game.flags[key] = true
+			place_found.emit(s["place"])
+			return
+
+
+func on_wood(p: Vector3) -> bool:
+	var m := map_px(p)
+	return WOOD.any(func(r: Rect2) -> bool: return r.has_point(m))
 
 
 func spot_in_reach() -> Dictionary:
@@ -292,22 +332,38 @@ func spot_in_reach() -> Dictionary:
 
 # ------------------------------------------------------------------- walka ---
 func closest_enemy(from: Vector3, reach: float) -> Zombie:
-	if zombie and zombie.alive() and zombie.global_position.distance_to(from) < reach and sees(from + Vector3.UP, zombie.global_position + Vector3.UP):
-		return zombie
-	return null
+	var best: Zombie = null
+	for z in zombies:
+		var d := z.global_position.distance_to(from)
+		if z.alive() and d < reach and sees(from + Vector3.UP, z.global_position + Vector3.UP):
+			best = z
+			reach = d
+	return best
+
+
+## Czy coś właśnie poluje na gracza w pobliżu. Od tego zależy muzyka.
+func in_danger() -> bool:
+	return zombies.any(func(z: Zombie) -> bool: return z.dangerous() and z.global_position.distance_to(player.global_position) < 12.0)
 
 
 func _on_fired(origin: Vector3, direction: Vector3) -> void:
 	_flash = 1.0
 	_flash_pos = origin
 	_muzzle_flash(origin)
-	var target := closest_enemy(player.global_position, 20.0)
-	if target == null:
-		return
-	var to := target.global_position - player.global_position
-	to.y = 0.0
-	var off := absf(direction.signed_angle_to(to, Vector3.UP))
-	if off < atan2(0.34, to.length()) + deg_to_rad(2.5):
+	var target: Zombie = null
+	var nearest := 20.0
+	for z in zombies:
+		if not z.alive():
+			continue
+		var to := z.global_position - player.global_position
+		to.y = 0.0
+		if to.length() < 14.0:
+			z.hear()
+		var off := absf(direction.signed_angle_to(to, Vector3.UP))
+		if to.length() < nearest and off < atan2(0.34, to.length()) + deg_to_rad(2.5) and sees(origin, z.global_position + Vector3.UP):
+			target = z
+			nearest = to.length()
+	if target:
 		target.shot(2 if randf() < 0.15 else 1)
 
 
@@ -328,7 +384,7 @@ func enemy_died(z: Zombie) -> void:
 	get_tree().create_timer(1.3).timeout.connect(func() -> void:
 		if is_instance_valid(z):
 			pool_of_blood(z.bone_position("chest"), 0.9, true))
-	zombie_dead.emit()
+	Game.flags["dead_" + z.id] = true
 
 
 func blood(at: Vector3, amount: int) -> void:
