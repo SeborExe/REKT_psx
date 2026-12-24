@@ -1,0 +1,224 @@
+"""Renderuje tła i eksportuje data/world.json.
+
+  python render.py                      wszystkie ujęcia w pełnej jakości
+  python render.py --cams zaulek,port_brama --preview
+  python render.py --json-only          tylko kolizje, kamery i światła
+"""
+import argparse
+import json
+import math
+import os
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+import bpy
+import numpy as np
+from mathutils import Matrix, Vector
+from PIL import Image
+
+import kit
+import world
+
+ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
+W, H = 320, 240       # rozdzielczość gry
+SS = 2                # tła liczone są w 640x480 i zmniejszane
+FAR = 200.0           # zakres mapy głębi, zapisanej logarytmicznie w 16 bitach
+EXPOSURE = 2.6
+
+
+def cam_matrix(c):
+    p, t = Vector(c["pos"]), Vector(c["at"])
+    return Matrix.Translation(p) @ (t - p).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+
+
+def tonemap(x):
+    """Ta sama krzywa jest w shaders/ps1_common.gdshaderinc."""
+    x = np.maximum(x * EXPOSURE, 0)
+    x = (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14)
+    return np.clip(x, 0, 1) ** (1 / 2.2)
+
+
+def g3(v):
+    """Blender (Z w górę) na Godota (Y w górę)."""
+    return [round(v[0], 4), round(v[2], 4), round(-v[1], 4)]
+
+
+def export_json():
+    cams = {}
+    for name, c in world.CAMERAS.items():
+        m = cam_matrix(c)
+        cams[name] = dict(room=c["room"], pos=g3(m.translation), right=g3(m.col[0]), up=g3(m.col[1]), back=g3(m.col[2]),
+                          fov=c["fov"], flicker=has_flicker(c),
+                          zone=[[r[0], -r[3], r[2], -r[1]] for r in c["zone"]],
+                          fill=[dict(pos=g3(p), color=list(k), power=e) for p, k, e in c["fill"]])
+    col = [["r", a[1], -a[4], a[3], -a[2]] if a[0] == "r" else ["c", a[1], -a[2], a[3]] for a in world.COL]
+    moon = bpy.data.objects["moon"].matrix_world.to_3x3() @ Vector((0, 0, 1))
+    data = dict(far=FAR, exposure=EXPOSURE, fog=world.FOG, sky=world.SKY,
+                moon=dict(dir=g3(moon), color=[0.55, 0.72, 1.0], energy=0.32),
+                lights=[dict(l, pos=g3(l["pos"])) for l in kit.LIGHTS], cameras=cams, colliders=col)
+    os.makedirs(os.path.join(ROOT, "data"), exist_ok=True)
+    with open(os.path.join(ROOT, "data", "world.json"), "w") as f:
+        json.dump(data, f, indent=1)
+
+
+def flicker_lamps():
+    return [o for o in bpy.data.objects if o.lightgroup == "flicker"]
+
+
+def has_flicker(c):
+    p, d = Vector(c["pos"]), (Vector(c["at"]) - Vector(c["pos"])).normalized()
+    for l in kit.LIGHTS:
+        v = Vector(l["pos"]) - p
+        if l["flicker"] and v.length < 22 and v.normalized().dot(d) > 0.35:
+            return True
+    return False
+
+
+def setup(samples):
+    s = bpy.context.scene
+    s.render.engine = "CYCLES"
+    s.cycles.device = "CPU"
+    s.cycles.samples = samples
+    s.cycles.use_adaptive_sampling = True
+    s.cycles.adaptive_threshold = 0.03
+    s.cycles.use_denoising = True
+    s.cycles.max_bounces = 4
+    s.cycles.diffuse_bounces = 2
+    s.cycles.glossy_bounces = 2
+    s.cycles.sample_clamp_indirect = 4
+    s.cycles.sample_clamp_direct = 20
+    s.cycles.caustics_reflective = s.cycles.caustics_refractive = False
+    s.render.use_persistent_data = True
+    s.render.resolution_x, s.render.resolution_y = W * SS, H * SS
+    s.render.resolution_percentage = 100
+    s.view_layers[0].use_pass_z = True
+    s.view_settings.view_transform = "Raw"
+    w = bpy.data.worlds.new("night")
+    if w.node_tree is None:
+        w.use_nodes = True
+    nt = w.node_tree
+    nt.nodes.clear()
+    bg, out = nt.nodes.new("ShaderNodeBackground"), nt.nodes.new("ShaderNodeOutputWorld")
+    bg.inputs[0].default_value = (*world.SKY, 1)
+    bg.inputs[1].default_value = 1.0
+    nt.links.new(bg.outputs[0], out.inputs[0])
+    s.world = w
+    im = s.render.image_settings
+    im.media_type = "MULTI_LAYER_IMAGE"
+    im.file_format = "OPEN_EXR_MULTILAYER"
+    im.color_depth = "32"
+    return s
+
+
+def shoot(s, path):
+    import OpenEXR
+    s.render.filepath = path
+    bpy.ops.render.render(write_still=True)
+    if not os.path.exists(path):
+        path += ".exr"
+    with OpenEXR.File(path, separate_channels=True) as f:
+        ch = {}
+        for p in f.parts:
+            ch.update({k: v.pixels for k, v in p.channels.items()})
+        pick = lambda end: next(np.array(v, np.float32) for k, v in ch.items() if k.endswith(end))
+        rgb = np.stack([pick("Combined." + c) for c in "RGB"], -1)
+        z = pick("Depth.Z") if any(k.endswith("Depth.Z") for k in ch) else pick("Z.V" if any(k.endswith("Z.V") for k in ch) else ".Z")
+    os.remove(path)
+    return rgb, z
+
+
+def develop(rgb, z, c, flick):
+    """Mgła, poświata latarni i wywołanie obrazu, już w docelowej rozdzielczości."""
+    hh, ww = z.shape
+    fog, sky = world.FOG, z > FAR * 0.9
+    col = np.array(fog["color"], np.float32)
+    f = 1 - np.exp(-np.maximum(z - fog["start"], 0) * fog["density"])
+    f = np.where(sky, 1.0, f)[..., None]
+    yy = np.linspace(1, 0, hh, dtype=np.float32)[:, None, None]
+    fc = col * (1.0 + 0.0 * yy)
+    rng = np.random.default_rng(7)  # chmury na niebie
+    cl = np.asarray(Image.fromarray((rng.random((9, 14)) * 255).astype(np.uint8)).resize((ww, hh), Image.BICUBIC), np.float32) / 255
+    cl2 = np.asarray(Image.fromarray((rng.random((22, 36)) * 255).astype(np.uint8)).resize((ww, hh), Image.BICUBIC), np.float32) / 255
+    sk = col * (0.55 + 0.55 * cl + 0.25 * cl2)[..., None]
+    fc = np.where(sky[..., None], sk, fc)
+    out = rgb * (1 - f) + fc * f
+    m = cam_matrix(c).inverted()
+    k = 0.5 * hh / math.tan(math.radians(c["fov"]) / 2)
+    X, Y = np.meshgrid(np.arange(ww), np.arange(hh))
+    for l in kit.LIGHTS:
+        if l["flicker"] and not flick:
+            continue
+        p = m @ Vector(l["pos"])
+        d = -p.z
+        if d < 0.6 or d > 80:
+            continue
+        x, y = ww / 2 + p.x / d * k, hh / 2 - p.y / d * k
+        if not (-60 < x < ww + 60 and -60 < y < hh + 60):
+            continue
+        xi, yi = int(np.clip(x, 0, ww - 1)), int(np.clip(y, 0, hh - 1))
+        near = z[max(0, yi - 2):yi + 3, max(0, xi - 2):xi + 3]
+        if near.size and near.max() < d - 0.6:
+            continue
+        r2 = (X - x) ** 2 + (Y - y) ** 2
+        s1, s2 = max(5, 0.42 * k / d), max(16, 1.7 * k / d)
+        a = 0.075 * math.exp(-d * 0.012) * (l["power"] / 260) ** 0.5
+        g = a * np.exp(-r2 / (2 * s1 * s1)) + a * 0.30 * np.exp(-np.sqrt(r2) / s2)
+        out = out + g[..., None].astype(np.float32) * np.array(l["color"], np.float32)
+    x = tonemap(out)
+    blur = np.asarray(Image.fromarray((x * 255).astype(np.uint8)).resize((ww // 2, hh // 2), Image.BOX).resize((ww, hh), Image.BILINEAR), np.float32) / 255
+    x = np.clip(x + 0.35 * (x - blur), 0, 1)  # lekkie wyostrzenie po zmniejszeniu
+    return Image.fromarray((x * 255 + 0.5).astype(np.uint8))
+
+
+def main():
+    a = argparse.ArgumentParser()
+    a.add_argument("--cams", default="")
+    a.add_argument("--samples", type=int, default=32)
+    a.add_argument("--preview", action="store_true")
+    a.add_argument("--json-only", action="store_true")
+    a.add_argument("--out", default=os.path.join(ROOT, "assets", "backgrounds"))
+    a = a.parse_args()
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    t = time.time()
+    world.build()
+    bpy.context.view_layer.update()
+    export_json()
+    print("świat: %d obiektów, %.1fs" % (len(bpy.data.objects), time.time() - t), flush=True)
+    if a.json_only:
+        return
+    s = setup(24 if a.preview else a.samples)
+    os.makedirs(a.out, exist_ok=True)
+    for name in (a.cams.split(",") if a.cams else world.CAMERAS):
+        c, t = world.CAMERAS[name], time.time()
+        cam = bpy.data.objects.get("cam")
+        if cam is None:
+            cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
+            s.collection.objects.link(cam)
+            s.camera = cam
+        cam.matrix_world = cam_matrix(c)
+        cam.data.sensor_fit = "VERTICAL"
+        cam.data.angle_y = math.radians(c["fov"])
+        cam.data.clip_end = 400
+        fills = [kit.lamp(p, k, e, 1.2, export=False) for p, k, e in c["fill"]]
+        for variant in ((True, False) if has_flicker(c) else (True,)):
+            for o in flicker_lamps():
+                o.hide_render = not variant
+            rgb, z = shoot(s, "/tmp/%s.exr" % name)
+            hh, ww = H, W
+            rgb = rgb.reshape(hh, SS, ww, SS, 3).mean((1, 3))
+            z = z.reshape(hh, SS, ww, SS).min((1, 3))
+            develop(rgb, z, c, variant).save(os.path.join(a.out, name + ("" if variant else "_off") + ".png"))
+        for o in flicker_lamps():
+            o.hide_render = False
+        for o in fills:
+            bpy.data.objects.remove(o)
+        d = np.clip(np.log2(1 + np.minimum(z, FAR)) / math.log2(1 + FAR), 0, 1) * 65535
+        d = d.astype(np.uint16)
+        Image.fromarray(np.stack([d >> 8, d & 255, d * 0], -1).astype(np.uint8)).save(os.path.join(a.out, name + "_depth.png"))
+        print("%s %.1fs" % (name, time.time() - t), flush=True)
+
+
+main()

@@ -1,0 +1,358 @@
+class_name Ui
+extends Control
+## Interfejs w 320x240: okno tekstu, dokumenty, ekwipunek, menu i napisy. Metody czeka się przez await.
+
+const SIZE := Vector2(320, 240)
+const TEXT_SPEED := 42.0
+const CREAM := Color(0.86, 0.84, 0.76)
+const DIM := Color(0.52, 0.52, 0.50)
+const RED := Color(0.75, 0.12, 0.10)
+const ITEMS := {
+	"revolver": {"name": "Rewolwer", "about": "Sześciostrzałowy. Pachnie solą i prochem."},
+	"ammo": {"name": "Naboje .38", "about": "Pasują do rewolweru."},
+	"gate_key": {"name": "Klucz do bramy", "about": "Ciężki, mosiężny. Na zawieszce: PORT."},
+	"journal": {"name": "Dziennik kapitana", "about": "Ostatnie wpisy kapitana portu."},
+	"bandage": {"name": "Bandaż", "about": "Czysty opatrunek. Przywraca siły."},
+}
+const ICONS := {"revolver": "revolver", "ammo": "ammo", "gate_key": "key", "journal": "book", "bandage": "bandage"}
+
+var modal := false
+
+var _font: Font = preload("res://assets/fonts/rekt_ui.ttf")
+var _ecg: Control
+var _ecg_box := Rect2()
+
+
+func _init() -> void:
+	size = SIZE
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func pressed(action: String) -> bool:
+	return Input.is_action_just_pressed(action)
+
+
+func frame() -> void:
+	await get_tree().process_frame
+
+
+func wait(seconds: float) -> void:
+	await get_tree().create_timer(seconds).timeout
+
+
+func label(parent: Node, text: String, rect: Rect2, color := CREAM, align := HORIZONTAL_ALIGNMENT_LEFT) -> Label:
+	var l := Label.new()
+	l.add_theme_font_override("font", _font)
+	l.add_theme_font_size_override("font_size", 16)
+	l.add_theme_color_override("font_color", color)
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
+	l.add_theme_constant_override("line_spacing", -2)
+	l.text = text
+	l.horizontal_alignment = align
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.position = rect.position
+	l.size = rect.size
+	parent.add_child(l)
+	return l
+
+
+func panel(rect: Rect2, color := Color(0.015, 0.02, 0.03, 0.86), border := Color(0.36, 0.38, 0.38)) -> Panel:
+	var p := Panel.new()
+	var s := StyleBoxFlat.new()
+	s.bg_color = color
+	s.border_color = border
+	s.set_border_width_all(1)
+	s.anti_aliasing = false
+	p.add_theme_stylebox_override("panel", s)
+	p.position = rect.position
+	p.size = rect.size
+	add_child(p)
+	return p
+
+
+func picture(parent: Node, path: String, at: Vector2) -> TextureRect:
+	var t := TextureRect.new()
+	t.texture = load(path)
+	t.position = at
+	t.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	parent.add_child(t)
+	return t
+
+
+func black() -> ColorRect:
+	var r := ColorRect.new()
+	r.color = Color.BLACK
+	r.size = SIZE
+	add_child(r)
+	return r
+
+
+func _type(l: Label) -> void:
+	var total := l.text.length()
+	var shown := 0.0
+	var last := 0
+	l.visible_characters = 0
+	while l.visible_characters < total:
+		await frame()
+		shown += get_process_delta_time() * TEXT_SPEED
+		if pressed("action") or pressed("cancel"):
+			shown = total
+		l.visible_characters = mini(int(shown), total)
+		if l.visible_characters >= last + 3:
+			last = l.visible_characters
+			Sfx.play("text")
+
+
+## Okno tekstu na dole ekranu, strona po stronie.
+func say(pages: Array) -> void:
+	modal = true
+	await frame()
+	var p := panel(Rect2(10, 176, 300, 56))
+	var l := label(p, "", Rect2(8, 3, 284, 50))
+	var arrow := label(p, "▼", Rect2(284, 38, 12, 14), RED)
+	for page: String in pages:
+		l.text = page
+		arrow.visible = false
+		await _type(l)
+		var t := 0.0
+		await frame()
+		while not (pressed("action") or pressed("cancel")):
+			t += get_process_delta_time()
+			arrow.visible = fmod(t, 0.7) < 0.4
+			await frame()
+	p.queue_free()
+	await frame()
+	modal = false
+
+
+## Pytanie Tak / Nie w oknie tekstu.
+func ask(question: String) -> bool:
+	modal = true
+	await frame()
+	var p := panel(Rect2(10, 176, 300, 56))
+	var l := label(p, question, Rect2(8, 3, 284, 34))
+	await _type(l)
+	var yes := true
+	var a := label(p, "", Rect2(70, 35, 70, 16))
+	var b := label(p, "", Rect2(170, 35, 70, 16))
+	while true:
+		a.text = ("> " if yes else "  ") + "TAK"
+		b.text = ("  " if yes else "> ") + "NIE"
+		a.modulate = Color.WHITE if yes else Color(0.5, 0.5, 0.5)
+		b.modulate = Color(0.5, 0.5, 0.5) if yes else Color.WHITE
+		await frame()
+		if pressed("left") or pressed("right"):
+			yes = not yes
+			Sfx.play("ui_move")
+		elif pressed("cancel"):
+			yes = false
+			break
+		elif pressed("action"):
+			break
+	Sfx.play("ui_ok" if yes else "ui_back")
+	p.queue_free()
+	await frame()
+	modal = false
+	return yes
+
+
+## Dokument na papierze, strzałki przewracają strony.
+func read(title: String, pages: Array) -> void:
+	modal = true
+	await frame()
+	var shade := black()
+	shade.color = Color(0, 0, 0, 0.8)
+	var p := panel(Rect2(48, 14, 224, 212), Color(0.60, 0.55, 0.42), Color(0.30, 0.25, 0.16))
+	var ink := Color(0.13, 0.09, 0.06)
+	var t := label(p, title, Rect2(8, 6, 208, 16), Color(0.36, 0.06, 0.05), HORIZONTAL_ALIGNMENT_CENTER)
+	var l := label(p, "", Rect2(14, 28, 198, 164), ink)
+	var n := label(p, "", Rect2(8, 192, 208, 16), Color(0.32, 0.26, 0.17), HORIZONTAL_ALIGNMENT_CENTER)
+	for q: Label in [t, l, n]:
+		q.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
+	var i := 0
+	while true:
+		l.text = pages[i]
+		n.text = "< %d / %d >" % [i + 1, pages.size()]
+		await frame()
+		if pressed("cancel") or pressed("inventory"):
+			break
+		if pressed("left") and i > 0:
+			i -= 1
+			Sfx.play("ui_move")
+		elif pressed("right") or pressed("action"):
+			if i + 1 < pages.size():
+				i += 1
+				Sfx.play("ui_move")
+			elif pressed("action"):
+				break
+	Sfx.play("ui_back")
+	shade.queue_free()
+	p.queue_free()
+	await frame()
+	modal = false
+
+
+## Podniesienie przedmiotu: ikona i pytanie jak w Resident Evil.
+func offer(item: String, amount: int) -> bool:
+	var frame_box := panel(Rect2(112, 74, 96, 72), Color(0.02, 0.03, 0.04, 0.92))
+	picture(frame_box, "res://assets/items/%s.png" % ICONS[item], Vector2(16, 12))
+	var what: String = ITEMS[item]["name"] + (" x%d" % amount if amount > 1 else "")
+	var yes := await ask("%s.\nWziąć?" % what)
+	frame_box.queue_free()
+	if yes:
+		Sfx.play("pickup")
+	return yes
+
+
+## Pionowe menu. Zwraca indeks albo -1 po anulowaniu. entries może być funkcją zwracającą aktualne napisy.
+func menu(entries: Callable, at: Vector2, start := 0, cancellable := true, on_side := Callable()) -> int:
+	modal = true
+	var box := Control.new()
+	add_child(box)
+	var labels: Array[Label] = []
+	var i := start
+	await frame()
+	while true:
+		var names: Array = entries.call()
+		while labels.size() < names.size():
+			labels.append(label(box, "", Rect2(at.x, at.y + labels.size() * 15, 320 - at.x * 2, 16), CREAM, HORIZONTAL_ALIGNMENT_CENTER))
+		for k in names.size():
+			labels[k].text = names[k]
+			labels[k].modulate = Color.WHITE if k == i else Color(0.60, 0.61, 0.63)
+		await frame()
+		var step := int(pressed("back")) - int(pressed("forward"))
+		var side := int(pressed("right")) - int(pressed("left"))
+		if step != 0:
+			i = posmod(i + step, names.size())
+			Sfx.play("ui_move")
+		elif side != 0 and on_side.is_valid():
+			on_side.call(i, side)
+			Sfx.play("ui_move")
+		elif cancellable and pressed("cancel"):
+			Sfx.play("ui_back")
+			i = -1
+			break
+		elif pressed("action"):
+			Sfx.play("ui_ok")
+			break
+	box.queue_free()
+	await frame()
+	modal = false
+	return i
+
+
+# --------------------------------------------------------------- ekwipunek ---
+## Zwraca nazwę dokumentu do przeczytania albo "".
+func inventory() -> String:
+	modal = true
+	Sfx.play("ui_ok")
+	await frame()
+	var bg := black()
+	bg.color = Color(0.022, 0.028, 0.036)
+	var left := panel(Rect2(10, 26, 112, 150), Color(0.03, 0.04, 0.05), Color(0.25, 0.28, 0.30))
+	label(self, "EKWIPUNEK", Rect2(10, 6, 200, 16), RED)
+	label(left, "STAN", Rect2(8, 4, 60, 16), DIM)
+	var names := ["DOBRY", "UWAGA", "ZAGROŻENIE"]
+	var colors := [Color(0.35, 0.75, 0.40), Color(0.85, 0.65, 0.20), Color(0.85, 0.18, 0.14)]
+	var state := label(left, "", Rect2(8, 62, 98, 16))
+	_ecg = Control.new()
+	_ecg_box = Rect2(8, 24, 96, 34)
+	_ecg.draw.connect(_draw_ecg)
+	left.add_child(_ecg)
+	label(left, "BROŃ", Rect2(8, 86, 60, 16), DIM)
+	if Game.has("revolver"):
+		picture(left, "res://assets/items/revolver.png", Vector2(8, 98))
+	var ammo := label(left, "", Rect2(70, 118, 40, 16))
+	var info := panel(Rect2(10, 182, 300, 50), Color(0.03, 0.04, 0.05), Color(0.25, 0.28, 0.30))
+	var text := label(info, "", Rect2(8, 2, 284, 46))
+	var grid := Control.new()
+	add_child(grid)
+	var selected := 0
+	var result := ""
+	var rebuild := true
+	var nodes: Array[Panel] = []
+	while true:
+		if rebuild:
+			rebuild = false
+			for n in nodes:
+				n.queue_free()
+			nodes = []
+			for k in 8:
+				var cell := panel(Rect2(130 + (k % 2) * 92, 26 + floorf(k / 2.0) * 38, 88, 36), Color(0.03, 0.04, 0.05), Color(0.2, 0.22, 0.24))
+				nodes.append(cell)
+				if k < Game.items.size():
+					var item: String = Game.items[k]
+					var icon := picture(cell, "res://assets/items/%s.png" % ICONS[item], Vector2(20, 1))
+					icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+					icon.size = Vector2(45, 34)
+					var count: int = Game.loaded if item == "revolver" else Game.counts[item]
+					if item in ["revolver", "ammo"] or count > 1:
+						label(cell, str(count), Rect2(66, 20, 18, 14), CREAM, HORIZONTAL_ALIGNMENT_RIGHT)
+		for k in nodes.size():
+			(nodes[k].get_theme_stylebox("panel") as StyleBoxFlat).border_color = RED if k == selected else Color(0.2, 0.22, 0.24)
+		var c := Game.condition()
+		state.text = names[c]
+		state.add_theme_color_override("font_color", colors[c])
+		ammo.text = "%d/%d" % [Game.loaded, Game.CYLINDER] if Game.has("revolver") else ""
+		var current: String = Game.items[selected] if selected < Game.items.size() else ""
+		var hint: String = {"bandage": "[Akcja] Użyj", "ammo": "[Akcja] Załaduj", "journal": "[Akcja] Czytaj"}.get(current, "")
+		text.text = "%s  %s\n%s" % [ITEMS[current]["name"], hint, ITEMS[current]["about"]] if current != "" else ""
+		_ecg.queue_redraw()
+		await frame()
+		if pressed("cancel") or pressed("inventory"):
+			break
+		var move := Vector2i(int(pressed("right")) - int(pressed("left")), int(pressed("back")) - int(pressed("forward")))
+		if move != Vector2i.ZERO:
+			selected = posmod(selected + move.x + move.y * 2, 8)
+			Sfx.play("ui_move")
+		elif pressed("action"):
+			match current:
+				"bandage":
+					if Game.hp < Game.MAX_HP:
+						Game.hp = mini(Game.MAX_HP, Game.hp + 60)
+						Game.take("bandage")
+						Sfx.play("pickup")
+						rebuild = true
+					else:
+						Sfx.play("ui_back")
+				"ammo":
+					if Game.has("revolver") and Game.reload() > 0:
+						Sfx.play("reload")
+						rebuild = true
+					else:
+						Sfx.play("ui_back")
+				"journal":
+					result = "journal"
+					break
+	if result == "":
+		Sfx.play("ui_back")
+	for n: Node in get_children():
+		n.queue_free()
+	await frame()
+	modal = false
+	return result
+
+
+func _draw_ecg() -> void:
+	var c := Game.condition()
+	var color: Color = [Color(0.35, 0.85, 0.42), Color(0.9, 0.7, 0.2), Color(0.95, 0.2, 0.15)][c]
+	var amp: float = [13.0, 9.0, 5.0][c]
+	var rate: float = [1.0, 1.35, 1.9][c]
+	_ecg.draw_rect(_ecg_box, Color(0.0, 0.015, 0.01))
+	var t := Time.get_ticks_msec() / 1000.0
+	var w := int(_ecg_box.size.x)
+	var head := fposmod(t * 60.0, w)
+	var last := Vector2.ZERO
+	for x in w:
+		var age := fposmod(head - x, w)
+		var beat := fposmod((t * 60.0 - age) / 60.0 * rate, 1.0)
+		var y := 0.0
+		if beat < 0.06: y = -beat / 0.06 * 0.2
+		elif beat < 0.11: y = lerpf(-0.2, 1.0, (beat - 0.06) / 0.05)
+		elif beat < 0.17: y = lerpf(1.0, -0.6, (beat - 0.11) / 0.06)
+		elif beat < 0.21: y = lerpf(-0.6, 0.0, (beat - 0.17) / 0.04)
+		elif beat < 0.42 and beat > 0.30: y = 0.25 * sin((beat - 0.30) / 0.12 * PI)
+		var p := _ecg_box.position + Vector2(x, _ecg_box.size.y * 0.55 - y * amp)
+		if x > 0 and age < w - 6:
+			_ecg.draw_line(last, p, Color(color, clampf(1.0 - age / w, 0.0, 1.0)), 1.0)
+		last = p

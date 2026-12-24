@@ -1,0 +1,278 @@
+"""Generuje wszystkie dźwięki i muzykę REKT od zera (numpy), 22 kHz mono, jak na PS1.
+
+  python synth.py            zapisuje assets/audio/*.ogg (wymaga ffmpeg)
+"""
+import os
+import subprocess
+import wave
+
+import numpy as np
+
+SR = 22050
+OUT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "audio"))
+rng = np.random.default_rng(1998)
+T = lambda d: np.arange(int(d * SR)) / SR
+
+
+def noise(d): return rng.uniform(-1, 1, int(d * SR))
+
+
+def filt(x, lo=0.0, hi=1e9, soft=.25):
+    """Filtr pasmowy w dziedzinie częstotliwości, z łagodnymi zboczami."""
+    F = np.fft.rfft(x)
+    f = np.fft.rfftfreq(len(x), 1 / SR) + 1e-6
+    g = 1 / (1 + (f / hi) ** (2 / soft))
+    if lo > 0:
+        g = g / (1 + (lo / f) ** (2 / soft))
+    return np.fft.irfft(F * g, len(x))
+
+
+def env(n, a, d, p=1.0):
+    t = np.arange(n) / SR
+    return np.minimum(1, t / max(a, 1e-4)) * np.exp(-np.maximum(0, t - a) / d) ** p
+
+
+def put(dst, x, at, g=1.0):
+    i = int(at * SR)
+    k = min(len(x), len(dst) - i)
+    if k > 0:
+        dst[i:i + k] += x[:k] * g
+
+
+def reverb(x, sec=1.6, wet=.35, hi=3200):
+    ir = filt(noise(sec), 120, hi) * np.exp(-T(sec) / (sec * .28))
+    ir /= np.sqrt((ir ** 2).sum())
+    n = len(x) + len(ir)
+    y = np.fft.irfft(np.fft.rfft(x, n) * np.fft.rfft(ir, n), n)
+    out = np.concatenate([x, np.zeros(len(ir))]) * (1 - wet * .4)
+    return out + y * wet
+
+
+def loop(x, fade):
+    """Zapętlenie bez trzasku: koniec przenika w początek."""
+    k = int(fade * SR)
+    w = np.linspace(0, 1, k)
+    y = x[:-k].copy()
+    y[:k] = y[:k] * np.sqrt(w) + x[-k:] * np.sqrt(1 - w)
+    return y
+
+
+def slow(d, rate, lo=0., hi=1.):
+    n = max(4, int(d * rate) + 3)
+    c = rng.random(n)
+    x = np.linspace(0, n - 2, int(d * SR))
+    i = x.astype(int)
+    f = x - i
+    f = f * f * (3 - 2 * f)
+    return lo + (hi - lo) * (c[i] * (1 - f) + c[i + 1] * f)
+
+
+def voice(d, f0, formants, breath=.3, rough=.3):
+    """Prosty syntezator krtani: piła przez formanty, do jęków zombie."""
+    n = int(d * SR)
+    f = np.interp(np.linspace(0, 1, n), np.linspace(0, 1, len(f0)), f0) * (1 + .03 * (slow(d, 12) - .5) + rough * .3 * (slow(d, 45) - .5))
+    ph = np.cumsum(f) / SR
+    src = (2 * (ph % 1) - 1) * (1 - rough * .8 * slow(d, 30)) + breath * noise(d)
+    out = np.zeros(n)
+    for k in range(len(formants) - 1):
+        a, b = formants[k], formants[k + 1]
+        w = np.clip(1 - np.abs(np.linspace(0, len(formants) - 1, n) - k), 0, 1)
+        for fr, g, bw in a:
+            out += w * g * filt(src, fr - bw, fr + bw, .15)
+    w = np.clip(np.linspace(0, len(formants) - 1, n) - (len(formants) - 2), 0, 1)
+    for fr, g, bw in formants[-1]:
+        out += w * g * filt(src, fr - bw, fr + bw, .15)
+    return out
+
+
+A_ = [(620, 1., 90), (1000, .6, 110), (2400, .22, 220)]
+O_ = [(400, 1., 70), (760, .6, 90), (2300, .12, 220)]
+U_ = [(300, 1., 60), (640, .45, 80), (2100, .08, 200)]
+E_ = [(480, 1., 80), (1500, .5, 140), (2500, .3, 220)]
+
+
+def step(kind):
+    x = np.zeros(int(.32 * SR))
+    v = rng.uniform(.9, 1.1)
+    if kind == "wood":
+        t = T(.3)
+        body = np.sin(2 * np.pi * 105 * v * t) * np.exp(-t / .045) + .6 * np.sin(2 * np.pi * 214 * v * t) * np.exp(-t / .03)
+        put(x, body, 0, .9); put(x, filt(noise(.06), 300, 1800) * env(int(.06 * SR), .001, .012), 0, 1.3); put(x, filt(noise(.05), 400, 2500) * env(int(.05 * SR), .002, .012), .07, .5)
+    else:
+        put(x, filt(noise(.08), 900, 4200) * env(int(.08 * SR), .001, .010), 0, 1.5); t = T(.12)
+        put(x, np.sin(2 * np.pi * 88 * v * t) * np.exp(-t / .022), 0, .8); put(x, filt(noise(.10), 1500, 6000) * env(int(.1 * SR), .008, .022), .055, .55)
+    return reverb(x, .5, .16)
+
+
+def gunshot():
+    x = np.zeros(int(.9 * SR)); t = T(.5)
+    put(x, noise(.9) * env(int(.9 * SR), .0004, .035), 0, 1.6); put(x, filt(noise(.9), 60, 900) * env(int(.9 * SR), .001, .11), 0, 3.0)
+    put(x, np.sin(2 * np.pi * (52 * t + 60 * .03 * (1 - np.exp(-t / .03)))) * np.exp(-t / .1), 0, 1.6)
+    x = np.tanh(x * 2.2)
+    y = reverb(x, 2.4, .5, 2200); put(y, filt(x, 100, 900), .23, .22); put(y, filt(x, 100, 600), .47, .12)
+    return y
+
+
+def metal_hit(fs, d, dec):
+    t = T(d)
+    return sum(g * np.sin(2 * np.pi * f * t + i) * np.exp(-t / (dec * g ** .3)) for i, (f, g) in enumerate(fs))
+
+
+def click(f=2200, d=.012): return filt(noise(.08), f * .6, f * 1.6) * env(int(.08 * SR), .0005, d) * 2
+
+
+def creak(d, a, b):
+    n = int(d * SR)
+    r = np.interp(np.linspace(0, 1, n), [0, .3, .7, 1], [a, b, a * 1.2, b * .7]) * (1 + .5 * (slow(d, 7) - .5))
+    ph = np.cumsum(r) / SR
+    p = (np.diff(np.floor(ph), prepend=0) > 0).astype(float) * slow(d, 9, .3, 1)
+    k = sum(g * np.exp(-T(.06) / .012) * np.sin(2 * np.pi * f * T(.06)) for f, g in ((640, 1), (1130, .8), (1890, .5), (2900, .25)))
+    m = n + len(k)
+    return np.fft.irfft(np.fft.rfft(p, m) * np.fft.rfft(k, m), m)[:n] * np.sin(np.pi * np.linspace(0, 1, n)) ** .4
+
+
+def gate():
+    x = np.zeros(int(3.4 * SR))
+    put(x, click(1800), .0); put(x, metal_hit([(410, 1), (930, .6), (1710, .4)], .5, .07), .05, .5); put(x, metal_hit([(230, 1), (520, .7), (1240, .4)], .7, .12), .32, .8)
+    put(x, creak(1.8, 38, 85), .75, .9); put(x, creak(1.0, 60, 30), 1.5, .5); put(x, filt(noise(1.8), 80, 420) * np.sin(np.pi * np.linspace(0, 1, int(1.8 * SR))), .75, .25)
+    put(x, metal_hit([(95, 1), (187, .8), (420, .5), (910, .3)], .8, .2), 2.75, .9)
+    return reverb(x, 1.8, .35)
+
+
+def bell(f=146.8, d=6.5):
+    t = T(d)
+    p = [(.5, .8, 5), (1, 1, 3.4), (1.19, .7, 2.6), (1.5, .4, 2.), (2., .65, 1.8), (2.51, .3, 1.1), (3.01, .25, .8), (4.17, .2, .5), (5.4, .12, .3)]
+    x = sum(g * np.sin(2 * np.pi * f * r * t + r) * np.exp(-t / q) * (1 + .12 * np.sin(2 * np.pi * (.8 + r * .3) * t)) for r, g, q in p)
+    put(x, click(900, .02), 0, .8)
+    return reverb(x * np.minimum(1, t / .002), 3.5, .45, 1800)
+
+
+def wind(d, lo, hi, rate):
+    a = filt(noise(d), 120, 500) * slow(d, rate, .15, 1) + filt(noise(d), 500, 1300) * slow(d, rate * 1.4, 0, .7) ** 2
+    return a * slow(d, .1, lo, hi)
+
+
+def amb_port():
+    d = 34
+    x = wind(d, .5, 1, .3) * .7
+    for i in range(12):  # fale o pale
+        k = rng.uniform(1.6, 3); n = int(k * SR)
+        put(x, filt(noise(k), 200, 1500) * np.sin(np.pi * np.linspace(0, 1, n)) ** 2, rng.uniform(0, d - 3), rng.uniform(.3, .75))
+    for i in range(5):
+        put(x, creak(rng.uniform(.6, 1.2), 14, 34), rng.uniform(0, d - 2), .10)
+    t = T(4.2); h = (np.sin(2 * np.pi * 87 * t) + .7 * np.sin(2 * np.pi * 131 * t) + .4 * np.sin(2 * np.pi * 174.5 * t)) * np.clip(np.minimum(t / .5, (4.2 - t) / .9), 0, 1)
+    put(x, reverb(filt(h, 0, 500), 3, .7, 700), 17, .13)  # syrena mgłowa
+    return loop(x, 3)
+
+
+def amb_town():
+    d = 38
+    x = wind(d, .4, 1, .22) * .6
+    t = T(d)
+    x += (np.sin(2 * np.pi * 49 * t) + .8 * np.sin(2 * np.pi * 49.6 * t) + .3 * np.sin(2 * np.pi * 73.4 * t)) * slow(d, .15, .02, .12)
+    put(x, creak(1.5, 12, 26), 7, .12); put(x, creak(1.1, 20, 11), 25, .10)
+    put(x, reverb(metal_hit([(310, 1), (720, .5), (1490, .3)], .9, .2), 2.5, .8, 1500), 14.5, .05)
+    put(x, reverb(voice(2.4, [95, 118, 80], [U_, O_, U_], .5, .5), 3, .8, 900), 30, .06)
+    for i in range(7):  # kapanie wody
+        q = T(.05); put(x, reverb(np.sin(2 * np.pi * (900 * q + 9000 * q * q)) * np.exp(-q / .012), .8, .5), rng.uniform(1, d - 3), .06)
+    return loop(x, 3)
+
+
+def tone(f, d, a, r, kind="pad"):
+    t = T(d); e = np.clip(np.minimum(t / max(a, 1e-4), (d - t) / max(r, 1e-4)), 0, 1)
+    if kind == "pad":
+        return sum(np.sin(2 * np.pi * f * q * t + i) * g for i, (q, g) in enumerate(((1, 1), (1.004, .8), (.997, .7), (2.003, .25), (3.01, .08)))) * e
+    return sum(np.sin(2 * np.pi * f * h * t * (1 + .0002 * h * h)) * np.exp(-t * (1.1 + .75 * h)) / h ** 1.15 for h in range(1, 9)) * np.minimum(1, t / .003) * np.clip((d - t) / .2, 0, 1)
+
+
+N = lambda m: 440 * 2 ** ((m - 69) / 12)
+
+
+def music_title():
+    """Smutne pianino nad niskim dronem, d-moll z kwintą zmniejszoną."""
+    d = 51.2
+    x = np.zeros(int((d + 5) * SR))
+    for i, (ch, at) in enumerate((((38, 45, 53), 0), ((36, 43, 51), 12.8), ((34, 41, 50), 25.6), ((33, 44, 49), 38.4))):
+        for m in ch:
+            put(x, tone(N(m), 14.4, 2.5, 3.2), at, .10 if m > 40 else .17)
+    mel = [(0, 69), (1.6, 74), (3.2, 77), (4.8, 76), (8, 74), (9.6, 73), (12.8, 72), (14.4, 75), (17.6, 74), (20.8, 67), (25.6, 70), (27.2, 74), (28.8, 77), (32, 81), (35.2, 80), (38.4, 73), (40, 76), (43.2, 74), (44.8, 68), (46.4, 69)]
+    p = np.zeros_like(x)
+    for at, m in mel:
+        put(p, tone(N(m), 4, 0, 0, "piano"), at, .30); put(p, tone(N(m - 12), 4, 0, 0, "piano"), at + .012, .12)
+    p = filt(p, 0, 2600) * (1 + .05 * np.sin(2 * np.pi * .7 * np.arange(len(p)) / SR))
+    x = x + reverb(p, 3.2, .55, 2000)[:len(x)] + filt(noise(len(x) / SR), 1800, 5200)[:len(x)] * .006
+    return loop(x[:int((d + 3) * SR)], 3)
+
+
+def music_danger():
+    d = 16.0; x = np.zeros(int((d + 2) * SR)); t = np.arange(len(x)) / SR
+    x += (np.sin(2 * np.pi * 41.2 * t) + .7 * np.sin(2 * np.pi * 43.7 * t)) * .22
+    for b in np.arange(0, d + 1.9, 1.0):
+        q = T(.4); h = np.sin(2 * np.pi * (46 * q + 1.6 * (1 - np.exp(-q / .03)))) * np.exp(-q / .1)
+        put(x, h, b, .8); put(x, h, b + .28, .5)
+    for i, (m, at) in enumerate(((62, 0), (63, 2), (68, 4), (67, 7), (62, 8), (63, 10), (69, 12), (68, 14))):
+        s = T(4); f = N(m) * (1 + .006 * np.sin(2 * np.pi * 5.5 * s))
+        saw = 2 * ((np.cumsum(f) / SR) % 1) - 1 + 2 * ((np.cumsum(f * 1.007) / SR) % 1) - 1
+        put(x, filt(saw, 200, 1900) * np.clip(np.minimum(s / .8, (4 - s) / 1.4), 0, 1), at, .055)
+    return loop(reverb(x, 1.6, .3)[:int((d + 1) * SR)], 1)
+
+
+def sting():
+    x = np.zeros(int(2.6 * SR))
+    for m in (50, 56, 62, 63, 69, 75, 76):
+        s = T(2.4); f = N(m) * (1 + .012 * np.sin(2 * np.pi * 6.5 * s) + .03 * np.exp(-s / .05))
+        put(x, filt(2 * ((np.cumsum(f) / SR) % 1) - 1, 150, 3500) * np.exp(-s / .7) * np.minimum(1, s / .01), 0, .16)
+    q = T(1.5); put(x, np.sin(2 * np.pi * 36 * q) * np.exp(-q / .5), 0, .8)
+    return reverb(x, 2.4, .45)
+
+
+def bite():
+    x = np.zeros(int(.6 * SR))
+    for i in range(7):
+        put(x, filt(noise(.12), 300, 2300) * env(int(.12 * SR), .004, .022), .03 + i * .055 + rng.uniform(0, .02), rng.uniform(.5, 1.2))
+    return x
+
+
+def thud():
+    x = np.zeros(int(.6 * SR)); q = T(.4)
+    put(x, np.sin(2 * np.pi * (58 * q + 1.2 * (1 - np.exp(-q / .03)))) * np.exp(-q / .07), 0, 1.4); put(x, filt(noise(.3), 80, 900) * env(int(.3 * SR), .002, .05), 0, 1.3); put(x, filt(noise(.3), 80, 1400) * env(int(.3 * SR), .002, .04), .12, .6)
+    return x
+
+
+def reload():
+    x = np.zeros(int(1.6 * SR))
+    for f, d, at in ((1700, .02, .1), (2600, .012, .45), (2400, .012, .7), (2700, .012, .95), (1500, .025, 1.3)):
+        put(x, click(f, d), at)
+    return x
+
+
+SOUNDS = {
+    **{"step_wood%d" % i: (lambda: step("wood"), .5) for i in (1, 2, 3)}, **{"step_stone%d" % i: (lambda: step("stone"), .5) for i in (1, 2, 3)},
+    "gunshot": (gunshot, .97), "empty": (lambda: click(2600), .4), "bite": (bite, .7), "thud": (thud, .8), "gate": (gate, .8), "bell": (bell, .85), "sting": (sting, .8),
+    "reload": (reload, .5),
+    "locked": (lambda: reverb(np.concatenate([metal_hit([(380, 1), (860, .6), (1900, .4)], .13, .04)] * 3 + [np.zeros(2000)]), .8, .3), .6),
+    "ui_move": (lambda: tone(660, .06, .002, .05), .25), "ui_ok": (lambda: np.concatenate([tone(440, .07, .002, .03), tone(880, .16, .002, .14)]), .3), "ui_back": (lambda: np.concatenate([tone(520, .07, .002, .03), tone(300, .14, .002, .12)]), .3),
+    "text": (lambda: click(1400, .004), .12), "pickup": (lambda: reverb(np.concatenate([tone(587, .09, .003, .05), tone(880, .3, .003, .26)]), .8, .3), .4),
+    "zombie_idle1": (lambda: reverb(voice(1.9, [92, 118, 104, 74], [U_, O_, A_, U_], .35, .5), .7, .2), .6), "zombie_idle2": (lambda: reverb(voice(2.3, [80, 88, 126, 70], [O_, U_, O_, U_], .5, .6), .7, .2), .6),
+    "zombie_attack": (lambda: reverb(voice(1.2, [120, 185, 150, 96], [O_, A_, E_, A_], .5, .8), .7, .2), .85), "zombie_hit": (lambda: voice(.55, [170, 140, 90], [E_, A_, O_], .5, .8), .8), "zombie_death": (lambda: reverb(voice(2.1, [165, 150, 96, 58], [A_, A_, O_, U_], .6, .9), .8, .25), .85),
+    "hero_hurt": (lambda: voice(.42, [175, 205, 130], [A_, E_, A_], .3, .25), .75), "hero_death": (lambda: reverb(voice(1.5, [200, 170, 120, 84], [A_, A_, O_, U_], .4, .4), .8, .2), .8),
+    "amb_port": (amb_port, .5), "amb_town": (amb_town, .5), "music_title": (music_title, .7), "music_danger": (music_danger, .6),
+}
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    for name, (fn, peak) in SOUNDS.items():
+        x = fn()
+        assert np.isfinite(x).all(), name
+        x = x / (np.abs(x).max() + 1e-9) * peak
+        if not name.startswith(("amb", "music")):
+            k = min(len(x), 400); x[-k:] *= np.linspace(1, 0, k)
+        tmp = "/tmp/_%s.wav" % name
+        with wave.open(tmp, "wb") as w:
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((x * 32767).astype("<i2").tobytes())
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", tmp, "-c:a", "libvorbis", "-q:a", "4", os.path.join(OUT, name + ".ogg")], check=True)
+        os.remove(tmp)
+
+
+main()

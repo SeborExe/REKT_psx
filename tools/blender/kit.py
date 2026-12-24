@@ -1,0 +1,622 @@
+"""Zestaw klocków do budowy Salt Town: materiały proceduralne, bryły, domy i rekwizyty.
+
+Układ współrzędnych Blendera: X = wschód, Y = północ, Z = góra, jednostka = 1 metr.
+"""
+import math
+import random
+
+import bpy
+from mathutils import Matrix, Vector
+
+R = random.Random(1998)
+_mats = {}
+
+
+# --------------------------------------------------------------- materiały ---
+class Graph:
+    def __init__(self, mat):
+        self.t = mat.node_tree
+        self.t.nodes.clear()
+
+    def n(self, kind, ins=None, **props):
+        node = self.t.nodes.new("ShaderNode" + kind)
+        for k, v in props.items():
+            setattr(node, k, v)
+        for k, v in (ins or {}).items():
+            self.put(node.inputs[k], v)
+        return node
+
+    def put(self, sock, v):
+        if isinstance(v, bpy.types.NodeSocket):
+            self.t.links.new(v, sock)
+        else:
+            if hasattr(sock.default_value, "__len__") and len(sock.default_value) == 4 and len(v) == 3:
+                v = (*v, 1.0)
+            sock.default_value = v
+
+    def math(self, op, a, b=0.0):
+        return self.n("Math", {0: a, 1: b}, operation=op).outputs[0]
+
+    def mix(self, f, a, b, blend="MIX"):
+        return self.n("Mix", {0: f, 6: a, 7: b}, data_type="RGBA", blend_type=blend).outputs[2]
+
+    def noise(self, vec, scale, detail=4.0, rough=0.6):
+        return self.n("TexNoise", {"Vector": vec, "Scale": scale, "Detail": detail,
+                                   "Roughness": rough}).outputs[0]
+
+    def step(self, v, lo, hi, a=0.0, b=1.0):
+        return self.n("MapRange", {0: v, 1: lo, 2: hi, 3: a, 4: b}).outputs[0]
+
+    def pos(self):
+        return self.n("NewGeometry").outputs["Position"]
+
+    def wall_uv(self, sx=1.0, sz=1.0):
+        s = self.n("SeparateXYZ", {0: self.pos()})
+        h = self.math("ADD", s.outputs[0], s.outputs[1])
+        return self.n("CombineXYZ", {0: self.math("MULTIPLY", h, sx),
+                                     1: self.math("MULTIPLY", s.outputs[2], sz)}).outputs[0]
+
+    def height(self):
+        return self.n("SeparateXYZ", {0: self.pos()}).outputs[2]
+
+    def scaled(self, vec, s):
+        return self.n("VectorMath", {0: vec, 1: s}, operation="MULTIPLY").outputs[0]
+
+    def bump(self, h, strength=0.5, dist=0.03):
+        return self.n("Bump", {"Height": h, "Strength": strength, "Distance": dist}).outputs[0]
+
+    def out(self, color, rough=0.8, normal=None, metal=0.0, emit=None, estr=0.0):
+        ins = {"Base Color": color, "Roughness": rough, "Metallic": metal}
+        if normal is not None:
+            ins["Normal"] = normal
+        if emit is not None:
+            ins["Emission Color"] = emit
+            ins["Emission Strength"] = estr
+        b = self.n("BsdfPrincipled", ins)
+        o = self.n("OutputMaterial")
+        self.t.links.new(b.outputs[0], o.inputs[0])
+
+
+def material(fn):
+    """Każdy wariant materiału powstaje raz i jest współdzielony."""
+    def wrap(*a, **k):
+        key = fn.__name__ + repr(a) + repr(sorted(k.items()))
+        if key not in _mats:
+            m = bpy.data.materials.new(fn.__name__)
+            if m.node_tree is None:
+                m.use_nodes = True
+            fn(Graph(m), *a, **k)
+            _mats[key] = m
+        return _mats[key]
+    return wrap
+
+
+def _salted(g, col, top=0.7):
+    """Biały nalot soli i ciemny zaciek przy ziemi, znak rozpoznawczy miasteczka."""
+    h, nz = g.height(), g.noise(g.pos(), 2.3, 6.0, 0.7)
+    dirt = g.step(g.math("SUBTRACT", h, g.math("MULTIPLY", nz, 2.2)), -0.6, 1.4, 0.45, 1.0)
+    col = g.mix(1.0, col, g.n("CombineColor", {0: dirt, 1: dirt, 2: dirt}).outputs[0], "MULTIPLY")
+    salt = g.step(g.math("SUBTRACT", h, g.math("MULTIPLY", nz, top)), -0.12, -0.26)
+    return g.mix(salt, col, (0.62, 0.64, 0.64))
+
+
+@material
+def brick(g, a, b, mortar=(0.16, 0.15, 0.14), size=1.0):
+    uv = g.wall_uv()
+    t = g.n("TexBrick", {"Vector": uv, "Color1": a, "Color2": b, "Mortar": mortar, "Scale": 4.0 / size,
+                         "Mortar Size": 0.022, "Mortar Smooth": 0.3, "Bias": 0.0,
+                         "Brick Width": 0.95, "Row Height": 0.32})
+    nz = g.noise(g.pos(), 1.1, 6.0, 0.7)
+    dark = g.step(nz, 0.3, 0.7, 0.45, 1.15)
+    col = g.mix(1.0, t.outputs[0], g.n("CombineColor", {0: dark, 1: dark, 2: dark}).outputs[0], "MULTIPLY")
+    h = g.math("ADD", g.math("MULTIPLY", t.outputs[1], -1.0), g.math("MULTIPLY", g.noise(g.pos(), 25.0), 0.5))
+    g.out(_salted(g, col), 0.85, g.bump(h, 0.7, 0.02))
+
+
+@material
+def plaster(g, c, under=(0.22, 0.10, 0.07), wear=0.60):
+    pos = g.pos()
+    big = g.noise(pos, 0.8, 8.0, 0.68)
+    streak = g.noise(g.scaled(pos, (3.0, 3.0, 0.25)), 1.6, 5.0, 0.6)
+    k = g.step(g.math("ADD", g.math("MULTIPLY", big, 0.5), g.math("MULTIPLY", streak, 0.7)), 0.4, 0.85, 0.35, 1.2)
+    col = g.mix(1.0, c, g.n("CombineColor", {0: k, 1: k, 2: k}).outputs[0], "MULTIPLY")
+    br = g.n("TexBrick", {"Vector": g.wall_uv(), "Color1": under, "Color2": tuple(x * 0.6 for x in under),
+                          "Mortar": (0.14, 0.13, 0.12), "Scale": 4.0, "Mortar Size": 0.022,
+                          "Brick Width": 0.95, "Row Height": 0.32})
+    chip = g.step(big, wear, wear + 0.02)
+    col = g.mix(chip, col, br.outputs[0])
+    h = g.math("SUBTRACT", g.math("MULTIPLY", g.noise(pos, 14.0), 0.25), chip)
+    g.out(_salted(g, col), 0.9, g.bump(h, 0.6, 0.03))
+
+
+@material
+def planks(g, c, width=0.18, axis="z", gloss=0.75, wear=0.5):
+    """Deski biegnące wzdłuż osi axis."""
+    s = g.n("SeparateXYZ", {0: g.pos()})
+    x, y, z = s.outputs
+    along, across = {"z": (z, g.math("ADD", x, y)), "x": (x, g.math("ADD", y, z)),
+                     "y": (y, g.math("ADD", x, z))}[axis]
+    vec = g.n("CombineXYZ", {0: along, 1: across}).outputs[0]
+    t = g.n("TexBrick", {"Vector": vec, "Color1": c, "Color2": tuple(v * 0.45 for v in c),
+                         "Mortar": (0.008, 0.007, 0.006), "Scale": 1.0, "Mortar Size": 0.012,
+                         "Mortar Smooth": 0.2, "Brick Width": 2.3, "Row Height": width})
+    gv = g.n("CombineXYZ", {0: g.math("MULTIPLY", along, 1.2), 1: g.math("MULTIPLY", across, 22.0)}).outputs[0]
+    grain = g.noise(gv, 1.6, 6.0, 0.7)
+    k = g.step(grain, 0.3, 0.72, wear, 1.3)
+    col = g.mix(1.0, t.outputs[0], g.n("CombineColor", {0: k, 1: k, 2: k}).outputs[0], "MULTIPLY")
+    h = g.math("SUBTRACT", g.math("MULTIPLY", grain, 0.5), g.math("MULTIPLY", t.outputs[1], 2.0))
+    g.out(col, gloss, g.bump(h, 0.7, 0.015))
+
+
+@material
+def cobble(g, c=(0.13, 0.13, 0.14), scale=5.5, wet=0.55):
+    pos = g.pos()
+    wob = g.mix(0.06, pos, g.n("TexNoise", {"Vector": pos, "Scale": 3.0}).outputs[1])
+    flat = g.scaled(wob, (1.0, 1.0, 0.0))
+    edge = g.n("TexVoronoi", {"Vector": flat, "Scale": scale}, feature="DISTANCE_TO_EDGE").outputs[0]
+    cell = g.n("TexVoronoi", {"Vector": flat, "Scale": scale}).outputs[1]
+    gray = g.n("SeparateColor", {0: cell}).outputs[0]
+    k = g.step(gray, 0.0, 1.0, 0.45, 1.5)
+    col = g.mix(1.0, c, g.n("CombineColor", {0: k, 1: k, 2: g.math("MULTIPLY", k, 1.05)}).outputs[0], "MULTIPLY")
+    gap = g.step(edge, 0.02, 0.09)
+    col = g.mix(gap, (0.012, 0.012, 0.011), col)
+    big = g.noise(pos, 0.45, 5.0, 0.6)
+    pud = g.step(big, wet, wet + 0.08)
+    salt = g.step(g.noise(pos, 0.7, 8.0, 0.75), 0.60, 0.72, 0.0, 0.55)
+    col = g.mix(salt, col, (0.45, 0.47, 0.47))
+    h = g.math("MULTIPLY", g.step(edge, 0.0, 0.16), g.math("SUBTRACT", 1.0, g.math("MULTIPLY", pud, 0.8)))
+    g.out(col, g.step(pud, 0.0, 1.0, 0.55, 0.08), g.bump(h, 0.9, 0.05))
+
+
+@material
+def slabs(g, c=(0.17, 0.17, 0.17), w=1.4, r=0.7):
+    pos = g.pos()
+    t = g.n("TexBrick", {"Vector": pos, "Color1": c, "Color2": tuple(v * 0.6 for v in c), "Mortar": (0.02, 0.02, 0.02),
+                         "Scale": 1.0, "Mortar Size": 0.018, "Mortar Smooth": 0.3, "Brick Width": w, "Row Height": r})
+    nz = g.noise(pos, 2.2, 8.0, 0.7)
+    k = g.step(nz, 0.3, 0.7, 0.5, 1.3)
+    col = g.mix(1.0, t.outputs[0], g.n("CombineColor", {0: k, 1: k, 2: k}).outputs[0], "MULTIPLY")
+    salt = g.step(g.noise(pos, 0.6, 8.0, 0.75), 0.58, 0.70, 0.0, 0.6)
+    col = g.mix(salt, col, (0.5, 0.52, 0.52))
+    pud = g.step(g.noise(pos, 0.4, 4.0), 0.53, 0.6)
+    h = g.math("SUBTRACT", g.math("MULTIPLY", nz, 0.6), g.math("MULTIPLY", t.outputs[1], 1.5))
+    g.out(col, g.step(pud, 0.0, 1.0, 0.6, 0.1), g.bump(h, g.step(pud, 0.0, 1.0, 0.7, 0.05), 0.02))
+
+
+@material
+def stone(g, c=(0.2, 0.19, 0.18), size=1.0, salted=True):
+    t = g.n("TexBrick", {"Vector": g.wall_uv(), "Color1": c, "Color2": tuple(v * 0.62 for v in c),
+                         "Mortar": (0.04, 0.04, 0.04), "Scale": 1.0 / size, "Mortar Size": 0.015,
+                         "Mortar Smooth": 0.4, "Brick Width": 0.7, "Row Height": 0.35})
+    nz = g.noise(g.pos(), 2.0, 8.0, 0.7)
+    k = g.step(nz, 0.3, 0.72, 0.45, 1.3)
+    col = g.mix(1.0, t.outputs[0], g.n("CombineColor", {0: k, 1: k, 2: k}).outputs[0], "MULTIPLY")
+    h = g.math("SUBTRACT", g.math("MULTIPLY", nz, 0.7), t.outputs[1])
+    g.out(_salted(g, col) if salted else col, 0.85, g.bump(h, 0.8, 0.03))
+
+
+@material
+def tiles(g, c=(0.13, 0.07, 0.055), axis="x"):
+    s = g.n("SeparateXYZ", {0: g.pos()})
+    u = s.outputs[0] if axis == "x" else s.outputs[1]
+    vec = g.n("CombineXYZ", {0: u, 1: g.math("MULTIPLY", s.outputs[2], 1.3)}).outputs[0]
+    t = g.n("TexBrick", {"Vector": vec, "Color1": c, "Color2": tuple(v * 0.45 for v in c), "Mortar": (0.01, 0.01, 0.01),
+                         "Scale": 1.0, "Mortar Size": 0.02, "Mortar Smooth": 0.6, "Brick Width": 0.26, "Row Height": 0.22})
+    nz = g.noise(g.pos(), 1.2, 6.0, 0.7)
+    col = g.mix(g.step(nz, 0.52, 0.66, 0.0, 0.7), t.outputs[0], (0.05, 0.065, 0.04))
+    g.out(col, 0.6, g.bump(g.math("MULTIPLY", t.outputs[1], -1.0), 1.0, 0.04))
+
+
+@material
+def metal(g, c=(0.09, 0.09, 0.1), rust=0.52, rough=0.45):
+    nz = g.noise(g.pos(), 5.0, 8.0, 0.75)
+    r = g.step(nz, rust, rust + 0.12)
+    col = g.mix(r, c, g.mix(g.noise(g.pos(), 30.0), (0.16, 0.055, 0.02), (0.05, 0.02, 0.012)))
+    g.out(col, g.step(r, 0.0, 1.0, rough, 0.9), g.bump(nz, 0.4, 0.01), g.step(r, 0.0, 1.0, 0.8, 0.0))
+
+
+@material
+def salt(g):
+    nz = g.noise(g.pos(), 9.0, 8.0, 0.75)
+    g.out(g.mix(nz, (0.42, 0.44, 0.45), (0.85, 0.86, 0.86)), 0.6, g.bump(nz, 0.9, 0.06))
+
+
+@material
+def water(g):
+    pos = g.scaled(g.pos(), (1.0, 0.55, 1.0))
+    h = g.math("ADD", g.noise(pos, 1.6, 6.0, 0.6), g.math("MULTIPLY", g.noise(pos, 0.5, 2.0), 1.5))
+    g.out((0.010, 0.020, 0.024), 0.09, g.bump(h, 0.6, 0.25))
+
+
+@material
+def flat(g, c, rough=0.8, bumpy=0.3, var=0.5):
+    nz = g.noise(g.pos(), 7.0, 6.0, 0.7)
+    k = g.step(nz, 0.3, 0.7, 1.0 - var, 1.0 + var * 0.5)
+    g.out(g.mix(1.0, c, g.n("CombineColor", {0: k, 1: k, 2: k}).outputs[0], "MULTIPLY"), rough,
+          g.bump(nz, bumpy, 0.02))
+
+
+@material
+def glow(g, c, strength):
+    nz = g.step(g.noise(g.pos(), 2.0, 3.0), 0.3, 0.7, 0.35, 1.2)
+    g.out((0, 0, 0), 0.3, emit=c, estr=g.math("MULTIPLY", nz, strength))
+
+
+@material
+def glass(g):
+    nz = g.noise(g.pos(), 4.0, 6.0, 0.7)
+    g.out(g.mix(nz, (0.006, 0.009, 0.012), (0.04, 0.045, 0.045)), g.step(nz, 0.4, 0.6, 0.06, 0.5))
+
+
+@material
+def ground(g):
+    nz = g.noise(g.pos(), 1.0, 10.0, 0.75)
+    g.out(g.mix(nz, (0.018, 0.024, 0.014), (0.07, 0.065, 0.045)), 0.95, g.bump(nz, 1.0, 0.3))
+
+
+# ------------------------------------------------------------------ bryły ---
+def mesh(verts, faces, mat, name="m", smooth=False, matrix=None):
+    me = bpy.data.meshes.new(name)
+    me.from_pydata([tuple(v) for v in verts], [], faces)
+    me.materials.append(mat)
+    if smooth:
+        me.shade_smooth()
+    me.update()
+    ob = bpy.data.objects.new(name, me)
+    if matrix is not None:
+        ob.matrix_world = matrix
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+BOX_F = [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
+
+
+def bx(x0, y0, z0, x1, y1, z1, mat):
+    x0, x1 = sorted((x0, x1)); y0, y1 = sorted((y0, y1)); z0, z1 = sorted((z0, z1))
+    v = [(x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0), (x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)]
+    return mesh(v, BOX_F, mat, "box")
+
+
+def box(c, s, mat, rot=0.0, tilt=0.0, roll=0.0):
+    """Prostopadłościan: środek podstawy, wymiary, obrót w stopniach. Krawędzie lekko sfazowane."""
+    x, y, z = (v / 2 for v in s)
+    v = [(-x, -y, 0), (x, -y, 0), (x, y, 0), (-x, y, 0), (-x, -y, 2 * z), (x, -y, 2 * z), (x, y, 2 * z), (-x, y, 2 * z)]
+    m = Matrix.Translation(c) @ Matrix.Rotation(math.radians(rot), 4, "Z") @ \
+        Matrix.Rotation(math.radians(tilt), 4, "X") @ Matrix.Rotation(math.radians(roll), 4, "Y")
+    ob = mesh(v, BOX_F, mat, "box", matrix=m)
+    if min(s) > 0.08:
+        b = ob.modifiers.new("bevel", "BEVEL")
+        b.width = min(0.02, min(s) * 0.1)
+        b.segments = 1
+    return ob
+
+
+def beam(a, b, w, mat, w2=None):
+    a, b = Vector(a), Vector(b)
+    d = b - a
+    q = d.to_track_quat("Z", "Y").to_matrix().to_4x4()
+    h, k = w / 2, (w2 or w) / 2
+    v = [(-h, -k, 0), (h, -k, 0), (h, k, 0), (-h, k, 0), (-h, -k, d.length), (h, -k, d.length), (h, k, d.length), (-h, k, d.length)]
+    return mesh(v, BOX_F, mat, "beam", matrix=Matrix.Translation(a) @ q)
+
+
+def lathe(c, prof, mat, seg=16, axis=None, smooth=True):
+    """Bryła obrotowa z profilu [(promień, wysokość), ...]."""
+    v, f = [], []
+    for r, h in prof:
+        for i in range(seg):
+            a = 2 * math.pi * i / seg
+            v.append((r * math.cos(a), r * math.sin(a), h))
+    for j in range(len(prof) - 1):
+        for i in range(seg):
+            k = (i + 1) % seg
+            f.append((j * seg + i, j * seg + k, (j + 1) * seg + k, (j + 1) * seg + i))
+    f.append(tuple(range(seg - 1, -1, -1)))
+    f.append(tuple(range((len(prof) - 1) * seg, len(prof) * seg)))
+    m = Matrix.Translation(c)
+    if axis is not None:
+        m = m @ Vector(axis).to_track_quat("Z", "Y").to_matrix().to_4x4()
+    ob = mesh(v, f, mat, "lathe", smooth, m)
+    if smooth:
+        e = ob.modifiers.new("split", "EDGE_SPLIT")
+        e.split_angle = math.radians(40)
+    return ob
+
+
+def rod(a, b, r, mat, seg=8):
+    a, b = Vector(a), Vector(b)
+    return lathe(a, [(r, 0), (r, (b - a).length)], mat, seg, b - a)
+
+
+def rope(a, b, r, mat, sag=0.4, n=10):
+    a, b = Vector(a), Vector(b)
+    pts = [a.lerp(b, i / n) - Vector((0, 0, sag * 4 * (i / n) * (1 - i / n))) for i in range(n + 1)]
+    for p, q in zip(pts, pts[1:]):
+        rod(p, q, r, mat, 5)
+
+
+def heap(c, r, h, mat, seed=0, squash=1.0):
+    rr = random.Random(seed)
+    v, f, seg, rings = [], [], 22, 7
+    for j in range(rings):
+        t = j / (rings - 1)
+        for i in range(seg):
+            a = 2 * math.pi * i / seg
+            q = r * (1 - t) * (1 + 0.16 * math.sin(3 * a + seed) + rr.uniform(-0.07, 0.07))
+            v.append((q * math.cos(a), q * math.sin(a) * squash, h * (1 - (1 - t) ** 1.5) + rr.uniform(-0.03, 0.03) * h))
+    for j in range(rings - 1):
+        for i in range(seg):
+            k = (i + 1) % seg
+            f.append((j * seg + i, j * seg + k, (j + 1) * seg + k, (j + 1) * seg + i))
+    return mesh(v, f, mat, "heap", True, Matrix.Translation(c))
+
+
+FONT = {}
+
+
+def text(s, loc, size, mat, face="S", serif=True, depth=0.01):
+    p = "/usr/share/fonts/truetype/dejavu/DejaVu%s-Bold.ttf" % ("Serif" if serif else "Sans")
+    cu = bpy.data.curves.new("txt", "FONT")
+    try:
+        FONT[p] = FONT.get(p) or bpy.data.fonts.load(p)
+        cu.font = FONT[p]
+    except RuntimeError:
+        pass  # bez czcionki DejaVu zostaje wbudowana czcionka Blendera
+    cu.body, cu.size, cu.extrude = s, size, depth
+    cu.align_x, cu.align_y = "CENTER", "CENTER"
+    cu.materials.append(mat)
+    ob = bpy.data.objects.new("txt", cu)
+    ob.location = loc
+    ob.rotation_euler = (math.pi / 2, 0, {"S": 0, "E": math.pi / 2, "N": math.pi, "W": -math.pi / 2}[face])
+    bpy.context.scene.collection.objects.link(ob)
+
+
+# ---------------------------------------------------------------- światła ---
+LIGHTS = []  # eksportowane do gry, żeby oświetlały postacie tak samo jak tła
+
+
+def lamp(p, color, power, radius=0.12, flicker=False, export=True):
+    li = bpy.data.lights.new("lamp", "POINT")
+    li.color, li.energy, li.shadow_soft_size = color, power, radius
+    ob = bpy.data.objects.new("lamp", li)
+    ob.location = p
+    if flicker:
+        ob.lightgroup = "flicker"
+    bpy.context.scene.collection.objects.link(ob)
+    if export:
+        LIGHTS.append({"pos": list(p), "color": list(color), "power": power, "flicker": flicker})
+    return ob
+
+
+WARM = (1.0, 0.56, 0.22)
+SODIUM = (1.0, 0.45, 0.12)
+COLD = (0.55, 0.75, 1.0)
+IRON = lambda: metal((0.03, 0.03, 0.035), 0.62)
+
+
+def lamp_head(p, lit, color, power, flicker=False):
+    x, y, z = p
+    lathe((x, y, z - 0.02), [(0.06, 0), (0.13, 0.04), (0.13, 0.06)], IRON(), 6, smooth=False)
+    b = lathe((x, y, z + 0.04), [(0.09, 0), (0.14, 0.3)], glow(color, 14.0) if lit else glass(), 6, smooth=False)
+    if lit and flicker:
+        b.lightgroup = "flicker"
+    b.visible_shadow = False
+    lathe((x, y, z + 0.34), [(0.2, 0), (0.05, 0.16), (0.02, 0.26)], IRON(), 6, smooth=False)
+    if lit:
+        lamp((x, y, z + 0.18), color, power, 0.1, flicker)
+
+
+def lamp_post(x, y, lit=True, color=WARM, power=260, flicker=False, h=3.3):
+    lathe((x, y, 0), [(0.16, 0), (0.16, 0.25), (0.09, 0.4), (0.055, 0.6), (0.045, h - 0.1), (0.08, h)], IRON(), 10)
+    beam((x - 0.3, y, h - 0.35), (x + 0.3, y, h - 0.35), 0.03, IRON())
+    lamp_head((x, y, h), lit, color, power, flicker)
+
+
+# ----------------------------------------------------------------- fasady ---
+class Face:
+    """Lokalny układ ściany: u wzdłuż ściany, o na zewnątrz, z w górę."""
+
+    def __init__(self, side, c):
+        self.side, self.c = side, c
+
+    def p(self, u, o, z):
+        return {"S": (u, self.c - o, z), "N": (u, self.c + o, z),
+                "W": (self.c - o, u, z), "E": (self.c + o, u, z)}[self.side]
+
+    def box(self, u0, u1, o0, o1, z0, z1, mat):
+        return bx(*self.p(u0, o0, z0), *self.p(u1, o1, z1), mat)
+
+    def beam(self, u0, z0, u1, z1, w, mat, o=0.02):
+        return beam(self.p(u0, o, z0), self.p(u1, o, z1), w, mat)
+
+    def text(self, s, u, z, size, mat, o=0.1):
+        text(s, self.p(u, o, z), size, mat, self.side)
+
+    def lantern(self, u, z, lit=True, color=WARM, power=140, flicker=False):
+        rod(self.p(u, 0, z + 0.5), self.p(u, 0.45, z + 0.5), 0.02, IRON())
+        rod(self.p(u, 0, z + 0.2), self.p(u, 0.4, z + 0.5), 0.015, IRON())
+        lamp_head(self.p(u, 0.45, z - 0.1), lit, color, power, flicker)
+
+    def window(self, u, z, w=0.85, h=1.25, lit=False, shutters=None, boarded=False, frame=None, arch=False):
+        fr = frame or flat((0.16, 0.15, 0.13), 0.7)
+        a, b, t = u - w / 2, u + w / 2, 0.07
+        self.box(a, b, -0.05, 0.015, z, z + h, glow(lit if isinstance(lit, tuple) else (1.0, 0.5, 0.16), 1.6) if lit else glass())
+        for q in ((a - t, a, z - t, z + h + t), (b, b + t, z - t, z + h + t), (a, b, z - t, z), (a, b, z + h, z + h + t)):
+            self.box(q[0], q[1], -0.02, 0.07, q[2], q[3], fr)
+        self.box(u - 0.02, u + 0.02, 0, 0.045, z, z + h, fr)
+        for k in (0.36, 0.7):
+            self.box(a, b, 0, 0.04, z + h * k - 0.015, z + h * k + 0.015, fr)
+        self.box(a - 0.14, b + 0.14, 0, 0.17, z - 0.15, z - 0.06, stone((0.25, 0.24, 0.22), salted=False))
+        self.box(a - 0.12, b + 0.12, 0, 0.1, z + h + t, z + h + 0.2, stone((0.25, 0.24, 0.22), salted=False))
+        if shutters:
+            sw = w / 2 + 0.02
+            for s0 in (a - t - sw, b + t):
+                self.box(s0, s0 + sw, 0.01, 0.05, z - 0.04, z + h + 0.04, shutters)
+                for k in (0.12, 0.82):
+                    self.box(s0, s0 + sw, 0.05, 0.075, z + h * k, z + h * k + 0.08, shutters)
+        if boarded:
+            wd = planks((0.17, 0.12, 0.075), 0.2, "x")
+            for k in (0.12, 0.45, 0.78):
+                self.beam(a - 0.12, z + h * k + R.uniform(-.1, .1), b + 0.12, z + h * k + R.uniform(-.1, .1), 0.16, wd, 0.09)
+
+    def door(self, u, w=0.95, h=2.1, mat=None, arch=False, light=False):
+        mat = mat or planks((0.10, 0.055, 0.03), 0.16, "z")
+        fr = stone((0.24, 0.23, 0.21), salted=False)
+        self.box(u - w / 2, u + w / 2, -0.05, 0.02, 0, h, mat)
+        for s in (-1, 1):
+            self.box(u + s * w / 2, u + s * (w / 2 + 0.16), 0, 0.12, 0, h + 0.16, fr)
+        self.box(u - w / 2 - 0.2, u + w / 2 + 0.2, 0, 0.17, h, h + 0.2, fr)
+        self.box(u - w / 2 - 0.12, u + w / 2 + 0.12, 0, 0.32, 0, 0.12, fr)
+        for z in (0.35, h - 0.35):
+            self.box(u - w / 2, u + w * 0.3, 0.02, 0.035, z, z + 0.06, IRON())
+        lathe(self.p(u + w * 0.36, 0.05, 1.0), [(0.035, -0.035), (0.035, 0.035)], metal((0.3, 0.22, 0.08), 0.7), 8)
+
+    def cornice(self, u0, u1, z, d=0.18, mat=None):
+        m = mat or stone((0.24, 0.23, 0.21), salted=False)
+        self.box(u0, u1, 0, d * 0.5, z, z + 0.12, m)
+        self.box(u0, u1, 0, d, z + 0.12, z + 0.22, m)
+
+    def pipe(self, u, h):
+        rod(self.p(u, 0.09, 0.1), self.p(u, 0.09, h), 0.05, metal((0.08, 0.08, 0.085), 0.5), 8)
+        for z in (0.8, 2.4, h - 0.5):
+            self.box(u - 0.08, u + 0.08, 0, 0.13, z, z + 0.05, IRON())
+
+
+def house(x0, y0, x1, y1, h, wall, ridge="x", rh=2.2, over=0.35, roof=None, chimney=True, gable=None):
+    bx(x0, y0, -0.3, x1, y1, h, wall)
+    roof = roof or tiles(axis=ridge)
+    a, b, c, d = (x0, x1, y0, y1) if ridge == "x" else (y0, y1, x0, x1)
+    m, t = (c + d) / 2, 0.14
+    P = (lambda u, v, z: (u, v, z)) if ridge == "x" else (lambda u, v, z: (v, u, z))
+    k = rh / (m - c)
+    for s, e in ((-1, c), (1, d)):  # dwie połacie dachu z okapem
+        q = [(e + s * over, h - over * k), (m, h + rh)]
+        v = [P(u, *w) for u in (a - over, b + over) for w in (q[0], q[1], (q[1][0], q[1][1] + t), (q[0][0], q[0][1] + t))]
+        mesh(v, [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)], roof, "roof")
+    for u in (a, b):
+        mesh([P(u, c, h), P(u, d, h), P(u, m, h + rh)], [(0, 1, 2)], gable or wall, "gable")
+    if chimney:
+        cx, cy, cz = P(a + (b - a) * 0.28, m + (d - m) * 0.35, h + rh * 0.4)
+        ch = brick((0.18, 0.075, 0.05), (0.10, 0.045, 0.035))
+        bx(cx - 0.32, cy - 0.32, cz, cx + 0.32, cy + 0.32, h + rh + 0.8, ch)
+        bx(cx - 0.4, cy - 0.4, h + rh + 0.8, cx + 0.4, cy + 0.4, h + rh + 0.95, ch)
+
+
+# -------------------------------------------------------------- rekwizyty ---
+def crate(x, y, z=0.0, s=0.9, rot=0.0, c=(0.20, 0.13, 0.07), label=None):
+    wd, dk = planks(c, 0.16, "x"), planks(tuple(v * 0.6 for v in c), 0.16, "z")
+    box((x, y, z), (s * .94, s * .94, s * .96), wd, rot)
+    a = math.radians(rot)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            ox, oy = sx * s * .46, sy * s * .46
+            box((x + ox * math.cos(a) - oy * math.sin(a), y + ox * math.sin(a) + oy * math.cos(a), z), (s * .12, s * .12, s), dk, rot)
+    for zz in (0.0, s * .88):
+        for q in (0, 90):
+            for d in (-1, 1):
+                b = math.radians(rot + q)
+                box((x - math.sin(b) * d * s * .47, y + math.cos(b) * d * s * .47, z + zz), (s, s * .08, s * .12), dk, rot + q)
+
+
+def barrel(x, y, z=0.0, r=0.32, h=0.95, lying=None):
+    wd, ir = planks((0.15, 0.085, 0.045), 0.1, "z"), IRON()
+    prof = [(r * .82, 0), (r * .95, h * .2), (r, h * .5), (r * .95, h * .8), (r * .82, h)]
+    if lying is None:
+        lathe((x, y, z), prof, wd, 14)
+        for k, q in ((.14, .945), (.42, 1.01), (.58, 1.01), (.86, .945)):
+            lathe((x, y, z + h * k - .025), [(r * q, 0), (r * q, .05)], ir, 14)
+    else:
+        a = math.radians(lying)
+        d = Vector((math.cos(a), math.sin(a), 0))
+        lathe(Vector((x, y, z + r)) - d * h / 2, prof, wd, 14, d)
+        for k in (.18, .82):
+            lathe(Vector((x, y, z + r)) + d * h * (k - .5), [(r * .96, 0), (r * .96, .05)], ir, 14, d)
+
+
+def sack(x, y, z=0.0, rot=0.0, s=1.0):
+    ob = lathe((x, y, z), [(.18 * s, 0), (.30 * s, .08 * s), (.31 * s, .16 * s), (.2 * s, .26 * s), (.05, .28 * s)],
+               flat((0.30, 0.25, 0.17), 0.95, 0.8), 12)
+    ob.scale = (1.35, 0.9, 1.0)
+    ob.rotation_euler = (0, 0, math.radians(rot))
+
+
+def bollard(x, y):
+    lathe((x, y, 0), [(.2, 0), (.2, .06), (.13, .12), (.12, .45), (.2, .5), (.2, .6), (.1, .66)], metal((0.05, 0.05, 0.055), 0.5), 14)
+
+
+def coil(x, y, z=0.0, r=0.32, n=4):
+    m = flat((0.24, 0.19, 0.12), 0.95, 0.8)
+    for i in range(n):
+        q = r - 0.03 * (i % 2)
+        lathe((x, y, z + i * .07), [(q - .06, 0), (q, 0), (q + .04, .035), (q, .07), (q - .06, .07)], m, 18)
+
+
+def plank_pile(x, y, rot, n=4):
+    for i in range(n):
+        box((x + R.uniform(-.1, .1), y + R.uniform(-.1, .1), i * .06), (2.2, .2, .05), planks((0.18, 0.13, 0.08), .2, "x"), rot + R.uniform(-9, 9))
+
+
+def cart(x, y, rot):
+    a = math.radians(rot)
+    P = lambda u, v, z: (x + u * math.cos(a) - v * math.sin(a), y + u * math.sin(a) + v * math.cos(a), z)
+    wd = planks((0.17, 0.105, 0.06), .18, "x")
+    box(P(0, 0, .62), (1.9, 1.0, .07), wd, rot)
+    for v in (-.5, .5):
+        box(P(0, v, .69), (1.9, .05, .32), wd, rot)
+        beam(P(.9, v * .8, .66), P(2.3, v * .8, .18), .07, wd)
+        c = Vector(P(-.1, v * 1.25, .5))
+        n = Vector((-math.sin(a), math.cos(a), 0))
+        lathe(c - n * .035, [(.44, 0), (.5, 0), (.5, .07), (.44, .07), (.44, 0)], planks((0.12, 0.07, 0.04), .3, "z"), 20, n)
+        for i in range(8):
+            t = i * math.pi / 4
+            d = Vector((math.cos(a), math.sin(a), 0)) * math.cos(t) + Vector((0, 0, 1)) * math.sin(t)
+            beam(c, c + d * .46, .045, wd)
+    beam(P(-.1, -.6, .5), P(-.1, .6, .5), .07, IRON())
+
+
+def dead_tree(x, y, h=5.0, seed=0):
+    rr, m = random.Random(seed), flat((0.045, 0.038, 0.032), 0.95, 0.9)
+
+    def grow(p, d, l, r, n):
+        q = p + d * l
+        lathe(p, [(r, 0), (r * .7, l)], m, 7, d)
+        if n:
+            for _ in range(3 if n > 2 else 2):
+                e = (d + Vector((rr.uniform(-.9, .9), rr.uniform(-.9, .9), rr.uniform(-.1, .6)))).normalized()
+                grow(q, e, l * rr.uniform(.55, .8), r * .62, n - 1)
+    grow(Vector((x, y, 0)), Vector((rr.uniform(-.1, .1), rr.uniform(-.1, .1), 1)).normalized(), h * .36, h * .034, 5)
+
+
+def fence(a, b, h=1.6, step=.16):
+    a, b = Vector(a), Vector(b)
+    n, m = max(2, int((b - a).length / step)), IRON()
+    for z in (.25, h - .2):
+        beam(a + Vector((0, 0, z)), b + Vector((0, 0, z)), .035, m)
+    for i in range(n + 1):
+        p = a.lerp(b, i / n)
+        rod(p, p + Vector((0, 0, h)), .012, m, 5)
+        lathe(p + Vector((0, 0, h)), [(.026, 0), (.001, .1)], m, 5)
+
+
+def boat(x, y, z, rot, L=4.6, c=(0.10, 0.16, 0.17)):
+    v, f, n = [], [], 12
+    for i in range(n + 1):
+        t = i / n
+        w = .85 * (math.sin(math.pi * min(1, t * .62 + .38)) ** .6) if t < 1 else .02
+        for u, k in ((-1, 1), (-.75, .35), (0, 0), (.75, .35), (1, 1)):
+            v.append((u * w, (t - .5) * L, k * .75 + .28 * t ** 3 * k))
+    for i in range(n):
+        for j in range(4):
+            q = i * 5 + j
+            f.append((q, q + 1, q + 6, q + 5))
+    f.append((0, 1, 2, 3, 4))
+    m = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(rot), 4, "Z")
+    ob = mesh(v, f, planks(c, .16, "y"), "boat", matrix=m)
+    s = ob.modifiers.new("s", "SOLIDIFY")
+    s.thickness = .05
+    for t in (-.28, .05, .3):
+        p = m @ Vector((0, t * L, .5))
+        box(p, (1.5, .28, .05), planks((0.2, 0.14, 0.08), .2, "x"), rot)
+    p = m @ Vector((.25, -.1 * L, .55))
+    beam(p, m @ Vector((-.5, .35 * L, .72)), .05, planks((0.25, 0.18, 0.1), .2, "y"))
