@@ -2,7 +2,9 @@
 
 Survival horror w stylu Resident Evil 2 (1998) i Silent Hill (1999). Gracz przypływa do Salt Town, małego miasteczka żyjącego z kopalni soli, i odkrywa, że nikogo tu nie ma. Prawie nikogo.
 
-Wersja 0.2 to całe Salt Town z zewnątrz, odtworzone z mapy oryginalnego REKT z Minecrafta: 17 lokacji, plac z fontanną, park, altanka, pola, mostek i wyspa, na którą pływa się łódką. Wnętrza budynków powstaną w następnym etapie.
+Gra obejmuje całe Salt Town z zewnątrz, odtworzone z mapy oryginalnego REKT z Minecrafta: 17 lokacji, plac z fontanną, park, altanka, pola, mostek i wyspa, na którą pływa się łódką. Wnętrza budynków powstaną w następnym etapie.
+
+Wersja 0.3 poprawia rozgrywkę: realistyczne postacie, broń, która sama trzyma się bliskiego celu, zombie, które wstają po upadku i rzucają się na gracza, oraz ekwipunek z wyborem „Użyj” i „Obejrzyj”.
 
 <img src="docs/port.png" width="32%" alt="Molo i chata rybacka"> <img src="docs/altanka.png" width="32%" alt="Zombie w altance"> <img src="docs/wyspa.png" width="32%" alt="Krzyż na wyspie">
 
@@ -32,13 +34,15 @@ Godot jest darmowy i nie ma instalatora.
 | Shift | bieg |
 | Q | szybki zwrot w tył |
 | E, Spacja, Enter | akcja, a podczas celowania strzał |
-| Ctrl lub prawy przycisk myszy | celowanie (postać sama obraca się do wroga) |
+| Ctrl lub prawy przycisk myszy | celowanie (do 7 metrów broń sama trzyma się wroga, dalej trzeba celować strzałkami) |
 | R | przeładowanie |
 | M | mapa miasteczka |
 | Tab | ekwipunek |
 | Esc | pauza |
 
-Działa też pad. Gdy zombie chwyci, szybko naciskaj klawisze ruchu, żeby się wyrwać. W **Opcjach** można włączyć sterowanie nowoczesne (ruch względem kamery) i wyłączyć filtr CRT.
+Działa też pad. Gdy zombie chwyci, szybko naciskaj klawisze ruchu, żeby się wyrwać. W **Opcjach** można włączyć sterowanie nowoczesne (ruch względem kamery), wyłączyć filtr CRT i zmienić ostrość postaci.
+
+Zombie po kilku strzałach pada, ale nie zawsze umiera. Leżące ciało można dobić: podejdź na dwa metry i celuj.
 
 <details>
 <summary>Podpowiedź: co gdzie leży</summary>
@@ -46,7 +50,7 @@ Działa też pad. Gdy zombie chwyci, szybko naciskaj klawisze ruchu, żeby się 
 1. Rewolwer ma martwy doker pod południową ścianą chaty rybackiej, tuż obok miejsca startu.
 2. Naboje: wózek na placu, kapliczka w parku, hałda soli przy kopalni, świeży grób na cmentarzu, mieszkaniec w altance.
 3. Bandaże: stragan na placu i sterta siana przy większej stodole.
-4. Po miasteczku krąży siedem zombie. Każdy wytrzymuje około pięciu strzałów, a od większości można uciec.
+4. Po miasteczku krąży siedem zombie. Każdy pada po trzech lub czterech strzałach i często jeszcze wstaje. Na jednego schodzi średnio sześć nabojów, a od większości można uciec.
 5. Łódka na wyspę stoi przy małym pomoście na południe od chaty.
 6. Nazwa miejsca trafia na mapę, gdy podejdziesz do jego drzwi. Etap kończy się po odkryciu wszystkich siedemnastu.
 
@@ -59,16 +63,17 @@ To propozycje. Każdą można zmienić.
 | Temat | Co wybrałem | Dlaczego |
 | --- | --- | --- |
 | Tła | Obrazy renderowane w Blenderze, postacie 3D | Tak działał Resident Evil 2. Pozwala na dużo więcej szczegółów niż pełne 3D z Silent Hill. |
-| Obraz | 320x240, proporcje 4:3, 15-bitowy kolor z ditheringiem, drgające wierzchołki | Parametry PlayStation 1. |
+| Obraz | Tła 320x240, postacie 640x480 (jak w pecetowym Resident Evil 2) albo 320x240, proporcje 4:3, 15-bitowy kolor z ditheringiem, drgające wierzchołki | Parametry PlayStation 1. |
 | Sterowanie | Domyślnie „czołgowe” | Tak jak w obu oryginałach. Przy stałych kamerach nie gubi kierunku po cięciu. |
 | Skala | Jeden piksel zdjęcia z lotu ptaka to 16 cm | Ulice mają szerokość do walki i ucieczki, a przejście całości nie nuży. |
 | Teren | Miasteczko jest płaskie, wzgórza zaczynają się za płotami | Przy stałych kamerach schody terenu z Minecrafta utrudniałyby chodzenie. |
 | Czas akcji | Październik 1987 | Brak telefonów komórkowych, pasuje do klimatu. |
 | Bohater | Bezimienny mężczyzna, szuka brata, który pracował w kopalni | Potrzebny był powód, żeby wejść do pustego miasta. |
 | Motyw soli | Ludzie sypali sól pod drzwi, „coś było pod solą” | Rozwija pomysł z kopalnią. |
+| Postacie | Około 4000 trójkątów, jedna tekstura 512x512, trzy odmiany zombie | Bliżej Resident Evil 3 niż Alone in the Dark, a nadal w stylu epoki. |
 | Śmierć | Powrót do ostatnio odkrytego miejsca | Zastępuje zapis, dopóki nie powstanie save room w domu nr 14. |
 
-Cała grafika, dźwięk i muzyka powstały na potrzeby tej gry ze skryptów w `tools/`. Jedyny zewnętrzny zasób to czcionka [Jersey 10](https://fonts.google.com/specimen/Jersey+10) na licencji SIL OFL (`assets/fonts/Jersey10-OFL.txt`).
+Tła, przedmioty, dźwięk i muzyka powstały na potrzeby tej gry ze skryptów w `tools/`. Zasoby z zewnątrz są dwa. Ciała, twarze i ubrania postaci pochodzą z danych [MakeHuman](http://www.makehumancommunity.org) (domena publiczna, CC0), przerobionych i pomalowanych skryptami. Czcionka to [Jersey 10](https://fonts.google.com/specimen/Jersey+10) na licencji SIL OFL (`assets/fonts/Jersey10-OFL.txt`).
 
 ## Co jest w środku
 
@@ -80,7 +85,7 @@ Cała grafika, dźwięk i muzyka powstały na potrzeby tej gry ze skryptów w `t
 | `assets/` | Gotowe tła, modele, dźwięki, ikony i mapa |
 | `data/world.json` | Kamery, ich strefy, kolizje i światła. Plik generowany, nie edytuj ręcznie. |
 | `tools/` | Skrypty, z których powstały zasoby |
-| `tests/` | Bot, który sam obchodzi miasteczko |
+| `tests/` | Bot, który sam obchodzi miasteczko, próba walki i szukanie pułapek w kolizjach |
 
 ### Jak działają tła
 
@@ -97,13 +102,15 @@ python tools/blender/render.py                               # wszystkie ujęcia
 python tools/check_cameras.py                                # czy gracz jest wszędzie widoczny
 ```
 
-Ulice, budynki i kamery opisuje `tools/blender/world.py`, a klocki, z których powstają (ściany, okna, drzewa, płoty), `kit.py`. Położenia podaje się w pikselach mapy. `zones.py` sam dzieli teren między kamery. Postacie i animacje: `characters.py`. Ikony: `items.py`. Mapa na pergaminie: `tools/ui/mapa.py`. Dźwięk: `tools/audio/synth.py` (wymaga `ffmpeg`). Logo: `tools/ui/logo.py`.
+Ulice, budynki i kamery opisuje `tools/blender/world.py`, a klocki, z których powstają (ściany, okna, drzewa, płoty), `kit.py`. Położenia podaje się w pikselach mapy. `zones.py` sam dzieli teren między kamery. Postacie i animacje: `characters.py` (dane MakeHuman, 31 MB, pobierają się same przy pierwszym uruchomieniu). Ikony i obracane przedmioty: `items.py`. Mapa na pergaminie: `tools/ui/mapa.py`. Dźwięk: `tools/audio/synth.py` (wymaga `ffmpeg`). Logo: `tools/ui/logo.py`.
 
 ### Test
 
 ```
 godot --path . --fixed-fps 30 res://tests/playthrough.tscn -- --shots=zrzuty
 godot --path . --fixed-fps 30 res://tests/playthrough.tscn -- --shots=zrzuty --menus
+godot --headless --path . --fixed-fps 30 res://tests/combat.tscn     # 30 walk: trafienia, upadki, powroty, skoki
+godot --headless --path . --fixed-fps 30 res://tests/monkey.tscn     # 260 wędrowców szuka miejsc, w których można utknąć
 ```
 
 Bot sam znajduje drogę do wszystkich 17 miejsc, walczy po drodze, płynie na wyspę i zapisuje zrzuty ekranu. Wariant `--menus` sprawdza opcje, ekwipunek, śmierć i powrót do punktu kontrolnego.

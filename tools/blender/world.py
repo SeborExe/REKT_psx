@@ -35,6 +35,22 @@ def cc(x, y, r):
     COL.append(("c", x, y, r))
 
 
+def seal(limit=.72):
+    """Zatyka szpary, w które bohater (średnica 0,56 m) wchodzi na styk i klinuje się między dwiema ścianami."""
+    box = lambda c: c[1:] if c[0] == "r" else (c[1] - c[3] * .8, c[2] - c[3] * .8, c[1] + c[3] * .8, c[2] + c[3] * .8)
+    boxes, plugs = [box(c) for c in COL], []
+    for i, a in enumerate(boxes):
+        for b in boxes[i + 1:]:
+            x0, x1 = max(a[0], b[0]), min(a[2], b[2])  # wspólny odcinek, a gdy x0 > x1: szpara
+            y0, y1 = max(a[1], b[1]), min(a[3], b[3])
+            gx, gy = max(0, x0 - x1), max(0, y0 - y1)
+            q = (min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1))
+            if .02 < math.hypot(gx, gy) < limit and not any(o[0] <= q[0] and o[1] <= q[1] and o[2] >= q[2] and o[3] >= q[3] for o in boxes):
+                plugs.append(("r", *q))
+    COL.extend(plugs)
+    return len(plugs)
+
+
 def solid(q):
     cr(*q); BLOCK.append(q)
     return q
@@ -789,6 +805,7 @@ MOON = 0.62
 def build():
     height = land()
     streets(); plaza(); park(); gazebo(); houses(); fields(); island(); lights_and_clutter(); borders(); greenery(height)
+    print("zatkane szpary:", seal())
     sun = bpy.data.lights.new("moon", "SUN")
     sun.color, sun.energy, sun.angle = (0.55, 0.72, 1.0), MOON, math.radians(3)
     ob = bpy.data.objects.new("moon", sun)

@@ -1,7 +1,7 @@
 shader_type spatial;
 // Postać jak na PS1: oświetlenie liczone w wierzchołkach, drgające wierzchołki,
 // tekstury bez korekcji perspektywy i bez filtrowania.
-render_mode unshaded, cull_back, fog_disabled;
+render_mode unshaded, cull_disabled, fog_disabled;
 #include "ps1_common.gdshaderinc"
 
 const int LIGHTS = 6;
@@ -38,7 +38,11 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 tex = to_linear(texture(albedo_tex, affine_uv.xy / affine_uv.z).rgb);
+	vec4 texel = texture(albedo_tex, affine_uv.xy / affine_uv.z);
+	if (texel.a < 0.5) {
+		discard; // końcówki włosów
+	}
+	vec3 tex = to_linear(texel.rgb);
 	vec3 c = mix(tex * lit, fog_color, fog_amount(view_depth));
 	ALBEDO = grade(tonemap_srgb(c));
 }

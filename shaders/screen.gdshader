@@ -23,7 +23,7 @@ void fragment() {
 		vec2 q = p - 0.5, i = floor(q), f = q - i;
 		f = smoothstep(vec2(0.18, 0.30), vec2(0.82, 0.70), f);
 		vec3 c = mix(mix(pixel(i), pixel(i + vec2(1.0, 0.0)), f.x), mix(pixel(i + vec2(0.0, 1.0)), pixel(i + 1.0), f.x), f.y);
-		c *= 0.90 + 0.16 * sin((fract(p.y)) * PI);
+		c *= 0.90 + 0.16 * sin(fract(UV.y * 240.0) * PI);
 		vec2 v = UV * (1.0 - UV);
 		c *= 0.80 + 0.20 * clamp(pow(v.x * v.y * 16.0, 0.35), 0.0, 1.0);
 		COLOR = vec4(c * 1.04, 1.0);

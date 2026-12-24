@@ -76,13 +76,13 @@ const SPOTS := [
 
 	{"id": "sailor", "px": Vector2(566, 648), "r": 1.6, "spark": true, "height": 0.35, "item": "revolver"},
 	{"id": "journal", "px": Vector2(511, 631), "r": 1.5, "spark": true, "height": 1.0},
-	{"id": "townsman", "px": Vector2(757.75, 538), "r": 1.4, "spark": true, "height": 0.35, "item": "ammo", "amount": 8},
+	{"id": "townsman", "px": Vector2(757.75, 538), "r": 1.4, "spark": true, "height": 0.35, "item": "ammo", "amount": 10},
 	{"id": "stall", "px": Vector2(697, 610), "r": 1.9, "spark": true, "height": 1.1, "item": "bandage"},
-	{"id": "cart", "px": Vector2(597, 691), "r": 2.0, "spark": true, "height": 0.9, "item": "ammo", "amount": 8},
-	{"id": "shrine", "px": Vector2(642, 459), "r": 2.8, "spark": true, "height": 0.9, "item": "ammo", "amount": 8},
-	{"id": "salt", "px": Vector2(526, 233), "r": 1.6, "spark": true, "height": 0.6, "item": "ammo", "amount": 8},
+	{"id": "cart", "px": Vector2(597, 691), "r": 2.0, "spark": true, "height": 0.9, "item": "ammo", "amount": 10},
+	{"id": "shrine", "px": Vector2(642, 459), "r": 2.8, "spark": true, "height": 0.9, "item": "ammo", "amount": 10},
+	{"id": "salt", "px": Vector2(526, 233), "r": 1.6, "spark": true, "height": 0.6, "item": "ammo", "amount": 10},
 	{"id": "hay", "px": Vector2(604, 366), "r": 2.3, "spark": true, "height": 0.9, "item": "bandage"},
-	{"id": "grave", "px": Vector2(860, 636), "r": 1.3, "spark": true, "height": 0.7, "item": "ammo", "amount": 8},
+	{"id": "grave", "px": Vector2(860, 636), "r": 1.3, "spark": true, "height": 0.7, "item": "ammo", "amount": 10},
 
 	{"id": "fountain", "px": Vector2(644, 639), "r": 6.6},
 	{"id": "well", "px": Vector2(655, 409), "r": 1.8},

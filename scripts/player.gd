@@ -10,12 +10,15 @@ const BACK := 0.85
 const TURN := 2.7
 const MOVE_TURN := 9.0
 const AIM_RANGE := 13.0
+const AUTO_RANGE := 7.0    # do tylu metrów broń sama trzyma się celu
+const BODY_RANGE := 2.2    # z tak bliska można celować w leżące ciało
 
 signal died
-signal fired(origin: Vector3, direction: Vector3)
+signal fired(origin: Vector3, direction: Vector3, target: Zombie)
 
 var state := State.FREE
 var struggle := 0.0
+var grace := 0.0           # chwila spokoju po wyrwaniu się z uścisku
 
 var _timer := 0.0
 var _cooldown := 0.0
@@ -23,11 +26,17 @@ var _turn_left := 0.0
 var _last_phase := 0.0
 var _move_basis := Basis.IDENTITY
 var _last_input := Vector2.ZERO
+var _target: Zombie
+var _manual := 0.0         # gracz sam obraca bronią, więc celowanie na chwilę odpuszcza
+var _queued := 0.0         # strzał wciśnięty odrobinę za wcześnie
+var _low := false
+var _wedged := 0.0
 
 
 func _physics_process(delta: float) -> void:
 	_timer = maxf(0.0, _timer - delta)
 	_cooldown = maxf(0.0, _cooldown - delta)
+	grace = maxf(0.0, grace - delta)
 	velocity = Vector3.ZERO
 	match state:
 		State.FREE: _free(delta)
@@ -45,10 +54,26 @@ func _physics_process(delta: float) -> void:
 		State.PUSH, State.HURT:
 			if _timer == 0.0:
 				state = State.FREE
+	var before := position
 	move_and_slide()
 	position.y = 0.0
+	_unwedge(before, delta)
 	animate(delta)
 	_footsteps()
+
+
+## Ostatnia deska ratunku: jeśli gracz chce iść, a nie może ruszyć w żadną stronę, przestawia go na najbliższe wolne miejsce.
+func _unwedge(before: Vector3, delta: float) -> void:
+	_wedged = _wedged + delta if velocity.length() > 0.1 and position.distance_to(before) < 0.001 else 0.0
+	if _wedged < 0.4:
+		return
+	_wedged = 0.0
+	for i in 8:
+		if not test_move(global_transform, Vector3(0.12, 0, 0).rotated(Vector3.UP, i * PI / 4.0)):
+			return
+	var spot := world.free_spot(position)
+	if spot != Vector3.INF:
+		position = spot
 
 
 func _free(delta: float) -> void:
@@ -133,29 +158,50 @@ func _start_reload() -> bool:
 func _aim(delta: float) -> void:
 	if not Input.is_action_pressed("aim") and _cooldown == 0.0:
 		state = State.FREE
+		_target = null
+		_queued = 0.0
 		return
+	_queued = maxf(0.0, _queued - delta)
+	if Input.is_action_just_pressed("action"):
+		_queued = 0.3
 	var turn := Input.get_axis("left", "right")
+	_manual = 0.35 if turn != 0.0 else maxf(0.0, _manual - delta)
 	if turn != 0.0:
 		yaw -= turn * TURN * 0.6 * delta
-	elif _timer > 0.0:
-		var target := world.closest_enemy(global_position, AIM_RANGE)
-		if target:
-			turn_towards(target.global_position, delta * 12.0)
+	var ready_to_fire := _track(delta)
 	if _timer > 0.0 or _cooldown > 0.0:
 		return
-	play("aim_idle", 1.0, 0.1)
+	play("aim_down" if _low else "aim_idle", 1.0, 0.1)
 	if Input.is_action_just_pressed("reload"):
 		_start_reload()
-	elif Input.is_action_just_pressed("action"):
+	elif _queued > 0.0 and ready_to_fire:
+		_queued = 0.0
 		if Game.loaded > 0:
 			Game.loaded -= 1
 			_cooldown = 0.55
-			play("shoot", 1.0, 0.0, true)
+			play("shoot_down" if _low else "shoot", 1.0, 0.0, true)
 			Sfx.play("gunshot", -1.0, randf_range(0.97, 1.03))
-			fired.emit(muzzle(), facing())
+			fired.emit(muzzle(), facing(), _target)
 		elif not _start_reload():
 			_cooldown = 0.3
 			Sfx.play("empty")
+
+
+## Broń sama trzyma się bliskiego celu, a przy podnoszeniu obraca się też do dalszego.
+## Leżące ciała liczą się tylko z bardzo bliska i tak samo, czy zombie nie żyje, czy udaje.
+## Zwraca, czy lufa patrzy już mniej więcej na cel.
+func _track(delta: float) -> bool:
+	_target = null
+	_low = false
+	if _manual > 0.0:
+		return true
+	_target = world.closest_enemy(global_position, AIM_RANGE if _timer > 0.0 else AUTO_RANGE)
+	if _target == null:
+		_target = world.closest_body(global_position, facing(), BODY_RANGE)
+		_low = _target != null
+	if _target == null:
+		return true
+	return turn_towards(_target.aim_point(), delta * 12.0) < 0.3
 
 
 func muzzle() -> Vector3:
@@ -171,6 +217,7 @@ func grab_start() -> void:
 func grab_end() -> void:
 	if state == State.GRABBED:
 		state = State.PUSH
+		grace = 1.6
 		_timer = length_of("push")
 		play("push", 1.0, 0.05, true)
 

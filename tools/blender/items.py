@@ -1,13 +1,18 @@
-"""Ikony przedmiotów do ekwipunku, renderowane z góry jak w oryginałach (64x48)."""
+"""Przedmioty do ekwipunku: ikony 64x48 i arkusze obrotu do oglądania (24 klatki po 160x120, 6 w rzędzie).
+
+    python items.py [revolver ammo book bandage]
+"""
 import math
 import os
 import sys
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 import bpy
 from mathutils import Matrix, Vector
+from PIL import Image
 
 import kit
 from kit import bx, flat, lathe, metal, planks, rod, text
@@ -51,13 +56,24 @@ def bandage():
     bx(.35, -.22, -.17, .5, -.2, .17, r); bx(.255, -.22, -.075, .595, -.2, .075, r)
 
 
-def main():
+ITEMS = {"revolver": (revolver, 14, 2.75), "ammo": (ammo, 28, 2.5), "book": (book, 22, 2.35), "bandage": (bandage, 24, 2.2)}
+TURNS, COLS = 24, 6
+
+
+def main(only):
     os.makedirs(OUT, exist_ok=True)
-    for fn, yaw, size in ((revolver, 14, 2.75), (ammo, 28, 2.5), (book, 22, 2.35), (bandage, 24, 2.2)):
+    for name, (fn, yaw, size) in ITEMS.items():
+        if only and name not in only:
+            continue
         bpy.ops.wm.read_factory_settings(use_empty=True)
         kit._mats.clear(); kit.FONT.clear()
         s = bpy.context.scene
         fn()
+        pivot = bpy.data.objects.new("pivot", None)
+        s.collection.objects.link(pivot)
+        for o in list(s.collection.all_objects):
+            if o != pivot and o.parent is None:
+                o.parent = pivot
         c = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
         s.collection.objects.link(c)
         s.camera = c
@@ -69,11 +85,27 @@ def main():
         w = bpy.data.worlds.new("w"); s.world = w
         s.render.engine, s.cycles.samples, s.cycles.use_denoising = "CYCLES", 64, True
         s.render.film_transparent = True
+        s.render.use_persistent_data = True
         s.view_settings.view_transform = "AgX"
         s.render.resolution_x, s.render.resolution_y, s.render.resolution_percentage = 64, 48, 100
         s.render.image_settings.file_format, s.render.image_settings.color_mode = "PNG", "RGBA"
-        s.render.filepath = os.path.join(OUT, fn.__name__ + ".png")
+        s.render.filepath = os.path.join(OUT, name + ".png")
         bpy.ops.render.render(write_still=True)
+        # arkusz obrotu
+        s.cycles.samples = 24
+        s.render.resolution_x, s.render.resolution_y = 160, 120
+        c.data.ortho_scale = 3.1
+        sheet = Image.new("RGBA", (160 * COLS, 120 * (TURNS // COLS)))
+        with tempfile.TemporaryDirectory() as tmp:
+            for i in range(TURNS):
+                pivot.rotation_euler = (0, 0, 2 * math.pi * i / TURNS)
+                s.render.filepath = os.path.join(tmp, "%02d.png" % i)
+                bpy.ops.render.render(write_still=True)
+                sheet.paste(Image.open(s.render.filepath), (i % COLS * 160, i // COLS * 120))
+        alpha = sheet.getchannel("A").point(lambda v: 255 if v > 110 else 0)
+        sheet = sheet.convert("RGB").quantize(160, dither=Image.Dither.NONE).convert("RGB")
+        sheet.putalpha(alpha)
+        sheet.save(os.path.join(OUT, name + "_obrot.png"))
 
 
-main()
+main(sys.argv[1:])

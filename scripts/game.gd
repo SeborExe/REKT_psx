@@ -23,6 +23,7 @@ const PAD_AXES := {
 # ustawienia
 var modern_controls := false
 var crt := true
+var sharp := true  # postacie w 640x480
 var volume := 8
 var fullscreen := false
 
@@ -120,6 +121,7 @@ func load_settings() -> void:
 	if c.load(SETTINGS_PATH) == OK:
 		modern_controls = c.get_value("gra", "nowoczesne_sterowanie", modern_controls)
 		crt = c.get_value("obraz", "crt", crt)
+		sharp = c.get_value("obraz", "ostre_postacie", sharp)
 		fullscreen = c.get_value("obraz", "pelny_ekran", fullscreen)
 		volume = clampi(c.get_value("dzwiek", "glosnosc", volume), 0, 10)
 	apply_settings()
@@ -140,6 +142,7 @@ func save_settings() -> void:
 	var c := ConfigFile.new()
 	c.set_value("gra", "nowoczesne_sterowanie", modern_controls)
 	c.set_value("obraz", "crt", crt)
+	c.set_value("obraz", "ostre_postacie", sharp)
 	c.set_value("obraz", "pelny_ekran", fullscreen)
 	c.set_value("dzwiek", "glosnosc", volume)
 	c.save(SETTINGS_PATH)

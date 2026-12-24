@@ -1,0 +1,356 @@
+"""Z gładkiego człowieka z human.py robi postać do gry: ustawia ją w pozie spoczynkowej, zwija do kilkunastu kości,
+upraszcza siatkę do około 3500 trójkątów i maluje jedną teksturę 512x512 z zapieczonym cieniem, brudem i krwią.
+"""
+import math
+import os
+
+import bpy
+import numpy as np
+from mathutils import Matrix, Vector, noise
+from mathutils.bvhtree import BVHTree
+from PIL import Image
+
+import human
+from human import Human
+
+HEIGHT = 1.80
+ATLAS = 512
+# kość w grze -> początki nazw kości MakeHuman; kolejność ma znaczenie
+FOLD = [("hand", ("wrist", "metacarpal", "finger")), ("fore", ("lowerarm",)), ("arm", ("upperarm",)), ("foot", ("foot", "toe")), ("shin", ("lowerleg",)),
+        ("thigh", ("upperleg",)), ("hips", ("root", "pelvis", "spine05")), ("spine", ("spine04", "spine03")), ("chest", ("spine", "clavicle", "shoulder", "breast")),
+        ("neck", ("neck",)), ("head", ("",))]
+PARENT = {"hips": None, "spine": "hips", "chest": "spine", "neck": "chest", "head": "neck", "arm": "chest", "fore": "arm", "hand": "fore", "thigh": "hips", "shin": "thigh", "foot": "shin"}
+
+
+def fold(bone):
+    side = bone[-2:] if bone[-2:] in (".L", ".R") else ""
+    for name, starts in FOLD:
+        if bone.startswith(starts):
+            return name + (side if name in ("hand", "fore", "arm", "foot", "shin", "thigh") else "")
+
+
+# ------------------------------------------------------------- poza spoczynkowa ---
+def between(a, b):
+    return np.array(Vector(a).rotation_difference(Vector(b)).to_matrix())
+
+
+def rot(axis, deg):
+    return np.array(Matrix.Rotation(math.radians(deg), 3, Vector(axis)))
+
+
+def rest_pose(h, curl, jaw=0.0):
+    """Opuszcza ręce, prostuje nogi i zgina palce. Zwraca macierze (obrót, przesunięcie) dla każdej kości MakeHuman."""
+    J = {k: (np.array(a), np.array(b)) for k, (a, b) in h.joint.items()}
+    world = {}  # docelowy obrót kości w osiach świata, jeśli nie dziedziczy po rodzicu
+    for s, x in ((".L", 1), (".R", -1)):
+        sh, el, wr = J["upperarm01" + s][0], J["lowerarm01" + s][0], J["wrist" + s][0]
+        world["clavicle" + s] = rot((0, 1, 0), 7 * x)
+        world["upperarm01" + s] = between(el - sh, (.10 * x, .02, -.98))
+        world["lowerarm01" + s] = between(wr - el, (.07 * x, -.10, -.98))
+        tip = J["finger3-1" + s][0]
+        world["wrist" + s] = rot((0, 0, 1), -52 * x) @ between(tip - wr, (.02 * x, -.03, -1))
+        hip, kn, an = J["upperleg01" + s][0], J["lowerleg01" + s][0], J["foot" + s][0]
+        world["upperleg01" + s] = between(kn - hip, (.045 * x, -.02, -1))
+        world["lowerleg01" + s] = between(an - kn, (.02 * x, .06, -1))
+        toe = J["foot" + s][1] - an
+        world["foot" + s] = rot((0, 0, 1), math.degrees(math.atan2(toe[0], -toe[1])) * -1 + 7 * x)
+    R, T = {}, {}
+
+    def get(b):
+        if b in R:
+            return
+        p = h.parent[b]
+        if p:
+            get(p)
+        pr, pt = (R[p], T[p]) if p else (np.eye(3), np.zeros(3))
+        r = world.get(b)
+        if r is None:
+            r = pr
+            s, x = b[-2:], 1 if b.endswith(".L") else -1
+            if b.startswith("finger"):
+                f, k = int(b[6]), int(b[8])
+                a, e = J[b]
+                if f == 1:  # kciuk zamyka się w stronę palców
+                    ax, ang = np.cross(e - a, J["finger3-2" + s][0] - a), (6, 12, 16)[k - 1] * curl[s][0]
+                else:
+                    ax, ang = (J["finger5-1" + s][0] - J["finger2-1" + s][0]) * x, (32, 38, 26)[k - 1] * curl[s][1 if f == 2 else 2]
+                r = pr @ rot(ax / np.linalg.norm(ax), ang)
+            elif b == "jaw":
+                r = pr @ rot((1, 0, 0), jaw)
+        a = J[b][0]
+        R[b], T[b] = r, pr @ a + pt - r @ a
+    for b in h.bones:
+        get(b)
+    return R, T
+
+
+def posed(part, h, R, T):
+    M = np.stack([R[b] for b in h.bones])
+    t = np.stack([T[b] for b in h.bones])
+    part.v = np.einsum("nb,bij,nj->ni", part.w, M, part.v) + part.w @ t
+    return part
+
+
+# ------------------------------------------------------------------- atlas ---
+def islands(part):
+    """Grupuje ściany w wyspy uv."""
+    up = list(range(len(part.uvs)))
+
+    def find(a):
+        while up[a] != a:
+            up[a] = up[up[a]]
+            a = up[a]
+        return a
+    for f in part.fuv:
+        for q in f[1:]:
+            up[find(q)] = find(f[0])
+    groups = {}
+    for i, f in enumerate(part.fuv):
+        groups.setdefault(find(f[0]), []).append(i)
+    return list(groups.values())
+
+
+class Atlas:
+    def __init__(self):
+        self.im = np.zeros((ATLAS, ATLAS, 4), np.float32)
+        self.nm = np.zeros((ATLAS, ATLAS, 3), np.float32) + (0, 0, 1)
+        self.jobs = []
+
+    def add(self, part, density, tint=None, group=False):
+        """density: ile tekseli atlasu na cały bok źródłowej tekstury. Może być funkcją środka wyspy."""
+        nm = None
+        if isinstance(part.tex, Image.Image):
+            im = part.tex.convert("RGBA")
+        else:
+            im = Image.open(human.texture(part.tex)).convert("RGBA")
+            bumps = human.texture(part.tex.rsplit(".", 1)[0] + "_normal.jpg")
+            if os.path.exists(bumps):
+                nm = Image.open(bumps).convert("RGB")
+        part.at = [None] * len(part.faces)
+        for faces in ([list(range(len(part.faces)))] if group else islands(part)):
+            uv = np.concatenate([part.uvs[part.fuv[i]] for i in faces])
+            lo, hi = uv.min(0), uv.max(0)
+            c = part.v[np.concatenate([part.faces[i] for i in faces])].mean(0)
+            k = density(c, (hi - lo).max()) if callable(density) else density
+            if k <= 0:
+                continue
+            w, h = max(3, math.ceil((hi[0] - lo[0]) * k)), max(3, math.ceil((hi[1] - lo[1]) * k))
+            self.jobs.append([h + 4, w + 4, lo, hi, part, faces, im, nm, tint])
+
+    def pack(self):
+        """Układa wyspy na półkach, od najwyższej. Zmniejsza wszystko, jeśli się nie mieszczą."""
+        for turn in range(20):
+            self.jobs.sort(key=lambda j: (-j[0], -j[1]))
+            shelves, spots, y = [], [], 0
+            for h, w, *_ in self.jobs:
+                for s in shelves:
+                    if s[1] + w <= ATLAS and h <= s[2]:
+                        spots.append((s[1], s[0]))
+                        s[1] += w
+                        break
+                else:
+                    spots.append((0, y))
+                    shelves.append([y, w, h])
+                    y += h
+            if y <= ATLAS:
+                break
+            for j in self.jobs:
+                j[0], j[1] = max(6, int(j[0] * .95)), max(6, int(j[1] * .95))
+        else:
+            raise SystemExit("atlas za mały")
+        for (h, w, lo, hi, part, faces, im, nm, tint), (x, y) in zip(self.jobs, spots):
+            iw, ih = w - 4, h - 4
+            W, H = im.size
+            box = (lo[0] * W, (1 - hi[1]) * H, max(hi[0] * W, lo[0] * W + 1), max((1 - lo[1]) * H, (1 - hi[1]) * H + 1))
+            # margines dookoła wyspy bierze się z sąsiedztwa w źródle
+            px, py = (box[2] - box[0]) / iw * 2, (box[3] - box[1]) / ih * 2
+            big = (box[0] - px, box[1] - py, box[2] + px, box[3] + py)
+            crop = lambda q: np.asarray(q.crop(tuple(int(round(v)) for v in big)).resize((w, h), Image.LANCZOS), np.float32) / 255
+            a = crop(im)
+            if tint:
+                a = a.copy()
+                a[..., :3] = tint(a[..., :3])
+            self.im[y:y + h, x:x + w] = a
+            if nm:
+                self.nm[y:y + h, x:x + w] = crop(nm) * 2 - 1
+            for i in faces:
+                u = (part.uvs[part.fuv[i]] - lo) / np.maximum(hi - lo, 1e-6)
+                part.at[i] = np.stack([(x + 2 + u[:, 0] * iw) / ATLAS, 1 - (y + 2 + (1 - u[:, 1]) * ih) / ATLAS], 1)
+        print("  atlas: wiersz %d z %d, zmniejszeń %d" % (y, ATLAS, turn), flush=True)
+
+
+# ------------------------------------------------------------------- siatka ---
+def mesh(part, h, triangles, name):
+    """Obiekt Blendera z uproszczoną siatką, grupami kości i uv w atlasie."""
+    keep = [i for i, u in enumerate(part.at) if u is not None]
+    faces = [part.faces[i] for i in keep]
+    used = np.unique(np.concatenate(faces))
+    back = np.full(len(part.v), -1)
+    back[used] = np.arange(len(used))
+    me = bpy.data.meshes.new(name)
+    me.from_pydata([tuple(p) for p in part.v[used]], [], [[int(back[v]) for v in f] for f in faces])
+    me.uv_layers.new(name="UVMap").data.foreach_set("uv", np.concatenate([part.at[i] for i in keep]).astype(np.float32).ravel())
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    names = [fold(b) for b in h.bones]
+    for g in sorted(set(names)):
+        w = part.w[used][:, [i for i, n in enumerate(names) if n == g]].sum(1)
+        if w.max() > .01:
+            vg = ob.vertex_groups.new(name=g)
+            for i in np.nonzero(w > .01)[0]:
+                vg.add([int(i)], float(w[i]), "REPLACE")
+    tri = sum(len(f) - 2 for f in faces)
+    bpy.context.view_layer.objects.active = ob
+    if triangles and tri > triangles:
+        m = ob.modifiers.new("d", "DECIMATE")
+        m.ratio, m.use_collapse_triangulate = triangles / tri, True
+        with bpy.context.temp_override(object=ob, active_object=ob):
+            bpy.ops.object.modifier_apply(modifier="d")
+    me = ob.data
+    me.shade_smooth()
+    return ob
+
+
+def joined(objects):
+    for o in bpy.context.selected_objects:
+        o.select_set(False)
+    for o in objects:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = objects[0]
+    bpy.ops.object.join()
+    ob = objects[0]
+    ob.name = "body"
+    ob.modifiers.new("t", "TRIANGULATE")
+    bpy.ops.object.modifier_apply(modifier="t")
+    bpy.ops.object.vertex_group_limit_total(limit=4)
+    bpy.ops.object.vertex_group_normalize_all(lock_active=False)
+    return ob
+
+
+# ----------------------------------------------------------------- malowanie ---
+def occlusion(me, rays=40):
+    """Zasłonięcie nieba dla wierzchołków: ciemniej pod pachami, brodą i połami kurtki."""
+    tree = BVHTree.FromPolygons([v.co for v in me.vertices], [tuple(p.vertices) for p in me.polygons])
+    dirs = []
+    for i in range(rays):
+        z, a = 1 - 2 * (i + .5) / rays, i * 2.39996
+        r = math.sqrt(1 - z * z)
+        dirs.append(Vector((r * math.cos(a), r * math.sin(a), z)))
+    out = np.zeros(len(me.vertices))
+    for v in me.vertices:
+        hit = tot = 0
+        for d in dirs:
+            k = d.dot(v.normal)
+            if k > .1:
+                k *= 1.0 + .5 * d.z
+                tot += k
+                if tree.ray_cast(v.co + v.normal * .012, d, .35)[0]:
+                    hit += k
+        out[v.index] = 1 - hit / max(tot, 1e-6)
+    return out
+
+
+def rasterize(me, ao):
+    """Położenie, normalna i zasłonięcie dla każdego teksela atlasu."""
+    n = ATLAS
+    pos, nor, tan, bit = (np.zeros((n, n, 3), np.float32) for _ in range(4))
+    sky, mask = np.ones((n, n), np.float32), np.zeros((n, n), bool)
+    uv = me.uv_layers.active.data
+    for t in me.polygons:
+        q = np.array([uv[l].uv[:] for l in t.loop_indices])
+        p = np.stack([q[:, 0] * n, (1 - q[:, 1]) * n], 1)
+        x0, y0 = np.maximum(np.floor(p.min(0) - 1.5), 0).astype(int)
+        x1, y1 = np.minimum(np.ceil(p.max(0) + 1.5), n).astype(int)
+        gx, gy = np.meshgrid(np.arange(x0, x1) + .5, np.arange(y0, y1) + .5)
+        a, b, c = p
+        d = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])
+        if abs(d) < 1e-9 or not gx.size:
+            continue
+        v = ((gx - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (gy - a[1])) / d
+        w = ((b[0] - a[0]) * (gy - a[1]) - (gx - a[0]) * (b[1] - a[1])) / d
+        inside = (v >= 0) & (w >= 0) & (v + w <= 1)
+        slack = 2.0 / math.sqrt(abs(d))  # brzeg trochę poza trójkąt, żeby nie było szwów
+        near = (v >= -slack) & (w >= -slack) & (v + w <= 1 + slack) & ~mask[y0:y1, x0:x1]
+        co = np.array([me.vertices[i].co[:] for i in t.vertices])
+        no = np.array([me.vertices[i].normal[:] for i in t.vertices])
+        s = ao[list(t.vertices)]
+        e1, e2, d1, d2 = co[1] - co[0], co[2] - co[0], q[1] - q[0], q[2] - q[0]
+        k = d1[0] * d2[1] - d2[0] * d1[1]
+        k = 1 / k if abs(k) > 1e-12 else 0
+        T, B = (e1 * d2[1] - e2 * d1[1]) * k, (e2 * d1[0] - e1 * d2[0]) * k
+        T, B = T / (np.linalg.norm(T) + 1e-9), B / (np.linalg.norm(B) + 1e-9)
+        for m, final in ((near & ~inside, False), (inside, True)):
+            if not m.any():
+                continue
+            W = np.stack([1 - v[m] - w[m], v[m], w[m]], 1)
+            pos[y0:y1, x0:x1][m], nor[y0:y1, x0:x1][m] = W @ co, W @ no
+            tan[y0:y1, x0:x1][m], bit[y0:y1, x0:x1][m] = T, B
+            sky[y0:y1, x0:x1][m] = np.clip(W @ s, 0, 1)
+            if final:
+                mask[y0:y1, x0:x1][m] = True
+    return pos, nor, tan, bit, sky
+
+
+def cloud(pos, size, seed, octaves=3):
+    """Szum przestrzenny liczony w położeniu na ciele, więc plamy nie rwą się na szwach."""
+    n = ATLAS
+    out = np.zeros((n, n), np.float32)
+    ys, xs = np.nonzero(np.abs(pos).sum(-1) > 0)
+    for y, x in zip(ys, xs):
+        p = pos[y, x]
+        out[y, x] = noise.fractal(Vector((p[0] / size + seed * 7.3, p[1] / size, p[2] / size)), 1.0, 2.0, octaves)
+    return out * .5 + .5
+
+
+def finish(atlas, me, look, path):
+    """Cień z zagnieceń i zasłonięcia, potem brud, sól, krew i paleta 256 kolorów."""
+    pos, nor, tan, bit, sky = rasterize(me, occlusion(me))
+    c, alpha = atlas.im[..., :3].copy(), atlas.im[..., 3]
+    m = atlas.nm / np.maximum(np.linalg.norm(atlas.nm, axis=-1, keepdims=True), 1e-6)
+    nm = tan * m[..., :1] + bit * m[..., 1:2] + nor * m[..., 2:]
+    light = np.array([.25, -.45, .86])
+    c *= np.clip(1 + 1.0 * ((nm - nor) @ light), .45, 1.6)[..., None]
+    c *= (.42 + .58 * sky ** 1.2)[..., None] * (.92 + .12 * nor[..., 2:])
+    look(c, pos, nor)
+    a = (np.clip(c, 0, 1) * 255).astype(np.uint8)
+    im = Image.fromarray(a).quantize(256, dither=Image.Dither.NONE).convert("RGB")
+    im.putalpha(Image.fromarray(np.where(alpha > .42, 255, 0).astype(np.uint8)))
+    im.save(path)
+
+
+# ------------------------------------------------------------------ rewolwer ---
+def revolver(hand, w):
+    """Lufa w dół wzdłuż opuszczonej ręki, chwyt w dłoni. hand: położenie nadgarstka."""
+    im = Image.new("RGB", (32, 32), (62, 64, 70))
+    im.paste((34, 35, 40), (0, 10, 32, 20))
+    im.paste((92, 52, 28), (0, 22, 32, 32))
+    v, faces, uv, fuv = [], [], [], []
+
+    def tube(a, b, r, n, row, flat=1.0):
+        a, b = Vector(a), Vector(b)
+        ax = (b - a).normalized()
+        s = Vector((1, 0, 0))
+        t = ax.cross(s).normalized()
+        k = len(v)
+        for e, p in enumerate((a, b)):
+            for i in range(n):
+                g = 2 * math.pi * (i + .5) / n
+                v.append(np.array(p + s * math.cos(g) * r * flat + t * math.sin(g) * r)); uv.append(((i + .5) / n, 1 - (row + e * 6 + 1) / 32))
+        for i in range(n):
+            j = (i + 1) % n
+            faces.append([k + i, k + j, k + n + j, k + n + i])
+        faces.append([k + i for i in range(n)][::-1]); faces.append([k + n + i for i in range(n)])
+        fuv.extend(faces[-n - 2:])
+    x, y, z = hand
+    y -= .035
+    z -= .085
+    tube((x, y - .028, z - .03), (x, y - .028, z - .215), .0095, 6, 1)          # lufa
+    tube((x, y - .012, z - .06), (x, y - .012, z - .19), .006, 4, 11)
+    tube((x, y - .020, z - .015), (x, y - .020, z - .065), .021, 8, 11)          # bęben
+    tube((x, y - .018, z + .03), (x, y - .018, z - .07), .024, 4, 1, .45)        # szkielet
+    tube((x, y + .005, z + .012), (x, y + .075, z + .035), .019, 6, 22, .75)     # chwyt
+    tube((x, y - .043, z - .205), (x, y - .036, z - .212), .005, 4, 11)          # muszka
+    tube((x, y + .0, z + .032), (x, y - .02, z + .045), .006, 4, 11)             # kurek
+    W = np.zeros((len(v), len(w)), np.float32)
+    W[:, w.index("wrist.R")] = 1
+    return human.Part(np.array(v), faces, fuv, np.array(uv), W, im)

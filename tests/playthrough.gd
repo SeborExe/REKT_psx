@@ -238,36 +238,40 @@ func fight() -> void:
 	release()
 	var pl: Player = main.world.player
 	var hp := Game.hp
-	var shots_fired := 0
+	var ammo: int = Game.loaded + Game.counts.get("ammo", 0)
+	var photo := false
+	var last: Zombie = null
+	var outcome := ""
 	press("aim", true)
 	while pl.state != Player.State.DEAD:
-		var z: Zombie = main.world.closest_enemy(pl.position, 8.0)
+		var z: Zombie = main.world.closest_enemy(pl.position, Player.AUTO_RANGE)
 		if pl.state == Player.State.GRABBED:
 			await tap("left")
 			press("aim", true)
 			continue
 		if z == null or not z.dangerous():
+			outcome = "nikogo w zasięgu" if z == null else Zombie.State.keys()[z.state]
 			break
+		last = z
 		if Game.loaded + Game.counts.get("ammo", 0) == 0:
 			await fail("zabrakło nabojów")
 			return
-		var to := z.global_position - pl.position
-		if absf(pl.facing().signed_angle_to(to, Vector3.UP)) > 0.12 and pl.state in [Player.State.AIM, Player.State.FREE]:
-			await turn_to(Vector2(z.global_position.x, z.global_position.z))
+		# broń sama trzyma się celu, więc bot tylko strzela
 		var before := Game.loaded
 		press("action", true)
 		await get_tree().physics_frame
 		await get_tree().physics_frame
 		press("action", false)
-		if Game.loaded < before:
-			shots_fired += 1
-			if shots_fired == 2:
-				await shot("strzal")
+		if Game.loaded < before and not photo:
+			photo = true
+			await shot("strzal")
 		await wait(0.3)
 	release()
-	print("walka: strzały %d, HP %d -> %d, naboje %d" % [shots_fired, hp, Game.hp, Game.loaded + Game.counts.get("ammo", 0)])
+	print("walka: strzały %d, HP %d -> %d, naboje %d, koniec: %s, ostatni zombie: %s, %.1f m" % [ammo - Game.loaded - Game.counts.get("ammo", 0), hp, Game.hp, Game.loaded + Game.counts.get("ammo", 0), outcome,
+		Zombie.State.keys()[last.state] if last else "-", last.global_position.distance_to(pl.position) if last else 0.0])
 	if pl.state == Player.State.DEAD:
 		await fail("bot zginął")
+		return
 	await wait(0.8)
 	if Game.hp < 45 and Game.has("bandage"):
 		Game.take("bandage")
@@ -393,17 +397,41 @@ func _menus() -> void:
 	Game.hp = 25
 	await wait(0.4)
 	await shot("ranny")
+	Game.give("revolver")
+	Game.give("ammo", 8)
 	await tap("inventory")
 	await wait(0.3)
+	await tap("action")
+	await shot("menu_przedmiotu")
 	await tap("action")
 	await wait(0.3)
 	await shot("dziennik_z_ekwipunku")
 	await tap("cancel")
 	await wait(0.3)
+	for id in ["dziennik", "bandaz", "rewolwer", "naboje"]:
+		await tap("action")
+		await tap("back")
+		await tap("action")
+		await wait(1.4)
+		await shot("ogladanie_" + id)
+		await tap("cancel")
+		await tap("right")
+	await tap("cancel")
+	await wait(0.3)
+	await tap("inventory")
+	await wait(0.3)
 	await tap("right")
 	await shot("ekwipunek_ranny")
 	await tap("action")
+	await tap("action")
 	await check(Game.hp == 85 and not Game.has("bandage"), "bandaż leczy")
+	await tap("action")
+	await tap("action")
+	await check(Game.loaded == 6 and Game.counts["ammo"] == 2, "użycie rewolweru ładuje bęben")
+	await tap("action")
+	await tap("action")
+	await shot("pelny_beben")
+	await tap("action")
 	await tap("cancel")
 	await wait(0.3)
 	await check(not main._busy, "powrót z ekwipunku")

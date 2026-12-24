@@ -1,6 +1,7 @@
 extends Control
 ## Przebieg gry: tytuł, wstęp i swobodne chodzenie po Salt Town.
-## Wszystko rysuje się w 320x240, a na końcu przechodzi przez shaders/screen.gdshader.
+## Tła i napisy mają 320x240, postacie 640x480 (jak w pecetowym Resident Evil 2) albo też 320x240.
+## Na końcu wszystko przechodzi przez shaders/screen.gdshader.
 
 var world: World
 var ui: Ui
@@ -16,7 +17,8 @@ var _leave := ""  # "dead" albo "title"
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color.BLACK)
 	_view = SubViewport.new()
-	_view.size = Vector2i(320, 240)
+	_view.size_2d_override = Vector2i(320, 240)
+	_view.size_2d_override_stretch = true
 	_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_view.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
 	_view.msaa_3d = Viewport.MSAA_DISABLED
@@ -50,6 +52,10 @@ func _fit() -> void:
 func _process(_delta: float) -> void:
 	_shader.set_shader_parameter("fade", _fade)
 	_shader.set_shader_parameter("crt", Game.crt)
+	var pixels := Vector2i(640, 480) if Game.sharp else Vector2i(320, 240)
+	if _view.size != pixels:
+		_view.size = pixels
+		_shader.set_shader_parameter("resolution", Vector2(pixels))
 	if world == null or world.player == null or _busy:
 		return
 	if world.player.state == Player.State.DEAD:
@@ -95,7 +101,7 @@ func _title() -> void:
 	ui.picture(ui, "res://assets/backgrounds/tytul.png", Vector2.ZERO).modulate = Color(0.58, 0.58, 0.62)
 	ui.picture(ui, "res://assets/ui/logo.png", Vector2(32, 24))
 	ui.label(ui, "SALT TOWN", Rect2(0, 112, 320, 16), Ui.CREAM, HORIZONTAL_ALIGNMENT_CENTER)
-	ui.label(ui, "demo 0.2", Rect2(200, 222, 114, 16), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT)
+	ui.label(ui, "demo 0.3", Rect2(200, 222, 114, 16), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT)
 	fade(1.0, 1.5)
 	var at := 0
 	while true:
@@ -119,6 +125,7 @@ func _options() -> void:
 	var names := func() -> Array:
 		return [
 			"STEROWANIE: < %s >" % ("NOWOCZESNE" if Game.modern_controls else "KLASYCZNE"),
+			"POSTACIE: < %s >" % ("OSTRE" if Game.sharp else "PIKSELOWE"),
 			"FILTR CRT: < %s >" % ("TAK" if Game.crt else "NIE"),
 			"PEŁNY EKRAN: < %s >" % ("TAK" if Game.fullscreen else "NIE"),
 			"GŁOŚNOŚĆ: < %d >" % Game.volume,
@@ -127,14 +134,15 @@ func _options() -> void:
 	var change := func(i: int, side: int) -> void:
 		match i:
 			0: Game.modern_controls = not Game.modern_controls
-			1: Game.crt = not Game.crt
-			2: Game.fullscreen = not Game.fullscreen
-			3: Game.volume = clampi(Game.volume + side, 0, 10)
+			1: Game.sharp = not Game.sharp
+			2: Game.crt = not Game.crt
+			3: Game.fullscreen = not Game.fullscreen
+			4: Game.volume = clampi(Game.volume + side, 0, 10)
 		Game.apply_settings()
 	var at := 0
 	while true:
-		at = await ui.menu(names, Vector2(0, 76), maxi(at, 0), true, change)
-		if at in [-1, 4]:
+		at = await ui.menu(names, Vector2(0, 70), maxi(at, 0), true, change)
+		if at in [-1, 5]:
 			break
 		change.call(at, 1)
 	Game.save_settings()

@@ -139,7 +139,7 @@ func add_player(at: Vector3, yaw: float) -> void:
 func add_zombie(id: String, at: Vector2, yaw_deg: float, feeding: bool) -> Zombie:
 	var z := Zombie.new()
 	add_child(z)
-	z.setup("zombie", self)
+	z.setup(Zombie.MODELS[int(id) % Zombie.MODELS.size()], self)
 	z.id = id
 	z.position = Vector3(at.x, 0, at.y)
 	z.home = z.position
@@ -335,10 +335,39 @@ func closest_enemy(from: Vector3, reach: float) -> Zombie:
 	var best: Zombie = null
 	for z in zombies:
 		var d := z.global_position.distance_to(from)
-		if z.alive() and d < reach and sees(from + Vector3.UP, z.global_position + Vector3.UP):
+		if z.standing() and d < reach and sees(from + Vector3.UP, z.global_position + Vector3.UP):
 			best = z
 			reach = d
 	return best
+
+
+## Leżące ciało przed graczem, wszystko jedno czy martwe.
+func closest_body(from: Vector3, direction: Vector3, reach: float) -> Zombie:
+	var best: Zombie = null
+	for z in zombies:
+		var to := z.aim_point() - from
+		to.y = 0.0
+		if z.lying() and to.length() < reach and direction.dot(to.normalized()) > 0.5:
+			best = z
+			reach = to.length()
+	return best
+
+
+## Najbliższe miejsce, w którym gracz mieści się między ścianami.
+func free_spot(from: Vector3) -> Vector3:
+	var shape := CylinderShape3D.new()
+	shape.radius = 0.3
+	shape.height = 1.6
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = shape
+	q.collision_mask = 1
+	for ring in range(1, 16):
+		for i in 16:
+			var p := from + Vector3(ring * 0.1, 0, 0).rotated(Vector3.UP, i * TAU / 16.0)
+			q.transform = Transform3D(Basis.IDENTITY, p + Vector3(0, 1, 0))
+			if get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty():
+				return p
+	return Vector3.INF
 
 
 ## Czy coś właśnie poluje na gracza w pobliżu. Od tego zależy muzyka.
@@ -346,21 +375,21 @@ func in_danger() -> bool:
 	return zombies.any(func(z: Zombie) -> bool: return z.dangerous() and z.global_position.distance_to(player.global_position) < 12.0)
 
 
-func _on_fired(origin: Vector3, direction: Vector3) -> void:
+func _on_fired(origin: Vector3, direction: Vector3, locked: Zombie) -> void:
 	_flash = 1.0
 	_flash_pos = origin
 	_muzzle_flash(origin)
-	var target: Zombie = null
+	var target := locked
 	var nearest := 20.0
 	for z in zombies:
-		if not z.alive():
-			continue
 		var to := z.global_position - player.global_position
 		to.y = 0.0
 		if to.length() < 14.0:
 			z.hear()
+		if locked or not z.standing():
+			continue
 		var off := absf(direction.signed_angle_to(to, Vector3.UP))
-		if to.length() < nearest and off < atan2(0.34, to.length()) + deg_to_rad(2.5) and sees(origin, z.global_position + Vector3.UP):
+		if to.length() < nearest and off < atan2(0.45, to.length()) + deg_to_rad(3.0) and sees(origin, z.global_position + Vector3.UP):
 			target = z
 			nearest = to.length()
 	if target:
@@ -380,11 +409,13 @@ func _muzzle_flash(at: Vector3) -> void:
 	get_tree().create_timer(0.07).timeout.connect(s.queue_free)
 
 
-func enemy_died(z: Zombie) -> void:
-	get_tree().create_timer(1.3).timeout.connect(func() -> void:
-		if is_instance_valid(z):
+## Kałuża krwi rośnie pod każdym, kto padł, także pod tym, który jeszcze wstanie.
+func enemy_fell(z: Zombie) -> void:
+	var t := z.create_tween()
+	t.tween_interval(1.3)
+	t.tween_callback(func() -> void:
+		if z.lying():
 			pool_of_blood(z.bone_position("chest"), 0.9, true))
-	Game.flags["dead_" + z.id] = true
 
 
 func blood(at: Vector3, amount: int) -> void:

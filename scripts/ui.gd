@@ -7,11 +7,16 @@ const TEXT_SPEED := 42.0
 const CREAM := Color(0.86, 0.84, 0.76)
 const DIM := Color(0.52, 0.52, 0.50)
 const RED := Color(0.75, 0.12, 0.10)
+## about: krótki opis w ekwipunku, look: strony tekstu przy oglądaniu z bliska.
 const ITEMS := {
-	"revolver": {"name": "Rewolwer", "about": "Sześciostrzałowy. Pachnie solą i prochem."},
-	"ammo": {"name": "Naboje .38", "about": "Pasują do rewolweru."},
-	"journal": {"name": "Dziennik kapitana", "about": "Ostatnie wpisy kapitana portu."},
-	"bandage": {"name": "Bandaż", "about": "Czysty opatrunek. Przywraca siły."},
+	"revolver": {"name": "Rewolwer", "about": "Sześciostrzałowy. Pachnie solą i prochem.",
+		"look": ["Stary rewolwer kalibru .38. Zamek chodzi lekko, ktoś go niedawno oliwił.", "Na kolbie wyryto rząd krótkich kresek. Ostatnia jest świeża."]},
+	"ammo": {"name": "Naboje .38", "about": "Pasują do rewolweru.",
+		"look": ["Tekturowe pudełko. Wieczko nasiąkło wilgocią, ale naboje w środku są suche."]},
+	"journal": {"name": "Dziennik kapitana", "about": "Ostatnie wpisy kapitana portu.",
+		"look": ["Skórzana oprawa, brzegi kartek posklejane solą.", "Kilka ostatnich stron wyrwano. Został tylko odcisk pisma, zbyt słaby, by coś odczytać."]},
+	"bandage": {"name": "Bandaż", "about": "Czysty opatrunek. Przywraca siły.",
+		"look": ["Zwinięty opatrunek z czerwonym krzyżem. Taki sam widziałem na kocach przy kopalni."]},
 }
 const MAP_VIEW := Rect2(170, 38, 1380, 1035)  # wycinek mapy z Minecrafta widoczny na assets/ui/mapa.png
 const ICONS := {"revolver": "revolver", "ammo": "ammo", "journal": "book", "bandage": "bandage"}
@@ -356,8 +361,7 @@ func inventory() -> String:
 		state.add_theme_color_override("font_color", colors[c])
 		ammo.text = "%d/%d" % [Game.loaded, Game.CYLINDER] if Game.has("revolver") else ""
 		var current: String = Game.items[selected] if selected < Game.items.size() else ""
-		var hint: String = {"bandage": "[Akcja] Użyj", "ammo": "[Akcja] Załaduj", "journal": "[Akcja] Czytaj"}.get(current, "")
-		text.text = "%s  %s\n%s" % [ITEMS[current]["name"], hint, ITEMS[current]["about"]] if current != "" else ""
+		text.text = "%s\n%s" % [ITEMS[current]["name"], ITEMS[current]["about"]] if current != "" else ""
 		_ecg.queue_redraw()
 		await frame()
 		if pressed("cancel") or pressed("inventory"):
@@ -366,25 +370,24 @@ func inventory() -> String:
 		if move != Vector2i.ZERO:
 			selected = posmod(selected + move.x + move.y * 2, 8)
 			Sfx.play("ui_move")
-		elif pressed("action"):
-			match current:
-				"bandage":
-					if Game.hp < Game.MAX_HP:
-						Game.hp = mini(Game.MAX_HP, Game.hp + 60)
-						Game.take("bandage")
-						Sfx.play("pickup")
-						rebuild = true
-					else:
-						Sfx.play("ui_back")
-				"ammo":
-					if Game.has("revolver") and Game.reload() > 0:
-						Sfx.play("reload")
-						rebuild = true
-					else:
-						Sfx.play("ui_back")
-				"journal":
+		elif pressed("action") and current != "":
+			Sfx.play("ui_ok")
+			var choice := await _item_menu(nodes[selected])
+			if choice == 0:
+				if current == "journal":
 					result = "journal"
 					break
+				var answer := _use(current)
+				rebuild = true
+				if answer != "":
+					text.text = answer
+					Sfx.play("ui_back")
+					await frame()
+					while not (pressed("action") or pressed("cancel")):
+						_ecg.queue_redraw()
+						await frame()
+			elif choice == 1:
+				await examine(current)
 	if result == "":
 		Sfx.play("ui_back")
 	for n: Node in get_children():
@@ -392,6 +395,101 @@ func inventory() -> String:
 	await frame()
 	modal = false
 	return result
+
+
+## Małe menu przy wybranym przedmiocie. Zwraca 0 (użyj), 1 (obejrzyj) albo -1.
+func _item_menu(cell: Panel) -> int:
+	var x := cell.position.x - 74 if cell.position.x > 200 else cell.position.x + cell.size.x + 2
+	var box := panel(Rect2(x, clampf(cell.position.y, 26, 140), 72, 36), Color(0.06, 0.02, 0.02, 0.97), RED)
+	var rows: Array[Label] = [label(box, "", Rect2(6, 2, 64, 16)), label(box, "", Rect2(6, 17, 64, 16))]
+	var at := 0
+	while true:
+		for k in 2:
+			rows[k].text = ("> " if k == at else "  ") + ["Użyj", "Obejrzyj"][k]
+			rows[k].modulate = Color.WHITE if k == at else Color(0.6, 0.6, 0.6)
+		_ecg.queue_redraw()
+		await frame()
+		if pressed("forward") or pressed("back"):
+			at = 1 - at
+			Sfx.play("ui_move")
+		elif pressed("cancel") or pressed("inventory"):
+			at = -1
+			Sfx.play("ui_back")
+			break
+		elif pressed("action"):
+			break
+	box.queue_free()
+	return at
+
+
+## Używa przedmiotu. Zwraca "" albo powód, dla którego się nie da.
+func _use(item: String) -> String:
+	match item:
+		"bandage":
+			if Game.hp >= Game.MAX_HP:
+				return "Nic mi nie jest. Szkoda bandaża."
+			Game.hp = mini(Game.MAX_HP, Game.hp + 60)
+			Game.take("bandage")
+			Sfx.play("pickup")
+		"ammo", "revolver":
+			if not Game.has("revolver"):
+				return "Nie mam broni, do której pasują."
+			if Game.loaded == Game.CYLINDER:
+				return "Bęben jest pełny."
+			if Game.reload() == 0:
+				return "Nie mam więcej nabojów."
+			Sfx.play("reload")
+	return ""
+
+
+## Oglądanie z bliska: przedmiot obraca się na czarnym tle, strzałki obracają go ręcznie.
+func examine(item: String) -> void:
+	const TURNS := 24
+	var shade := black()
+	var sheet := AtlasTexture.new()
+	sheet.atlas = load("res://assets/items/%s_obrot.png" % ICONS[item])
+	var view := TextureRect.new()
+	view.texture = sheet
+	view.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	view.position = Vector2(80, 32)
+	shade.add_child(view)
+	label(shade, ITEMS[item]["name"], Rect2(0, 8, 320, 16), RED, HORIZONTAL_ALIGNMENT_CENTER)
+	var box := panel(Rect2(10, 176, 300, 56))
+	var l := label(box, "", Rect2(8, 3, 284, 50))
+	var pages: Array = ITEMS[item]["look"].duplicate()
+	if item == "revolver":
+		pages.append("Naboje w bębnie: %d z %d." % [Game.loaded, Game.CYLINDER])
+	var page := 0
+	var shown := 0.0
+	var turn := 0.0
+	l.text = pages[0]
+	l.visible_characters = 0
+	await frame()
+	while true:
+		var dt := get_process_delta_time()
+		var side := Input.get_axis("left", "right")
+		turn += dt * (14.0 * side if side != 0.0 else 4.0)
+		var k := posmod(int(turn), TURNS)
+		sheet.region = Rect2(k % 6 * 160, floorf(k / 6.0) * 120, 160, 120)
+		shown += dt * TEXT_SPEED
+		l.visible_characters = mini(int(shown), l.text.length())
+		await frame()
+		if pressed("cancel") or pressed("inventory"):
+			break
+		if pressed("action"):
+			if shown < l.text.length():
+				shown = l.text.length()
+			elif page + 1 < pages.size():
+				page += 1
+				l.text = pages[page]
+				shown = 0.0
+				Sfx.play("ui_move")
+			else:
+				break
+	Sfx.play("ui_back")
+	shade.queue_free()
+	box.queue_free()
+	await frame()
 
 
 func _draw_ecg() -> void:

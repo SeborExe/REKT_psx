@@ -3,7 +3,7 @@ extends CharacterBody3D
 ## Postać low-poly: model, materiał w stylu PS1, animacje krokowe i kolizja.
 
 const ANIM_FPS := 20.0
-const LOOPS := ["idle", "idle_hurt", "walk", "run", "back", "limp", "aim_idle", "grabbed", "bite", "feed"]
+const LOOPS := ["idle", "idle_hurt", "walk", "run", "back", "limp", "aim_idle", "grabbed", "bite", "feed", "rush", "aim_down"]
 const SHADER := preload("res://shaders/character.gdshader")
 const LIGHTS := 6
 
@@ -49,10 +49,10 @@ func setup(model: String, owner_world: World, solid := true) -> void:
 	collision_mask = 5 if solid else 0
 	if solid:
 		var shape := CollisionShape3D.new()
-		var cylinder := CylinderShape3D.new()
-		cylinder.radius = radius
-		cylinder.height = 1.7
-		shape.shape = cylinder
+		var capsule := CapsuleShape3D.new()  # walec w tej fizyce potrafi zakleszczyć się w narożniku
+		capsule.radius = radius
+		capsule.height = 1.7
+		shape.shape = capsule
 		shape.position.y = 0.95
 		add_child(shape)
 
