@@ -104,7 +104,7 @@ func _title() -> bool:
 	ui.picture(ui, "res://assets/backgrounds/tytul.png", Vector2.ZERO).modulate = Color(0.58, 0.58, 0.62)
 	ui.picture(ui, "res://assets/ui/logo.png", Vector2(32, 24))
 	ui.label(ui, "SALT TOWN", Rect2(0, 112, 320, 16), Ui.CREAM, HORIZONTAL_ALIGNMENT_CENTER)
-	ui.label(ui, "demo 0.7", Rect2(200, 222, 114, 16), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT)
+	ui.label(ui, "demo 0.8", Rect2(200, 222, 114, 16), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT)
 	fade(1.0, 1.5)
 	var fresh := true
 	var entries := ["NOWA GRA", "WCZYTAJ GRĘ", "OPCJE", "STEROWANIE", "WYJŚCIE"]
@@ -265,6 +265,9 @@ func _add_spot(spot: Dictionary, at: Vector2, room := "") -> void:
 	if room != "":
 		s["room"] = room
 	world.add_spot(s)
+	if s.has("prop") and not Game.flags.get(s["id"], false):
+		var p: Array = s["prop"]  # wysokość, obrót w poziomie i pochylenie
+		world.add_prop(s["id"], s["item"], Transform3D(Basis.from_euler(Vector3(deg_to_rad(p[2]), deg_to_rad(p[1]), deg_to_rad(p[3]))), Vector3(at.x, p[0], at.y)))
 
 
 ## Pokonani nie wracają, więc zamiast nich wynikiem jest null.
@@ -496,7 +499,7 @@ func _finale() -> void:
 	bars.queue_free()
 	Sfx.ambience("")
 	await ui.wait(1.6)
-	Sfx.play("gunshot" if Game.loaded > 0 else "bite")
+	Sfx.play("shotgun" if Game.rounds("shotgun") > 0 else ("gunshot" if Game.rounds("revolver") > 0 else "bite"))
 	await ui.wait(3.0)
 	Game.flags["finished"] = true
 	_leave = "end"
@@ -600,7 +603,7 @@ func _on_interact(spot: Dictionary) -> void:
 			Game.flags[id] = true
 			await ui.say(Story.LOOK[id])
 		await ui.trunk()
-		world.player.gun.visible = Game.has("revolver")
+		world.player.hold(Game.weapon)
 	elif id == "bed":
 		if await ui.ask("Położyć się i zapisać grę?"):
 			await _sleep(Story.ROOMS[spot["room"]])
@@ -616,12 +619,25 @@ func _on_interact(spot: Dictionary) -> void:
 		if spot.get("sound", false):
 			Sfx.play("locked", -4.0)
 		await ui.say(Story.LOOK[id])
+		if Story.PUZZLES.has(id):
+			_mark(id, "puzzle")
+		elif spot.get("sound", false) and spot.has("place") and spot.get("mark", true):
+			_mark(id, "locked")
 	if not (spot.has("boat") or spot.has("room")) and Game.places_found() == Story.PLACES.size() and not Game.flags.get("all_found", false):
 		Game.flags["all_found"] = true
 		Sfx.play("bell")
 		await ui.say(Story.ALL_FOUND)
 	await _thaw()
 	_busy = false
+
+
+## Bohater zaznacza coś na mapie: zamknięte drzwi, wejście albo zagadkę, której jeszcze nie rozwiązał.
+func _mark(id: String, sign: String) -> void:
+	if Game.flags.get("mark_" + id, "") == sign:
+		return
+	Game.flags["mark_" + id] = sign
+	Sfx.play("pencil", -4.0)
+	ui.toast("Zaznaczam to na mapie.")
 
 
 ## Drzwi na klucz: za pierwszym razem opis, a z kluczem w kieszeni zamek puszcza na dobre.
@@ -637,6 +653,7 @@ func _unlocked(spot: Dictionary) -> bool:
 	if not Game.has(spot["needs"]):
 		Sfx.play("locked", -4.0)
 		await ui.say(Story.LOOK[id])
+		_mark(id, "locked")
 		return false
 	Sfx.play("unlock")
 	Game.take(spot["needs"])
@@ -650,6 +667,8 @@ func _enter(spot: Dictionary) -> void:
 	var start: Array = World.data()["rooms"][room]["start"]
 	var to: Vector2 = World.in_room(room, spot["enter"]) if spot.has("enter") else Vector2(start[0], start[1])
 	await _through_door(to, spot.get("enter_yaw", Story.ROOMS[room]["yaw"]), spot.get("stairs", false))
+	if spot.has("place"):
+		_mark(spot["id"], "open")
 	if room == "kosciol" and not Game.flags.get("congregation", false):
 		await _congregation()
 
@@ -681,6 +700,7 @@ func _item(spot: Dictionary) -> void:
 	await ui.say(Story.LOOK[id + "_gone" if gone else id])
 	if spot.has("pry"):
 		if not Game.has("crowbar"):
+			_mark(id, "puzzle")
 			return
 		await ui.say(Story.LINES["pry"])
 		Sfx.play("pry")
@@ -689,9 +709,13 @@ func _item(spot: Dictionary) -> void:
 	if not await _take(id, spot["item"], spot.get("amount", 1)):
 		return
 	if id == "sailor":
-		Game.loaded = 5
+		Game.loaded["revolver"] = 5
 		Game.give("ammo", 6)
 		await ui.say(["Obok leży jeszcze sześć nabojów." if gone else "W kieszeni znajduję jeszcze sześć nabojów.", "Celowanie: Ctrl lub prawy przycisk myszy.\nStrzał: E, Spacja lub lewy przycisk myszy."])
+	elif id == "shotgun":
+		Game.loaded["shotgun"] = 2
+		Game.give("shells", 6)
+		await ui.say(Story.LINES["shotgun"])
 	elif id == "hand":
 		await _bell_tolls()
 
@@ -704,6 +728,7 @@ func _clock() -> void:
 	if not Game.flags.get("clock_open", false):
 		if not Game.flags.get("clock_hand_in", false):
 			await ui.say(Story.LINES["clock_blind"])
+			_mark("clock", "puzzle")
 			if not Game.has("clock_hand"):
 				return
 			await ui.say(Story.LINES["clock_fits"])
@@ -724,6 +749,7 @@ func _slab() -> void:
 	if not Game.flags.get("slab_moved", false):
 		if not Game.has("crowbar"):
 			await ui.say(Story.LINES["slab_stuck"])
+			_mark("slab", "puzzle")
 			return
 		await ui.say(Story.LINES["slab_open"])
 		await _thaw()
@@ -790,7 +816,7 @@ func _sleep(home: Dictionary) -> void:
 	p.process_mode = Node.PROCESS_MODE_DISABLED
 	p.position = room + bed
 	p.yaw = home["pillow_yaw"]
-	p.gun.visible = false
+	p.hold("")
 	p.play("sleep", 1.0, 0.0, true)
 	p.animate(1.0)
 	world.camera_locked = true
@@ -807,7 +833,7 @@ func _sleep(home: Dictionary) -> void:
 	await fade(0.0, 0.9)
 	p.position = beside
 	p.yaw = facing
-	p.gun.visible = Game.has("revolver")
+	p.hold(Game.weapon)
 	p.play("idle", 1.0, 0.0, true)
 	p.process_mode = Node.PROCESS_MODE_INHERIT
 	_free_camera()
@@ -844,6 +870,9 @@ func _take(id: String, item: String, amount: int) -> bool:
 	if not await ui.offer(item, amount):
 		return false
 	Game.give(item, amount)
+	if Game.WEAPONS.has(item):  # nowa broń od razu trafia do ręki
+		Game.weapon = item
+		world.player.hold(item)
 	_done(id)
 	return true
 
@@ -851,6 +880,7 @@ func _take(id: String, item: String, amount: int) -> bool:
 ## Zapamiętuje, że miejsce jest już opróżnione, i gasi jego błysk.
 func _done(id: String) -> void:
 	Game.flags[id] = true
+	world.remove_prop(id)
 	if world._sparks.has(id):
 		world._sparks[id].queue_free()
 		world._sparks.erase(id)

@@ -3,20 +3,27 @@ extends Node
 
 const SETTINGS_PATH := "user://ustawienia.cfg"
 const MAX_HP := 100
-const CYLINDER := 6
+## Broń: ile strzałów mieści, czym się ją ładuje, ile sztuk idzie na raz i początek nazw jej animacji.
+const WEAPONS := {
+	"knife": {"holds": 0, "clips": "knife_"},
+	"revolver": {"holds": 6, "ammo": "ammo", "uses": 1, "clips": ""},
+	"shotgun": {"holds": 2, "ammo": "shells", "uses": 2, "clips": "long_"},
+}
 const POCKETS := 8        # miejsca w ekwipunku
 const SLOTS := 4          # miejsca na zapis gry
-const SAVE_VERSION := 2
+const SAVE_VERSION := 3
 
 const KEYS := {
 	"forward": [KEY_W, KEY_UP], "back": [KEY_S, KEY_DOWN], "left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT],
 	"run": [KEY_SHIFT], "aim": [KEY_CTRL, KEY_K], "action": [KEY_E, KEY_SPACE, KEY_ENTER], "reload": [KEY_R],
 	"turn_around": [KEY_Q], "inventory": [KEY_TAB, KEY_I], "map": [KEY_M], "cancel": [KEY_ESCAPE, KEY_BACKSPACE],
+	"next_weapon": [KEY_F], "knife": [KEY_1], "revolver": [KEY_2], "shotgun": [KEY_3],
 }
 const PAD := {
 	"forward": [JOY_BUTTON_DPAD_UP], "back": [JOY_BUTTON_DPAD_DOWN], "left": [JOY_BUTTON_DPAD_LEFT], "right": [JOY_BUTTON_DPAD_RIGHT],
 	"run": [JOY_BUTTON_X], "action": [JOY_BUTTON_A], "reload": [JOY_BUTTON_Y], "aim": [JOY_BUTTON_RIGHT_SHOULDER],
 	"turn_around": [JOY_BUTTON_LEFT_SHOULDER], "inventory": [JOY_BUTTON_BACK], "map": [JOY_BUTTON_RIGHT_STICK], "cancel": [JOY_BUTTON_B, JOY_BUTTON_START],
+	"next_weapon": [JOY_BUTTON_LEFT_STICK],
 }
 const PAD_AXES := {
 	"forward": [JOY_AXIS_LEFT_Y, -1.0], "back": [JOY_AXIS_LEFT_Y, 1.0], "left": [JOY_AXIS_LEFT_X, -1.0], "right": [JOY_AXIS_LEFT_X, 1.0],
@@ -32,7 +39,8 @@ var fullscreen := false
 
 # postęp
 var hp := MAX_HP
-var loaded := 0
+var weapon := ""          # co bohater trzyma w ręku
+var loaded := {}          # broń: ile w niej nabojów
 var items: Array[String] = []
 var counts := {}
 var docs: Array[String] = []  # przeczytane dokumenty, nie zajmują kieszeni
@@ -70,9 +78,10 @@ func _ready() -> void:
 
 func reset() -> void:
 	hp = MAX_HP
-	loaded = 0
-	items = []
-	counts = {}
+	loaded = {}
+	items = ["knife"]
+	counts = {"knife": 1}
+	weapon = "knife"
 	docs = []
 	flags = {}
 	checkpoint = {}
@@ -82,12 +91,13 @@ func reset() -> void:
 
 ## Punkt, do którego wraca się po śmierci. Bez zapisu na dysku.
 func save_checkpoint(at: Vector3, yaw: float, least_hp := 60) -> void:
-	checkpoint = {"at": at, "yaw": yaw, "hp": maxi(hp, least_hp), "loaded": loaded, "items": items.duplicate(), "counts": counts.duplicate(), "docs": docs.duplicate(), "flags": flags.duplicate(), "box": box.duplicate(), "played": played}
+	checkpoint = {"at": at, "yaw": yaw, "hp": maxi(hp, least_hp), "weapon": weapon, "loaded": loaded.duplicate(), "items": items.duplicate(), "counts": counts.duplicate(), "docs": docs.duplicate(), "flags": flags.duplicate(), "box": box.duplicate(), "played": played}
 
 
 func restore_checkpoint() -> void:
 	hp = checkpoint["hp"]
-	loaded = checkpoint["loaded"]
+	weapon = checkpoint["weapon"]
+	loaded = checkpoint["loaded"].duplicate()
 	items.assign(checkpoint["items"])
 	counts = checkpoint["counts"].duplicate()
 	docs.assign(checkpoint["docs"])
@@ -117,7 +127,7 @@ func read_save(slot: int) -> Dictionary:
 	var d: Variant = f.get_var()
 	if d is not Dictionary or d.get("version") != SAVE_VERSION or d.get("state") is not Dictionary:
 		return {}
-	return d if d["state"].has_all(["at", "yaw", "hp", "loaded", "items", "counts", "docs", "flags", "box", "played"]) else {}
+	return d if d["state"].has_all(["at", "yaw", "hp", "weapon", "loaded", "items", "counts", "docs", "flags", "box", "played"]) else {}
 
 
 func load_game(slot: int) -> bool:
@@ -152,9 +162,11 @@ func take(item: String, amount := 1) -> void:
 	if counts[item] <= 0:
 		counts.erase(item)
 		items.erase(item)
+		if item == weapon:
+			next_weapon()
 
 
-## Przekłada całą kupkę z ekwipunku do skrzyni i z powrotem. Naboje w bębnie zostają w broni.
+## Przekłada całą kupkę z ekwipunku do skrzyni i z powrotem. Naboje, które są w broni, w niej zostają.
 func store(item: String) -> void:
 	box[item] = box.get(item, 0) + counts.get(item, 0)
 	take(item, counts.get(item, 0))
@@ -165,6 +177,8 @@ func retrieve(item: String) -> bool:
 		return false
 	give(item, box[item])
 	box.erase(item)
+	if weapon == "" and WEAPONS.has(item):
+		weapon = item
 	return true
 
 
@@ -176,13 +190,41 @@ func kills() -> int:
 	return flags.keys().filter(func(f: String) -> bool: return f.begins_with("dead_")).size()
 
 
-## Przenosi naboje z pudełka do bębna. Zwraca, ile się zmieściło.
-func reload() -> int:
-	var n := mini(CYLINDER - loaded, counts.get("ammo", 0))
+## Bierze do ręki następną broń z ekwipunku, a gdy żadnej nie ma, zostaje z pustymi rękami.
+func next_weapon() -> void:
+	var owned := WEAPONS.keys().filter(has)
+	weapon = owned[(owned.find(weapon) + 1) % owned.size()] if owned else ""
+
+
+func rounds(of := weapon) -> int:
+	return loaded.get(of, 0)
+
+
+## Ile jeszcze można załadować: tyle, ile brakuje i ile jest w kieszeni, ale zawsze na pełny strzał.
+func loadable(of := weapon) -> int:
+	var w: Dictionary = WEAPONS.get(of, {})
+	if not w.has("ammo"):
+		return 0
+	var n := mini(w["holds"] - rounds(of), counts.get(w["ammo"], 0))
+	return n - n % int(w["uses"])
+
+
+## Przenosi naboje z kieszeni do broni. Zwraca, ile ich weszło.
+func reload(of := weapon) -> int:
+	var n := loadable(of)
 	if n > 0:
-		loaded += n
-		take("ammo", n)
+		loaded[of] = rounds(of) + n
+		take(WEAPONS[of]["ammo"], n)
 	return n
+
+
+## Zużywa naboje na jeden strzał. Zwraca false, gdy w broni jest pusto.
+func spend() -> bool:
+	var uses: int = WEAPONS[weapon]["uses"]
+	if rounds() < uses:
+		return false
+	loaded[weapon] = rounds() - uses
+	return true
 
 
 func condition() -> int:

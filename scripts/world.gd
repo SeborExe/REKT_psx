@@ -10,6 +10,7 @@ const MAP_ORIGIN := Vector2(644, 638)  # fontanna, środek świata
 const MAP_SCALE := 0.16                # metry na piksel mapy
 const SHADOWS := 6
 const AWAKE_RANGE := 30.0              # dalsze postacie stoją w miejscu
+const SPREAD := 0.24                   # pół kąta, w którym rozchodzi się śrut
 const ROOM_SIZE := 20.0                 # tak daleko od środka pokoju wciąż jest się w pokoju
 const WOOD := [Rect2(478, 625, 66, 29), Rect2(534, 643, 60, 28), Rect2(511, 673, 53, 11), Rect2(741, 511, 29, 48), Rect2(729, 212, 22, 50)]
 
@@ -18,6 +19,7 @@ signal player_died
 signal place_found(number: int)
 
 static var _data := {}
+static var _smoke: Texture2D
 
 var camera: Camera3D
 var camera_name := ""
@@ -37,6 +39,7 @@ var _flicker_timer := 0.0
 var _flash := 0.0
 var _flash_pos := Vector3.ZERO
 var _sparks := {}
+var _props := {}
 
 
 static func data() -> Dictionary:
@@ -163,8 +166,9 @@ func add_player(at: Vector3, yaw: float) -> void:
 	player.position = at
 	player.yaw = yaw
 	player.play("idle")
-	player.gun.visible = Game.has("revolver")
+	player.hold(Game.weapon)
 	player.fired.connect(_on_fired)
+	player.struck.connect(_on_struck)
 	player.died.connect(func() -> void: player_died.emit())
 	_choose_camera()
 
@@ -182,6 +186,23 @@ func add_zombie(id: String, at: Vector2, yaw_deg: float, mode := "wander", model
 	z.begin(mode)
 	zombies.append(z)
 	return z
+
+
+## Rzecz, którą widać na miejscu, dopóki gracz jej nie zabierze. Leży tak, jak mówi place.
+func add_prop(id: String, model: String, place: Transform3D) -> void:
+	var g := Gib.new()
+	add_child(g)
+	g.place(model)
+	g.transform = place
+	gibs.append(g)
+	_props[id] = g
+
+
+func remove_prop(id: String) -> void:
+	if _props.has(id):
+		gibs.erase(_props[id])
+		_props[id].queue_free()
+		_props.erase(id)
 
 
 ## Postać, która nie ma własnego rozumu: ciało albo ktoś w scence.
@@ -411,7 +432,7 @@ func closest_enemy(from: Vector3, reach: float) -> Zombie:
 func closest_body(from: Vector3, direction: Vector3, reach: float) -> Zombie:
 	var best: Zombie = null
 	for z in zombies:
-		var to := z.aim_point() - from
+		var to := z.near_point(from) - from
 		to.y = 0.0
 		if z.lying() and to.length() < reach and direction.dot(to.normalized()) > 0.5:
 			best = z
@@ -461,7 +482,15 @@ func in_danger(reach := 12.0) -> bool:
 func _on_fired(origin: Vector3, direction: Vector3, locked: Zombie) -> void:
 	_flash = 1.0
 	_flash_pos = origin
-	_muzzle_flash(origin)
+	var heavy := Game.weapon == "shotgun"
+	_muzzle_flash(origin, 1.8 if heavy else 1.0)
+	if heavy:
+		smoke(origin, direction)
+		for z in zombies:
+			if z.global_position.distance_to(player.global_position) < 18.0:
+				z.hear()
+		_buckshot(origin, direction, locked)
+		return
 	var target := locked
 	var nearest := 20.0
 	for z in zombies:
@@ -479,13 +508,119 @@ func _on_fired(origin: Vector3, direction: Vector3, locked: Zombie) -> void:
 		target.shot(2 if randf() < 0.15 else 1, direction)
 
 
-func _muzzle_flash(at: Vector3) -> void:
+## Śrut trafia każdego, kto stoi w stożku, najwyżej trzech. Siła ładunku dzieli się między nich i słabnie z odległością.
+func _buckshot(origin: Vector3, direction: Vector3, locked: Zombie) -> void:
+	var hit: Array[Zombie] = []
+	if locked and not locked.upright():
+		hit.append(locked)
+	else:
+		for z in zombies:
+			var to := z.global_position - player.global_position
+			to.y = 0.0
+			if z.lying() or to.length() > 14.0 or absf(direction.signed_angle_to(to, Vector3.UP)) > SPREAD + atan2(0.45, to.length()) or not sees(origin, z.global_position + Vector3.UP):
+				continue
+			hit.append(z)
+		hit.sort_custom(func(a: Zombie, b: Zombie) -> bool: return a.global_position.distance_squared_to(player.global_position) < b.global_position.distance_squared_to(player.global_position))
+		# kto stoi tuż za pierwszym, tego zasłania cudze ciało
+		for i in range(hit.size() - 1, 0, -1):
+			var a := hit[i].global_position - player.global_position
+			for k in i:
+				var b := hit[k].global_position - player.global_position
+				if a.length() > b.length() + 0.5 and a.angle_to(b) < 0.14:
+					hit.remove_at(i)
+					break
+		hit.resize(mini(hit.size(), 3))
+	for z in hit:
+		var to := z.global_position - player.global_position
+		to.y = 0.0
+		var d := to.length()
+		z.blast(clampf(remap(d, 1.5, 9.0, 8.0, 2.0), 2.0, 8.0) / hit.size(), to.normalized() if d > 0.3 else direction, clampf(1.0 - (d - 1.6) / 3.6, 0.0, 1.0) / hit.size())
+
+
+## Nóż: pchnięcie dosięga jednego leżącego, a cięcie najbliższego przed bohaterem.
+func _on_struck(target: Zombie) -> void:
+	var from := player.global_position
+	if target and not target.upright():
+		var gap := target.near_point(from) - from
+		gap.y = 0.0
+		if gap.length() < Player.STAB_REACH:
+			target.stab(player.facing())
+		return
+	var z := closest_enemy(from, Player.SLASH_REACH)
+	if z and z.upright() and player.facing().dot((z.global_position - from).normalized()) > 0.6:
+		z.cut(player.facing())
+
+
+## Obłok dymu z luf: kilka miękkich kłębów, które rosną, unoszą się i znikają.
+func smoke(at: Vector3, direction: Vector3) -> void:
+	for i in 5:
+		var s := Sprite3D.new()
+		s.texture = _smoke_texture()
+		s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		s.shaded = false
+		s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		s.modulate = Color(0.60, 0.57, 0.52, 0.42)
+		s.pixel_size = 0.006
+		s.position = at + direction * 0.12 * i
+		add_child(s)
+		var life := randf_range(0.8, 1.5)
+		var t := s.create_tween().set_parallel().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+		t.tween_property(s, "pixel_size", randf_range(0.018, 0.030), life)
+		t.tween_property(s, "position", s.position + direction * randf_range(0.2, 0.9) + Vector3(randf_range(-0.15, 0.15), randf_range(0.1, 0.4), randf_range(-0.15, 0.15)), life)
+		t.tween_property(s, "modulate:a", 0.0, life).set_trans(Tween.TRANS_LINEAR)
+		t.chain().tween_callback(s.queue_free)
+
+
+static func _smoke_texture() -> Texture2D:
+	if _smoke == null:
+		var im := Image.create(24, 24, false, Image.FORMAT_RGBA8)
+		for x in 24:
+			for y in 24:
+				var d := Vector2(x - 11.5, y - 11.5).length() / 12.0
+				var ragged := 0.85 + 0.15 * sin(x * 1.9) * cos(y * 2.3)
+				im.set_pixel(x, y, Color(1, 1, 1, pow(clampf(1.0 - d, 0.0, 1.0), 1.3) * ragged))
+		_smoke = ImageTexture.create_from_image(im)
+	return _smoke
+
+
+## Dwie puste łuski ze złamanej dwururki.
+func casings(at: Vector3, direction: Vector3) -> void:
+	var p := _puff(at, 2, 0.032, Color(0.55, 0.09, 0.05), 0.75)
+	p.direction = direction + Vector3.UP * 1.6
+	p.spread = 16.0
+	p.initial_velocity_min = 1.2
+	p.initial_velocity_max = 1.7
+	p.gravity = Vector3(0, -8.0, 0)
+	p.emitting = true
+
+
+func _puff(at: Vector3, amount: int, size: float, color: Color, life: float) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(size, size)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = color
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	quad.material = m
+	p.mesh = quad
+	p.amount = amount
+	p.one_shot = true
+	p.explosiveness = 0.95
+	p.lifetime = life
+	p.position = at
+	add_child(p)
+	get_tree().create_timer(life + 0.5).timeout.connect(p.queue_free)
+	return p
+
+
+func _muzzle_flash(at: Vector3, size := 1.0) -> void:
 	var s := Sprite3D.new()
 	s.texture = load("res://assets/ui/flash.png")
 	s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	s.shaded = false
 	s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	s.pixel_size = 0.013
+	s.pixel_size = 0.013 * size
 	s.rotation.z = randf() * TAU
 	s.position = at
 	add_child(s)
@@ -502,20 +637,8 @@ func enemy_fell(z: Zombie) -> void:
 
 
 ## Krew tryska w stronę direction, a bez niej na wszystkie strony.
-func blood(at: Vector3, amount: int, direction := Vector3.ZERO) -> void:
-	var p := CPUParticles3D.new()
-	var quad := QuadMesh.new()
-	quad.size = Vector2(0.036, 0.036)
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = Color(0.36, 0.02, 0.02)
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	quad.material = m
-	p.mesh = quad
-	p.amount = amount
-	p.one_shot = true
-	p.explosiveness = 0.95
-	p.lifetime = 0.65
+func blood(at: Vector3, amount: int, direction := Vector3.ZERO, size := 0.036) -> void:
+	var p := _puff(at, amount, size, Color(0.36, 0.02, 0.02), 0.65)
 	p.direction = Vector3(0, 0.6, 0) if direction == Vector3.ZERO else direction + Vector3(0, 0.35, 0)
 	p.scale_amount_min = 0.6
 	p.scale_amount_max = 1.5
@@ -523,10 +646,7 @@ func blood(at: Vector3, amount: int, direction := Vector3.ZERO) -> void:
 	p.initial_velocity_min = 0.6
 	p.initial_velocity_max = 2.2 if direction == Vector3.ZERO else 3.4
 	p.gravity = Vector3(0, -7.5, 0)
-	p.position = at
-	add_child(p)
 	p.emitting = true
-	get_tree().create_timer(1.2).timeout.connect(p.queue_free)
 
 
 ## Zabiera ciało, gdy gracz nie patrzy. Zostaje tylko krew.

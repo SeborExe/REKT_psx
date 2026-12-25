@@ -3,7 +3,8 @@ extends CharacterBody3D
 ## Postać low-poly: model, materiał w stylu PS1, animacje z domieszką fizyki i kolizja.
 
 const ANIM_FPS := 30.0
-const LOOPS := ["idle", "idle_hurt", "walk", "run", "back", "turn", "limp", "aim_idle", "grabbed", "bite", "feed", "rush", "crawl", "crawl_idle", "sleep"]
+const LOOPS := ["idle", "idle_hurt", "walk", "run", "back", "turn", "limp", "aim_idle", "grabbed", "bite", "feed", "rush", "crawl", "crawl_idle", "sleep", "knife_idle",
+	"idle_tired", "long_idle", "long_idle_hurt", "long_idle_tired", "long_walk", "long_run", "long_back", "long_turn", "long_limp", "long_aim_idle"]
 const SHADER := preload("res://shaders/character.gdshader")
 const STIFFNESS := 190.0  # sprężyna, która cofa szarpniętą kość
 const DAMPING := 12.0
@@ -11,7 +12,6 @@ const DAMPING := 12.0
 var material: ShaderMaterial
 var anim: AnimationPlayer
 var skeleton: Skeleton3D
-var gun: MeshInstance3D
 var radius := 0.28
 var world: World
 var lit: Lit
@@ -40,9 +40,8 @@ func setup(model: String, owner_world: World, solid := true) -> void:
 		m.material_override = material
 		m.extra_cull_margin = 2.0
 		_parts[String(m.name)] = m
-		if m.name == "gun":
-			gun = m
-		m.visible = m.name != "gun" and not m.name.begins_with("stump")
+		m.visible = not m.name.begins_with("stump")
+	hold("")
 	lit = Lit.new(material)
 	skeleton = scene.find_children("*", "Skeleton3D", true, false)[0]
 	anim = scene.find_children("*", "AnimationPlayer", true, false)[0]
@@ -61,6 +60,13 @@ func setup(model: String, owner_world: World, solid := true) -> void:
 		shape.shape = capsule
 		shape.position.y = 0.95
 		add_child(shape)
+
+
+## Pokazuje w ręku tylko podaną broń, a przy "" żadnej.
+func hold(weapon: String) -> void:
+	for part: String in _parts:
+		if part.get_slice("_", 0) in Game.WEAPONS:
+			_parts[part].visible = part.get_slice("_", 0) == weapon
 
 
 func facing() -> Vector3:

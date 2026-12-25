@@ -13,6 +13,12 @@ const ITEMS := {
 		"look": ["Stary rewolwer kalibru .38. Zamek chodzi lekko, ktoś go niedawno oliwił.", "Na kolbie wyryto rząd krótkich kresek. Ostatnia jest świeża."]},
 	"ammo": {"name": "Naboje .38", "about": "Pasują do rewolweru.",
 		"look": ["Tekturowe pudełko. Wieczko nasiąkło wilgocią, ale naboje w środku są suche."]},
+	"knife": {"name": "Nóż", "about": "Do ryb. Słaby, ale nie potrzebuje nabojów.",
+		"look": ["Stary nóż rybacki. Brat dostał taki sam od ojca.", "Na stojącego nie wystarczy. Ale jak już któryś leży..."]},
+	"shotgun": {"name": "Dwururka", "about": "Z bliska zmiata z nóg. Strzela z obu luf naraz.",
+		"look": ["Strzelba z dwiema lufami i kurkami na wierzchu. Kolba wytarta od lat noszenia.", "Mieści dwa naboje i oba wypala naraz. Kto stoi obok, też dostanie swoją część."]},
+	"shells": {"name": "Naboje do strzelby", "about": "Czerwone, śrutowe. Jeden strzał to dwa.",
+		"look": ["Tekturowe łuski z mosiężną spłonką. Suche, mimo że wszystko dookoła chłonie wilgoć."]},
 	"bandage": {"name": "Bandaż", "about": "Czysty opatrunek. Przywraca siły.",
 		"look": ["Zwinięty opatrunek z czerwonym krzyżem. Taki sam widziałem na kocach przy kopalni."]},
 	"crowbar": {"name": "Łom", "about": "Otworzy to, czego nie otworzy klucz.",
@@ -285,6 +291,7 @@ func town_map(player_at: Vector2, player_yaw: float) -> void:
 		var l := label(sheet, str(n) if n in known else "?", Rect2(at.x - 12, at.y - 9, 24, 16), Color(0.55, 0.05, 0.03) if n in known else Color(ink, 0.55), HORIZONTAL_ALIGNMENT_CENTER)
 		l.add_theme_color_override("font_shadow_color", Color(0.86, 0.78, 0.60, 0.9))
 		tags[n] = l
+	_draw_marks(sheet, k)
 	var me := Control.new()
 	me.position = (player_at - MAP_VIEW.position) * k
 	me.draw.connect(func() -> void:
@@ -326,6 +333,95 @@ func town_map(player_at: Vector2, player_yaw: float) -> void:
 	modal = false
 
 
+## Znaki, które bohater postawił ołówkiem. Te, których jeszcze nie widać było na mapie, rysują się na oczach gracza.
+func _draw_marks(sheet: Control, k: float) -> void:
+	var page := Control.new()
+	sheet.add_child(page)
+	var strokes: Array = []  # [punkty, kolor, kiedy zacząć rysować]
+	var clock := 0.35
+	for id: String in Story.marks:
+		var sign: String = Game.flags.get("mark_" + id, "")
+		if sign == "":
+			continue
+		var fresh: bool = Game.flags.get("drawn_" + id, "") != sign
+		Game.flags["drawn_" + id] = sign
+		var lines: Array
+		var ink := Color(0.10, 0.12, 0.30)
+		if sign == "puzzle":
+			var p: Array = Story.PUZZLES[id]
+			lines = _pictogram(p[1], (Story.PLACES[p[0]]["map"] - MAP_VIEW.position) * k + p[3])
+			if Game.flags.get(p[2], false):  # po sprawie, więc przekreślone
+				ink.a = 0.5
+				lines.append([lines[0][0] + Vector2(-2, 9), lines[0][0] + Vector2(12, -3)])
+		else:
+			var spot: Dictionary = Story.SPOTS.filter(func(s: Dictionary) -> bool: return s["id"] == id)[0]
+			var middle: Vector2 = (Story.PLACES[spot["place"]]["map"] - MAP_VIEW.position) * k
+			var door: Vector2 = (spot["px"] - MAP_VIEW.position) * k
+			var inward := (middle - door).normalized()
+			door = middle - inward * maxf(13.0, middle.distance_to(door))  # numer miejsca zostaje czytelny
+			var across := inward.orthogonal()
+			if sign == "locked":
+				ink = Color(0.78, 0.05, 0.03)
+				lines = [[door - across * 6.0 + inward * 0.7, door + across * 1.0 - inward * 0.4, door + across * 6.0 + inward * 0.4], [door + across * 5.0 + inward * 1.3, door - across * 5.0 + inward * 1.0]]
+			else:
+				var tip := door + inward * 5.0
+				lines = [[door - inward * 7.0 + across * 0.6, door - across * 0.5, tip], [tip - inward * 4.5 + across * 3.6, tip, tip - inward * 4.2 - across * 3.8]]
+		if fresh:
+			var pen := func() -> void: Sfx.play("pencil", -5.0, randf_range(0.95, 1.1))
+			get_tree().create_timer(clock).timeout.connect(pen)
+		for line: Array in lines:
+			strokes.append([PackedVector2Array(line), ink, clock if fresh else -9.0])
+			clock += 0.16 if fresh else 0.0
+	var born := Time.get_ticks_msec()
+	page.draw.connect(func() -> void:
+		var now := (Time.get_ticks_msec() - born) / 1000.0
+		for s: Array in strokes:
+			var part := clampf((now - s[2]) / 0.16, 0.0, 1.0)
+			var line: PackedVector2Array = _part_of(s[0], part)
+			if line.size() > 1:
+				page.draw_polyline(line, Color(0.92, 0.84, 0.66, 0.55), 3.0)
+				page.draw_polyline(line, s[1], 1.4))
+	get_tree().process_frame.connect(page.queue_redraw)
+
+
+## Początek łamanej, tak długi jak podana część całości.
+func _part_of(line: PackedVector2Array, part: float) -> PackedVector2Array:
+	var total := 0.0
+	for i in range(1, line.size()):
+		total += line[i].distance_to(line[i - 1])
+	var left := total * part
+	var out := PackedVector2Array()
+	if left <= 0.0:
+		return out
+	out.append(line[0])
+	for i in range(1, line.size()):
+		var d := line[i].distance_to(line[i - 1])
+		out.append(line[i - 1].lerp(line[i], minf(1.0, left / maxf(d, 0.001))))
+		left -= d
+		if left <= 0.0:
+			break
+	return out
+
+
+## Mały rysunek zagadki, o środku w podanym punkcie. Pierwszy punkt pierwszej linii to jego lewy górny róg.
+func _pictogram(what: String, at: Vector2) -> Array:
+	var ring := func(c: Vector2, r: float, from := 0.0) -> Array:
+		return range(9).map(func(i: int) -> Vector2: return at + c + Vector2.from_angle(from + i * TAU / 8.0) * r)
+	var path := func(points: Array) -> Array: return points.map(func(p: Array) -> Vector2: return at + Vector2(p[0], p[1]))
+	match what:
+		"clock":
+			return [ring.call(Vector2.ZERO, 5.5, PI * 1.25), path.call([[0, -3.6], [0, 0], [2.8, 1.2]])]
+		"ring":  # płyta z kółkiem
+			return [path.call([[-6, -3], [6, -3], [6, 4], [-6, 4], [-6, -3]]), ring.call(Vector2(0, 0.5), 2.0)]
+		"crate":
+			return [path.call([[-5, -4.5], [5, -4.5], [5, 4.5], [-5, 4.5], [-5, -4.5]]), path.call([[-5, -4.5], [5, 4.5]]), path.call([[5, -4.5], [-5, 4.5]])]
+		"padlock":
+			return [path.call([[-4.5, -0.5], [4.5, -0.5], [4.5, 5.5], [-4.5, 5.5], [-4.5, -0.5]]), path.call([[-2.8, -0.5], [-2.8, -4], [-1, -5.8], [1, -5.8], [2.8, -4], [2.8, -0.5]]), path.call([[0, 1.5], [0, 3.6]])]
+		"circles":
+			return [ring.call(Vector2(-3.2, -2.4), 2.6), ring.call(Vector2(3.2, -2.4), 2.6), ring.call(Vector2(0, 3.0), 2.6)]
+	return [path.call([[-5, -4.5], [5, -4.5], [5, 4.5], [-5, 4.5], [-5, -4.5]]), path.call([[-1.7, -4.5], [-1.7, 4.5]]), path.call([[1.7, -4.5], [1.7, 4.5]]), path.call([[-5, 0], [5, 0]])]
+
+
 # --------------------------------------------------------------- ekwipunek ---
 ## Zwraca "docs", gdy gracz otworzył teczkę z dokumentami, albo "".
 func inventory() -> String:
@@ -347,8 +443,7 @@ func inventory() -> String:
 	_ecg.draw.connect(_draw_ecg)
 	left.add_child(_ecg)
 	label(left, "BROŃ", Rect2(8, 86, 60, 16), DIM)
-	if Game.has("revolver"):
-		picture(left, "res://assets/items/revolver.png", Vector2(8, 98))
+	var held := picture(left, "res://assets/items/knife.png", Vector2(8, 98))
 	var ammo := label(left, "", Rect2(70, 118, 40, 16))
 	var info := panel(Rect2(10, 182, 300, 50), Color(0.03, 0.04, 0.05), Color(0.25, 0.28, 0.30))
 	var text := label(info, "", Rect2(8, 2, 284, 46))
@@ -373,7 +468,10 @@ func inventory() -> String:
 		var c := Game.condition()
 		state.text = names[c]
 		state.add_theme_color_override("font_color", colors[c])
-		ammo.text = "%d/%d" % [Game.loaded, Game.CYLINDER] if Game.has("revolver") else ""
+		held.visible = Game.weapon != ""
+		if held.visible:
+			held.texture = load("res://assets/items/%s.png" % Game.weapon)
+		ammo.text = _load_text(Game.weapon)
 		var current: String = Game.items[selected] if selected >= 0 and selected < Game.items.size() else ""
 		text.text = ("Listy i notatki z miasteczka." if Game.docs else "Teczka jest pusta.") if selected < 0 else "%s\n%s" % [ITEMS[current]["name"], ITEMS[current]["about"]] if current != "" else ""
 		_ecg.queue_redraw()
@@ -442,11 +540,19 @@ func _cell(rect: Rect2, item: String, count: int) -> Panel:
 	var icon := picture(cell, "res://assets/items/%s.png" % item, Vector2((rect.size.x - 45.0) / 2.0 - 2.0, 1))
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.size = Vector2(45, 34)
-	if item == "revolver":
-		count = Game.loaded
-	if item in ["revolver", "ammo"] or count > 1:
+	if item == Game.weapon:
+		(cell.get_theme_stylebox("panel") as StyleBoxFlat).bg_color = Color(0.13, 0.03, 0.03)
+	if _load_text(item) != "":
+		count = Game.rounds(item)
+	if _load_text(item) != "" or item in ["ammo", "shells"] or count > 1:
 		label(cell, str(count), Rect2(rect.size.x - 28, 20, 24, 14), CREAM, HORIZONTAL_ALIGNMENT_RIGHT)
 	return cell
+
+
+## "3/6" dla broni palnej, a dla noża i zwykłych rzeczy nic.
+func _load_text(item: String) -> String:
+	var w: Dictionary = Game.WEAPONS.get(item, {})
+	return "%d/%d" % [Game.rounds(item), w["holds"]] if w.has("ammo") else ""
 
 
 ## Skrzynia jak w Resident Evil: po lewej kieszenie, po prawej skrzynia, akcja przekłada całą kupkę.
@@ -762,16 +868,27 @@ func _use(item: String) -> String:
 			Game.hp = mini(Game.MAX_HP, Game.hp + 60)
 			Game.take("bandage")
 			Sfx.play("pickup")
-		"ammo", "revolver":
-			if not Game.has("revolver"):
-				return "Nie mam broni, do której pasują."
-			if Game.loaded == Game.CYLINDER:
-				return "Bęben jest pełny."
-			if Game.reload() == 0:
-				return "Nie mam więcej nabojów."
-			Sfx.play("reload")
+		"knife", "revolver", "shotgun":
+			if Game.weapon != item:
+				Game.weapon = item
+				Sfx.play("draw", -4.0)
+				return ""
+			return _load(item) if item != "knife" else "Już trzymam go w ręku."
+		"ammo", "shells":
+			return _load("revolver" if item == "ammo" else "shotgun")
 		_:
 			return "Nie wiem, do czego miałbym tego tutaj użyć."
+	return ""
+
+
+func _load(gun: String) -> String:
+	if not Game.has(gun):
+		return "Nie mam broni, do której pasują."
+	if Game.rounds(gun) == Game.WEAPONS[gun]["holds"]:
+		return "Bęben jest pełny." if gun == "revolver" else "Obie lufy są załadowane."
+	if Game.reload(gun) == 0:
+		return "Nie mam więcej nabojów."
+	Sfx.play("reload" if gun == "revolver" else "shells_in")
 	return ""
 
 
@@ -790,8 +907,8 @@ func examine(item: String) -> void:
 	var box := panel(Rect2(10, 176, 300, 56))
 	var l := label(box, "", Rect2(8, 3, 284, 50))
 	var pages: Array = ITEMS[item]["look"].duplicate()
-	if item == "revolver":
-		pages.append("Naboje w bębnie: %d z %d." % [Game.loaded, Game.CYLINDER])
+	if _load_text(item) != "":
+		pages.append("Załadowane naboje: %s." % _load_text(item).replace("/", " z "))
 	var page := 0
 	var shown := 0.0
 	var turn := 0.0

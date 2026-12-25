@@ -16,7 +16,7 @@ const ARRIVAL_SHOTS := [
 	["ratusz", "W oknach światła, a na ulicach nikogo.", 4.2],
 	["kosciol", "", 4.4],
 ]
-const ARRIVAL := ["Brat pisał, że wynajmuje pokój w domu przy placu, zaraz za portem.", "Od tego zacznę."]
+const ARRIVAL := ["Brat pisał, że wynajmuje pokój w domu przy placu, zaraz za portem.", "Od tego zacznę. Mam mapę, ołówek i stary nóż do ryb."]
 
 ## Co dalej: flaga, po której cel jest załatwiony, numer miejsca na mapie i podpowiedź.
 const GOALS := [
@@ -84,7 +84,7 @@ const PLACES := {
 ## item i amount: rzecz do zabrania, spark: błysk na przedmiocie.
 const SPOTS := [
 	{"id": "hut", "px": Vector2(541, 628), "r": 1.3, "place": 1, "door": "chata"},
-	{"id": "ladder", "px": Vector2(549, 648), "r": 1.2, "sound": true, "place": 1},
+	{"id": "ladder", "px": Vector2(549, 648), "r": 1.2, "sound": true, "place": 1, "mark": false},
 	{"id": "boat", "px": Vector2(513, 681), "r": 1.7, "boat": true},
 	{"id": "boat_back", "px": Vector2(412, 748), "r": 1.9, "boat": true, "place": 2},
 	{"id": "cross", "px": Vector2(326, 748), "r": 3.1, "place": 2},
@@ -171,9 +171,10 @@ const ROOMS := {
 	]},
 	"sklep": {"name": "Sklep", "back": Vector2(702, 785), "back_yaw": -PI / 2.0, "yaw": PI / 2.0, "spots": [
 		{"id": "shop_door", "at": Vector2(-4.0, 0.0), "r": 1.3, "exit": true},
-		{"id": "shop_crate", "at": Vector2(-3.25, -2.35), "r": 1.5, "pry": true, "item": "ammo", "amount": 12},
+		{"id": "shop_crate", "at": Vector2(-3.25, -2.35), "r": 1.5, "pry": true, "item": "shells", "amount": 6},
 		{"id": "hand", "at": Vector2(1.75, 0.35), "r": 1.05, "spark": true, "height": 1.35, "item": "clock_hand"},
-		{"id": "ledger", "at": Vector2(1.45, 1.3), "r": 1.4, "spark": true, "height": 1.15, "doc": true},
+		{"id": "shotgun", "at": Vector2(1.44, 0.95), "r": 1.15, "spark": true, "height": 1.2, "item": "shotgun", "prop": [1.055, 177.0, 0.0, 90.0]},
+		{"id": "ledger", "at": Vector2(1.45, 1.95), "r": 1.4, "spark": true, "height": 1.15, "doc": true},
 		{"id": "shop_meat", "at": Vector2(-0.7, 1.95), "r": 1.3},
 		{"id": "shop_scales", "at": Vector2(1.1, -0.75), "r": 1.1},
 		{"id": "shop_back", "at": Vector2(4.0, -2.4), "r": 1.2, "sound": true},
@@ -196,7 +197,7 @@ const ROOMS := {
 	"kosciol": {"name": "Kościół", "back": Vector2(799, 524), "back_yaw": -PI / 2.0, "yaw": PI / 2.0, "stone": true, "ambience": "amb_church", "spots": [
 		{"id": "church_door", "at": Vector2(-8.0, 0.0), "r": 1.5, "exit": true},
 		{"id": "prayer", "at": Vector2(-7.0, 2.35), "r": 1.3, "spark": true, "height": 0.95, "doc": true},
-		{"id": "church_ammo", "at": Vector2(-3.0, 3.75), "r": 1.7, "spark": true, "height": 0.6, "item": "ammo", "amount": 10},
+		{"id": "church_ammo", "at": Vector2(-3.0, 3.75), "r": 1.7, "spark": true, "height": 0.6, "item": "shells", "amount": 6},
 		{"id": "church_bandage", "at": Vector2(0.5, -3.75), "r": 1.6, "spark": true, "height": 0.6, "item": "bandage"},
 		{"id": "font", "at": Vector2(-6.45, -2.2), "r": 1.3},
 		{"id": "altar", "at": Vector2(5.3, 0.0), "r": 1.6},
@@ -221,14 +222,28 @@ const ZOMBIES := [
 ## Ci pojawiają się na ulicach dopiero po danym zdarzeniu: flaga i miejsca.
 const LATE := {
 	"hand": [Vector2(676, 748), Vector2(659, 676)],
-	"church_key": [Vector2(596, 505), Vector2(706, 560)],
+	"church_key": [Vector2(596, 505), Vector2(706, 560), Vector2(705, 554)],  # dwaj ostatni stoją obok siebie, w sam raz na dwururkę
 }
+
+## Zagadki, które bohater szkicuje na mapie: numer miejsca, rysunek, flaga, po której jest po sprawie, i gdzie obok numeru stoi rysunek.
+const PUZZLES := {
+	"clock": [9, "clock", "church_key", Vector2(-16, 1)],
+	"slab": [10, "ring", "slab_moved", Vector2(16, 1)],
+	"shop_crate": [6, "crate", "shop_crate", Vector2(16, 1)],
+	"tomb": [2, "padlock", "", Vector2(14, 1)],
+	"hatch": [3, "circles", "", Vector2(0, 14)],
+	"pool": [4, "grate", "", Vector2(-15, 2)],
+}
+
+## Wszystko, co może dostać znak na mapie.
+static var marks: Array = PUZZLES.keys() + SPOTS.filter(func(s: Dictionary) -> bool: return s.has("place") and not PUZZLES.has(s["id"])).map(func(s: Dictionary) -> String: return s["id"])
 
 ## Pojedyncze kwestie w scenkach.
 const LINES := {
 	"bell": ["Dzwon w kościele. A przecież wrota są zamknięte."],
 	"unlocked": ["Klucz pasuje. Zamek puścił.", "Już mi się nie przyda, więc zostawiam go w drzwiach."],
 	"too_close": ["Nie teraz. Są za blisko!"],
+	"shotgun": ["Pod ladą stoi jeszcze pudełko z sześcioma nabojami.", "Dwururka. Oba naboje idą naraz, więc po każdym strzale trzeba ładować.\nBroń zmienia się klawiszem F albo 1, 2, 3."],
 	"pry": ["Zabita gwoździami. Łom powinien wystarczyć."],
 	"clock_blind": ["Zegar szafkowy. Ma tylko małą wskazówkę, dużą ktoś wyjął.", "Obudowa jest podwójna. Coś jest w środku, ale nie widzę zamka."],
 	"clock_fits": ["Wskazówka ze sklepu pasuje na trzpień."],
@@ -323,8 +338,11 @@ const LOOK := {
 	"attic_helmet": ["Zapasowy kask. Lampka nie działa.", "Swój musiał zabrać ze sobą."],
 	"attic_wardrobe": ["Robocze ubrania i jedna odprasowana koszula. Na powrót do domu."],
 	"shop_crate": ["Skrzynia z napisem „SÓL”. Coś w niej grzechocze, ale to nie sól.", "Wieko zabito gwoździami. Bez łomu nie dam rady."],
-	"shop_crate_take": ["Pod warstwą soli leżą naboje."],
+	"shop_crate_take": ["Pod warstwą soli leżą naboje do strzelby."],
 	"shop_crate_empty": ["Pusta skrzynia. Na dnie została tylko sól."],
+	"shotgun": ["Na ladzie leży dwururka. Sklepikarz nie zdążył po nią sięgnąć."],
+	"shotgun_take": ["Stara strzelba z kurkami na wierzchu. Załadowana."],
+	"shotgun_empty": ["Lada. Drewno jest poplamione krwią."],
 	"hand": ["Kasa jest uchylona."],
 	"hand_take": ["Zamiast pieniędzy leży w niej czarna wskazówka zegara."],
 	"hand_empty": ["Kasa. Kilka monet, których nikt już nie potrzebuje."],
@@ -344,7 +362,7 @@ const LOOK := {
 	"prayer": ["Otwarta księga. Świece wokół niej ktoś zapalił niedawno."],
 	"prayer_empty": ["Księga parafialna. Dalsze strony są puste."],
 	"church_ammo": ["Przesunięta ławka. Pod nią dogasają świece."],
-	"church_ammo_take": ["Między świecami leżą naboje, ułożone równo jak ofiara."],
+	"church_ammo_take": ["Między świecami stoją naboje do strzelby, ustawione równo jak ofiara."],
 	"church_ammo_empty": ["Dogasające świece."],
 	"church_bandage": ["Ktoś przesiedział tu noc, z plecami przy ścianie."],
 	"church_bandage_take": ["Zostawił opatrunek. Nieużywany."],
@@ -364,8 +382,8 @@ const LOOK := {
 const ALL_FOUND := ["Obszedłem całe Salt Town. Siedemnaście miejsc.", "Większość drzwi wciąż jest zamknięta. Na razie."]
 const THE_END := "Ciąg dalszy nastąpi."
 
-const CONTROLS_TANK := "W/S  do przodu / do tyłu\nA/D  obrót\nShift  bieg     Q  zwrot w tył\nE lub Spacja  akcja / strzał\nCtrl lub prawy przycisk myszy  celowanie\nR  przeładowanie     M  mapa\nTab  ekwipunek     Esc  pauza"
-const CONTROLS_MODERN := "WSAD  ruch względem kamery\nShift  bieg     Q  zwrot w tył\nE lub Spacja  akcja / strzał\nCtrl lub prawy przycisk myszy  celowanie\nR  przeładowanie     M  mapa\nTab  ekwipunek     Esc  pauza"
+const CONTROLS_TANK := "W/S  do przodu / do tyłu\nA/D  obrót\nShift  bieg     Q  zwrot w tył\nE lub Spacja  akcja / strzał\nCtrl lub prawy przycisk myszy  celowanie\nR  przeładowanie     F lub 1, 2, 3  broń\nM  mapa     Tab  ekwipunek     Esc  pauza"
+const CONTROLS_MODERN := "WSAD  ruch względem kamery\nShift  bieg     Q  zwrot w tył\nE lub Spacja  akcja / strzał\nCtrl lub prawy przycisk myszy  celowanie\nR  przeładowanie     F lub 1, 2, 3  broń\nM  mapa     Tab  ekwipunek     Esc  pauza"
 
 
 ## Pierwszy niezałatwiony cel z GOALS albo pusta tablica.

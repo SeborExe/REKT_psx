@@ -326,6 +326,86 @@ def reload():
     return x
 
 
+def breath(inhale, exhale, gap, tone=0.0, pitch=112):
+    """Jeden oddech: szelest wdechu, potem cieplejszy wydech. tone: ile w wydechu słychać głosu, jak u rannego."""
+    x = np.zeros(int((inhale + gap + exhale + .08) * SR)); v = rng.uniform(.92, 1.08)
+    hump = lambda d, peak: np.interp(np.linspace(0, 1, int(d * SR)), [0, peak * .5, peak, .5 + peak * .5, 1], [0, .6, 1, .45, 0]) ** 1.3
+    n = noise(inhale)
+    put(x, (filt(n, 1300 * v, 2300 * v, .4) + .5 * filt(n, 2600 * v, 4600 * v, .4)) * hump(inhale, .6), 0, .55)
+    n = noise(exhale)
+    out = 1.5 * filt(n, 420 * v, 900 * v, .3) + filt(n, 1000 * v, 1700 * v, .3) + .35 * filt(n, 2300 * v, 3600 * v, .4)
+    if tone:
+        out = out + tone * voice(exhale, [pitch * v, pitch * 1.12 * v, pitch * .8 * v], [O_, A_, O_], .5, .5)[:len(out)]
+    put(x, out * hump(exhale, .22), inhale + gap)
+    return reverb(x, .35, .10)
+
+
+def swing():
+    """Ostrze tnie powietrze."""
+    n = int(.26 * SR); k = np.linspace(0, 1, n)
+    w = noise(.26)
+    return (filt(w, 500, 1500) * (1 - k) + filt(w, 1400, 4200) * k) * np.sin(np.pi * k ** .8) ** 3
+
+
+def stab():
+    """Klinga wchodzi w mięso i wychodzi."""
+    x = np.zeros(int(.42 * SR))
+    put(x, filt(noise(.05), 1500, 6000) * env(int(.05 * SR), .001, .008), 0, .7)
+    put(x, filt(noise(.12), 220, 1900) * env(int(.12 * SR), .002, .025), .008, 1.4)
+    for i in range(5):
+        put(x, filt(noise(.06), 500, 3000) * env(int(.06 * SR), .004, .014), .12 + i * .028, rng.uniform(.25, .6))
+    return x
+
+
+def shotgun():
+    """Obie lufy naraz: niżej, dłużej i szerzej niż rewolwer."""
+    x = np.zeros(int(1.3 * SR)); t = T(.8)
+    for at in (0, .011):
+        put(x, noise(1.2) * env(int(1.2 * SR), .0004, .05), at, 1.5); put(x, filt(noise(1.2), 45, 650) * env(int(1.2 * SR), .001, .17), at, 3.6)
+    put(x, np.sin(2 * np.pi * (38 * t + 70 * .05 * (1 - np.exp(-t / .05)))) * np.exp(-t / .17), 0, 2.4)
+    x = np.tanh(x * 2.6)
+    y = reverb(x, 3.0, .6, 1700); put(y, filt(x, 70, 700), .27, .30); put(y, filt(x, 70, 450), .55, .18)
+    return y
+
+
+def latch(k=1.0):
+    x = np.zeros(int(.3 * SR)); q = T(.1)
+    put(x, click(1500 * k, .012), 0, 1.0); put(x, metal_hit([(640 * k, 1), (1480 * k, .7), (2900 * k, .4)], .22, .025), .004, .55); put(x, np.sin(2 * np.pi * 150 * k * q) * np.exp(-q / .02), .004, .8)
+    return x
+
+
+def shell_in():
+    x = np.zeros(int(.2 * SR))
+    put(x, filt(noise(.09), 700, 2600) * env(int(.09 * SR), .02, .02), 0, .8); put(x, click(1900, .008), .075, .9); put(x, metal_hit([(1250, 1), (2700, .5)], .1, .012), .075, .3)
+    return x
+
+
+def break_reload():
+    """Złamanie luf, dwie łuski na ziemi, dwa nowe naboje i zatrzask. Zgrane z animacją long_reload."""
+    x = np.zeros(int(2.3 * SR))
+    put(x, latch(.9), .30, .9); put(x, creak(.12, 60, 90), .32, .25)
+    for at in (.86, .97, 1.09, 1.18):
+        put(x, filt(metal_hit([(1700 * rng.uniform(.9, 1.1), 1), (3300, .4)], .1, .012), 500, 5000), at, .22); put(x, click(900, .01), at, .3)
+    put(x, shell_in(), 1.24, .9); put(x, shell_in(), 1.46, .9)
+    put(x, latch(.72), 1.84, 1.35); put(x, thud(), 1.84, .18)
+    return reverb(x, .5, .14)
+
+
+def draw():
+    x = np.zeros(int(.4 * SR))
+    put(x, filt(noise(.18), 500, 2800) * np.hanning(int(.18 * SR)), 0, .8); put(x, click(1700, .01), .20, .8); put(x, metal_hit([(900, 1), (2100, .5)], .12, .015), .20, .25)
+    return x
+
+
+def pencil():
+    """Kilka pociągnięć ołówkiem po papierze."""
+    x = np.zeros(int(.85 * SR))
+    for at, d in ((0, .16), (.21, .20), (.46, .13), (.63, .15)):
+        n = int(d * SR); k = np.linspace(0, 1, n)
+        put(x, filt(noise(d), 1700, 5200) * np.sin(np.pi * k) ** .7 * (.6 + .4 * np.abs(np.sin(2 * np.pi * 46 * k * d / .15))), at, rng.uniform(.6, 1.0))
+    return x
+
+
 def amb_house():
     """Pusty dom: wiatr w kominie, trzeszczące deski i kroki kogoś, kogo nie widać."""
     d = 28.0
@@ -431,7 +511,10 @@ SOUNDS = {
     "glass": (glass, .75), "tick": (tick, .5), "chime": (chime, .6), "roar": (roar, .95),
     **{"step_wood%d" % i: (lambda: step("wood"), .5) for i in (1, 2, 3)}, **{"step_stone%d" % i: (lambda: step("stone"), .5) for i in (1, 2, 3)},
     "gunshot": (gunshot, .97), "empty": (lambda: click(2600), .4), "bite": (bite, .7), "thud": (thud, .8), "impact": (impact, .7), "rip": (rip, .85), "bell": (bell, .85), "sting": (sting, .8),
-    "reload": (reload, .5),
+    "reload": (reload, .5), "long_reload": (break_reload, .6), "shells_in": (lambda: np.concatenate([latch(.9)[:int(.25 * SR)], shell_in(), shell_in(), latch(.72)]), .5), "shotgun": (shotgun, .98),
+    "swing": (swing, .5), "stab": (stab, .75), "draw": (draw, .45), "pencil": (pencil, .4),
+    **{"pant%d" % (i + 1): (lambda q=q: breath(*q), .5) for i, q in enumerate(((.30, .36, .03), (.27, .40, .02), (.33, .33, .04)))},
+    **{"wheeze%d" % (i + 1): (lambda q=q: breath(*q), .5) for i, q in enumerate(((.62, .80, .10, .30, 108), (.55, .95, .08, .42, 98), (.70, .70, .14, .24, 118)))},
     "locked": (lambda: reverb(np.concatenate([metal_hit([(380, 1), (860, .6), (1900, .4)], .13, .04)] * 3 + [np.zeros(2000)]), .8, .3), .6),
     "ui_move": (lambda: tone(660, .06, .002, .05), .25), "ui_ok": (lambda: np.concatenate([tone(440, .07, .002, .03), tone(880, .16, .002, .14)]), .3), "ui_back": (lambda: np.concatenate([tone(520, .07, .002, .03), tone(300, .14, .002, .12)]), .3),
     "text": (lambda: click(1400, .004), .12), "pickup": (lambda: reverb(np.concatenate([tone(587, .09, .003, .05), tone(880, .3, .003, .26)]), .8, .3), .4),

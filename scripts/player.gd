@@ -13,10 +13,16 @@ const SPEED_UP := 9.0       # metry na sekundę kwadrat
 const SLOW_DOWN := 14.0
 const AIM_RANGE := 13.0
 const AUTO_RANGE := 7.0    # do tylu metrów broń sama trzyma się celu
-const BODY_RANGE := 2.2    # z tak bliska można celować w leżące ciało
+const BODY_RANGE := 1.7    # z tak bliska można celować w leżące ciało
+const KNIFE_RANGE := 3.0   # z nożem w ręku patrzy na kogoś dopiero z tak bliska
+const SLASH_REACH := 1.3
+const STAB_REACH := 1.35
+const WINDED := 13.0       # po tylu sekundach biegu brakuje mu tchu
+const RECOVERY := 11.0     # a tyle trwa, zanim odetchnie
 
 signal died
 signal fired(origin: Vector3, direction: Vector3, target: Zombie)
+signal struck(target: Zombie)  # nóż dosięga celu albo jego miejsca
 
 var state := State.FREE
 var struggle := 0.0
@@ -34,6 +40,10 @@ var _queued := 0.0         # strzał wciśnięty odrobinę za wcześnie
 var _pitch := 0.0          # pochylenie broni ku leżącym i czołgającym się
 var _speed := 0.0
 var _wedged := 0.0
+var _strike := 0.0         # za ile sekund dojdzie cios nożem
+var _step := Vector3.ZERO  # krok ku celowi podczas ciosu
+var _tired := 0.0          # 0: wypoczęty, 1: bez tchu
+var _breath := 0.0         # za ile sekund następny oddech, który słychać
 
 
 func _physics_process(delta: float) -> void:
@@ -47,7 +57,7 @@ func _physics_process(delta: float) -> void:
 		State.FREE: _free(delta)
 		State.AIM: _aim(delta)
 		State.RELOAD:
-			play("reload")
+			play(_clip("reload"))
 			if _timer == 0.0:
 				Game.reload()
 				state = State.AIM if Input.is_action_pressed("aim") else State.FREE
@@ -66,6 +76,7 @@ func _physics_process(delta: float) -> void:
 	_tilt(delta)
 	animate(delta)
 	_footsteps()
+	_breathe(delta)
 
 
 ## Ostatnia deska ratunku: jeśli gracz chce iść, a nie może ruszyć w żadną stronę, przestawia go na najbliższe wolne miejsce.
@@ -83,8 +94,8 @@ func _unwedge(before: Vector3, delta: float) -> void:
 
 
 func _free(delta: float) -> void:
-	gun.visible = Game.has("revolver")
-	if Input.is_action_pressed("aim") and gun.visible:
+	_choose_weapon()
+	if Input.is_action_pressed("aim") and Game.weapon != "":
 		_start_aim()
 		return
 	if Input.is_action_just_pressed("reload") and _start_reload():
@@ -104,15 +115,38 @@ func _free(delta: float) -> void:
 	_speed = move_toward(_speed, speed, (SPEED_UP if absf(speed) > absf(_speed) else SLOW_DOWN) * delta)
 	velocity = facing() * _speed
 	if _speed > WALK * 1.15 and not hurt:
-		play("run", clampf(_speed / RUN, 0.75, 1.0) * 0.9, 0.18)
+		play(_carry("run"), clampf(_speed / RUN, 0.75, 1.0) * 0.9, 0.18)
 	elif _speed > 0.15:
-		play("limp" if hurt else "walk", _speed / 0.6 if hurt else maxf(_speed / WALK, 0.6), 0.18)
+		play(_carry("limp" if hurt else "walk"), _speed / 0.6 if hurt else maxf(_speed / WALK, 0.6), 0.18)
 	elif _speed < -0.1:
-		play("back", 1.0, 0.18)
+		play(_carry("back"), 1.0, 0.18)
 	elif not Game.modern_controls and Input.get_axis("left", "right") != 0.0 or _turn_left > 0.0:
-		play("turn", 1.0, 0.15)
+		play(_carry("turn"), 1.0, 0.15)
 	else:
-		play("idle_hurt" if hurt else "idle", 1.0, 0.25)
+		play(_carry("idle_hurt" if hurt else ("idle_tired" if _tired > 0.5 else "idle")), 1.0, 0.25)
+
+
+## Nazwa ruchu z bronią w ręku. Długa broń wymaga obu rąk także w marszu.
+func _clip(what: String) -> String:
+	return Game.WEAPONS[Game.weapon]["clips"] + what
+
+
+func _carry(what: String) -> String:
+	return "long_" + what if Game.weapon == "shotgun" else what
+
+
+## Zmiana broni klawiszem, bez otwierania ekwipunku.
+func _choose_weapon() -> bool:
+	var before := Game.weapon
+	if Input.is_action_just_pressed("next_weapon"):
+		Game.next_weapon()
+	for w: String in Game.WEAPONS:
+		if Input.is_action_just_pressed(w) and Game.has(w):
+			Game.weapon = w
+	hold(Game.weapon)
+	if Game.weapon != before:
+		Sfx.play("draw", -7.0)
+	return Game.weapon != before
 
 
 func _tank_input(delta: float, hurt: bool) -> float:
@@ -148,17 +182,19 @@ func _modern_input(delta: float, hurt: bool) -> float:
 
 func _start_aim() -> void:
 	state = State.AIM
-	play("aim", 1.0, 0.1, true)
-	_timer = length_of("aim")
+	play(_clip("aim"), 1.0, 0.1, true)
+	_timer = length_of(_clip("aim"))
 
 
 func _start_reload() -> bool:
-	if not Game.has("revolver") or Game.loaded == Game.CYLINDER or not Game.has("ammo"):
+	if Game.loadable() == 0:
 		return false
 	state = State.RELOAD
-	_timer = length_of("reload")
-	play("reload", 1.0, 0.1, true)
-	Sfx.play("reload", -4.0)
+	_timer = length_of(_clip("reload"))
+	play(_clip("reload"), 1.0, 0.1, true)
+	Sfx.play(_clip("reload"), -4.0)
+	if Game.weapon == "shotgun":  # po złamaniu luf wypadają puste łuski
+		get_tree().create_timer(0.5).timeout.connect(func() -> void: world.casings(bone_position("hand.R") + facing() * 0.12, -facing()))
 	return true
 
 
@@ -175,25 +211,76 @@ func _aim(delta: float) -> void:
 	_manual = 0.35 if turn != 0.0 else maxf(0.0, _manual - delta)
 	if turn != 0.0:
 		yaw -= turn * TURN * 0.6 * delta
+	if _cooldown == 0.0 and _choose_weapon():
+		_start_aim()
+		return
 	var ready_to_fire := _track(delta)
+	_swing_knife(delta)
 	if _timer > 0.0 or _cooldown > 0.0:
 		return
-	play("aim_idle", 1.0, 0.1)
+	play("knife_idle" if Game.weapon == "knife" else _clip("aim_idle"), 1.0, 0.1)
 	if Input.is_action_just_pressed("reload"):
 		_start_reload()
 	elif _queued > 0.0 and ready_to_fire:
 		_queued = 0.0
-		if Game.loaded > 0:
-			Game.loaded -= 1
-			_cooldown = 0.55
-			play("shoot", 1.0, 0.0, true)
-			kick("chest", Vector3.UP, -facing() + global_basis.x * randf_range(-0.6, 0.6), 1.6)
-			kick("head", Vector3.UP, -facing(), -2.0)
-			Sfx.play("gunshot", -1.0, randf_range(0.97, 1.03))
+		if Game.weapon == "knife":
+			_attack()
+		elif Game.spend():
+			var heavy := Game.weapon == "shotgun"
+			_cooldown = length_of(_clip("shoot")) if heavy else 0.55
+			play(_clip("shoot"), 1.0, 0.0, true)
+			kick("chest", Vector3.UP, -facing() + global_basis.x * randf_range(-0.6, 0.6), 3.0 if heavy else 1.6)
+			kick("head", Vector3.UP, -facing(), -3.5 if heavy else -2.0)
+			Sfx.play("shotgun" if heavy else "gunshot", -1.0, randf_range(0.97, 1.03))
 			fired.emit(muzzle(), facing(), _target)
 		elif not _start_reload():
 			_cooldown = 0.3
 			Sfx.play("empty")
+
+
+## Zaczyna cios: stojącego tnie, a leżącego i czołgającego się dźga z góry. Sam robi brakujący krok.
+func _attack() -> void:
+	var low := _target != null and (not _target.upright() or _target.state == Zombie.State.RISING)
+	var clip := "knife_stab" if low else "knife_slash"
+	_cooldown = length_of(clip)
+	_strike = 0.34 if low else 0.20
+	_step = Vector3.ZERO
+	if _target:
+		var gap := _target.near_point(global_position) - global_position
+		gap.y = 0.0
+		_step = gap.normalized() * clampf(gap.length() - (0.75 if low else 0.95), 0.0, 0.55) / _strike
+	play(clip, 1.0, 0.04, true)
+	Sfx.play("swing", -5.0, randf_range(0.9, 1.1))
+
+
+func _swing_knife(delta: float) -> void:
+	if _strike == 0.0:
+		return
+	velocity = _step
+	_strike = maxf(0.0, _strike - delta)
+	if _strike == 0.0:
+		struck.emit(_target)
+
+
+## Po długim biegu dyszy, aż odetchnie, a ciężko ranny oddycha chrapliwie cały czas.
+func _breathe(delta: float) -> void:
+	var worn := Game.condition()
+	if state == State.FREE and _speed > WALK * 1.15:
+		_tired = minf(1.0, _tired + delta / WINDED * (1.0 + 0.4 * worn))
+	else:
+		_tired = maxf(0.0, _tired - delta / RECOVERY)
+	_breath = maxf(0.0, _breath - delta)
+	if _breath > 0.0 or state in [State.GRABBED, State.HURT, State.DEAD, State.SCRIPTED]:
+		return
+	if _tired > 0.45:
+		_breath = lerpf(1.25, 0.78, _tired)
+		Sfx.play_any("pant", 3, lerpf(-15.0, -4.0, _tired))
+	elif worn == 2:
+		_breath = 2.3
+		Sfx.play_any("wheeze", 3, -6.0)
+	elif worn == 1:
+		_breath = 3.6
+		Sfx.play_any("wheeze", 3, -15.0)
 
 
 ## Broń sama trzyma się bliskiego celu, a przy podnoszeniu obraca się też do dalszego.
@@ -203,18 +290,19 @@ func _track(delta: float) -> bool:
 	_target = null
 	if _manual > 0.0:
 		return true
-	_target = world.closest_enemy(global_position, AIM_RANGE if _timer > 0.0 else AUTO_RANGE)
+	var reach := AIM_RANGE if _timer > 0.0 else AUTO_RANGE
+	_target = world.closest_enemy(global_position, KNIFE_RANGE if Game.weapon == "knife" else reach)
 	if _target == null:
 		_target = world.closest_body(global_position, facing(), BODY_RANGE)
 	if _target == null:
 		return true
-	return turn_towards(_target.aim_point(), delta * 12.0) < 0.12
+	return turn_towards(_target.near_point(global_position) if Game.weapon == "knife" else _target.aim_point(), delta * 12.0) < 0.12
 
 
 ## Pochyla ręce i głowę ku celowi: do stojącego odrobinę, do leżącego albo czołgającego się mocno.
 func _tilt(delta: float) -> void:
 	var want := 0.0
-	if state == State.AIM and _target:
+	if state == State.AIM and _target and Game.weapon != "knife":  # nóż ma osobny ruch w dół
 		want = clampf(atan2(0.15 if _target.upright() else 1.2, _target.aim_point().distance_to(global_position)), 0.0, 0.8)
 	_pitch = move_toward(_pitch, want, delta * 4.0)
 	bend("arm.L", Vector3(_pitch * 0.85, 0, 0))
@@ -224,11 +312,12 @@ func _tilt(delta: float) -> void:
 
 
 func muzzle() -> Vector3:
-	return bone_position("hand.R") + (facing() * cos(_pitch) + Vector3.DOWN * sin(_pitch)) * 0.42 + Vector3(0, 0.04, 0)
+	return bone_position("hand.R") + (facing() * cos(_pitch) + Vector3.DOWN * sin(_pitch)) * (0.66 if Game.weapon == "shotgun" else 0.42) + Vector3(0, 0.04, 0)
 
 
 func grab_start() -> void:
 	state = State.GRABBED
+	_strike = 0.0
 	struggle = 0.0
 	play("grabbed", 1.0, 0.08, true)
 
@@ -252,14 +341,16 @@ func damage(amount: int, stagger := true) -> void:
 		died.emit()
 		return
 	Sfx.play("hero_hurt", -3.0, randf_range(0.94, 1.06))
+	_breath = 1.2
 	if stagger:
+		_strike = 0.0
 		state = State.HURT
 		_timer = length_of("hurt")
 		play("hurt", 1.0, 0.05, true)
 
 
 func _footsteps() -> void:
-	if velocity.length() < 0.1 or anim.current_animation not in ["walk", "run", "limp", "back"]:
+	if velocity.length() < 0.1 or anim.current_animation.trim_prefix("long_") not in ["walk", "run", "limp", "back"]:
 		_last_phase = 0.25
 		return
 	var phase := fposmod(anim.current_animation_position / anim.current_animation_length, 1.0)

@@ -17,7 +17,7 @@ const INSIDE := {
 	"chata": ["crowbar", "note", "hut_ammo", "hut_ladder", "hut_bed", "hut_net"],
 	"dom": ["house_table", "house_fire", "house_books", "house_photos", "house_stairs"],
 	"pokoj": ["letter", "attic_plan", "attic_bed", "attic_helmet", "attic_wardrobe"],
-	"sklep": ["shop_crate", "shop_meat", "shop_scales", "shop_back", "ledger", "hand"],
+	"sklep": ["shotgun", "shop_crate", "shop_meat", "shop_scales", "shop_back", "ledger", "hand"],
 	"burmistrz": ["mayor_portrait", "mayor_gate", "mayor_books", "mayor_letter", "mayor_ammo", "clock"],
 	"kosciol": ["church_ammo", "church_bandage", "prayer", "font", "altar", "flesh_cross", "slab"],
 	"wyrobisko": ["mine_ladder", "mine_helmet"],
@@ -33,6 +33,8 @@ var menus := false
 var quick := false
 var reach := false
 var shots_fired := 0
+var stabs := 0
+var _checked := {}
 var _dead := false
 var _lost := false
 var _last_shot := 0.0
@@ -70,7 +72,7 @@ func _process(delta: float) -> void:
 			_heal()
 		if not menus and main.world.player.state == Player.State.DEAD and not _dead:
 			_dead = true
-			print("bot zginął, naboje %d, bandaże %d, pokonane zombie %d, czas %.0f s" % [Game.loaded + Game.counts.get("ammo", 0), Game.counts.get("bandage", 0), Game.kills(), Game.played])
+			print("bot zginął, naboje %d + %d, bandaże %d, pokonane zombie %d, czas %.0f s" % [ammo_left("revolver"), ammo_left("shotgun"), Game.counts.get("bandage", 0), Game.kills(), Game.played])
 			fail("bot zginął")
 	if _t > _last_shot + 200.0 and main.world and not _dead:
 		_dead = true
@@ -115,6 +117,11 @@ func tap(action: String) -> void:
 	press(action, false)
 	await get_tree().process_frame
 	await get_tree().process_frame
+
+
+## Naboje do broni, którą bot trzyma w ręku.
+func ammo_left(weapon := Game.weapon) -> int:
+	return Game.rounds(weapon) + Game.counts.get(Game.WEAPONS.get(weapon, {}).get("ammo", ""), 0)
 
 
 func wait(s: float) -> void:
@@ -269,11 +276,28 @@ func travel(to: Vector2) -> void:
 func _threat() -> bool:
 	if main._busy or main.world.player.state == Player.State.GRABBED:
 		return true
-	if not Game.has("revolver") or Game.loaded + Game.counts.get("ammo", 0) == 0:
+	if _best_gun() == "":
 		return false
 	var outside: bool = World.room_at(main.world.player.position).is_empty()
 	var z: Zombie = main.world.closest_enemy(main.world.player.position, 4.5 if outside else 6.5)
 	return z != null and z.dangerous()
+
+
+## Dwururka na bliskich i na kilku naraz, rewolwer na resztę, a bez nabojów "".
+func _best_gun() -> String:
+	var pl: Player = main.world.player
+	var near := 0
+	for z: Zombie in main.world.zombies:
+		near += int(z.dangerous() and z.position.distance_to(pl.position) < 3.2)
+	var guns: Array = ["revolver", "shotgun"].filter(func(g: String) -> bool: return Game.has(g) and ammo_left(g) > 0)
+	if guns.size() == 2:
+		var z: Zombie = main.world.closest_enemy(pl.position, 2.4)
+		return "shotgun" if near > 1 or z != null and z.dangerous() else "revolver"
+	return guns[0] if guns else ""
+
+
+func _bullets() -> int:
+	return ammo_left("revolver") + ammo_left("shotgun")
 
 
 func _cutscene() -> void:
@@ -291,53 +315,95 @@ func fight() -> void:
 	release()
 	var pl: Player = main.world.player
 	var hp := Game.hp
-	var ammo: int = Game.loaded + Game.counts.get("ammo", 0)
+	var ammo := _bullets()
 	var photo := false
 	var last: Zombie = null
 	var outcome := ""
-	press("aim", true)
-	for i in 3:  # najpierw broń w górę, inaczej akcja otworzyłaby drzwi obok
-		await get_tree().physics_frame
 	while pl.state != Player.State.DEAD:
 		var z: Zombie = main.world.closest_enemy(pl.position, Player.AUTO_RANGE)
 		if pl.state == Player.State.GRABBED:
 			await tap("left")
-			press("aim", true)
 			continue
 		if z == null or not z.dangerous():
 			outcome = "nikogo w zasięgu" if z == null else Zombie.State.keys()[z.state]
 			break
 		last = z
-		if Game.loaded + Game.counts.get("ammo", 0) == 0:
+		var gun := _best_gun()
+		if gun == "":
 			outcome = "koniec nabojów"
 			break
-		if Game.loaded == 0 and z.global_position.distance_to(pl.position) < 2.6:
+		var empty: bool = Game.rounds(gun) == 0
+		if empty and gun != Game.weapon and Game.rounds() > 0:
+			gun = Game.weapon  # lepiej strzelić z tego, co załadowane
+			empty = false
+		if empty and z.global_position.distance_to(pl.position) < 2.6:
 			await _retreat()
-			press("aim", true)
-			await wait(0.2)
+		if gun != Game.weapon:
+			await tap(gun)
+		press("aim", true)
+		for i in 4:  # najpierw broń w górę, inaczej akcja otworzyłaby drzwi obok
+			await get_tree().physics_frame
 		# broń sama trzyma się celu, więc bot tylko strzela
-		var before := Game.loaded
+		var before := Game.rounds()
 		press("action", true)
 		await get_tree().physics_frame
 		await get_tree().physics_frame
 		press("action", false)
-		if Game.loaded < before and not photo:
+		if Game.rounds() < before and not photo:
 			photo = true
-			await shot("strzal")
+			await shot("strzal_" + gun)
 		await wait(0.3)
 	release()
-	print("walka: strzały %d, HP %d -> %d, naboje %d, koniec: %s, ostatni zombie: %s, %.1f m" % [ammo - Game.loaded - Game.counts.get("ammo", 0), hp, Game.hp, Game.loaded + Game.counts.get("ammo", 0), outcome,
+	print("walka: naboje %d, HP %d -> %d, zostało %d + %d, koniec: %s, ostatni zombie: %s, %.1f m" % [ammo - _bullets(), hp, Game.hp, ammo_left("revolver"), ammo_left("shotgun"), outcome,
 		Zombie.State.keys()[last.state] if last else "-", last.global_position.distance_to(pl.position) if last else 0.0])
-	shots_fired += ammo - Game.loaded - Game.counts.get("ammo", 0)
+	shots_fired += ammo - _bullets()
 	if pl.state == Player.State.DEAD:
 		return
 	_heal()
-	await wait(0.8)
-	if Game.loaded < 5 and Game.has("ammo") and not _threat():
-		await tap("reload")
-		await wait(0.2)
-		while pl.state == Player.State.RELOAD:
-			await wait(0.05)
+	await _finish_off()
+	for gun: String in ["revolver", "shotgun"]:
+		if Game.has(gun) and Game.loadable(gun) > 0 and not _threat():
+			while pl.state != Player.State.FREE:
+				await wait(0.05)
+			await tap(gun)
+			await tap("reload")
+			await wait(0.2)
+			while pl.state == Player.State.RELOAD:
+				await wait(0.05)
+
+
+## Rozsądny gracz sprawdza nożem każde leżące obok ciało, zanim się od niego odwróci.
+func _finish_off() -> void:
+	var pl: Player = main.world.player
+	await wait(0.5)
+	for z: Zombie in main.world.zombies.duplicate():
+		if not z.lying() or z.near_point(pl.position).distance_to(pl.position) > 4.0 or z.state == Zombie.State.DEAD and _checked.has(z):
+			continue
+		_checked[z] = true
+		var to := z.near_point(pl.position)
+		var cells := nav.get_id_path(_nearest(here()), _nearest(Vector2(to.x, to.z)))
+		if cells.size() > 30:
+			continue
+		var points: Array = cells.map(func(c: Vector2i) -> Vector2: return Vector2(c) * CELL)
+		await go(points, false, func() -> bool: return _threat() or z.near_point(pl.position).distance_to(pl.position) < 1.1)
+		if _threat() or not z.lying():
+			return
+		await tap("knife")
+		await turn_to(Vector2(to.x, to.z))
+		for i in 4:
+			press("aim", true)
+			await wait(0.3)
+			press("action", true)
+			await wait(0.1)
+			press("action", false)
+			await wait(0.9)
+			stabs += 1
+			if z.state == Zombie.State.DEAD or not z.lying() or pl.state != Player.State.AIM:
+				break
+		release()
+		await wait(0.1)
+		if _threat():
+			return
 
 
 func _heal() -> void:
@@ -507,7 +573,7 @@ func _solve_clock() -> void:
 func _bottom() -> void:
 	while World.room_name(main.world.player.position) != "wyrobisko":
 		if not main._busy and main.world.in_danger(4.0):
-			if Game.loaded + Game.counts.get("ammo", 0) > 0:
+			if _best_gun() != "":
 				await fight()
 			else:
 				await _retreat(48)
@@ -609,9 +675,9 @@ func _refuge(room: String) -> void:
 	await _settle()
 	var d := Game.read_save(1)
 	await check(not d.is_empty() and d["state"]["box"] == stored and d["state"]["hp"] == Game.hp, "zapis na dysku")
-	var before := [Game.hp, Game.loaded, Game.items.duplicate(), Game.counts.duplicate(), Game.docs.duplicate(), Game.flags.duplicate()]
+	var before := [Game.hp, Game.weapon, Game.loaded.duplicate(), Game.items.duplicate(), Game.counts.duplicate(), Game.docs.duplicate(), Game.flags.duplicate()]
 	Game.reset()
-	await check(Game.load_game(1) and [Game.hp, Game.loaded, Game.items, Game.counts, Game.docs, Game.flags] == before and Game.box == stored, "wczytanie oddaje ten sam stan")
+	await check(Game.load_game(1) and [Game.hp, Game.weapon, Game.loaded, Game.items, Game.counts, Game.docs, Game.flags] == before and Game.box == stored, "wczytanie oddaje ten sam stan")
 	for item: String in stored:
 		Game.retrieve(item)
 	# wyjście
@@ -697,7 +763,7 @@ func _script() -> void:
 		await check(Game.places_found() == 17 and Game.flags.get("all_found", false), "wszystkie 17 miejsc")
 		await check(Game.docs.size() == Story.DOCS.size(), "wszystkie dokumenty")
 	print("kamery użyte: %d z %d" % [seen_cameras.size(), World.data()["cameras"].size()])
-	print("OK, przejście zajęło %.0f s, HP %d, strzały %d, naboje %d, bandaże %d, pokonane zombie %d" % [Game.played, Game.hp, shots_fired, Game.loaded + Game.counts.get("ammo", 0), Game.counts.get("bandage", 0), Game.kills()])
+	print("OK, przejście zajęło %.0f s, HP %d, zużyte naboje %d, pchnięcia %d, zostało %d + %d, bandaże %d, pokonane zombie %d" % [Game.played, Game.hp, shots_fired, stabs, ammo_left("revolver"), ammo_left("shotgun"), Game.counts.get("bandage", 0), Game.kills()])
 	get_tree().quit(0)
 
 
@@ -726,6 +792,29 @@ func check(ok: bool, what: String) -> void:
 	print("ok  " if ok else "ŹLE ", what)
 	if not ok:
 		await fail(what)
+
+
+## Znaki na mapie: drzwi zamknięte, potem otwarte, i zagadki, w tym jedna już rozwiązana.
+func _marks() -> void:
+	for id: String in Story.marks:
+		if id in ["ladder", "cross", "boat_back", "barn11"]:  # tych bohater nie zaznacza
+			continue
+		Game.flags["mark_" + id] = "puzzle" if Story.PUZZLES.has(id) else ("open" if id in ["hut", "house5", "shop", "mayor", "stairs"] else "locked")
+	Game.flags["shop_crate"] = true
+	for n in Story.PLACES:
+		Game.flags["place_%d" % n] = n % 5 != 0
+	await tap("map")
+	await wait(1.2)
+	await shot("mapa_rysowanie")
+	await wait(6.0)
+	await shot("mapa_znaki")
+	await tap("cancel")
+	await wait(0.3)
+	for id: String in Story.marks:
+		Game.flags.erase("mark_" + id)
+	Game.flags.erase("shop_crate")
+	for n in Story.PLACES:
+		Game.flags.erase("place_%d" % n)
 
 
 ## Menu, dziennik, bandaż, śmierć z powrotem do punktu kontrolnego i wyjście do tytułu.
@@ -765,6 +854,8 @@ func _menus() -> void:
 	await shot("ranny")
 	Game.give("revolver")
 	Game.give("ammo", 8)
+	Game.give("shotgun")
+	Game.give("shells", 4)
 	await tap("inventory")
 	await wait(0.3)
 	await tap("action")
@@ -780,10 +871,10 @@ func _menus() -> void:
 	await tap("cancel")
 	await tap("cancel")
 	await wait(0.3)
-	for id in ["bandaz", "rewolwer", "naboje"]:
+	for id in ["noz", "bandaz", "rewolwer", "naboje", "dwururka", "naboje_do_strzelby"]:
 		await tap("action")
 		await tap("back")
-		if id == "bandaz":
+		if id == "noz":
 			await shot("menu_obejrzyj")
 		await tap("action")
 		await wait(1.4)
@@ -795,19 +886,38 @@ func _menus() -> void:
 	await tap("inventory")
 	await wait(0.3)
 	await shot("ekwipunek_ranny")
+	await tap("right")
 	await tap("action")
 	await tap("action")
 	await check(Game.hp == 85 and not Game.has("bandage"), "bandaż leczy")
 	await tap("action")
 	await tap("action")
-	await check(Game.loaded == 6 and Game.counts["ammo"] == 2, "użycie rewolweru ładuje bęben")
+	await check(Game.weapon == "revolver" and Game.rounds() == 0, "użycie rewolweru bierze go do ręki")
+	await tap("action")
+	await tap("action")
+	await check(Game.rounds() == 6 and Game.counts["ammo"] == 2, "użycie rewolweru ładuje bęben")
 	await tap("action")
 	await tap("action")
 	await shot("pelny_beben")
 	await tap("action")
+	await tap("back")
+	await tap("action")
+	await tap("action")
+	await check(Game.weapon == "shotgun", "użycie dwururki bierze ją do ręki")
+	await tap("left")
+	await tap("back")
+	await tap("action")
+	await tap("action")
+	await check(Game.rounds("shotgun") == 2 and Game.counts["shells"] == 2, "naboje do strzelby trafiają do obu luf")
+	await shot("dwururka_w_reku")
 	await tap("cancel")
 	await wait(0.3)
 	await check(not main._busy, "powrót z ekwipunku")
+	await tap("knife")
+	await check(Game.weapon == "knife", "klawisz 1 to nóż")
+	await tap("next_weapon")
+	await check(Game.weapon == "revolver", "klawisz F bierze następną broń")
+	await _marks()
 	await tap("map")
 	await wait(0.3)
 	await shot("mapa")

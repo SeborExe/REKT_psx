@@ -350,3 +350,95 @@ def revolver(hand, w):
     W = np.zeros((len(v), len(w)), np.float32)
     W[:, w.index("wrist.R")] = 1
     return human.Part(np.array(v), faces, fuv, np.array(uv), W, im)
+
+
+# ------------------------------------------------------- dwururka i nóż ---
+TILT = math.radians(46)  # broń długa i nóż leżą w dłoni skośnie, bo pięść obejmuje kolbę, a nie wskazuje celu
+AHEAD, OVER = np.array([0, -math.sin(TILT), -math.cos(TILT)]), np.array([0, -math.cos(TILT), math.sin(TILT)])
+PALM = np.array([0, .004, -.062])  # środek pięści względem nadgarstka
+HINGE = .088                       # od pięści do zawiasu, wzdłuż lufy
+
+
+class Lathe:
+    """Skleja bryły o przekroju elipsy, opisane w układzie broni: (do przodu, w górę, w lewo) od środka pięści."""
+
+    def __init__(self, hand, im):
+        self.o, self.im = np.array(hand) + PALM, im
+        self.v, self.faces, self.uv = [], [], []
+
+    def at(self, f, u, s):
+        return self.o + AHEAD * f + OVER * u + np.array([s, 0, 0])
+
+    def loft(self, rings, n, box, phase=.5):
+        """rings: [(do przodu, w górę, w bok, pół wysokości, pół szerokości)], box: kawałek tekstury (u0, v0, u1, v1) w pikselach od góry."""
+        k, (w, h) = len(self.v), self.im.size
+        for j, (f, u, s, a, b) in enumerate(rings):
+            for i in range(n + 1):
+                g = 2 * math.pi * (i + phase) / n
+                self.v.append(self.at(f, u + a * math.cos(g), s + b * math.sin(g)))
+                t = j / (len(rings) - 1)
+                self.uv.append(((box[0] + .5 + (box[2] - box[0] - 1) * t) / w, 1 - (box[1] + .5 + (box[3] - box[1] - 1) * (.5 - .5 * math.cos(g))) / h))
+        for j in range(len(rings) - 1):
+            for i in range(n):
+                a, b = k + j * (n + 1) + i, k + (j + 1) * (n + 1) + i
+                self.faces.append([a, a + 1, b + 1, b])
+        self.faces.append([k + i for i in range(n)][::-1])
+        self.faces.append([k + (len(rings) - 1) * (n + 1) + i for i in range(n)])
+
+    def part(self, w):
+        W = np.zeros((len(self.v), len(w)), np.float32)
+        W[:, w.index("wrist.R")] = 1
+        return human.Part(np.array(self.v), self.faces, self.faces, np.array(self.uv), W, self.im)
+
+
+def gun_paint():
+    """Tekstura dwururki: czarne lufy z odblaskiem, ciemna baskila i kolba z rudobrązowego drewna."""
+    rng, im = np.random.default_rng(9), np.zeros((64, 64, 3))
+    y, x = np.mgrid[0:64, 0:64]
+    steel = lambda rows, c: np.array(c) * (.55 + .9 * np.exp(-((y - rows[0]) / (rows[1] - rows[0]) - .22) ** 2 / .012))[..., None]
+    im[0:12] = steel((0, 12), (38, 40, 46))[0:12]
+    im[12:26] = steel((12, 26), (58, 58, 62))[12:26]
+    grain = np.sin(y * 1.9 + 2.2 * np.sin(x * .11) + rng.normal(0, .35, (64, 64))) * .5 + .5
+    im[26:] = (np.array([84, 36, 20]) * (.72 + .5 * grain)[..., None] * (1.25 - (y - 26) / 38 * .55)[..., None])[26:]
+    im[12:14, :] *= .7
+    return Image.fromarray(np.clip(im + rng.normal(0, 3, (64, 64, 1)), 0, 255).astype(np.uint8))
+
+
+def shotgun(hand, w):
+    """Dwururka z kurkami na wierzchu. Zwraca kolbę z baskilą i osobno lufy, które łamią się na zawiasie."""
+    im = gun_paint()
+    body, tubes = Lathe(hand, im), Lathe(hand, im)
+    BLACK, STEEL, WOOD = (0, 0, 64, 12), (0, 12, 64, 26), (0, 26, 64, 64)
+    # kolba: szyjka w pięści, dalej coraz wyższa aż do stopki
+    body.loft([(.050, .012, 0, .024, .019), (.0, .002, 0, .021, .018), (-.055, -.014, 0, .023, .018), (-.11, -.024, 0, .032, .020), (-.20, -.036, 0, .045, .022), (-.315, -.052, 0, .060, .023)], 8, WOOD)
+    body.loft([(-.313, -.052, 0, .061, .024), (-.326, -.053, 0, .058, .022)], 8, BLACK)
+    body.loft([(.035, .012, 0, .026, .024), (.060, .018, 0, .030, .028), (.100, .016, 0, .027, .028)], 8, STEEL)              # baskila
+    for s in (-1, 1):
+        body.loft([(.058, .030, .026 * s, .012, .006), (.045, .058, .026 * s, .008, .006), (.030, .068, .026 * s, .005, .006)], 4, STEEL)  # kurki
+    body.loft([(.060, .046, 0, .005, .007), (.022, .042, 0, .004, .007)], 4, STEEL)                                          # dźwignia otwierania
+    body.loft([(.068, -.012, 0, .004, .006), (.050, -.040, 0, .004, .006), (.020, -.044, 0, .004, .006), (-.004, -.022, 0, .004, .006)], 4, BLACK)  # kabłąk
+    for f in (.030, .046):
+        body.loft([(f, -.010, 0, .004, .004), (f - .006, -.032, 0, .003, .003)], 4, STEEL)
+    for s in (-1, 1):
+        tubes.loft([(.098, .027, .0145 * s, .0155, .0155), (.34, .027, .0140 * s, .0142, .0142), (.60, .027, .0135 * s, .0135, .0135)], 8, BLACK)
+        tubes.loft([(.602, .027, .0135 * s, .0085, .0085), (.6021, .027, .0135 * s, .003, .003)], 6, (0, 9, 6, 12))
+        tubes.loft([(.0975, .027, .0145 * s, .010, .010), (.0970, .027, .0145 * s, .003, .003)], 6, (0, 9, 6, 12))
+    tubes.loft([(.11, .040, 0, .004, .005), (.592, .038, 0, .003, .004)], 4, STEEL)
+    tubes.loft([(.586, .044, 0, .004, .004), (.594, .044, 0, .004, .004)], 4, STEEL)
+    tubes.loft([(.112, .002, 0, .016, .022), (.20, .000, 0, .020, .024), (.29, .004, 0, .017, .021), (.325, .010, 0, .010, .014)], 8, WOOD)
+    return body.part(w), tubes.part(w)
+
+
+def knife(hand, w):
+    """Nóż rybacki: prosta klinga z jasnym ostrzem, drewniana rękojeść w pięści."""
+    im = Image.new("RGB", (32, 32), (138, 142, 148))
+    im.paste((196, 200, 204), (0, 10, 32, 16))
+    im.paste((78, 80, 84), (0, 0, 32, 4))
+    im.paste((86, 50, 26), (0, 16, 32, 32))
+    for i in range(18, 32, 4):
+        im.paste((60, 33, 17), (0, i, 32, i + 1))
+    k = Lathe(hand, im)
+    k.loft([(-.062, 0, 0, .016, .011), (-.02, 0, 0, .013, .010), (.03, 0, 0, .013, .010), (.052, 0, 0, .016, .011)], 6, (0, 16, 32, 32))
+    k.loft([(.052, 0, 0, .022, .010), (.060, 0, 0, .022, .010)], 4, (0, 0, 32, 4))
+    k.loft([(.060, .001, 0, .017, .004), (.17, .002, 0, .018, .0035), (.215, .006, 0, .012, .003), (.245, .014, 0, .002, .001)], 4, (0, 0, 32, 16), 0)
+    return k.part(w)

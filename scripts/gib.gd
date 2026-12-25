@@ -43,6 +43,19 @@ func setup(world: World, look: ShaderMaterial, points: PackedVector3Array, norma
 	_spin = Vector3(randf_range(-1, 1), randf_range(-0.4, 0.4), randf_range(-1, 1)).normalized() * randf_range(5.0, 10.0)
 
 
+## Zamiast części ciała: nieruchomy przedmiot z assets/models, z teksturą bohatera.
+func place(model: String) -> void:
+	var look := ShaderMaterial.new()
+	look.shader = Actor.SHADER
+	look.set_shader_parameter("albedo_tex", load("res://assets/models/hero.png"))
+	var scene: Node3D = (load("res://assets/models/%s.glb" % model) as PackedScene).instantiate()
+	add_child(scene)
+	for m: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
+		m.material_override = look
+	lit = Lit.new(look)
+	_still = true
+
+
 func _physics_process(delta: float) -> void:
 	if _still:
 		return

@@ -1,6 +1,6 @@
 """Przedmioty do ekwipunku: ikony 64x48 i arkusze obrotu do oglądania (24 klatki po 160x120, 6 w rzędzie).
 
-    python items.py [revolver ammo book bandage crowbar shop_key church_key clock_hand]
+    python items.py [revolver ammo knife shotgun shells book bandage crowbar shop_key church_key clock_hand]
 """
 import math
 import os
@@ -41,6 +41,49 @@ def ammo():
     for x, y, a in ((.85, -.5, 0), (1.05, -.2, 0), (.72, -.75, 1)):
         o = (0, 0, 1) if not a else (1, .3, 0)
         lathe((x, y, -.4 if not a else -.32), [(.09, 0), (.08, .03), (.08, .3), (.075, .31), (.06, .42), (.01, .48)], metal((0.6, 0.38, 0.12), .9, .25), 12, o)
+
+
+def shells():
+    """Pudełko naboi do strzelby, dwa leżą obok."""
+    c = flat((0.10, 0.12, 0.05), .7, .1, .3)
+    bx(-.75, -.4, -.4, .5, .4, .25, c); bx(-.75, -.41, -.12, .5, -.4, .08, flat((0.55, 0.47, 0.30), .7, .1, .2))
+    text("12", (-.12, -.42, -.02), .2, flat((0.03, 0.02, 0.02)), "S")
+    red, brass = flat((0.34, 0.03, 0.02), .55, .2, .3), metal((0.6, 0.38, 0.12), .9, .25)
+    for x, y in ((-.5, -.2), (-.22, .1), (.06, -.18), (.3, .12)):
+        lathe((x, y, .2), [(.12, 0), (.12, .2), (.09, .22), (.0, .2)], red, 14)
+    for o, d in (((.72, -.55, -.28), (1, .35, 0)), ((.95, -.05, -.4), (0, 0, 1))):
+        lathe(o, [(.13, 0), (.13, .02), (.115, .03), (.115, .16)], brass, 16, d)
+        a = Vector(d).normalized() * .16
+        lathe(tuple(Vector(o) + a), [(.112, 0), (.112, .40), (.08, .43), (.0, .40)], red, 16, d)
+
+
+def shotgun():
+    """Dwururka z kurkami, taka sama jak w rękach bohatera."""
+    s = flat((0.022, 0.023, 0.028), .32, .3, .5)
+    g, w = metal((0.12, 0.12, 0.13), .8, .35), planks((0.16, 0.045, 0.022), .3, "x")
+    for y in (-.062, .062):
+        rod((-.28, y, .16), (1.42, y * .92, .16), .064, s, 18)
+        rod((1.415, y * .92, .16), (1.424, y * .92, .16), .042, flat((0.002, 0.002, 0.002)), 12)
+        sweep([(-.42, y * 1.75, .16), (-.50, y * 1.75, .27), (-.60, y * 1.75, .30)], .035, .05, g, (0, 1, 0))
+        rod((-.36, y * 1.75, .10), (-.36, y * 1.75, .20), .05, g, 10)
+    kit.beam((-.28, 0, .06), (.12, 0, .05), .19, w, .15); kit.beam((.10, 0, .055), (.55, 0, .085), .16, w, .11)
+    kit.beam((-.62, 0, .10), (-.26, 0, .12), .20, g, .24)
+    sweep([(-.58, 0, .12), (-.76, 0, .05), (-.92, 0, .0), (-1.14, 0, -.05), (-1.50, 0, -.13)], .15, .24, w, (0, 1, 0))
+    bx(-1.53, -.075, -.27, -1.49, .075, .02, s)
+    sweep([(-.30, 0, .0), (-.38, 0, -.13), (-.52, 0, -.15), (-.64, 0, -.03)], .03, .025, g, (0, 1, 0))
+    for x in (-.40, -.50):
+        rod((x, 0, .02), (x - .03, 0, -.10), .014, g)
+    rod((1.36, 0, .235), (1.38, 0, .235), .014, metal((0.5, 0.36, 0.12), .9, .3))
+
+
+def knife():
+    b, w, d = metal((0.42, 0.43, 0.45), .9, .28), planks((0.17, 0.075, 0.035), .3, "x"), metal((0.10, 0.10, 0.11), .9, .4)
+    pts = [(-.18, -.09), (.95, -.085), (1.18, .02), (1.24, .10), (.90, .115), (-.18, .10)]
+    n = len(pts)
+    kit.mesh([(x, y * (.25 if z < 0 else 1), z) for y in (-.022, .022) for x, z in pts], [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))] + [(i, i + n, (i + 1) % n + n, (i + 1) % n) for i in range(n)], b, "klinga")
+    kit.beam((-1.05, 0, -.01), (-.24, 0, .0), .13, w, .20); bx(-.25, -.08, -.12, -.17, .08, .13, d); bx(-1.10, -.07, -.12, -1.03, .07, .11, d)
+    for x in (-.85, -.45):
+        lathe((x, -.066, 0), [(.035, 0), (.03, .012), (0, .014)], metal((0.5, 0.36, 0.12), .9, .3), 10, (0, -1, 0))
 
 
 def book():
@@ -103,7 +146,7 @@ def clock_hand():
     lathe((-.72, -.05, 0), [(.13, 0), (.15, .03), (.15, .07), (.13, .10)], metal((0.42, 0.29, 0.09), .72, .3), 20, (0, 1, 0)); lathe((-.72, -.056, 0), [(.05, 0), (.05, .01)], flat((0.01, 0.01, 0.01)), 12, (0, 1, 0))
 
 
-ITEMS = {"crowbar": (crowbar, 12, 2.5), "shop_key": (shop_key, 16, 2.5), "church_key": (church_key, 16, 2.4), "clock_hand": (clock_hand, 14, 2.5), "revolver": (revolver, 14, 2.75), "ammo": (ammo, 28, 2.5), "book": (book, 22, 2.35), "bandage": (bandage, 24, 2.2)}
+ITEMS = {"crowbar": (crowbar, 12, 2.5), "shop_key": (shop_key, 16, 2.5), "church_key": (church_key, 16, 2.4), "clock_hand": (clock_hand, 14, 2.5), "revolver": (revolver, 14, 2.75), "shotgun": (shotgun, 14, 3.1), "shells": (shells, 24, 2.4), "knife": (knife, 14, 2.6), "ammo": (ammo, 28, 2.5), "book": (book, 22, 2.35), "bandage": (bandage, 24, 2.2)}
 TURNS, COLS = 24, 6
 
 

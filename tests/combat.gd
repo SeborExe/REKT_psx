@@ -24,6 +24,7 @@ func _ready() -> void:
 	seed(11)
 	Game.reset()
 	Game.give("revolver")
+	Game.weapon = "revolver"
 	world = World.new()
 	add_child(world)
 	world.build()
@@ -77,7 +78,7 @@ func _round(i: int) -> void:
 	var hit_once := false
 	Input.action_press("aim")
 	while t < 90.0:
-		Game.loaded = 6
+		Game.loaded["revolver"] = 6
 		if Game.hp < 60:
 			stats["obrażenia"] += 100 - Game.hp
 			Game.hp = 100

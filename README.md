@@ -4,7 +4,9 @@ Survival horror w stylu Resident Evil 2 (1998) i Silent Hill (1999). Gracz przyp
 
 Gra obejmuje całe Salt Town z zewnątrz, odtworzone z mapy oryginalnego REKT z Minecrafta: 17 lokacji, plac z fontanną, park, altanka, pola, mostek i wyspa, na którą pływa się łódką. Do kilku budynków można wejść, reszta otworzy się w następnych etapach.
 
-Wersja 0.7 to pierwsze demo z początkiem i końcem, na około kwadrans. Gracz idzie śladem brata: przez chatę rybacką, dom przy placu, zamknięty sklep i dom burmistrza aż pod kościół. Po drodze są klucze, zagadka z zegarem, dokumenty do czytania, scenki na silniku gry i zombie w środku budynków. Naboi i bandaży jest mniej niż dotąd. Fabuła jest robocza, a zapisy z wersji 0.6 nie działają.
+Wersja 0.8 poprawia odczucia z gry. Bohater dyszy po długim biegu, a ranny oddycha chrapliwie. Od początku ma nóż: na stojącego jest słaby, ale leżącego dobija bez marnowania nabojów. W sklepie na ladzie leży dwururka. Każdy strzał zużywa oba naboje, z bliska zombie odlatuje do tyłu, a gdy kilku stoi obok siebie, obrażenia i odrzut dzielą się między nich. Na mapie bohater sam zaznacza ołówkiem, co znalazł: czerwona kreska to zamknięte drzwi, strzałka to dom, do którego wszedł, a rysunek to zagadka. Rozwiązaną zagadkę skreśla. Zapisy z wersji 0.7 nie działają.
+
+Wersja 0.7 to pierwsze demo z początkiem i końcem, na około kwadrans. Gracz idzie śladem brata: przez chatę rybacką, dom przy placu, zamknięty sklep i dom burmistrza aż pod kościół. Po drodze są klucze, zagadka z zegarem, dokumenty do czytania, scenki na silniku gry i zombie w środku budynków. Naboi i bandaży jest mniej niż dotąd. Fabuła jest robocza.
 
 Wersja 0.6 ma nowe postacie: główny bohater, trzy odmiany zombie oraz ofiary w miasteczku to modele z Meshy, przerobione na siatkę i teksturę w stylu PlayStation. Save room dostał nową muzykę.
 
@@ -12,13 +14,13 @@ Wersja 0.5 dodała save room: łóżko do zapisu gry, skrzynię na przedmioty i 
 
 Wersja 0.4 poprawiła wygląd i walkę: nowe drzewa i altanka, chód i bieg z nagrań ruchu prawdziwych ludzi, strzały, które szarpią trafioną częścią ciała, oraz zombie, którym można odstrzelić rękę albo nogę. Bez nogi zombie się czołga.
 
-<img src="docs/port.png" width="24%" alt="Molo i chata rybacka"> <img src="docs/altanka.png" width="24%" alt="Altanka przy kościele"> <img src="docs/wyspa.png" width="24%" alt="Krzyż na wyspie"> <img src="docs/saveroom.png" width="24%" alt="Save room przy zboczu"> <img src="docs/sklep.png" width="24%" alt="Za ladą sklepu"> <img src="docs/kosciol.png" width="24%" alt="Walka w kościele">
+<img src="docs/port.png" width="24%" alt="Molo i chata rybacka"> <img src="docs/altanka.png" width="24%" alt="Altanka przy kościele"> <img src="docs/wyspa.png" width="24%" alt="Krzyż na wyspie"> <img src="docs/saveroom.png" width="24%" alt="Save room przy zboczu"> <img src="docs/sklep.png" width="24%" alt="Za ladą sklepu"> <img src="docs/kosciol.png" width="24%" alt="Walka w kościele"> <img src="docs/dwururka.png" width="24%" alt="Strzał z dwururki"> <img src="docs/mapa.png" width="24%" alt="Znaki na mapie">
 
 ## Jak zagrać (Windows 11)
 
 ### Najprościej: gotowy plik, bez Godota
 
-1. Weź plik `REKT-demo-0.7-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`.
+1. Weź plik `REKT-demo-0.8-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`.
 2. Windows może pokazać niebieskie okno „System Windows ochronił ten komputer”, bo plik nie jest podpisany cyfrowo. Kliknij **Więcej informacji**, a potem **Uruchom mimo to**.
 
 ### Z kodu źródłowego, w Godocie
@@ -39,25 +41,27 @@ Godot jest darmowy i nie ma instalatora.
 | A / D | obrót |
 | Shift | bieg |
 | Q | szybki zwrot w tył |
-| E, Spacja, Enter | akcja, a podczas celowania strzał |
+| E, Spacja, Enter | akcja, a podczas celowania strzał albo cios nożem |
 | Ctrl lub prawy przycisk myszy | celowanie (do 7 metrów broń sama trzyma się wroga, dalej trzeba celować strzałkami) |
 | R | przeładowanie |
+| F | następna broń |
+| 1, 2, 3 | nóż, rewolwer, dwururka |
 | M | mapa miasteczka |
 | Tab | ekwipunek |
 | Esc | pauza |
 
 Działa też pad. Gdy zombie chwyci, szybko naciskaj klawisze ruchu, żeby się wyrwać. W **Opcjach** można włączyć sterowanie nowoczesne (ruch względem kamery), wyłączyć filtr CRT i zmienić ostrość postaci.
 
-Zombie po kilku strzałach pada, ale nie zawsze umiera. Leżące ciało można dobić: podejdź na dwa metry i celuj. Kula trafia w losową część ciała. Kilka trafień w tę samą rękę albo nogę zwykle ją odrywa, a zombie bez nogi dalej sunie po ziemi i łapie za kostki.
+Zombie po kilku strzałach pada, ale nie zawsze umiera. Leżące ciało można dobić nożem: podejdź, przytrzymaj celowanie i wciśnij akcję. Kto pada z długim jękiem, ten już nie wstanie. Rewolwer też to potrafi, tylko szkoda nabojów. Kula trafia w losową część ciała. Kilka trafień w tę samą rękę albo nogę zwykle ją odrywa, a zombie bez nogi dalej sunie po ziemi i łapie za kostki.
 
 <details>
 <summary>Podpowiedź: co gdzie leży</summary>
 
 Droga do końca dema:
 
-- Rewolwer ma doker pod chatą rybacką. W chacie, nad warsztatem, wisi łom. Bez niego nie otworzysz skrzyni z nabojami w sklepie ani płyty w kościele.
+- Rewolwer ma doker pod chatą rybacką. W chacie, nad warsztatem, wisi łom. Bez niego nie otworzysz skrzyni z nabojami do dwururki w sklepie ani płyty w kościele.
 - W domu przy placu wejdź po schodach. Na biurku brata leży list i klucz do sklepu.
-- W kasie za ladą sklepu jest wskazówka zegara. Człowiek, który leży za ladą, wcale nie jest martwy.
+- Na ladzie sklepu leży dwururka, a w kasie obok wskazówka zegara. Człowiek, który leży za ladą, wcale nie jest martwy.
 - Zegar stoi w salonie burmistrza. Trzeba ustawić godzinę, o której wszystko stanęło. Pokazuje ją ratusz: 3:07.
 - W kościele płyta jest za ołtarzem. Podniesiesz ją, gdy w promieniu czterech metrów nikt nie stoi. Zombie można odciągnąć między ławki i obiec.
 
@@ -91,6 +95,8 @@ To propozycje. Każdą można zmienić.
 | Śmierć | Do wyboru: ostatnio odkryte miejsce albo zapis z łóżka | Łóżko jest na razie jedno, więc sam zapis cofałby bardzo daleko. |
 | Zagadka i trasa | Klucz do sklepu, wskazówka, zegar, klucz do kościoła | Każdy krok prowadzi do innego budynku, a podpowiedź widać na miasteczku. |
 | Zapis | Cztery miejsca, zapis nie leczy i nic nie kosztuje | Tak jak w Resident Evil 2, tylko bez taśm do maszyny. |
+| Dwururka | Wzorowana na strzelbie z kurkami ze zdjęcia. Trafia najwyżej trzech naraz, a lecący zombie przewraca tych, których potrąci | Jedna mocna broń, na którą szkoda nabojów, gdy zombie jest sam i daleko. |
+| Nóż | Dwa rodzaje ciosu: cięcie na stojącego i pchnięcie w dół na leżącego | Gra sama wybiera właściwy, więc wystarczy jeden przycisk. |
 | Skrzynia | Bez dna, przekłada całą kupkę przedmiotów | Kolejne save roomy pokażą tę samą zawartość. |
 
 Tła, przedmioty, dźwięk i muzyka powstały na potrzeby tej gry ze skryptów w `tools/`. Zasoby z zewnątrz są cztery. Modele postaci wygenerowano w [Meshy](https://www.meshy.ai) na płatnym planie autora gry, a skrypty uprościły je, przemalowały i podłączyły do szkieletu gry. Chód i bieg to nagrania z mocap.cs.cmu.edu, bazy Carnegie Mellon University (The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217). Można ich używać także w grach płatnych. Instrumenty w muzyce save roomu to próbki FluidR3 GM (Frank Wen, licencja MIT), sam utwór jest własny. Czcionka to [Jersey 10](https://fonts.google.com/specimen/Jersey+10) na licencji SIL OFL (`assets/fonts/Jersey10-OFL.txt`).
@@ -134,6 +140,7 @@ godot --path . --fixed-fps 30 res://tests/playthrough.tscn -- --shots=zrzuty --m
 godot --headless --path . --fixed-fps 30 res://tests/playthrough.tscn -- --quick    # tylko główna trasa, bez obrazu trwa kilkanaście sekund
 godot --headless --path . --fixed-fps 30 res://tests/playthrough.tscn -- --reach    # czy do każdego miejsca da się podejść
 godot --headless --path . --fixed-fps 30 res://tests/combat.tscn     # 30 walk: trafienia, upadki, powroty, skoki, oderwane kończyny
+godot --headless --path . --fixed-fps 30 res://tests/weapons.tscn    # nóż, dwururka, odrzut, dzielenie obrażeń i oddech
 godot --headless --path . --fixed-fps 30 res://tests/monkey.tscn     # 260 wędrowców szuka miejsc, w których można utknąć
 ```
 
