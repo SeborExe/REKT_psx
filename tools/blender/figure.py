@@ -1,8 +1,7 @@
-"""Z gładkiego człowieka z human.py robi postać do gry: ustawia ją w pozie spoczynkowej, zwija do kilkunastu kości,
-upraszcza siatkę do około 3500 trójkątów i maluje jedną teksturę 512x512 z zapieczonym cieniem, brudem i krwią.
+"""Z uproszczonego modelu ze scan.py robi postać do gry: ustawia ją w pozie spoczynkowej, zwija kości do kilkunastu
+i maluje jedną teksturę 512x512 z zapieczonym cieniem, brudem i krwią.
 """
 import math
-import os
 
 import bmesh
 import bpy
@@ -12,9 +11,7 @@ from mathutils.bvhtree import BVHTree
 from PIL import Image
 
 import human
-from human import Human
 
-HEIGHT = 1.80
 ATLAS = 512
 # kość w grze -> początki nazw kości MakeHuman; kolejność ma znaczenie
 FOLD = [("hand", ("wrist", "metacarpal", "finger")), ("fore", ("lowerarm",)), ("arm", ("upperarm",)), ("foot", ("foot", "toe")), ("shin", ("lowerleg",)),
@@ -39,7 +36,7 @@ def rot(axis, deg):
     return np.array(Matrix.Rotation(math.radians(deg), 3, Vector(axis)))
 
 
-def rest_pose(h, curl, jaw=0.0):
+def rest_pose(h, curl):
     """Opuszcza ręce, prostuje nogi i zgina palce. Zwraca macierze (obrót, przesunięcie) dla każdej kości MakeHuman."""
     J = {k: (np.array(a), np.array(b)) for k, (a, b) in h.joint.items()}
     world = {}  # docelowy obrót kości w osiach świata, jeśli nie dziedziczy po rodzicu
@@ -49,7 +46,7 @@ def rest_pose(h, curl, jaw=0.0):
         world["upperarm01" + s] = between(el - sh, (.10 * x, .02, -.98))
         world["lowerarm01" + s] = between(wr - el, (.07 * x, -.10, -.98))
         tip = J["finger3-1" + s][0]
-        world["wrist" + s] = rot((0, 0, 1), -52 * x) @ between(tip - wr, (.02 * x, -.03, -1))
+        world["wrist" + s] = between(tip - wr, (.02 * x, -.03, -1))
         hip, kn, an = J["upperleg01" + s][0], J["lowerleg01" + s][0], J["foot" + s][0]
         world["upperleg01" + s] = between(kn - hip, (.045 * x, -.02, -1))
         world["lowerleg01" + s] = between(an - kn, (.02 * x, .06, -1))
@@ -76,8 +73,6 @@ def rest_pose(h, curl, jaw=0.0):
                 else:
                     ax, ang = (J["finger5-1" + s][0] - J["finger2-1" + s][0]) * x, (32, 38, 26)[k - 1] * curl[s][1 if f == 2 else 2]
                 r = pr @ rot(ax / np.linalg.norm(ax), ang)
-            elif b == "jaw":
-                r = pr @ rot((1, 0, 0), jaw)
         a = J[b][0]
         R[b], T[b] = r, pr @ a + pt - r @ a
     for b in h.bones:
@@ -93,53 +88,21 @@ def posed(part, h, R, T):
 
 
 # ------------------------------------------------------------------- atlas ---
-def islands(part):
-    """Grupuje ściany w wyspy uv."""
-    up = list(range(len(part.uvs)))
-
-    def find(a):
-        while up[a] != a:
-            up[a] = up[up[a]]
-            a = up[a]
-        return a
-    for f in part.fuv:
-        for q in f[1:]:
-            up[find(q)] = find(f[0])
-    groups = {}
-    for i, f in enumerate(part.fuv):
-        groups.setdefault(find(f[0]), []).append(i)
-    return list(groups.values())
-
-
 class Atlas:
     def __init__(self):
         self.im = np.zeros((ATLAS, ATLAS, 4), np.float32)
-        self.nm = np.zeros((ATLAS, ATLAS, 3), np.float32) + (0, 0, 1)
         self.jobs = []
 
-    def add(self, part, density, tint=None, group=False):
-        """density: ile tekseli atlasu na cały bok źródłowej tekstury. Może być funkcją środka wyspy."""
-        nm = None
-        if isinstance(part.tex, Image.Image):
-            im = part.tex.convert("RGBA")
-        else:
-            im = Image.open(human.texture(part.tex)).convert("RGBA")
-            bumps = human.texture(part.tex.rsplit(".", 1)[0] + "_normal.jpg")
-            if os.path.exists(bumps):
-                nm = Image.open(bumps).convert("RGB")
+    def add(self, part, density):
+        """density: ile tekseli atlasu na cały bok źródłowej tekstury."""
+        uv = np.concatenate([part.uvs[f] for f in part.fuv])
+        lo, hi = uv.min(0), uv.max(0)
         part.at = [None] * len(part.faces)
-        for faces in ([list(range(len(part.faces)))] if group else islands(part)):
-            uv = np.concatenate([part.uvs[part.fuv[i]] for i in faces])
-            lo, hi = uv.min(0), uv.max(0)
-            c = part.v[np.concatenate([part.faces[i] for i in faces])].mean(0)
-            k = density(c, (hi - lo).max()) if callable(density) else density
-            if k <= 0:
-                continue
-            w, h = max(3, math.ceil((hi[0] - lo[0]) * k)), max(3, math.ceil((hi[1] - lo[1]) * k))
-            self.jobs.append([h + 4, w + 4, lo, hi, part, faces, im, nm, tint])
+        w, h = (max(3, math.ceil((hi[i] - lo[i]) * density)) for i in (0, 1))
+        self.jobs.append([h + 4, w + 4, lo, hi, part, part.tex.convert("RGBA")])
 
     def pack(self):
-        """Układa wyspy na półkach, od najwyższej. Zmniejsza wszystko, jeśli się nie mieszczą."""
+        """Układa tekstury na półkach, od najwyższej. Zmniejsza wszystko, jeśli się nie mieszczą."""
         for turn in range(20):
             self.jobs.sort(key=lambda j: (-j[0], -j[1]))
             shelves, spots, y = [], [], 0
@@ -159,7 +122,7 @@ class Atlas:
                 j[0], j[1] = max(6, int(j[0] * .95)), max(6, int(j[1] * .95))
         else:
             raise SystemExit("atlas za mały")
-        for (h, w, lo, hi, part, faces, im, nm, tint), (x, y) in zip(self.jobs, spots):
+        for (h, w, lo, hi, part, im), (x, y) in zip(self.jobs, spots):
             iw, ih = w - 4, h - 4
             W, H = im.size
             box = (lo[0] * W, (1 - hi[1]) * H, max(hi[0] * W, lo[0] * W + 1), max((1 - lo[1]) * H, (1 - hi[1]) * H + 1))
@@ -168,21 +131,16 @@ class Atlas:
             big = (box[0] - px, box[1] - py, box[2] + px, box[3] + py)
             crop = lambda q: np.asarray(q.crop(tuple(int(round(v)) for v in big)).resize((w, h), Image.LANCZOS), np.float32) / 255
             a = crop(im)
-            if tint:
-                a = a.copy()
-                a[..., :3] = tint(a[..., :3])
             self.im[y:y + h, x:x + w] = a
-            if nm:
-                self.nm[y:y + h, x:x + w] = crop(nm) * 2 - 1
-            for i in faces:
+            for i in range(len(part.faces)):
                 u = (part.uvs[part.fuv[i]] - lo) / np.maximum(hi - lo, 1e-6)
                 part.at[i] = np.stack([(x + 2 + u[:, 0] * iw) / ATLAS, 1 - (y + 2 + (1 - u[:, 1]) * ih) / ATLAS], 1)
         print("  atlas: wiersz %d z %d, zmniejszeń %d" % (y, ATLAS, turn), flush=True)
 
 
 # ------------------------------------------------------------------- siatka ---
-def mesh(part, h, triangles, name):
-    """Obiekt Blendera z uproszczoną siatką, grupami kości i uv w atlasie."""
+def mesh(part, h, name):
+    """Obiekt Blendera z grupami kości i uv w atlasie."""
     keep = [i for i, u in enumerate(part.at) if u is not None]
     faces = [part.faces[i] for i in keep]
     used = np.unique(np.concatenate(faces))
@@ -200,29 +158,13 @@ def mesh(part, h, triangles, name):
             vg = ob.vertex_groups.new(name=g)
             for i in np.nonzero(w > .01)[0]:
                 vg.add([int(i)], float(w[i]), "REPLACE")
-    tri = sum(len(f) - 2 for f in faces)
-    bpy.context.view_layer.objects.active = ob
-    if triangles and tri > triangles:
-        m = ob.modifiers.new("d", "DECIMATE")
-        m.ratio, m.use_collapse_triangulate = triangles / tri, True
-        with bpy.context.temp_override(object=ob, active_object=ob):
-            bpy.ops.object.modifier_apply(modifier="d")
     me = ob.data
     me.shade_smooth()
     return ob
 
 
-def joined(objects):
-    for o in bpy.context.selected_objects:
-        o.select_set(False)
-    for o in objects:
-        o.select_set(True)
-    bpy.context.view_layer.objects.active = objects[0]
-    bpy.ops.object.join()
-    ob = objects[0]
-    ob.name = "body"
-    ob.modifiers.new("t", "TRIANGULATE")
-    bpy.ops.object.modifier_apply(modifier="t")
+def finished(ob):
+    bpy.context.view_layer.objects.active = ob
     bpy.ops.object.vertex_group_limit_total(limit=4)
     bpy.ops.object.vertex_group_normalize_all(lock_active=False)
     return ob
@@ -254,7 +196,7 @@ def occlusion(me, rays=40):
 def rasterize(me, ao):
     """Położenie, normalna i zasłonięcie dla każdego teksela atlasu."""
     n = ATLAS
-    pos, nor, tan, bit = (np.zeros((n, n, 3), np.float32) for _ in range(4))
+    pos, nor = (np.zeros((n, n, 3), np.float32) for _ in range(2))
     sky, mask = np.ones((n, n), np.float32), np.zeros((n, n), bool)
     uv = me.uv_layers.active.data
     for t in me.polygons:
@@ -275,21 +217,15 @@ def rasterize(me, ao):
         co = np.array([me.vertices[i].co[:] for i in t.vertices])
         no = np.array([me.vertices[i].normal[:] for i in t.vertices])
         s = ao[list(t.vertices)]
-        e1, e2, d1, d2 = co[1] - co[0], co[2] - co[0], q[1] - q[0], q[2] - q[0]
-        k = d1[0] * d2[1] - d2[0] * d1[1]
-        k = 1 / k if abs(k) > 1e-12 else 0
-        T, B = (e1 * d2[1] - e2 * d1[1]) * k, (e2 * d1[0] - e1 * d2[0]) * k
-        T, B = T / (np.linalg.norm(T) + 1e-9), B / (np.linalg.norm(B) + 1e-9)
         for m, final in ((near & ~inside, False), (inside, True)):
             if not m.any():
                 continue
             W = np.stack([1 - v[m] - w[m], v[m], w[m]], 1)
             pos[y0:y1, x0:x1][m], nor[y0:y1, x0:x1][m] = W @ co, W @ no
-            tan[y0:y1, x0:x1][m], bit[y0:y1, x0:x1][m] = T, B
             sky[y0:y1, x0:x1][m] = np.clip(W @ s, 0, 1)
             if final:
                 mask[y0:y1, x0:x1][m] = True
-    return pos, nor, tan, bit, sky
+    return pos, nor, sky
 
 
 def cloud(pos, size, seed, octaves=3):
@@ -304,17 +240,13 @@ def cloud(pos, size, seed, octaves=3):
 
 
 def finish(atlas, me, look, path):
-    """Cień z zagnieceń i zasłonięcia, potem brud, sól, krew i paleta 256 kolorów."""
-    pos, nor, tan, bit, sky = rasterize(me, occlusion(me))
+    """Cień z zasłonięcia, potem brud, krew i 15 bitów koloru jak na PlayStation."""
+    pos, nor, sky = rasterize(me, occlusion(me))
     c, alpha = atlas.im[..., :3].copy(), atlas.im[..., 3]
-    m = atlas.nm / np.maximum(np.linalg.norm(atlas.nm, axis=-1, keepdims=True), 1e-6)
-    nm = tan * m[..., :1] + bit * m[..., 1:2] + nor * m[..., 2:]
-    light = np.array([.25, -.45, .86])
-    c *= np.clip(1 + 1.0 * ((nm - nor) @ light), .45, 1.6)[..., None]
     c *= (.42 + .58 * sky ** 1.2)[..., None] * (.92 + .12 * nor[..., 2:])
     look(c, pos, nor)
     a = (np.clip(c, 0, 1) * 255).astype(np.uint8)
-    im = Image.fromarray(a).quantize(256, dither=Image.Dither.NONE).convert("RGB")
+    im = Image.fromarray((np.round(a / 255 * 31) / 31 * 255).astype(np.uint8))
     im.putalpha(Image.fromarray(np.where(alpha > .42, 255, 0).astype(np.uint8)))
     im.save(path)
 

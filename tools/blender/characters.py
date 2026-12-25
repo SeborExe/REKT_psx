@@ -2,7 +2,7 @@
 
     python characters.py [hero zombie ...]
 
-Ciała, twarze i ubrania pochodzą z danych MakeHuman (CC0, patrz human.py), a figure.py upraszcza je do około 4000 trójkątów.
+Ciała, twarze i ubrania to modele z Meshy, które scan.py upraszcza do około 5000 trójkątów, a figure.py ustawia i maluje.
 Postać patrzy w -Y. Obroty kości podaje się w stopniach, w osiach świata:
   X dodatni: tułów w przód, noga lub ręka w tył    Y: przechył na bok    Z: skręt
 """
@@ -20,7 +20,7 @@ sys.path.insert(0, HERE)
 import figure
 import mocap
 from figure import cloud
-from human import Human
+from scan import Scan
 
 OUT = os.path.normpath(os.path.join(HERE, "..", "..", "assets", "models"))
 FPS = 30
@@ -185,8 +185,8 @@ def alive(pose, dur, sway, seed=0, base=None):
 STAND = {"arm.L": (2, -4, 0), "arm.R": (2, 4, 0), "fore.L": (-14, 0, 0), "fore.R": (-14, 0, 0), "thigh.L": (-3, -3, 0), "thigh.R": (2, 3, 0),
          "shin.L": (5, 0, 0), "shin.R": (4, 0, 0), "foot.L": (-2, 0, 8), "foot.R": (-6, 0, -10), "chest": (2, 0, 0), "head": (1, 0, 0)}
 # lufa patrzy dokładnie przed siebie (-Y): nadgarstek prawej ręki prostuje to, o ile ramię schodzi się do środka
-AIM = {"chest": (4, 0, 5), "spine": (3, 0, 3), "head": (1, 0, -8), "arm.R": (-62.1, -4.6, 15.1), "fore.R": (-58.4, 8.5, 8), "hand.R": (25.9, 20, 4.3),
-       "arm.L": (-80.9, 9.9, -29.2), "fore.L": (-14, -2, -19.2), "hand.L": (-2.2, 2.5, 5.5), "thigh.L": (-16, -4, 0), "shin.L": (17, 0, 0), "foot.L": (-1, 0, 4),
+AIM = {"chest": (4, 0, 5), "spine": (3, 0, 3), "head": (1, 0, -8), "arm.R": (-71.1, -1.8, 13.5), "fore.R": (-41.5, 4.6, 7.2), "hand.R": (17.2, 20.5, 1.3),
+       "arm.L": (-86.1, 5.4, -27.9), "fore.L": (-7.8, -0.5, -20.5), "hand.L": (-3.5, 3.3, 11.5), "thigh.L": (-16, -4, 0), "shin.L": (17, 0, 0), "foot.L": (-1, 0, 4),
        "thigh.R": (10, 6, -10), "shin.R": (9, 0, 0), "foot.R": (-19, 0, -14)}
 LIE_BACK = {"hips": (-88, 0, 0), "spine": (-2, 0, 0), "chest": (2, 0, 4), "head": (-6, 0, 34), "arm.L": (-6, -58, 0), "arm.R": (-10, 34, 0), "fore.L": (-34, 0, 0), "fore.R": (-12, 0, 0),
             "thigh.L": (-14, -9, 0), "shin.L": (28, 0, 0), "thigh.R": (0, 12, 0), "shin.R": (6, 0, 0), "foot.L": (30, 0, 20), "foot.R": (30, 0, -24)}
@@ -364,27 +364,6 @@ def corpse_anims(A):
     A.make("lie", [(0, LIE_BACK), (1, LIE_BACK)])
 
 
-def mixed(*pairs):
-    return {("macrodetails/" + k if k.startswith(("caucasian", "universal")) else k): v for k, v in pairs}
-
-
-MAN = mixed(("caucasian-male-young", .62), ("caucasian-male-old", .38), ("universal-male-young-maxmuscle-averageweight", .62),
-            ("universal-male-old-maxmuscle-averageweight", .38), ("head/head-square", .6), ("chin/chin-width-incr", .4), ("eyes/l-eye-scale-incr", .3), ("eyes/r-eye-scale-incr", .3))
-OLD = mixed(("caucasian-male-old", 1), ("universal-male-old-averagemuscle-averageweight", 1), ("cheek/l-cheek-volume-decr", 1), ("cheek/r-cheek-volume-decr", 1))
-THIN = mixed(("caucasian-male-young", .4), ("caucasian-male-old", .6), ("universal-male-young-minmuscle-minweight", .4), ("universal-male-old-minmuscle-minweight", .6), ("cheek/l-cheek-volume-decr", 1), ("cheek/r-cheek-volume-decr", 1))
-FAT = mixed(("caucasian-male-old", 1), ("universal-male-old-averagemuscle-averageweight", .35), ("universal-male-old-averagemuscle-maxweight", .65))
-
-
-def hue(color, amount=1.0, gain=1.0):
-    """Przebarwia tkaninę, zostawiając jej fakturę."""
-    k = np.array(color, np.float32) / 255
-
-    def f(a):
-        g = a.mean(-1, keepdims=True)
-        return (a * (1 - amount) + g / max(float(np.median(g[g > .04])) if (g > .04).any() else 1, .08) * k * amount) * gain
-    return f
-
-
 def grime(c, pos, seed, hem=.5, dust=.35):
     """Brud od dołu i plamy."""
     n = cloud(pos, .16, seed)
@@ -405,64 +384,30 @@ def bleed(c, pos, seed, spots, amount=1.0):
 
 
 def hero_look(c, pos, nor):
-    # kilkudniowy zarost i zmęczone oczy
-    d, fine = EYES - pos[..., 2], cloud(pos, .012, 4, 2)
-    k = np.clip((d - .052) / .018, 0, 1) * np.clip((.150 - d) / .03, 0, 1) * np.clip((-.005 - pos[..., 1]) / .02, 0, 1) * (np.abs(pos[..., 0]) < .085)
-    lips = np.exp(-((pos[..., 0] / .026) ** 4 + ((d - .072) / .010) ** 4))
-    c *= (1 - k * (1 - lips) * np.clip(.30 + (fine - .5) * .5, 0, .5))[..., None]
-    x = np.abs(pos[..., 0])
-    brow = np.exp(-(((x - .036) / .017) ** 4 + ((-d - .021 - .10 * (x - .02) + 9 * (x - .036) ** 2) / .0052) ** 2)) * (pos[..., 1] < -.04)
-    c *= (1 - .75 * brow * (.7 + .6 * fine))[..., None]
+    """Model z Meshy ma już pomalowaną twarz i ubranie, dochodzi tylko trochę kurzu od dołu."""
+    dark = np.clip((.42 - c.max(-1)) / .12, 0, 1) * (pos[..., 2] > EYES - .12)  # włosy: brąz zamiast oliwki
+    c *= 1 + dark[..., None] * np.array([.02, -.035, -.02], np.float32)
+    c *= 1.16  # nocne oświetlenie w grze i tak je przyciemni
     grime(c, pos, 2, .35, .10)
 
 
-def rot_skin(tone=(118, 126, 96), salt=.5, seed=3):
-    """Skóra trupa: sina, żyłkowana, z białym nalotem soli."""
-    t = np.array(tone, np.float32) / 255
-
-    def f(a):
-        g = a @ np.array([.35, .45, .20], np.float32)
-        return np.clip(g[..., None] / .66, 0, 1.4) ** 1.5 * t * .8 + a * np.array([.24, .20, .17], np.float32) * .55
-    return f
-
-
-def zombie_look(seed, spots, salt=.45, pits=True):
+def dead_look(seed, spots=()):
     def f(c, pos, nor):
-        n, fine = cloud(pos, .055, seed + 1), cloud(pos, .016, seed + 2)
-        z, top = pos[..., 2], pos[..., 2].max()
-        head = np.clip((z - (top - .30)) / .03, 0, 1)
-        if pits:  # gnijące plamy na twarzy
-            k = np.clip((n - .56) * 7, 0, 1) * head * .75
-            c[:] = c * (1 - k[..., None]) + np.array([.16, .07, .05], np.float32) * (.6 + .8 * fine[..., None]) * k[..., None]
-        eye = np.exp(-(((np.abs(pos[..., 0]) - .033) / .024) ** 2 + ((z - EYES) / .017) ** 2)) * (pos[..., 1] < -.03) * head
-        c *= (1 - .62 * eye)[..., None]
-        grime(c, pos, seed, .7, .55)
-        k = np.clip((cloud(pos, .11, seed + 9) - .56) * 5 + (fine - .5) * 1.5, 0, 1) * salt * np.clip(.35 + nor[..., 2], 0, 1)
-        c[:] = c * (1 - k[..., None]) + np.array([.62, .64, .60], np.float32) * k[..., None]
-        bleed(c, pos, seed, spots)
+        c *= 1.28
+        grime(c, pos, seed, .5, .15)
+        if spots:
+            bleed(c, pos, seed, spots, .85)
     return f
 
 
-MOUTH = (0, -.10, 1.60, .062)
 CHARS = {
-    "hero": dict(anims=hero_anims, shape=MAN, height=1.82, skin="middleage", eyes="brown", hair=("short02", (58, 40, 28)), outfit="male_casualsuit05",
-                 cloth=lambda a: np.where((a[..., 2:] > a[..., :1] * 1.15), a * np.array([.62, .66, .72]), np.where(a.std(-1, keepdims=True) < .045, a * np.array([1.30, 1.06, .84]), a * .8)),
-                 shoes="shoes02", gun=True, curl={".L": (1, .75, .85), ".R": (1.5, 1.0, 1.9)}, look=hero_look),
-    "zombie": dict(anims=lambda A: zombie_anims(A, "reach"), limbs=True, shape=OLD, height=1.80, skin="old", eyes="ice", tone=(128, 134, 104), hair=None, outfit="male_worksuit01",
-                   cloth=lambda a: np.where(a.std(-1, keepdims=True) < .06, a * np.array([.60, .56, .46]), hue((78, 84, 92), .8)(a)), shoes="shoes02", jaw=17, seed=8,
-                   curl={".L": (.6, .5, 1.0), ".R": (.4, 1.1, .7)}, look=zombie_look(8, [MOUTH, (.06, -.12, 1.36, .15), (-.20, .0, 1.30, .09)])),
-    "zombie2": dict(anims=lambda A: zombie_anims(A, "slump"), limbs=True, shape=THIN, height=1.78, skin="middleage", eyes="ice", tone=(140, 138, 116), hair=("short04", (60, 54, 46)), outfit="male_casualsuit03",
-                    cloth=lambda a: a * np.where(a[..., 2:] > a[..., :1] * 1.1, np.array([.62, .60, .56]), np.array([.85, .95, .9])), shoes="shoes01", jaw=22, seed=21,
-                    curl={".L": (.4, 1.0, .6), ".R": (.7, .6, 1.2)}, look=zombie_look(21, [MOUTH, (-.07, -.10, 1.45, .13), (.03, -.14, 1.12, .15)], .4)),
-    "zombie3": dict(anims=lambda A: zombie_anims(A, "waddle"), limbs=True, shape=FAT, height=1.76, skin="old", eyes="ice", tone=(120, 122, 112), hair=("short01", (84, 80, 74)), outfit="male_elegantsuit01",
-                    cloth=lambda a: a * np.array([1.25, 1.12, .98]) + .015, shoes="shoes03", jaw=13, seed=33,
-                    curl={".L": (.5, .7, .9), ".R": (.5, .9, .5)}, look=zombie_look(33, [MOUTH, (0, -.15, 1.38, .13), (.19, -.03, 1.08, .10)], .55)),
-    "dockworker": dict(anims=corpse_anims, shape=FAT, height=1.80, skin="old", eyes="grey", tone=(178, 164, 146), hair=("short01", (70, 62, 54)), outfit="male_casualsuit05",
-                       cloth=lambda a: np.where((a[..., 2:] > a[..., :1] * 1.15), a * .5, np.where(a.std(-1, keepdims=True) < .045, a * np.array([2.5, 2.0, .8]), a * np.array([.5, .7, .9]))),
-                       shoes="shoes02", jaw=10, seed=5, curl={".L": (.6, .8, .8), ".R": (.5, .6, .7)}, look=zombie_look(5, [(.02, -.13, 1.34, .20), (0, -.06, 1.52, .09)], .15, False)),
-    "townsman": dict(anims=corpse_anims, shape=THIN, height=1.77, skin="middleage", eyes="brownlight", tone=(182, 160, 140), hair=("short02", (96, 70, 44)), outfit="male_casualsuit01",
-                     cloth=lambda a: a * np.array([1.0, .95, .72]), shoes=None, jaw=8, seed=6, curl={".L": (.6, .8, .8), ".R": (.5, .6, .7)},
-                     look=zombie_look(6, [(-.03, -.12, 1.30, .20), (.05, -.05, 1.50, .10)], .12, False)),
+    "hero": dict(anims=hero_anims, height=1.82, gun=True, curl={".L": (1, .75, .85), ".R": (1.5, 1.0, 1.9)}, look=hero_look),
+    "zombie": dict(anims=lambda A: zombie_anims(A, "reach"), limbs=True, height=1.80, curl={".L": (.6, .5, 1.0), ".R": (.4, 1.1, .7)},
+                   look=dead_look(8, [(0, -.10, 1.60, .040), (.05, -.12, 1.32, .13), (-.24, .0, 1.12, .08)])),
+    "zombie2": dict(anims=lambda A: zombie_anims(A, "slump"), limbs=True, height=1.78, curl={".L": (.4, 1.0, .6), ".R": (.7, .6, 1.2)}, look=dead_look(21, [(-.04, -.10, 1.36, .10)])),
+    "zombie3": dict(anims=lambda A: zombie_anims(A, "waddle"), limbs=True, height=1.76, curl={".L": (.5, .7, .9), ".R": (.5, .9, .5)}, look=dead_look(33, [(.01, -.14, 1.40, .09)])),
+    "dockworker": dict(anims=corpse_anims, height=1.80, curl={".L": (.6, .8, .8), ".R": (.5, .6, .7)}, look=dead_look(5)),
+    "townsman": dict(anims=corpse_anims, height=1.77, curl={".L": (.6, .8, .8), ".R": (.5, .6, .7)}, look=dead_look(6)),
 }
 EYES = 1.69
 
@@ -481,75 +426,42 @@ def skeleton(h, R, T, k, floor):
         SKELETON[n] = (p + n[-2:] if p in ("arm", "fore", "thigh", "shin") else p, a, b)
 
 
-def dress(o):
-    """Składa ciało, ubranie, włosy, oczy i zęby. Zwraca siatkę, rewolwer i atlas."""
+def dress(o, h):
+    """Ustawia model w pozie spoczynkowej i pakuje jego teksturę razem z bronią i kikutami. Zwraca siatkę, rewolwer, atlas i kikuty."""
     global EYES
-    h = Human(o["shape"])
-    R, T = figure.rest_pose(h, o["curl"], o.get("jaw", 0))
-    tone = rot_skin(o["tone"]) if o.get("tone") else None
-    atlas, hidden, parts = figure.Atlas(), [], []
-    suit, gone = h.wear("outfit_" + o["outfit"])
-    hidden.append(gone)
-    parts.append((suit, 1750, 300, o["cloth"]))
-    if o["shoes"]:
-        shoes, gone = h.wear("shoes_" + o["shoes"])
-        hidden.append(gone)
-        parts.append((shoes, 420, 90, (lambda a: a * .6) if o["shoes"] == "shoes01" else None))
-    if o["hair"]:
-        hair, _ = h.wear("hair_" + o["hair"][0])
-        parts.append((hair, 520, 110, hue(o["hair"][1])))
-    eyes, _ = h.wear("eyes_low-poly")
-    eyes.tex = "eyes_%s.png" % o["eyes"]
-    parts.append((eyes, 0, 26, None if not o.get("tone") else (lambda a: a * .55 + np.array([.36, .36, .28], np.float32))))
-    if o.get("jaw"):
-        teeth, _ = h.wear("teeth_teeth_base")
-        parts.append((teeth, 160, 34, lambda a: a * np.array([.62, .52, .34], np.float32)))
-    skin = h.body(hidden)
-    skin.tex = "skin_%s_caucasian_male.jpg" % o["skin"]
-    head = 0.0
-
-    def density(c, size):
-        if abs(c[0]) < .03 and EYES - .065 < c[2] < EYES - .02 and size < .2:
-            return 0  # wnętrze nosa, po uproszczeniu wychodziłoby na wierzch
-        return 390 if c[2] > head - .02 else 200
-    parts.append((skin, 1350, density, tone))
-    for p, *_ in parts:
-        figure.posed(p, h, R, T)
-    tall = np.concatenate([p.v[np.unique(np.concatenate(p.faces)), 2] for p, *_ in parts])
-    top, low = tall.max(), tall.min()
+    R, T = figure.rest_pose(h, o["curl"])
+    skin = h.part()
+    figure.posed(skin, h, R, T)
+    low, top = skin.v[:, 2].min(), skin.v[:, 2].max()
     k = o["height"] / (top - low)
-    for p, _, density, tint in parts:
-        p.v = p.v * k - [0, 0, low * k]
-    head = (R["head"] @ h.joint["head"][0] + T["head"])[2] * k - low * k
-    EYES = float(eyes.v[:, 2].mean())
+    skin.v = skin.v * k - [0, 0, low * k]
     skeleton(h, R, T, k, low * k)
-    for p, _, density, tint in parts:
-        atlas.add(p, density, tint)
+    EYES = SKELETON["head"][1].z + .09
+    atlas = figure.Atlas()
+    atlas.add(skin, figure.ATLAS - 4)
     gun = None
     if o.get("gun"):
         gun = figure.revolver(SKELETON["hand.R"][1], h.bones)
-        atlas.add(gun, 30, None, True)
+        atlas.add(gun, 30)
     stumps = {}
     if o.get("limbs"):
         for s in (".L", ".R"):
             for n, a, t in (("arm", "fore", .52), ("thigh", "shin", .70)):
                 p, q = SKELETON[n + s][1], SKELETON[a + s][1]
-                at = p.lerp(q, t)
-                stumps[n + s] = (at, (q - p).normalized(), figure.stump(at, (q - p).normalized(), body_radius(parts, at, (q - p).normalized(), s), h.bones.index("upperarm02" + s if n == "arm" else "upperleg02" + s), len(h.bones)))
-                atlas.add(stumps[n + s][2], 44, None, True)
+                at, d = p.lerp(q, t), (q - p).normalized()
+                cap = figure.stump(at, d, body_radius(skin, at, d), h.bones.index(("upperarm01" if n == "arm" else "upperleg01") + s), len(h.bones))
+                stumps[n + s] = (at, d, cap)
+                atlas.add(cap, 44)
     atlas.pack()
-    body = figure.joined([figure.mesh(p, h, n, "part%d" % i) for i, (p, n, _, _) in enumerate(parts)])
-    return body, gun and figure.mesh(gun, h, 0, "gun"), atlas, {n: (at, d, figure.mesh(p, h, 0, "stump_" + n.replace(".", "_"))) for n, (at, d, p) in stumps.items()}
+    body = figure.finished(figure.mesh(skin, h, "body"))
+    return body, gun and figure.mesh(gun, h, "gun"), atlas, {n: (at, d, figure.mesh(p, h, "stump_" + n.replace(".", "_"))) for n, (at, d, p) in stumps.items()}
 
 
-def body_radius(parts, at, d, side):
+def body_radius(skin, at, d):
     """Grubość ręki albo nogi razem z ubraniem w miejscu cięcia."""
-    near = []
-    for p, *_ in parts:
-        r = p.v - np.array(at)
-        k = np.abs(r @ np.array(d)) < .03
-        flat = np.linalg.norm(r - np.outer(r @ np.array(d), np.array(d)), axis=1)
-        near.extend(flat[k & (flat < .14)])
+    r = skin.v - np.array(at)
+    flat = np.linalg.norm(r - np.outer(r @ np.array(d), np.array(d)), axis=1)
+    near = flat[(np.abs(r @ np.array(d)) < .03) & (flat < .14)]
     return float(np.quantile(near, .5))
 
 
@@ -561,7 +473,7 @@ def main(only):
         bpy.ops.wm.read_factory_settings(use_empty=True)
         bpy.context.scene.render.fps = FPS
         SKELETON.clear()
-        body, gun, atlas, stumps = dress(o)
+        body, gun, atlas, stumps = dress(o, Scan(name))
         path = os.path.join(OUT, name + ".png")
         figure.finish(atlas, body.data, o["look"], path)
         pieces = [body, gun]
