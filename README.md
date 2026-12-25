@@ -2,7 +2,9 @@
 
 Survival horror w stylu Resident Evil 2 (1998) i Silent Hill (1999). Gracz przypływa do Salt Town, małego miasteczka żyjącego z kopalni soli, i odkrywa, że nikogo tu nie ma. Prawie nikogo.
 
-Gra obejmuje całe Salt Town z zewnątrz, odtworzone z mapy oryginalnego REKT z Minecrafta: 17 lokacji, plac z fontanną, park, altanka, pola, mostek i wyspa, na którą pływa się łódką. Pierwsze wnętrze to save room na piętrze domu przy zboczu (nr 14), kolejne powstaną w następnych etapach.
+Gra obejmuje całe Salt Town z zewnątrz, odtworzone z mapy oryginalnego REKT z Minecrafta: 17 lokacji, plac z fontanną, park, altanka, pola, mostek i wyspa, na którą pływa się łódką. Do kilku budynków można wejść, reszta otworzy się w następnych etapach.
+
+Wersja 0.7 to pierwsze demo z początkiem i końcem, na około kwadrans. Gracz idzie śladem brata: przez chatę rybacką, dom przy placu, zamknięty sklep i dom burmistrza aż pod kościół. Po drodze są klucze, zagadka z zegarem, dokumenty do czytania, scenki na silniku gry i zombie w środku budynków. Naboi i bandaży jest mniej niż dotąd. Fabuła jest robocza, a zapisy z wersji 0.6 nie działają.
 
 Wersja 0.6 ma nowe postacie: główny bohater, trzy odmiany zombie oraz ofiary w miasteczku to modele z Meshy, przerobione na siatkę i teksturę w stylu PlayStation. Save room dostał nową muzykę.
 
@@ -10,13 +12,13 @@ Wersja 0.5 dodała save room: łóżko do zapisu gry, skrzynię na przedmioty i 
 
 Wersja 0.4 poprawiła wygląd i walkę: nowe drzewa i altanka, chód i bieg z nagrań ruchu prawdziwych ludzi, strzały, które szarpią trafioną częścią ciała, oraz zombie, którym można odstrzelić rękę albo nogę. Bez nogi zombie się czołga.
 
-<img src="docs/port.png" width="24%" alt="Molo i chata rybacka"> <img src="docs/altanka.png" width="24%" alt="Altanka przy kościele"> <img src="docs/wyspa.png" width="24%" alt="Krzyż na wyspie"> <img src="docs/saveroom.png" width="24%" alt="Save room przy zboczu">
+<img src="docs/port.png" width="24%" alt="Molo i chata rybacka"> <img src="docs/altanka.png" width="24%" alt="Altanka przy kościele"> <img src="docs/wyspa.png" width="24%" alt="Krzyż na wyspie"> <img src="docs/saveroom.png" width="24%" alt="Save room przy zboczu"> <img src="docs/sklep.png" width="24%" alt="Za ladą sklepu"> <img src="docs/kosciol.png" width="24%" alt="Walka w kościele">
 
 ## Jak zagrać (Windows 11)
 
 ### Najprościej: gotowy plik, bez Godota
 
-1. Weź plik `REKT-demo-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`.
+1. Weź plik `REKT-demo-0.7-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`.
 2. Windows może pokazać niebieskie okno „System Windows ochronił ten komputer”, bo plik nie jest podpisany cyfrowo. Kliknij **Więcej informacji**, a potem **Uruchom mimo to**.
 
 ### Z kodu źródłowego, w Godocie
@@ -51,13 +53,23 @@ Zombie po kilku strzałach pada, ale nie zawsze umiera. Leżące ciało można d
 <details>
 <summary>Podpowiedź: co gdzie leży</summary>
 
+Droga do końca dema:
+
+- Rewolwer ma doker pod chatą rybacką. W chacie, nad warsztatem, wisi łom. Bez niego nie otworzysz skrzyni z nabojami w sklepie ani płyty w kościele.
+- W domu przy placu wejdź po schodach. Na biurku brata leży list i klucz do sklepu.
+- W kasie za ladą sklepu jest wskazówka zegara. Człowiek, który leży za ladą, wcale nie jest martwy.
+- Zegar stoi w salonie burmistrza. Trzeba ustawić godzinę, o której wszystko stanęło. Pokazuje ją ratusz: 3:07.
+- W kościele płyta jest za ołtarzem. Podniesiesz ją, gdy w promieniu czterech metrów nikt nie stoi. Zombie można odciągnąć między ławki i obiec.
+
+Reszta miasteczka:
+
 1. Rewolwer ma martwy doker pod południową ścianą chaty rybackiej, tuż obok miejsca startu.
 2. Naboje: wózek na placu, kapliczka w parku, hałda soli przy kopalni, świeży grób na cmentarzu, mieszkaniec w altance.
 3. Bandaże: stragan na placu i sterta siana przy większej stodole.
-4. Po miasteczku krąży siedem zombie. Każdy pada po trzech lub czterech strzałach i często jeszcze wstaje. Na jednego schodzi średnio sześć nabojów, a od większości można uciec.
+4. Po miasteczku krąży siedem zombie, a po ważnych wydarzeniach przybywa następnych. Na jednego schodzi średnio sześć nabojów, więc na wszystkich ich nie starczy. Od większości można uciec. Kto szybko wyrwie się z uścisku, ten przewraca napastnika.
 5. Łódka na wyspę stoi przy małym pomoście na południe od chaty.
 6. Save room jest na piętrze domu przy zboczu. Wejdź po schodach od wschodniej strony, między domem a kościołem.
-7. Nazwa miejsca trafia na mapę, gdy podejdziesz do jego drzwi. Etap kończy się po odkryciu wszystkich siedemnastu.
+7. Nazwa miejsca trafia na mapę, gdy podejdziesz do jego drzwi. Obejście wszystkich siedemnastu nie jest potrzebne do ukończenia dema.
 
 </details>
 
@@ -77,6 +89,7 @@ To propozycje. Każdą można zmienić.
 | Motyw soli | Ludzie sypali sól pod drzwi, „coś było pod solą” | Rozwija pomysł z kopalnią. |
 | Postacie | Około 5000 trójkątów, jedna tekstura 512x512, trzy odmiany zombie | Bliżej Resident Evil 3 niż Alone in the Dark, a nadal w stylu epoki. |
 | Śmierć | Do wyboru: ostatnio odkryte miejsce albo zapis z łóżka | Łóżko jest na razie jedno, więc sam zapis cofałby bardzo daleko. |
+| Zagadka i trasa | Klucz do sklepu, wskazówka, zegar, klucz do kościoła | Każdy krok prowadzi do innego budynku, a podpowiedź widać na miasteczku. |
 | Zapis | Cztery miejsca, zapis nie leczy i nic nie kosztuje | Tak jak w Resident Evil 2, tylko bez taśm do maszyny. |
 | Skrzynia | Bez dna, przekłada całą kupkę przedmiotów | Kolejne save roomy pokażą tę samą zawartość. |
 
@@ -111,15 +124,17 @@ python tools/check_cameras.py                                # czy gracz jest ws
 
 Ulice, budynki i kamery opisuje `tools/blender/world.py`, a klocki, z których powstają (ściany, okna, ławki, płoty), `kit.py`. Drzewa i krzewy: `flora.py`. Położenia podaje się w pikselach mapy. `zones.py` sam dzieli teren między kamery. Postacie i animacje: `characters.py` (nagrania ruchu pobierają się same przy pierwszym uruchomieniu). Modele z Meshy zleca i pobiera `tools/meshy/meshy.py`, a `scan.py` upraszcza je do gry. Pliki źródłowe są za duże na repozytorium, więc przed przebudową trzeba je włożyć do `tools/cache/meshy/` jako `hero.glb`, `zombie.glb` i tak dalej. Ikony i obracane przedmioty: `items.py`. Mapa na pergaminie: `tools/ui/mapa.py`. Dźwięk: `tools/audio/synth.py` (wymaga `ffmpeg`), a muzyka save roomu: `tools/audio/saferoom.py` (wymaga też `fluidsynth` i próbek FluidR3 GM). Logo: `tools/ui/logo.py`.
 
-Wnętrza buduje `tools/blender/rooms.py`, każde osobno, więc zmiana pokoju trwa kilka minut. Scenę otwierania drzwi renderuje `door.py`.
+Wnętrza buduje `tools/blender/rooms.py`, każde osobno, więc zmiana pokoju trwa kilka minut. Save room jest w tym samym pliku, pozostałe pokoje w `houses.py`. Tarczę zegara z zagadki rysuje `clock.py`. Scenę otwierania drzwi renderuje `door.py`.
 
 ### Test
 
 ```
 godot --path . --fixed-fps 30 res://tests/playthrough.tscn -- --shots=zrzuty
 godot --path . --fixed-fps 30 res://tests/playthrough.tscn -- --shots=zrzuty --menus
+godot --headless --path . --fixed-fps 30 res://tests/playthrough.tscn -- --quick    # tylko główna trasa, bez obrazu trwa kilkanaście sekund
+godot --headless --path . --fixed-fps 30 res://tests/playthrough.tscn -- --reach    # czy do każdego miejsca da się podejść
 godot --headless --path . --fixed-fps 30 res://tests/combat.tscn     # 30 walk: trafienia, upadki, powroty, skoki, oderwane kończyny
 godot --headless --path . --fixed-fps 30 res://tests/monkey.tscn     # 260 wędrowców szuka miejsc, w których można utknąć
 ```
 
-Bot sam znajduje drogę do wszystkich 17 miejsc, walczy po drodze, płynie na wyspę i zapisuje zrzuty ekranu. W save roomie używa skrzyni, zapisuje grę i sprawdza, czy wczytanie oddaje ten sam stan. Wariant `--menus` sprawdza opcje, ekwipunek, śmierć, powrót do punktu kontrolnego i wczytanie gry z ekranu tytułowego.
+Bot sam znajduje drogę do wszystkich 17 miejsc i wnętrz, walczy po drodze, płynie na wyspę, rozwiązuje zagadkę, dochodzi do zakończenia i zapisuje zrzuty ekranu. Walka jest losowa, więc czasem ginie, tak jak gracz. W save roomie używa skrzyni, zapisuje grę i sprawdza, czy wczytanie oddaje ten sam stan. Wariant `--menus` sprawdza opcje, ekwipunek, śmierć, powrót do punktu kontrolnego i wczytanie gry z ekranu tytułowego.

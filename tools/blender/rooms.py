@@ -1,4 +1,4 @@
-"""Buduje i renderuje wnętrza, każde osobno, i zapisuje data/rooms.json.
+"""Buduje i renderuje wnętrza, każde osobno, i zapisuje data/rooms.json. Tu są wspólne meble i bezpieczny pokój, reszta domów w houses.py.
 
   python rooms.py                       wszystkie pokoje
   python rooms.py --rooms schronienie --cams schron_drzwi --samples 8 --out /tmp/podglad
@@ -481,8 +481,9 @@ def main():
     a.add_argument("--json-only", action="store_true")
     a.add_argument("--out", default=os.path.join(ROOT, "assets", "backgrounds"))
     a = a.parse_args()
+    import houses
     data = dict(rooms={}, cameras={}, lights=[], colliders=[], occluders=[])
-    for room, build in ROOMS.items():
+    for room, build in {**ROOMS, **houses.ROOMS}.items():
         bpy.ops.wm.read_factory_settings(use_empty=True)
         kit._mats.clear(); kit.FONT.clear(); kit.LIGHTS.clear()
         d = build()
@@ -505,6 +506,9 @@ def main():
         s.world.node_tree.nodes["Background"].inputs[1].default_value = 0.0
         for name, c in d["cameras"].items():
             if not a.cams or name in a.cams.split(","):
+                for ob in bpy.data.objects:
+                    if "oko" in ob:
+                        ob.hide_render = ob["oko"] != c.get("oko", 0)
                 render.take(s, name, c, a.out)
     with open(os.path.join(ROOT, "data", "rooms.json"), "w") as f:
         json.dump(data, f, separators=(",", ":"))

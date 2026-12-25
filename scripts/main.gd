@@ -11,7 +11,7 @@ var _screen: TextureRect
 var _shader: ShaderMaterial
 var _fade := 0.0
 var _busy := false
-var _leave := ""  # "dead" albo "title"
+var _leave := ""  # "dead", "title" albo "end"
 
 
 func _ready() -> void:
@@ -91,6 +91,8 @@ func _run() -> void:
 		await _play()
 		while _leave == "dead" and await _game_over():
 			await _play()
+		if _leave == "end":
+			await _ending()
 
 
 # ------------------------------------------------------------------- tytuł ---
@@ -102,7 +104,7 @@ func _title() -> bool:
 	ui.picture(ui, "res://assets/backgrounds/tytul.png", Vector2.ZERO).modulate = Color(0.58, 0.58, 0.62)
 	ui.picture(ui, "res://assets/ui/logo.png", Vector2(32, 24))
 	ui.label(ui, "SALT TOWN", Rect2(0, 112, 320, 16), Ui.CREAM, HORIZONTAL_ALIGNMENT_CENTER)
-	ui.label(ui, "demo 0.6", Rect2(200, 222, 114, 16), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT)
+	ui.label(ui, "demo 0.7", Rect2(200, 222, 114, 16), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT)
 	fade(1.0, 1.5)
 	var fresh := true
 	var entries := ["NOWA GRA", "WCZYTAJ GRĘ", "OPCJE", "STEROWANIE", "WYJŚCIE"]
@@ -206,38 +208,48 @@ func _play() -> void:
 	world.place_found.connect(_on_place)
 	world.player_died.connect(func() -> void: _leave = "dead")
 	for spot: Dictionary in Story.SPOTS:
-		var s := spot.duplicate()
-		s["at"] = World.px(s["px"])
-		s["spark"] = s.get("spark", false) and not Game.flags.get(s["id"], false)
-		world.add_spot(s)
+		_add_spot(spot, World.px(spot["px"]))
 	for room: String in Story.ROOMS:
 		for spot: Dictionary in Story.ROOMS[room]["spots"]:
-			var s := spot.duplicate()
-			s["at"] = World.in_room(room, s["at"])
-			s["room"] = room
-			world.add_spot(s)
-	world.add_corpse("dockworker", "sit", World.px(Vector2(566, 648.6)), 0.0)
-	world.add_corpse("townsman", "lie", World.px(Vector2(757.75, 538)), 180.0)
+			_add_spot(spot, World.in_room(room, spot["at"]), room)
+		var i := 0
+		for z: Dictionary in Story.ROOMS[room].get("zombies", []):
+			_add_zombie("%s_%d" % [room, i], World.in_room(room, z["at"]), z["yaw"], z["mode"], z["model"])
+			i += 1
+	if not Game.flags.get("church_key", false):  # potem wstają i idą do kościoła
+		world.add_corpse("dockworker", "sit", World.px(Vector2(566, 648.6)), 0.0)
+		world.add_corpse("townsman", "lie", World.px(Vector2(757.75, 538)), 180.0)
+	if Game.flags.get("window", false):
+		_add_zombie("burmistrz_9", World.in_room("burmistrz", Vector2(2.7, -2.75)), 180.0, "wander", 2)
 	for i in Story.ZOMBIES.size():
-		if not Game.flags.get("dead_%d" % i, false):
-			var feeding: bool = i == 0 and not Game.flags.get("awake", false)
-			world.add_zombie(str(i), World.px(Story.ZOMBIES[i]), -89.0 if i == 0 else randf_range(-180, 180), feeding)
+		var feeding: bool = i == 0 and not Game.flags.get("awake", false)
+		var z := _add_zombie(str(i), World.px(Story.ZOMBIES[i]), -89.0 if i == 0 else randf_range(-180, 180), "feed" if feeding else "wander", i % 3)
+		if feeding and z:
+			z.wakes = 0.0  # ten czeka na swoją scenkę
+	for event: String in Story.LATE:
+		if Game.flags.get(event, false):
+			_add_late(event)
 	if fresh:
 		var at := World.px(Story.START)
 		Game.save_checkpoint(Vector3(at.x, 0, at.y), PI / 2.0)
 	world.add_player(Game.checkpoint["at"], Game.checkpoint["yaw"])
-	await fade(1.0, 0.9)
 	if fresh:
 		_busy = true
+		await _arrival()
 		_freeze()
-		await ui.wait(0.6)
+		await ui.wait(0.4)
 		await ui.say(Story.ARRIVAL)
 		await _thaw()
 		_busy = false
+	else:
+		await fade(1.0, 0.9)
 	while _leave == "":
 		_atmosphere()
-		if not Game.flags.get("awake", false) and _sees_feeding():
-			await _meet_zombie()
+		if not _busy:
+			if not Game.flags.get("awake", false) and _sees_feeding():
+				await _meet_zombie()
+			elif World.room_name(world.player.position) == "wyrobisko" and world.player.position.x > World.in_room("wyrobisko", Vector2(0.6, 0)).x:
+				await _finale()
 		await get_tree().process_frame
 	if _leave == "dead":
 		await ui.wait(2.6)
@@ -246,12 +258,38 @@ func _play() -> void:
 	_drop_world()
 
 
+func _add_spot(spot: Dictionary, at: Vector2, room := "") -> void:
+	var s := spot.duplicate()
+	s["at"] = at
+	s["spark"] = s.get("spark", false) and not Game.flags.get(s["id"], false)
+	if room != "":
+		s["room"] = room
+	world.add_spot(s)
+
+
+## Pokonani nie wracają, więc zamiast nich wynikiem jest null.
+func _add_zombie(id: String, at: Vector2, yaw_deg: float, mode: String, model: int) -> Zombie:
+	if Game.flags.get("dead_" + id, false):
+		return null
+	return world.add_zombie(id, at, yaw_deg, mode, model)
+
+
+func _add_late(event: String) -> void:
+	for i in Story.LATE[event].size():
+		_add_zombie("%s_%d" % [event, i], World.px(Story.LATE[event][i]), randf_range(-180, 180), "wander", 3 + i)
+
+
 ## Przy brzegu słychać wodę, dalej wiatr. Muzyka wchodzi, gdy coś idzie za graczem.
-## W bezpiecznym pokoju trzaska ogień i gra spokojna muzyka.
+## Pokoje mają własne tło, a bezpieczny pokój także własną muzykę.
 func _atmosphere() -> void:
-	if not World.room_at(world.player.position).is_empty():
-		Sfx.ambience("amb_room", -6.0)
-		Sfx.music("music_safe", -11.0)
+	var room := World.room_name(world.player.position)
+	if room != "":
+		var r: Dictionary = Story.ROOMS[room]
+		Sfx.ambience(r.get("ambience", "amb_house"), -5.0)
+		if r.has("music"):
+			Sfx.music(r["music"], -11.0)
+		else:
+			Sfx.music("music_danger" if world.in_danger() else "", -7.0)
 		return
 	var x := World.map_px(world.player.position).x
 	Sfx.ambience("amb_port" if x < 585.0 else "amb_town", -5.0 if x < 585.0 else -3.0)
@@ -260,7 +298,7 @@ func _atmosphere() -> void:
 
 func _sees_feeding() -> bool:
 	for z in world.zombies:
-		if z.state == Zombie.State.FEEDING:
+		if z.id == "0" and z.state == Zombie.State.FEEDING:
 			return z.global_position.distance_to(world.player.global_position) < 5.0
 	return false
 
@@ -288,11 +326,8 @@ func _thaw() -> void:
 ## Pierwsze spotkanie: cięcie na zbliżenie, zombie powoli odwraca głowę.
 func _meet_zombie() -> void:
 	_busy = true
-	var z: Zombie = world.zombies.filter(func(o: Zombie) -> bool: return o.state == Zombie.State.FEEDING)[0]
-	world.player.state = Player.State.SCRIPTED
-	world.player.play("idle", 1.0, 0.2)
-	world.camera_locked = true
-	world.set_camera("altanka_zblizenie")
+	var z: Zombie = world.zombies.filter(func(o: Zombie) -> bool: return o.id == "0")[0]
+	_scene("altanka_zblizenie")
 	for i in 3:
 		Sfx.play("bite", -4.0, randf_range(0.8, 1.0))
 		await ui.wait(0.45)
@@ -303,10 +338,194 @@ func _meet_zombie() -> void:
 	Sfx.play("zombie_idle1")
 	_free_camera()
 	z.rise()
+	z.wakes = 3.2
 	Game.flags["awake"] = true
 	await ui.wait(1.0)
 	world.player.state = Player.State.FREE
 	_busy = false
+
+
+## Zaczyna scenkę albo przechodzi w niej do następnego ujęcia: gracz stoi, a kamera jest tam, gdzie każe scenka.
+func _scene(camera: String) -> void:
+	world.player.state = Player.State.SCRIPTED
+	world.player.play("idle", 1.0, 0.2)
+	world.camera_locked = true
+	world.set_camera(camera)
+
+
+func _end_scene() -> void:
+	_free_camera()
+	world.player.state = Player.State.FREE
+
+
+## Przybycie: trzy ujęcia miasteczka, zanim gracz przejmie sterowanie. Anuluj przerywa całość.
+func _arrival() -> void:
+	var someone := world.add_figure("brother", "idle", World.px(Vector2(803, 524)), 90.0)
+	var bars := ui.bars()
+	for shot: Array in Story.ARRIVAL_SHOTS:
+		_scene(shot[0])
+		if shot[1] == "":
+			Sfx.play("bell", -8.0, 0.8)
+		fade(1.0, 0.6)
+		if await ui.caption(shot[1], shot[2]):
+			break
+		await fade(0.0, 0.4)
+	_fade = 0.0
+	bars.queue_free()
+	someone.queue_free()
+	_end_scene()
+	await get_tree().physics_frame
+	await fade(1.0, 0.9)
+
+
+## Po zabraniu wskazówki bije dzwon, a na ulicy pojawiają się następni.
+func _bell_tolls() -> void:
+	_add_late("hand")
+	if world.in_danger():  # ktoś już idzie po gracza, więc bez scenki
+		Sfx.play("bell", -3.0, 0.8)
+		return
+	_scene(world.camera_name)
+	await _thaw()
+	var bars := ui.bars()
+	await ui.wait(0.5)
+	Sfx.play("bell", -3.0, 0.8)
+	await ui.wait(1.2)
+	_scene("kosciol")
+	Sfx.play("bell", -1.0, 0.8)
+	await ui.wait(2.6)
+	var z: Zombie = world.zombies.filter(func(o: Zombie) -> bool: return o.id == "hand_0")[0]
+	_scene(world.camera_for(z.position))
+	Sfx.play("bell", -4.0, 0.8)
+	Sfx.play("zombie_idle1", -2.0)
+	await ui.wait(2.8)
+	_end_scene()
+	bars.queue_free()
+	_freeze()
+	await ui.say(Story.LINES["bell"])
+
+
+## Ktoś słyszał, jak zegar bije, i wchodzi przez okno.
+func _window_breaks() -> void:
+	world.remove_figure("dockworker")
+	world.remove_figure("townsman")
+	_add_late("church_key")
+	var at := World.in_room("burmistrz", Vector2(2.7, -2.75))
+	var z := world.add_zombie("burmistrz_9", at, 180.0, "feed", 2)
+	Game.flags["window"] = true
+	Sfx.play("glass")
+	if world.in_danger():
+		z.wakes = 9.0
+		return
+	_scene(world.camera_name)
+	await _thaw()
+	var bars := ui.bars()
+	await ui.wait(0.5)
+	_scene("burm_drzwi")
+	await ui.wait(0.5)
+	z.rise()
+	Sfx.play("sting", -4.0)
+	await ui.wait(2.2)
+	_end_scene()
+	bars.queue_free()
+
+
+## Wejście do kościoła: wierni klęczą przodem do krzyża, aż nagle przestają.
+func _congregation() -> void:
+	Game.flags["congregation"] = true
+	var here := world.zombies.filter(func(o: Zombie) -> bool: return o.id.begins_with("kosciol_") and not o.lying())
+	if here.is_empty():
+		return
+	for z: Zombie in here:
+		z.wakes = 0.0
+	var bars := ui.bars()
+	_scene("kosciol_wysoko")
+	await ui.wait(2.8)
+	_scene("kosciol_wierni")
+	await ui.wait(2.4)
+	for z: Zombie in here:
+		if z.state == Zombie.State.FEEDING:
+			z.play("turn_head", 1.0, 0.2)
+	await ui.wait(1.2)
+	Sfx.play("sting", -2.0)
+	await ui.wait(1.5)
+	for z: Zombie in here:
+		z.wakes = 9.0
+		if z.state == Zombie.State.FEEDING:
+			z.provoke()
+	await ui.wait(1.3)
+	_end_scene()
+	bars.queue_free()
+
+
+## Finał: brat pod kościołem i to, co było pod solą.
+func _finale() -> void:
+	_busy = true
+	var p := world.player
+	var bars := ui.bars()
+	var stop := World.in_room("wyrobisko", Vector2(1.35, 0.1))
+	_scene("sol_sciana")
+	Sfx.music("")
+	await _walk_to(p, stop)
+	p.play("idle", 1.0, 0.3)
+	await ui.wait(1.0)
+	await _speak("brother_1")
+	_scene("sol_brat")
+	await ui.wait(1.2)
+	await _speak("brother_2")
+	_scene("sol_bohater")
+	await ui.wait(0.5)
+	await _speak("brother_3")
+	_scene("sol_twarz")
+	var brother := world.figure("brother")
+	brother.play("look_back", 1.0, 0.2, true)
+	await ui.wait(2.4)
+	Sfx.play("sting", -2.0)
+	await ui.wait(0.9)
+	await _speak("brother_4")
+	brother.visible = false  # w następnych ujęciach stałby tuż przed kamerą
+	_scene("sol_powieki")
+	await ui.wait(1.5)
+	Sfx.play("rip", 0.0, 0.6)
+	_scene("sol_oko")
+	Sfx.play("roar")
+	await ui.wait(1.7)
+	_scene("sol_bohater")
+	p.play("hurt", 0.5, 0.1, true)
+	await ui.wait(0.7)
+	_fade = 0.0
+	bars.queue_free()
+	Sfx.ambience("")
+	await ui.wait(1.6)
+	Sfx.play("gunshot" if Game.loaded > 0 else "bite")
+	await ui.wait(3.0)
+	Game.flags["finished"] = true
+	_leave = "end"
+
+
+func _speak(line: String) -> void:
+	_freeze()
+	await ui.say(Story.LINES[line])
+	await _thaw()
+
+
+## Prowadzi postać prosto do celu, gdy gracz nie ma sterowania.
+func _walk_to(who: Actor, to: Vector2) -> void:
+	var goal := Vector3(to.x, 0, to.y)
+	who.play("walk", 1.0, 0.2)
+	while who.position.distance_to(goal) > 0.06:
+		await get_tree().physics_frame
+		who.turn_towards(goal, 0.12)
+		who.position = who.position.move_toward(goal, Player.WALK * get_physics_process_delta_time())
+
+
+func _ending() -> void:
+	Sfx.music("music_title", -3.0)
+	fade(1.0, 1.2)
+	await ui.ending()
+	Sfx.music("")
+	await fade(0.0, 0.9)
+	_clear_ui()
+	await ui.frame()
 
 
 func _free_camera() -> void:
@@ -332,8 +551,8 @@ func _map() -> void:
 func _inventory() -> void:
 	_busy = true
 	_freeze()
-	while await ui.inventory() == "journal":
-		await ui.read(Story.JOURNAL_TITLE, Story.JOURNAL)
+	while await ui.inventory() == "docs":
+		await ui.documents()
 	await _thaw()
 	_busy = false
 
@@ -371,11 +590,8 @@ func _on_interact(spot: Dictionary) -> void:
 		if await ui.ask("Popłynąć na wyspę?" if id == "boat" else "Wrócić do miasteczka?"):
 			await _sail(id == "boat")
 	elif spot.has("door"):
-		if not Game.flags.get(id, false):
-			await ui.say(Story.LOOK[id])
-			Game.flags[id] = true
-		var inside: Dictionary = World.data()["rooms"][spot["door"]]
-		await _through_door(Vector2(inside["start"][0], inside["start"][1]), PI)
+		if await _unlocked(spot):
+			await _enter(spot)
 	elif spot.has("exit"):
 		var home: Dictionary = Story.ROOMS[spot["room"]]
 		await _through_door(World.px(home["back"]), home["back_yaw"])
@@ -388,22 +604,14 @@ func _on_interact(spot: Dictionary) -> void:
 	elif id == "bed":
 		if await ui.ask("Położyć się i zapisać grę?"):
 			await _sleep(Story.ROOMS[spot["room"]])
-	elif id == "journal":
-		if Game.flags.get(id, false):
-			await ui.say(Story.LOOK["journal_empty"])
-		else:
-			await ui.say(Story.LOOK["journal"])
-			await ui.read(Story.JOURNAL_TITLE, Story.JOURNAL)
-			await _take(id, "journal", 1)
+	elif spot.has("doc"):
+		await _document(id, id if spot["doc"] is bool else spot["doc"])
+	elif spot.has("clock"):
+		await _clock()
+	elif spot.has("slab"):
+		await _slab()
 	elif spot.has("item"):
-		var taken: bool = Game.flags.get(id, false)
-		await ui.say(Story.LOOK["sailor_empty"] if taken and id == "sailor" else Story.LOOK[id])
-		if not taken:
-			await ui.say(Story.LOOK[id + "_take"])
-			if await _take(id, spot["item"], spot.get("amount", 1)) and id == "sailor":
-				Game.loaded = 5
-				Game.give("ammo", 6)
-				await ui.say(["W kieszeni znajduję jeszcze sześć nabojów.", "Celowanie: Ctrl lub prawy przycisk myszy.\nStrzał: E, Spacja lub lewy przycisk myszy."])
+		await _item(spot)
 	else:
 		if spot.get("sound", false):
 			Sfx.play("locked", -4.0)
@@ -416,17 +624,153 @@ func _on_interact(spot: Dictionary) -> void:
 	_busy = false
 
 
-func _through_door(to: Vector2, yaw: float) -> void:
+## Drzwi na klucz: za pierwszym razem opis, a z kluczem w kieszeni zamek puszcza na dobre.
+func _unlocked(spot: Dictionary) -> bool:
+	var id: String = spot["id"]
+	if not spot.has("needs"):
+		if Story.LOOK.has(id) and not Game.flags.get(id, false):
+			await ui.say(Story.LOOK[id])
+			Game.flags[id] = true
+		return true
+	if Game.flags.get("open_" + id, false):
+		return true
+	if not Game.has(spot["needs"]):
+		Sfx.play("locked", -4.0)
+		await ui.say(Story.LOOK[id])
+		return false
+	Sfx.play("unlock")
+	Game.take(spot["needs"])
+	Game.flags["open_" + id] = true
+	await ui.say(Story.LINES["unlocked"])
+	return true
+
+
+func _enter(spot: Dictionary) -> void:
+	var room: String = spot["door"]
+	var start: Array = World.data()["rooms"][room]["start"]
+	var to: Vector2 = World.in_room(room, spot["enter"]) if spot.has("enter") else Vector2(start[0], start[1])
+	await _through_door(to, spot.get("enter_yaw", Story.ROOMS[room]["yaw"]), spot.get("stairs", false))
+	if room == "kosciol" and not Game.flags.get("congregation", false):
+		await _congregation()
+
+
+func _document(id: String, doc: String) -> void:
+	if Game.flags.get(id, false):
+		await ui.say(Story.LOOK[id + "_empty"])
+		return
+	await ui.say(Story.LOOK[id])
+	await ui.read(Story.DOCS[doc]["title"], Story.DOCS[doc]["pages"])
+	Game.docs.append(doc)
+	_done(id)
+	Sfx.play("pickup", -6.0)
+	ui.toast("Dokument trafia do teczki.")
+	if id == "letter":
+		await ui.say(Story.LOOK["letter_take"])
+		Game.give("shop_key")
+		Sfx.play("pickup")
+		ui.toast(Ui.ITEMS["shop_key"]["name"])
+
+
+func _item(spot: Dictionary) -> void:
+	var id: String = spot["id"]
+	var gone: bool = id in ["sailor", "townsman"] and Game.flags.get("church_key", false)
+	if Game.flags.get(id, false):
+		var now := id + ("_gone" if gone else "_empty")
+		await ui.say(Story.LOOK[now if Story.LOOK.has(now) else id])
+		return
+	await ui.say(Story.LOOK[id + "_gone" if gone else id])
+	if spot.has("pry"):
+		if not Game.has("crowbar"):
+			return
+		await ui.say(Story.LINES["pry"])
+		Sfx.play("pry")
+		await ui.wait(1.9)
+	await ui.say(Story.LOOK[id + ("_left" if gone else "_take")])
+	if not await _take(id, spot["item"], spot.get("amount", 1)):
+		return
+	if id == "sailor":
+		Game.loaded = 5
+		Game.give("ammo", 6)
+		await ui.say(["Obok leży jeszcze sześć nabojów." if gone else "W kieszeni znajduję jeszcze sześć nabojów.", "Celowanie: Ctrl lub prawy przycisk myszy.\nStrzał: E, Spacja lub lewy przycisk myszy."])
+	elif id == "hand":
+		await _bell_tolls()
+
+
+## Zagadka w salonie burmistrza. Pierwsza wizyta bez wskazówki tylko podpowiada, czego brakuje.
+func _clock() -> void:
+	if Game.flags.get("church_key", false):
+		await ui.say(Story.LINES["clock_done"])
+		return
+	if not Game.flags.get("clock_open", false):
+		if not Game.flags.get("clock_hand_in", false):
+			await ui.say(Story.LINES["clock_blind"])
+			if not Game.has("clock_hand"):
+				return
+			await ui.say(Story.LINES["clock_fits"])
+			Game.take("clock_hand")
+			Game.flags["clock_hand_in"] = true
+		if not await ui.clock():
+			return
+		Game.flags["clock_open"] = true
+	if await _take("church_key", "church_key", 1):
+		await _window_breaks()
+
+
+## Płyta za ołtarzem: potrzebny łom i chwila spokoju, a potem nie ma już powrotu.
+func _slab() -> void:
+	if world.in_danger(4.0):  # wystarczy odciągnąć ich na drugi koniec, nie trzeba zabijać wszystkich
+		await ui.say(Story.LINES["too_close"])
+		return
+	if not Game.flags.get("slab_moved", false):
+		if not Game.has("crowbar"):
+			await ui.say(Story.LINES["slab_stuck"])
+			return
+		await ui.say(Story.LINES["slab_open"])
+		await _thaw()
+		_scene("kosciol_zejscie")
+		world.player.visible = false
+		Sfx.play("pry", -3.0)
+		await ui.wait(1.6)
+		Sfx.play("slab")
+		await fade(0.0, 1.8)
+		await ui.wait(1.6)
+		_end_scene()
+		world.player.visible = true
+		await get_tree().physics_frame
+		_freeze()
+		await fade(1.0, 0.7)
+		Game.flags["slab_moved"] = true
+	await ui.say(Story.LINES["slab_down"])
+	if not await ui.ask("Zejść na dół? Odwrotu nie będzie."):
+		return
+	Game.flags["slab"] = true
+	var room: Dictionary = World.data()["rooms"]["wyrobisko"]
+	var at := World.in_room("wyrobisko", Vector2(3.15, 0.0))
+	world.add_figure("brother", "idle", at, 90.0)
+	await _through_door(Vector2(room["start"][0], room["start"][1]), Story.ROOMS["wyrobisko"]["yaw"], true)
+
+
+## stairs: zamiast otwierających się drzwi słychać tylko kroki po schodach.
+func _through_door(to: Vector2, yaw: float, stairs := false) -> void:
 	await fade(0.0, 0.35)
 	var dark := ui.black()
 	_fade = 1.0
-	await ui.door()
+	if stairs:
+		for i in 5:
+			Sfx.play_any("step_wood", 3, -4.0)
+			await ui.wait(0.34)
+	else:
+		await ui.door()
+	var calm := not world.in_danger()
 	world.move_player(to, yaw)
 	_fade = 0.0
 	dark.queue_free()
 	await _thaw()
-	Sfx.play("door_shut", -4.0)
+	if not stairs:
+		Sfx.play("door_shut", -4.0)
 	await fade(1.0, 0.5)
+	if calm:
+		Game.save_checkpoint(world.player.position, world.player.yaw)
 
 
 ## Sen przy świecy i zapis gry.
@@ -500,11 +844,16 @@ func _take(id: String, item: String, amount: int) -> bool:
 	if not await ui.offer(item, amount):
 		return false
 	Game.give(item, amount)
+	_done(id)
+	return true
+
+
+## Zapamiętuje, że miejsce jest już opróżnione, i gasi jego błysk.
+func _done(id: String) -> void:
 	Game.flags[id] = true
 	if world._sparks.has(id):
 		world._sparks[id].queue_free()
 		world._sparks.erase(id)
-	return true
 
 
 ## Zwraca true, gdy gra ma ruszyć dalej: z ostatniego punktu albo z zapisu.

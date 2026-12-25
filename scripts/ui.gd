@@ -13,15 +13,23 @@ const ITEMS := {
 		"look": ["Stary rewolwer kalibru .38. Zamek chodzi lekko, ktoś go niedawno oliwił.", "Na kolbie wyryto rząd krótkich kresek. Ostatnia jest świeża."]},
 	"ammo": {"name": "Naboje .38", "about": "Pasują do rewolweru.",
 		"look": ["Tekturowe pudełko. Wieczko nasiąkło wilgocią, ale naboje w środku są suche."]},
-	"journal": {"name": "Dziennik kapitana", "about": "Ostatnie wpisy kapitana portu.",
-		"look": ["Skórzana oprawa, brzegi kartek posklejane solą.", "Kilka ostatnich stron wyrwano. Został tylko odcisk pisma, zbyt słaby, by coś odczytać."]},
 	"bandage": {"name": "Bandaż", "about": "Czysty opatrunek. Przywraca siły.",
 		"look": ["Zwinięty opatrunek z czerwonym krzyżem. Taki sam widziałem na kocach przy kopalni."]},
+	"crowbar": {"name": "Łom", "about": "Otworzy to, czego nie otworzy klucz.",
+		"look": ["Stary łom z odpryskami czerwonej farby.", "Na zagiętym końcu zaschło coś ciemnego. To nie rdza."]},
+	"shop_key": {"name": "Klucz do sklepu", "about": "Na sznurku wisi kartonik z napisem.",
+		"look": ["Zwykły żelazny klucz. Na kartoniku ktoś napisał: „SKLEP”.", "Pismo brata. Poznałbym je wszędzie."]},
+	"clock_hand": {"name": "Wskazówka zegara", "about": "Duża wskazówka od zegara szafkowego.",
+		"look": ["Czarna stalowa wskazówka z mosiężną tulejką.", "Pokazywała minuty. Zegar bez niej nie zna całej prawdy."]},
+	"church_key": {"name": "Klucz do kościoła", "about": "Mosiężny, z uchwytem w kształcie krzyża.",
+		"look": ["Ciężki mosiężny klucz. Uchwyt tworzą trzy kółka ułożone w krzyż.", "Jest ciepły, chociaż wisiał w zimnej skrytce."]},
 }
+const CLOCK_START := 600  # dziesiąta zero zero
+const CLOCK_ANSWER := 187 # trzecia siedem
 const MAP_VIEW := Rect2(170, 38, 1380, 1035)  # wycinek mapy z Minecrafta widoczny na assets/ui/mapa.png
-const ICONS := {"revolver": "revolver", "ammo": "ammo", "journal": "book", "bandage": "bandage"}
 
 var modal := false
+var puzzle := false  # zagadka na ekranie czeka na ruch gracza
 
 var _font: Font = preload("res://assets/fonts/rekt_ui.ttf")
 var _ecg: Control
@@ -199,8 +207,11 @@ func read(title: String, pages: Array) -> void:
 
 ## Podniesienie przedmiotu: ikona i pytanie jak w Resident Evil.
 func offer(item: String, amount: int) -> bool:
+	if Game.full() and not Game.has(item):
+		await say(["%s. Nie mam gdzie tego schować." % ITEMS[item]["name"]])
+		return false
 	var frame_box := panel(Rect2(112, 74, 96, 72), Color(0.02, 0.03, 0.04, 0.92))
-	picture(frame_box, "res://assets/items/%s.png" % ICONS[item], Vector2(16, 12))
+	picture(frame_box, "res://assets/items/%s.png" % item, Vector2(16, 12))
 	var what: String = ITEMS[item]["name"] + (" x%d" % amount if amount > 1 else "")
 	var yes := await ask("%s.\nWziąć?" % what)
 	frame_box.queue_free()
@@ -282,6 +293,13 @@ func town_map(player_at: Vector2, player_yaw: float) -> void:
 		me.draw_colored_polygon(PackedVector2Array([f * 6.0, -f * 4.0 + side * 4.0, -f * 4.0 - side * 4.0]), Color(0.08, 0.05, 0.03))
 		me.draw_colored_polygon(PackedVector2Array([f * 4.0, -f * 2.8 + side * 2.6, -f * 2.8 - side * 2.6]), Color(0.95, 0.75, 0.2)))
 	sheet.add_child(me)
+	var goal := Story.goal()
+	if not goal.is_empty():
+		var top := panel(Rect2(0, 0, 320, 18), Color(0.05, 0.035, 0.025, 0.92), Color(0.05, 0.035, 0.025))
+		label(top, goal[2], Rect2(6, 0, 308, 16), CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+		tags[goal[1]].text = str(goal[1])
+		tags[goal[1]].add_theme_color_override("font_color", Color(0.75, 0.02, 0.01))
+		top.reparent(sheet)
 	var bar := panel(Rect2(0, 220, 320, 20), Color(0.05, 0.035, 0.025, 0.92), Color(0.05, 0.035, 0.025))
 	var text := label(bar, "", Rect2(6, 1, 230, 16))
 	label(bar, "%d/%d" % [known.size(), Story.PLACES.size()], Rect2(240, 1, 74, 16), DIM, HORIZONTAL_ALIGNMENT_RIGHT)
@@ -293,12 +311,13 @@ func town_map(player_at: Vector2, player_yaw: float) -> void:
 		if step != 0 and not known.is_empty():
 			at = posmod(at + step, known.size()) if at >= 0 else (0 if step > 0 else known.size() - 1)
 			Sfx.play("ui_move")
-		text.text = "SALT TOWN" if at < 0 else "%d. %s: %s" % [known[at], Story.PLACES[known[at]]["name"], Story.PLACES[known[at]]["state"]]
+		text.text = "SALT TOWN" if at < 0 else "%d. %s: %s" % [known[at], Story.PLACES[known[at]]["name"], Story.place_state(known[at])]
 		text.size.x = 230
 		t += get_process_delta_time()
 		me.visible = fmod(t, 0.8) < 0.55
 		for n: int in tags:
-			tags[n].visible = at < 0 or known[at] != n or fmod(t, 0.4) < 0.25
+			var blinks: bool = known[at] == n if at >= 0 else (not goal.is_empty() and goal[1] == n)
+			tags[n].visible = not blinks or fmod(t, 0.4 if at >= 0 else 0.9) < (0.25 if at >= 0 else 0.6)
 		await frame()
 	Sfx.play("ui_back")
 	sheet.queue_free()
@@ -308,7 +327,7 @@ func town_map(player_at: Vector2, player_yaw: float) -> void:
 
 
 # --------------------------------------------------------------- ekwipunek ---
-## Zwraca nazwę dokumentu do przeczytania albo "".
+## Zwraca "docs", gdy gracz otworzył teczkę z dokumentami, albo "".
 func inventory() -> String:
 	modal = true
 	Sfx.play("ui_ok")
@@ -316,7 +335,9 @@ func inventory() -> String:
 	var bg := black()
 	bg.color = Color(0.022, 0.028, 0.036)
 	var left := panel(Rect2(10, 26, 112, 150), Color(0.03, 0.04, 0.05), Color(0.25, 0.28, 0.30))
-	label(self, "EKWIPUNEK", Rect2(10, 6, 200, 16), RED)
+	label(self, "EKWIPUNEK", Rect2(10, 6, 110, 16), RED)
+	var folder := panel(Rect2(130, 5, 180, 18), Color(0.03, 0.04, 0.05), Color(0.2, 0.22, 0.24))
+	label(folder, "DOKUMENTY: %d" % Game.docs.size(), Rect2(0, 0, 180, 16), CREAM if Game.docs else DIM, HORIZONTAL_ALIGNMENT_CENTER)
 	label(left, "STAN", Rect2(8, 4, 60, 16), DIM)
 	var names := ["DOBRY", "UWAGA", "ZAGROŻENIE"]
 	var colors := [Color(0.35, 0.75, 0.40), Color(0.85, 0.65, 0.20), Color(0.85, 0.18, 0.14)]
@@ -348,27 +369,36 @@ func inventory() -> String:
 				nodes.append(_cell(Rect2(130 + (k % 2) * 92, 26 + floorf(k / 2.0) * 38, 88, 36), item, Game.counts.get(item, 0)))
 		for k in nodes.size():
 			(nodes[k].get_theme_stylebox("panel") as StyleBoxFlat).border_color = RED if k == selected else Color(0.2, 0.22, 0.24)
+		(folder.get_theme_stylebox("panel") as StyleBoxFlat).border_color = RED if selected < 0 else Color(0.2, 0.22, 0.24)
 		var c := Game.condition()
 		state.text = names[c]
 		state.add_theme_color_override("font_color", colors[c])
 		ammo.text = "%d/%d" % [Game.loaded, Game.CYLINDER] if Game.has("revolver") else ""
-		var current: String = Game.items[selected] if selected < Game.items.size() else ""
-		text.text = "%s\n%s" % [ITEMS[current]["name"], ITEMS[current]["about"]] if current != "" else ""
+		var current: String = Game.items[selected] if selected >= 0 and selected < Game.items.size() else ""
+		text.text = ("Listy i notatki z miasteczka." if Game.docs else "Teczka jest pusta.") if selected < 0 else "%s\n%s" % [ITEMS[current]["name"], ITEMS[current]["about"]] if current != "" else ""
 		_ecg.queue_redraw()
 		await frame()
 		if pressed("cancel") or pressed("inventory"):
 			break
 		var move := Vector2i(int(pressed("right")) - int(pressed("left")), int(pressed("back")) - int(pressed("forward")))
 		if move != Vector2i.ZERO:
-			selected = posmod(selected + move.x + move.y * 2, Game.POCKETS)
+			if selected < 0:  # z teczki w dół do pierwszego rzędu, w górę do ostatniego
+				selected = 0 if move.y > 0 else (Game.POCKETS - 2 if move.y < 0 else -1)
+			elif move.y != 0 and (selected + move.y * 2 < 0 or selected + move.y * 2 >= Game.POCKETS):
+				selected = -1
+			else:
+				selected = posmod(selected + move.x + move.y * 2, Game.POCKETS)
 			Sfx.play("ui_move")
+		elif pressed("action") and selected < 0:
+			if Game.docs:
+				Sfx.play("ui_ok")
+				result = "docs"
+				break
+			Sfx.play("ui_back")
 		elif pressed("action") and current != "":
 			Sfx.play("ui_ok")
 			var choice := await _item_menu(nodes[selected])
 			if choice == 0:
-				if current == "journal":
-					result = "journal"
-					break
 				var answer := _use(current)
 				rebuild = true
 				if answer != "":
@@ -389,12 +419,27 @@ func inventory() -> String:
 	return result
 
 
+## Teczka: lista znalezionych dokumentów, każdy można przeczytać jeszcze raz.
+func documents() -> void:
+	var bg := black()
+	bg.color = Color(0.022, 0.028, 0.036)
+	label(bg, "DOKUMENTY", Rect2(0, 14, 320, 16), RED, HORIZONTAL_ALIGNMENT_CENTER)
+	picture(bg, "res://assets/items/book.png", Vector2(128, 34))
+	var at := 0
+	while true:
+		at = await menu(func() -> Array: return Game.docs.map(func(id: String) -> String: return Story.DOCS[id]["title"]), Vector2(0, 94), at)
+		if at < 0:
+			break
+		await read(Story.DOCS[Game.docs[at]]["title"], Story.DOCS[Game.docs[at]]["pages"])
+	bg.queue_free()
+
+
 ## Kratka z ikoną przedmiotu i liczbą sztuk.
 func _cell(rect: Rect2, item: String, count: int) -> Panel:
 	var cell := panel(rect, Color(0.03, 0.04, 0.05), Color(0.2, 0.22, 0.24))
 	if item == "":
 		return cell
-	var icon := picture(cell, "res://assets/items/%s.png" % ICONS[item], Vector2((rect.size.x - 45.0) / 2.0 - 2.0, 1))
+	var icon := picture(cell, "res://assets/items/%s.png" % item, Vector2((rect.size.x - 45.0) / 2.0 - 2.0, 1))
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.size = Vector2(45, 34)
 	if item == "revolver":
@@ -552,6 +597,134 @@ func door() -> void:
 	view.queue_free()
 
 
+# ----------------------------------------------------------------- zagadka ---
+## Zegar w salonie burmistrza. Lewo i prawo przesuwa minuty, góra i dół godziny, akcja puszcza wahadło.
+## Zwraca true, gdy skrytka się otworzyła.
+func clock() -> bool:
+	const CENTER := Vector2(160, 85.7)
+	modal = true
+	var view := picture(self, "res://assets/ui/zegar.png", Vector2.ZERO)
+	var time := CLOCK_START
+	var shown := [float(time)]
+	var hands := Control.new()
+	hands.draw.connect(func() -> void:
+		var t: float = shown[0]
+		_hand(hands, CENTER, t / 720.0 * TAU, 29.0, 3.4)
+		_hand(hands, CENTER, t / 60.0 * TAU, 46.0, 2.4)
+		hands.draw_circle(CENTER, 3.0, Color(0.30, 0.21, 0.07)))
+	view.add_child(hands)
+	var hint := panel(Rect2(4, 218, 312, 19))
+	label(hint, "Strzałki: minuty i godziny     Akcja: puść wahadło", Rect2(0, 1, 312, 16), CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+	var held := 0.0
+	var solved := false
+	await frame()
+	puzzle = true
+	while true:
+		await frame()
+		var side := int(Input.is_action_pressed("right")) - int(Input.is_action_pressed("left"))
+		var step := int(pressed("forward")) - int(pressed("back"))
+		held = held + get_process_delta_time() if side != 0 else 0.0
+		if side != 0 and (pressed("left") or pressed("right") or held > 0.35):
+			if held > 0.35:
+				held -= 0.045  # przytrzymany klawisz kręci dalej
+			time = posmod(time + side, 720)
+			Sfx.play("tick", -12.0, 1.25)
+		elif step != 0:
+			time = posmod(time + step * 60, 720)
+			Sfx.play("tick", -5.0, 0.8)
+		shown[0] += wrapf(time - shown[0], -360.0, 360.0) * minf(1.0, get_process_delta_time() * 18.0)
+		hands.queue_redraw()
+		if pressed("cancel"):
+			Sfx.play("ui_back")
+			break
+		if pressed("action"):
+			shown[0] = float(time)
+			hands.queue_redraw()
+			for i in 4:
+				Sfx.play("tick", 0.0, 1.0 if i % 2 else 0.88)
+				await wait(0.55)
+			if time == CLOCK_ANSWER:
+				hint.visible = false
+				Sfx.play("chime")
+				await wait(3.6)
+				Sfx.play("unlock")
+				view.texture = load("res://assets/ui/zegar_otwarty.png")
+				await wait(1.2)
+				await say(Story.LINES["clock_right"])
+				solved = true
+				break
+			Sfx.play("empty", -4.0, 0.6)
+			await say(Story.LINES["clock_wrong"])
+			modal = true
+	puzzle = false
+	view.queue_free()
+	hint.queue_free()
+	await frame()
+	modal = false
+	return solved
+
+
+func _hand(on: Control, from: Vector2, angle: float, length: float, width: float) -> void:
+	var d := Vector2(sin(angle), -cos(angle))
+	var n := d.orthogonal()
+	for shade: Array in [[Vector2(1.5, 2.0), Color(0.12, 0.07, 0.03, 0.45)], [Vector2.ZERO, Color(0.035, 0.03, 0.04)]]:
+		var o: Vector2 = from + shade[0]
+		on.draw_colored_polygon(PackedVector2Array([o - d * 9.0 + n * width * 0.5, o + d * length * 0.55 + n * width * 0.9, o + d * length * 0.68 + n * width * 0.4, o + d * length,
+			o + d * length * 0.68 - n * width * 0.4, o + d * length * 0.55 - n * width * 0.9, o - d * 9.0 - n * width * 0.5]), shade[1])
+
+
+# ----------------------------------------------------------------- scenki ---
+## Czarne pasy u góry i u dołu na czas scenki.
+func bars() -> Control:
+	var box := Control.new()
+	add_child(box)
+	for y: float in [-26.0, 240.0]:
+		var r := ColorRect.new()
+		r.color = Color.BLACK
+		r.size = Vector2(320, 26 if y < 0.0 else 34)
+		r.position.y = y
+		box.add_child(r)
+		r.create_tween().tween_property(r, "position:y", 0.0 if y < 0.0 else 206.0, 0.35)
+	return box
+
+
+## Podpis w scenkach. Znika sam albo po wciśnięciu akcji. Zwraca true, gdy gracz przerwał całą scenkę.
+func caption(text: String, seconds: float) -> bool:
+	var l := label(self, text, Rect2(10, 208, 300, 30), CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var t := 0.0
+	var skipped := false
+	await frame()
+	while t < seconds:
+		t += get_process_delta_time()
+		if pressed("cancel"):
+			skipped = true
+			break
+		if pressed("action") and t > 0.3:
+			break
+		await frame()
+	l.queue_free()
+	return skipped
+
+
+## Podsumowanie po zakończeniu dema.
+func ending() -> void:
+	modal = true
+	black()
+	picture(self, "res://assets/ui/logo.png", Vector2(32, 22))
+	label(self, "KONIEC DEMA", Rect2(0, 104, 320, 16), RED, HORIZONTAL_ALIGNMENT_CENTER)
+	label(self, Story.THE_END, Rect2(0, 120, 320, 16), CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+	var t := int(Game.played)
+	for row: Array in [[0, "Czas", "%d:%02d:%02d" % [t / 3600, t / 60 % 60, t % 60]], [1, "Odkryte miejsca", "%d z %d" % [Game.places_found(), Story.PLACES.size()]],
+			[2, "Pokonane zombie", str(Game.kills())], [3, "Dokumenty", "%d z %d" % [Game.docs.size(), Story.DOCS.size()]]]:
+		label(self, row[1], Rect2(70, 148 + row[0] * 15, 140, 16), DIM)
+		label(self, row[2], Rect2(190, 148 + row[0] * 15, 60, 16), CREAM, HORIZONTAL_ALIGNMENT_RIGHT)
+	await wait(1.5)
+	while not (pressed("action") or pressed("cancel")):
+		await frame()
+	modal = false
+
+
 ## Małe menu przy wybranym przedmiocie. Zwraca 0 (użyj), 1 (obejrzyj) albo -1.
 func _item_menu(cell: Panel) -> int:
 	var x := cell.position.x - 80 if cell.position.x > 200 else cell.position.x + cell.size.x + 2
@@ -597,6 +770,8 @@ func _use(item: String) -> String:
 			if Game.reload() == 0:
 				return "Nie mam więcej nabojów."
 			Sfx.play("reload")
+		_:
+			return "Nie wiem, do czego miałbym tego tutaj użyć."
 	return ""
 
 
@@ -605,7 +780,7 @@ func examine(item: String) -> void:
 	const TURNS := 24
 	var shade := black()
 	var sheet := AtlasTexture.new()
-	sheet.atlas = load("res://assets/items/%s_obrot.png" % ICONS[item])
+	sheet.atlas = load("res://assets/items/%s_obrot.png" % item)
 	var view := TextureRect.new()
 	view.texture = sheet
 	view.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST

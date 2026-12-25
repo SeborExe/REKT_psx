@@ -326,7 +326,109 @@ def reload():
     return x
 
 
+def amb_house():
+    """Pusty dom: wiatr w kominie, trzeszczące deski i kroki kogoś, kogo nie widać."""
+    d = 28.0
+    x = filt(wind(d + 3, .35, 1, .2), 0, 260) * .7 + filt(noise(d + 3), 900, 2600) * slow(d + 3, .5, 0, .012)
+    t = np.arange(len(x)) / SR
+    x += np.sin(2 * np.pi * 55 * t) * .030 * slow(d + 3, .15) + np.sin(2 * np.pi * 58.3 * t) * .022 * slow(d + 3, .2)
+    for at, a, b, g in ((3.2, 14, 27, .16), (11.0, 20, 12, .12), (18.4, 11, 22, .18), (24.3, 26, 40, .08)):
+        put(x, creak(1.4, a, b), at, g)
+    for at in (13.0, 13.9, 14.9, 16.1):
+        put(x, filt(thud(), 0, 240), at, .20)
+    return loop(reverb(x, 1.4, .3)[:int((d + 2.5) * SR)], 2.5)
+
+
+def amb_church():
+    """Kamień, przeciąg i organy, na których ktoś trzyma jeden akord."""
+    d = 32.0
+    x = filt(wind(d + 3, .3, .9, .12), 80, 520) * .35
+    t = np.arange(len(x)) / SR
+    for m, g in ((38, .10), (45, .05), (50, .06), (51, .035), (57, .028)):
+        x += sum(np.sin(2 * np.pi * N(m) * h * t + h) / h ** 1.6 for h in (1, 2, 3, 4, 6)) * g * slow(d + 3, .22, .25, 1)
+    x = filt(x, 0, 1500)
+    for at in (6.0, 15.5, 25.0):
+        put(x, creak(1.1, 12, 20), at, .08)
+    return loop(reverb(x, 4.0, .5, 1800)[:int((d + 2.5) * SR)], 2.5)
+
+
+def amb_mine():
+    """Wyrobisko: powolny oddech, bicie serca i kapanie."""
+    d = 24.0
+    x = np.zeros(int((d + 3) * SR))
+    for i in range(5):
+        n = int(5.2 * SR)
+        shape = np.sin(np.pi * np.linspace(0, 1, n)) ** 1.6
+        put(x, filt(noise(5.2), 60, 420 if i % 2 else 300) * shape, i * 5.4, 1.1 if i % 2 else .8)
+        put(x, voice(3.0, [46, 38], [[(210, 1, 90), (420, .5, 120)]] * 2, .6, .6)[:int(3.0 * SR)] * np.hanning(int(3.0 * SR)), i * 5.4 + 1.0, .10)
+    for b in np.arange(0, d + 2.4, 1.5):
+        q = T(.5); h = np.sin(2 * np.pi * (38 * q + 1.2 * (1 - np.exp(-q / .04)))) * np.exp(-q / .12)
+        put(x, h, b, .6); put(x, h, b + .34, .38)
+    for _ in range(12):
+        q = T(.12); f = rng.uniform(900, 1900)
+        put(x, np.sin(2 * np.pi * (f * q + 900 * q * q)) * np.exp(-q / .025), rng.uniform(0, d), rng.uniform(.02, .06))
+    return loop(reverb(x, 3.0, .4, 1500)[:int((d + 2) * SR)], 2)
+
+
+def unlock():
+    x = np.zeros(int(1.3 * SR))
+    for at, f in ((.02, 1), (.16, 1.15), (.24, .95)):
+        put(x, metal_hit([(900 * f, 1), (2300 * f, .6), (4100 * f, .3)], .15, .018), at, .35)
+    put(x, metal_hit([(380, 1), (900, .8), (2000, .5)], .25, .04), .62, .9); put(x, click(1200, .02), .62, 1.0)
+    return reverb(x, .7, .25)
+
+
+def pry():
+    """Łom: napięcie, trzask i odskakująca deska."""
+    x = np.zeros(int(2.4 * SR))
+    put(x, creak(1.1, 18, 60), .05, .8); put(x, filt(noise(.9), 200, 1400) * np.linspace(0, 1, int(.9 * SR)) ** 3, .2, .4)
+    for at in (1.10, 1.17, 1.31):
+        put(x, filt(noise(.12), 500, 5200) * env(int(.12 * SR), .0006, .018), at, 1.0)
+    put(x, thud(), 1.55, .7); put(x, metal_hit([(610, 1), (1500, .6), (2900, .4)], .4, .07), 1.5, .3)
+    return reverb(x, 1.0, .25)
+
+
+def slab():
+    """Kamienna płyta przesuwa się po posadzce."""
+    d = 3.4; x = filt(noise(d), 50, 700) * slow(d, 16, .1, 1) * np.sin(np.pi * np.linspace(0, 1, int(d * SR))) ** .5
+    x += filt(noise(d), 900, 2600) * slow(d, 24, 0, .25) * np.sin(np.pi * np.linspace(0, 1, int(d * SR)))
+    x = np.concatenate([x, np.zeros(int(1.2 * SR))]); put(x, thud(), 3.2, 1.3); put(x, filt(thud(), 0, 120), 3.24, 1.6)
+    return reverb(x, 2.6, .4, 1600)
+
+
+def glass():
+    x = np.zeros(int(2.0 * SR)); put(x, filt(noise(.3), 1500, 9000) * env(int(.3 * SR), .0005, .05), .02, 1.0); put(x, thud(), .02, .6)
+    for _ in range(46):
+        f = rng.uniform(2200, 7800); q = T(.25)
+        put(x, np.sin(2 * np.pi * f * q) * np.exp(-q / rng.uniform(.012, .05)), .03 + rng.exponential(.28), rng.uniform(.04, .22))
+    return reverb(x, 1.0, .25)
+
+
+def tick(): return reverb(np.concatenate([filt(click(2700, .006), 900, 5200) + .5 * filt(click(700, .02), 200, 1500), np.zeros(int(.2 * SR))]), .5, .2)
+
+
+def chime():
+    """Zegar szafkowy bije trzy razy."""
+    x = np.zeros(int(6.5 * SR))
+    for i in range(3):
+        t = T(3.4)
+        put(x, sum(g * np.sin(2 * np.pi * 392 * r * t) * np.exp(-t / q) for r, g, q in ((.5, .4, 1.6), (1, 1, 1.3), (2.76, .5, .6), (5.4, .2, .25))) * np.minimum(1, t / .002), .05 + i * 1.25, .6)
+        put(x, click(1500, .01), .05 + i * 1.25, .5)
+    return reverb(x, 1.8, .35, 2600)
+
+
+def roar():
+    """To, co było pod solą."""
+    d = 4.6; n = int(d * SR); e = np.interp(np.linspace(0, 1, n), [0, .06, .35, .7, 1], [0, 1, .85, .5, 0])
+    x = voice(d, [52, 88, 74, 58, 34], [[(260, 1, 110), (610, .8, 170), (1250, .5, 260)], [(420, 1, 140), (900, .8, 200), (1600, .5, 300)], [(220, 1, 90), (520, .6, 140), (1100, .3, 240)]], .5, .9)[:n] * e
+    x += voice(d, [37, 57, 43, 26], [[(170, 1, 80), (430, .7, 140)]] * 2, .5, .9)[:n] * e
+    x += filt(noise(d), 30, 260) * e * .5
+    return reverb(np.concatenate([x, np.zeros(SR)]), 3.4, .5, 2200)
+
+
 SOUNDS = {
+    "amb_house": (amb_house, .45), "amb_church": (amb_church, .5), "amb_mine": (amb_mine, .6), "unlock": (unlock, .6), "pry": (pry, .75), "slab": (slab, .8),
+    "glass": (glass, .75), "tick": (tick, .5), "chime": (chime, .6), "roar": (roar, .95),
     **{"step_wood%d" % i: (lambda: step("wood"), .5) for i in (1, 2, 3)}, **{"step_stone%d" % i: (lambda: step("stone"), .5) for i in (1, 2, 3)},
     "gunshot": (gunshot, .97), "empty": (lambda: click(2600), .4), "bite": (bite, .7), "thud": (thud, .8), "impact": (impact, .7), "rip": (rip, .85), "bell": (bell, .85), "sting": (sting, .8),
     "reload": (reload, .5),

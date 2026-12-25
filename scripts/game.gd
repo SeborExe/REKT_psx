@@ -6,7 +6,7 @@ const MAX_HP := 100
 const CYLINDER := 6
 const POCKETS := 8        # miejsca w ekwipunku
 const SLOTS := 4          # miejsca na zapis gry
-const SAVE_VERSION := 1
+const SAVE_VERSION := 2
 
 const KEYS := {
 	"forward": [KEY_W, KEY_UP], "back": [KEY_S, KEY_DOWN], "left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT],
@@ -35,6 +35,7 @@ var hp := MAX_HP
 var loaded := 0
 var items: Array[String] = []
 var counts := {}
+var docs: Array[String] = []  # przeczytane dokumenty, nie zajmują kieszeni
 var flags := {}
 var checkpoint := {}
 var box := {}             # skrzynia, wspólna dla wszystkich bezpiecznych pokojów: przedmiot: ile
@@ -72,6 +73,7 @@ func reset() -> void:
 	loaded = 0
 	items = []
 	counts = {}
+	docs = []
 	flags = {}
 	checkpoint = {}
 	box = {}
@@ -80,7 +82,7 @@ func reset() -> void:
 
 ## Punkt, do którego wraca się po śmierci. Bez zapisu na dysku.
 func save_checkpoint(at: Vector3, yaw: float, least_hp := 60) -> void:
-	checkpoint = {"at": at, "yaw": yaw, "hp": maxi(hp, least_hp), "loaded": loaded, "items": items.duplicate(), "counts": counts.duplicate(), "flags": flags.duplicate(), "box": box.duplicate(), "played": played}
+	checkpoint = {"at": at, "yaw": yaw, "hp": maxi(hp, least_hp), "loaded": loaded, "items": items.duplicate(), "counts": counts.duplicate(), "docs": docs.duplicate(), "flags": flags.duplicate(), "box": box.duplicate(), "played": played}
 
 
 func restore_checkpoint() -> void:
@@ -88,6 +90,7 @@ func restore_checkpoint() -> void:
 	loaded = checkpoint["loaded"]
 	items.assign(checkpoint["items"])
 	counts = checkpoint["counts"].duplicate()
+	docs.assign(checkpoint["docs"])
 	flags = checkpoint["flags"].duplicate()
 	box = checkpoint["box"].duplicate()
 	played = checkpoint["played"]
@@ -114,7 +117,7 @@ func read_save(slot: int) -> Dictionary:
 	var d: Variant = f.get_var()
 	if d is not Dictionary or d.get("version") != SAVE_VERSION or d.get("state") is not Dictionary:
 		return {}
-	return d if d["state"].has_all(["at", "yaw", "hp", "loaded", "items", "counts", "flags", "box", "played"]) else {}
+	return d if d["state"].has_all(["at", "yaw", "hp", "loaded", "items", "counts", "docs", "flags", "box", "played"]) else {}
 
 
 func load_game(slot: int) -> bool:
@@ -132,6 +135,10 @@ func any_save() -> bool:
 
 func has(item: String) -> bool:
 	return item in items
+
+
+func full() -> bool:
+	return items.size() >= POCKETS
 
 
 func give(item: String, amount := 1) -> void:
@@ -154,7 +161,7 @@ func store(item: String) -> void:
 
 
 func retrieve(item: String) -> bool:
-	if not has(item) and items.size() >= POCKETS:
+	if not has(item) and full():
 		return false
 	give(item, box[item])
 	box.erase(item)
@@ -163,6 +170,10 @@ func retrieve(item: String) -> bool:
 
 func places_found() -> int:
 	return Story.PLACES.keys().filter(func(n: int) -> bool: return flags.get("place_%d" % n, false)).size()
+
+
+func kills() -> int:
+	return flags.keys().filter(func(f: String) -> bool: return f.begins_with("dead_")).size()
 
 
 ## Przenosi naboje z pudełka do bębna. Zwraca, ile się zmieściło.

@@ -10,34 +10,68 @@ const INTRO := [
 	"„Dokopaliśmy się do czegoś, co było pod solą.”",
 ]
 
-const ARRIVAL := ["Salt Town. Nareszcie.", "W oknach palą się światła, a na nabrzeżu ani żywej duszy."]
+## Przybycie: ujęcia po kolei, każde z podpisem i czasem w sekundach.
+const ARRIVAL_SHOTS := [
+	["nabrzeze", "Salt Town.", 3.0],
+	["ratusz", "W oknach światła, a na ulicach nikogo.", 4.2],
+	["kosciol", "", 4.4],
+]
+const ARRIVAL := ["Brat pisał, że wynajmuje pokój w domu przy placu, zaraz za portem.", "Od tego zacznę."]
+
+## Co dalej: flaga, po której cel jest załatwiony, numer miejsca na mapie i podpowiedź.
+const GOALS := [
+	["letter", 5, "Znajdź pokój brata w domu przy placu."],
+	["hand", 6, "Przeszukaj sklep. Potrzebna wskazówka zegara."],
+	["church_key", 9, "Uruchom zegar w domu burmistrza."],
+	["slab", 10, "Wejdź do kościoła i zajrzyj za ołtarz."],
+]
 const START := Vector2(488, 640)
 const PIER := Vector2(520, 678)
 const LANDING := Vector2(402, 748)
 
-const JOURNAL_TITLE := "DZIENNIK KAPITANA PORTU"
-const JOURNAL := [
-	"3 października\n\nZ kopalni znów wywieźli ludzi na noszach. Doktor mówi, że to zatrucie. Przykryli ich płótnem, ale widziałem, że jeden poruszał ręką.",
-	"7 października\n\nBurmistrz kazał zamknąć domy na klucz. Ludzie sypią sól pod drzwiami. Pytam po co. Nie odpowiadają.",
-	"9 października\n\nW nocy bił dzwon w kościele. Nikt nie przyznał się, że dzwonił. Rano ktoś widział łódkę płynącą na wyspę.",
-	"11 października\n\nOni nie śpią. Stoją w altance i patrzą w stronę kopalni. Jeśli to czytasz, zostaw łódkę tam, gdzie stoi.",
-]
-
-const NEXT_STAGE := "[Wnętrze powstanie w następnym etapie.]"
+## Dokumenty, które zostają w teczce.
+const DOCS := {
+	"journal": {"title": "DZIENNIK KAPITANA PORTU", "pages": [
+		"3 października\n\nZ kopalni znów wywieźli ludzi na noszach. Doktor mówi, że to zatrucie. Przykryli ich płótnem, ale widziałem, że jeden poruszał ręką.",
+		"7 października\n\nBurmistrz kazał zamknąć domy na klucz. Ludzie sypią sól pod drzwiami. Pytam po co. Nie odpowiadają.",
+		"9 października\n\nW nocy bił dzwon w kościele. Nikt nie przyznał się, że dzwonił. Rano ktoś widział łódkę płynącą na wyspę.",
+		"11 października\n\nOni nie śpią. Stoją w altance i patrzą w stronę kościoła. Jeśli to czytasz, zostaw łódkę tam, gdzie stoi.",
+	]},
+	"note": {"title": "KARTKA Z CHATY", "pages": [
+		"Józef,\n\nłom wisi nad warsztatem. Weź go, jeśli będziesz musiał otworzyć skrzynię w sklepie. Schowałem w niej naboje, zanim zabili ją gwoździami.\n\nNie strzelaj, kiedy nie musisz. Hałas ich budzi. A jak upadną, poczekaj, aż przestaną się ruszać.\n\nNie zawsze przestają.",
+	]},
+	"letter": {"title": "LIST BRATA", "pages": [
+		"Bracie,\n\njeśli to czytasz, to znaczy, że nie posłuchałeś i przypłynąłeś.\n\nOd komory 307 idzie chodnik, którego nie ma na planach. Kończy się pod kościołem. Ksiądz zamknął wejście płytą za ołtarzem.",
+		"Klucz do kościoła burmistrz trzyma w zegarze w swoim salonie. Zegar otwiera się o jednej jedynej godzinie. O tej, o której wszystko stanęło. Ratusz ci ją pokaże.\n\nWyjąłem z zegara dużą wskazówkę, żeby nikt nie zszedł tam po mnie. Leży w sklepie, w kasie.",
+		"Klucz do sklepu zostawiam obok listu.\n\nZejdę tam jeszcze raz. Słyszę, jak ktoś woła mnie po imieniu. Poznaję ten głos.\n\nTo twój głos.",
+	]},
+	"ledger": {"title": "ZESZYT SKLEPOWY", "pages": [
+		"8 października\n\nMięso z wtorku. Świeże, a pachnie jak z zeszłego miesiąca. Wieszam, bo nic innego nie przywieźli.",
+		"10 października\n\nMięso rośnie. Zważyłem ten sam połeć rano i wieczorem. Cztery kilo więcej.\n\nNikomu nie mówię. Ludzie i tak kupują.",
+	]},
+	"mayor": {"title": "LIST BURMISTRZA", "pages": [
+		"Do Rady Miejskiej\n\nW noc otwarcia komory wszystkie zegary w mieście stanęły w tej samej chwili. Proszę ich nie nakręcać. Ratusz ma zostać tak, jak jest, żebyśmy pamiętali.",
+		"Mój własny zegar przerobiłem na skrytkę. Kto zna tamtą godzinę, ten był tam z nami i wie, po co jest klucz.\n\nReszcie wystarczy wiedzieć, że sól je trzymała. A myśmy ją wywozili statkami, tona po tonie.",
+	]},
+	"prayer": {"title": "KSIĘGA PARAFIALNA", "pages": [
+		"Msza za górników. Obecnych 41.\n\nMsza za górników. Obecnych 60.\n\nMsza za górników. Obecnych 60. Dziewiętnastu z nich pochowałem w zeszłym tygodniu.",
+		"Klęczą przodem do krzyża i nie wychodzą na noc. Pod płytą za ołtarzem coś oddycha w tym samym rytmie co oni.\n\nPłyty nie ruszy nikt gołymi rękami. Tyle mogłem zrobić.",
+	]},
+}
 
 ## Siedemnaście lokacji z mapy: numer, nazwa, środek na mapie i co już o nich wiadomo.
 const PLACES := {
-	1: {"name": "Port i chata rybacka", "map": Vector2(563, 626), "state": "otwarta"},
+	1: {"name": "Port i chata rybacka", "map": Vector2(563, 626), "state": "chata otwarta"},
 	2: {"name": "Wyspa", "map": Vector2(338, 748), "state": "grobowiec na kłódkę"},
-	3: {"name": "Wieża rybacka", "map": Vector2(545, 742), "state": "otwarta"},
-	4: {"name": "Większy dom", "map": Vector2(598, 905), "state": "otwarty"},
-	5: {"name": "Dom mieszkalny", "map": Vector2(638, 742), "state": "otwarty"},
+	3: {"name": "Wieża rybacka", "map": Vector2(545, 742), "state": "zabita deskami"},
+	4: {"name": "Większy dom", "map": Vector2(598, 905), "state": "drzwi zastawione"},
+	5: {"name": "Dom przy placu", "map": Vector2(638, 742), "state": "otwarty"},
 	6: {"name": "Sklep", "map": Vector2(747, 786), "state": "zamknięty na klucz"},
 	7: {"name": "Ratusz", "map": Vector2(742, 645), "state": "zamknięty"},
 	8: {"name": "Dom mieszkalny przy parku", "map": Vector2(640, 555), "state": "zamknięty"},
 	9: {"name": "Dom burmistrza", "map": Vector2(495, 455), "state": "parter otwarty"},
 	10: {"name": "Kościół", "map": Vector2(855, 520), "state": "zamknięty"},
-	11: {"name": "Mała stodoła", "map": Vector2(490, 354), "state": "otwarta"},
+	11: {"name": "Mała stodoła", "map": Vector2(490, 354), "state": "tylko słoma"},
 	12: {"name": "Kopalnia soli", "map": Vector2(535, 184), "state": "zamknięta"},
 	13: {"name": "Większa stodoła", "map": Vector2(630, 312), "state": "zamknięta"},
 	14: {"name": "Dom przy zboczu", "map": Vector2(760, 432), "state": "góra otwarta, dół na łańcuchach"},
@@ -49,22 +83,22 @@ const PLACES := {
 ## place: numer lokacji (odkrywa się z bliska), look: klucz tekstu, sound: dźwięk klamki,
 ## item i amount: rzecz do zabrania, spark: błysk na przedmiocie.
 const SPOTS := [
-	{"id": "hut", "px": Vector2(541, 628), "r": 1.3, "place": 1},
-	{"id": "ladder", "px": Vector2(549, 648), "r": 1.2, "place": 1},
+	{"id": "hut", "px": Vector2(541, 628), "r": 1.3, "place": 1, "door": "chata"},
+	{"id": "ladder", "px": Vector2(549, 648), "r": 1.2, "sound": true, "place": 1},
 	{"id": "boat", "px": Vector2(513, 681), "r": 1.7, "boat": true},
 	{"id": "boat_back", "px": Vector2(412, 748), "r": 1.9, "boat": true, "place": 2},
 	{"id": "cross", "px": Vector2(326, 748), "r": 3.1, "place": 2},
 	{"id": "tomb", "px": Vector2(349, 748), "r": 2.4, "sound": true, "place": 2},
-	{"id": "tower", "px": Vector2(561, 730), "r": 1.6, "place": 3},
-	{"id": "hatch", "px": Vector2(569, 748), "r": 1.6, "place": 3},
-	{"id": "house4", "px": Vector2(587, 846), "r": 1.6, "place": 4},
+	{"id": "tower", "px": Vector2(561, 730), "r": 1.6, "sound": true, "place": 3},
+	{"id": "hatch", "px": Vector2(569, 748), "r": 1.6, "sound": true, "place": 3},
+	{"id": "house4", "px": Vector2(587, 846), "r": 1.9, "sound": true, "place": 4},
 	{"id": "pool", "px": Vector2(547, 929), "r": 3.4, "place": 4},
-	{"id": "house5", "px": Vector2(636, 701), "r": 1.5, "place": 5},
-	{"id": "shop", "px": Vector2(711, 785), "r": 1.4, "sound": true, "place": 6},
+	{"id": "house5", "px": Vector2(636, 701), "r": 1.5, "place": 5, "door": "dom"},
+	{"id": "shop", "px": Vector2(711, 785), "r": 1.4, "place": 6, "door": "sklep", "needs": "shop_key"},
 	{"id": "town_hall", "px": Vector2(718, 643), "r": 2.4, "sound": true, "place": 7},
 	{"id": "house8", "px": Vector2(640, 588), "r": 1.5, "sound": true, "place": 8},
-	{"id": "mayor", "px": Vector2(555, 477), "r": 1.6, "place": 9},
-	{"id": "church", "px": Vector2(808, 524), "r": 1.6, "sound": true, "place": 10},
+	{"id": "mayor", "px": Vector2(555, 477), "r": 1.6, "place": 9, "door": "burmistrz"},
+	{"id": "church", "px": Vector2(808, 524), "r": 1.6, "place": 10, "door": "kosciol", "needs": "church_key"},
 	{"id": "barn11", "px": Vector2(510, 353), "r": 1.6, "place": 11},
 	{"id": "mine", "px": Vector2(535, 226), "r": 1.6, "sound": true, "place": 12},
 	{"id": "barn13", "px": Vector2(630, 342), "r": 1.6, "sound": true, "place": 13},
@@ -75,14 +109,14 @@ const SPOTS := [
 	{"id": "villa", "px": Vector2(1107, 352), "r": 1.6, "sound": true, "place": 17},
 
 	{"id": "sailor", "px": Vector2(566, 648), "r": 1.6, "spark": true, "height": 0.35, "item": "revolver"},
-	{"id": "journal", "px": Vector2(511, 631), "r": 1.5, "spark": true, "height": 1.0},
-	{"id": "townsman", "px": Vector2(757.75, 538), "r": 1.4, "spark": true, "height": 0.35, "item": "ammo", "amount": 10},
+	{"id": "journal", "px": Vector2(511, 631), "r": 1.5, "spark": true, "height": 1.0, "doc": true},
+	{"id": "townsman", "px": Vector2(757.75, 538), "r": 1.4, "spark": true, "height": 0.35, "item": "ammo", "amount": 6},
 	{"id": "stall", "px": Vector2(697, 610), "r": 1.9, "spark": true, "height": 1.1, "item": "bandage"},
-	{"id": "cart", "px": Vector2(597, 691), "r": 2.0, "spark": true, "height": 0.9, "item": "ammo", "amount": 10},
-	{"id": "shrine", "px": Vector2(642, 459), "r": 2.8, "spark": true, "height": 0.9, "item": "ammo", "amount": 10},
-	{"id": "salt", "px": Vector2(526, 233), "r": 1.6, "spark": true, "height": 0.6, "item": "ammo", "amount": 10},
+	{"id": "cart", "px": Vector2(597, 691), "r": 2.0, "spark": true, "height": 0.9, "item": "ammo", "amount": 6},
+	{"id": "shrine", "px": Vector2(642, 459), "r": 2.8, "spark": true, "height": 0.9, "item": "ammo", "amount": 8},
+	{"id": "salt", "px": Vector2(526, 233), "r": 1.6, "spark": true, "height": 0.6, "item": "ammo", "amount": 8},
 	{"id": "hay", "px": Vector2(604, 366), "r": 2.3, "spark": true, "height": 0.9, "item": "bandage"},
-	{"id": "grave", "px": Vector2(860, 636), "r": 1.3, "spark": true, "height": 0.7, "item": "ammo", "amount": 10},
+	{"id": "grave", "px": Vector2(860, 636), "r": 1.3, "spark": true, "height": 0.7, "item": "ammo", "amount": 8},
 
 	{"id": "fountain", "px": Vector2(644, 639), "r": 6.6},
 	{"id": "well", "px": Vector2(655, 409), "r": 1.8},
@@ -91,19 +125,92 @@ const SPOTS := [
 	{"id": "field", "px": Vector2(634, 236), "r": 1.6},
 ]
 
-## Wnętrza. back i back_yaw: gdzie staje się po wyjściu na dwór, spots: jak wyżej, ale "at" to metry od środka pokoju (wschód, północ).
+## Wnętrza. back i back_yaw: gdzie staje się po wyjściu na dwór, yaw: dokąd patrzy się po wejściu,
+## spots: jak wyżej, ale "at" to metry od środka pokoju (wschód, północ), zombies: tak samo, mode opisuje World.add_zombie().
+## door i enter: przejście do innego pokoju, w to samo miejsce co z dworu albo w podane. stairs: schody zamiast drzwi.
 ## pillow: gdzie leży śpiący bohater, już w układzie gry.
 const ROOMS := {
-	"schronienie": {"name": "Dom przy zboczu", "back": Vector2(778, 483), "back_yaw": 0.0, "bed_camera": "schron_sen", "pillow": Vector3(-2.40, 0.45, -2.05), "pillow_yaw": PI / 2.0, "spots": [
+	"schronienie": {"name": "Dom przy zboczu", "back": Vector2(778, 483), "back_yaw": 0.0, "yaw": PI, "ambience": "amb_room", "music": "music_safe",
+		"bed_camera": "schron_sen", "pillow": Vector3(-2.40, 0.45, -2.05), "pillow_yaw": PI / 2.0, "spots": [
 		{"id": "room_door", "at": Vector2(0.6, -2.6), "r": 1.3, "exit": true},
 		{"id": "trunk", "at": Vector2(-2.9, -0.62), "r": 1.7},
 		{"id": "bed", "at": Vector2(-2.1, 1.9), "r": 1.7},
 		{"id": "books", "at": Vector2(2.15, 2.4), "r": 1.4},
 		{"id": "desk", "at": Vector2(0.3, 2.3), "r": 1.6},
 		{"id": "stove", "at": Vector2(2.75, 0.62), "r": 1.5},
-		{"id": "armchair", "at": Vector2(2.4, -1.5), "r": 1.4},
-		{"id": "radio", "at": Vector2(1.55, -2.35), "r": 1.2},
-		{"id": "suitcases", "at": Vector2(-2.7, -2.2), "r": 1.2},
+		{"id": "armchair", "at": Vector2(2.4, -1.5), "r": 1.65},
+		{"id": "radio", "at": Vector2(1.55, -2.35), "r": 1.4},
+		{"id": "suitcases", "at": Vector2(-2.7, -2.2), "r": 1.5},
+	]},
+	"chata": {"name": "Chata rybacka", "back": Vector2(533, 628), "back_yaw": -PI / 2.0, "yaw": PI / 2.0, "spots": [
+		{"id": "hut_door", "at": Vector2(-3.0, -0.75), "r": 1.3, "exit": true},
+		{"id": "crowbar", "at": Vector2(-0.95, -2.2), "r": 1.35, "spark": true, "height": 1.6, "item": "crowbar"},
+		{"id": "note", "at": Vector2(1.95, 1.75), "r": 1.65, "spark": true, "height": 0.85, "doc": true},
+		{"id": "hut_ammo", "at": Vector2(-2.65, -1.95), "r": 1.6, "spark": true, "height": 1.05, "item": "ammo", "amount": 8},
+		{"id": "hut_ladder", "at": Vector2(2.6, 0.15), "r": 1.45},
+		{"id": "hut_bed", "at": Vector2(-1.9, 1.75), "r": 1.6},
+		{"id": "hut_net", "at": Vector2(2.35, -0.95), "r": 1.45},
+	]},
+	"dom": {"name": "Dom przy placu", "back": Vector2(636, 693), "back_yaw": PI, "yaw": 0.0, "spots": [
+		{"id": "house_door", "at": Vector2(-1.6, 2.9), "r": 1.3, "exit": true},
+		{"id": "house_stairs", "at": Vector2(3.3, -1.75), "r": 1.35, "door": "pokoj", "stairs": true},
+		{"id": "house_table", "at": Vector2(0.15, 0.35), "r": 1.65},
+		{"id": "house_fire", "at": Vector2(-0.6, -2.2), "r": 1.5},
+		{"id": "house_books", "at": Vector2(-3.6, -1.15), "r": 1.4},
+		{"id": "house_photos", "at": Vector2(1.95, 2.6), "r": 1.3},
+	], "zombies": [
+		{"at": Vector2(-1.15, -1.35), "yaw": 0.0, "mode": "still", "model": 2},
+	]},
+	"pokoj": {"name": "Pokój brata", "yaw": PI / 2.0, "spots": [
+		{"id": "attic_door", "at": Vector2(-2.6, -1.0), "r": 1.3, "door": "dom", "enter": Vector2(3.25, -2.4), "enter_yaw": -PI / 2.0, "stairs": true},
+		{"id": "letter", "at": Vector2(-1.5, 1.55), "r": 1.7, "spark": true, "height": 0.85, "doc": true},
+		{"id": "attic_plan", "at": Vector2(-0.75, 1.95), "r": 1.4},
+		{"id": "attic_bed", "at": Vector2(1.45, 1.5), "r": 1.6, "spark": true, "height": 0.65, "item": "bandage"},
+		{"id": "attic_helmet", "at": Vector2(1.05, -1.75), "r": 1.2},
+		{"id": "attic_wardrobe", "at": Vector2(-0.35, -1.7), "r": 1.45},
+	]},
+	"sklep": {"name": "Sklep", "back": Vector2(702, 785), "back_yaw": -PI / 2.0, "yaw": PI / 2.0, "spots": [
+		{"id": "shop_door", "at": Vector2(-4.0, 0.0), "r": 1.3, "exit": true},
+		{"id": "shop_crate", "at": Vector2(-3.25, -2.35), "r": 1.5, "pry": true, "item": "ammo", "amount": 12},
+		{"id": "hand", "at": Vector2(1.75, 0.35), "r": 1.05, "spark": true, "height": 1.35, "item": "clock_hand"},
+		{"id": "ledger", "at": Vector2(1.45, 1.3), "r": 1.4, "spark": true, "height": 1.15, "doc": true},
+		{"id": "shop_meat", "at": Vector2(-0.7, 1.95), "r": 1.3},
+		{"id": "shop_scales", "at": Vector2(1.1, -0.75), "r": 1.1},
+		{"id": "shop_back", "at": Vector2(4.0, -2.4), "r": 1.2, "sound": true},
+	], "zombies": [
+		{"at": Vector2(-1.55, 1.0), "yaw": 170.0, "mode": "feed", "model": 1},
+		{"at": Vector2(2.45, 2.0), "yaw": 175.0, "mode": "lurk", "model": 3},
+	]},
+	"burmistrz": {"name": "Dom burmistrza", "back": Vector2(564, 477), "back_yaw": PI / 2.0, "yaw": -PI / 2.0, "spots": [
+		{"id": "mayor_door", "at": Vector2(5.0, 0.35), "r": 1.35, "exit": true},
+		{"id": "clock", "at": Vector2(-0.55, -3.1), "r": 1.4, "clock": true},
+		{"id": "mayor_letter", "at": Vector2(-3.05, -2.1), "r": 1.5, "spark": true, "height": 0.85, "doc": "mayor"},
+		{"id": "mayor_ammo", "at": Vector2(1.0, -3.15), "r": 1.3, "spark": true, "height": 1.0, "item": "ammo", "amount": 8},
+		{"id": "mayor_portrait", "at": Vector2(0.4, 2.5), "r": 2.4},
+		{"id": "mayor_gate", "at": Vector2(-2.85, 2.8), "r": 1.6, "sound": true},
+		{"id": "mayor_books", "at": Vector2(-4.7, -0.1), "r": 1.4},
+	], "zombies": [
+		{"at": Vector2(-3.7, 0.9), "yaw": -80.0, "mode": "still", "model": 0},
+		{"at": Vector2(-1.7, -1.5), "yaw": 200.0, "mode": "wander", "model": 1},
+	]},
+	"kosciol": {"name": "Kościół", "back": Vector2(799, 524), "back_yaw": -PI / 2.0, "yaw": PI / 2.0, "stone": true, "ambience": "amb_church", "spots": [
+		{"id": "church_door", "at": Vector2(-8.0, 0.0), "r": 1.5, "exit": true},
+		{"id": "prayer", "at": Vector2(-7.0, 2.35), "r": 1.3, "spark": true, "height": 0.95, "doc": true},
+		{"id": "church_ammo", "at": Vector2(-3.0, 3.75), "r": 1.7, "spark": true, "height": 0.6, "item": "ammo", "amount": 10},
+		{"id": "church_bandage", "at": Vector2(0.5, -3.75), "r": 1.6, "spark": true, "height": 0.6, "item": "bandage"},
+		{"id": "font", "at": Vector2(-6.45, -2.2), "r": 1.3},
+		{"id": "altar", "at": Vector2(5.3, 0.0), "r": 1.6},
+		{"id": "flesh_cross", "at": Vector2(7.6, 1.2), "r": 1.2},
+		{"id": "slab", "at": Vector2(6.6, 0.0), "r": 1.3, "slab": true},
+	], "zombies": [
+		{"at": Vector2(4.05, -0.62), "yaw": 90.0, "mode": "feed", "model": 4},
+		{"at": Vector2(4.05, 0.62), "yaw": 90.0, "mode": "feed", "model": 3},
+		{"at": Vector2(3.05, -1.75), "yaw": 82.0, "mode": "still", "model": 0},
+		{"at": Vector2(3.15, 1.55), "yaw": 100.0, "mode": "still", "model": 2},
+	]},
+	"wyrobisko": {"name": "Pod kościołem", "yaw": PI / 2.0, "stone": true, "ambience": "amb_mine", "spots": [
+		{"id": "mine_ladder", "at": Vector2(-6.6, 0.0), "r": 1.2},
+		{"id": "mine_helmet", "at": Vector2(-3.6, 1.05), "r": 1.1},
 	]},
 }
 
@@ -111,23 +218,48 @@ const ROOMS := {
 const ZOMBIES := [
 	Vector2(762.1, 544.2), Vector2(845, 612), Vector2(643, 246), Vector2(664, 790), Vector2(1015, 445), Vector2(602, 835), Vector2(738, 200),
 ]
+## Ci pojawiają się na ulicach dopiero po danym zdarzeniu: flaga i miejsca.
+const LATE := {
+	"hand": [Vector2(676, 748), Vector2(659, 676)],
+	"church_key": [Vector2(596, 505), Vector2(706, 560)],
+}
+
+## Pojedyncze kwestie w scenkach.
+const LINES := {
+	"bell": ["Dzwon w kościele. A przecież wrota są zamknięte."],
+	"unlocked": ["Klucz pasuje. Zamek puścił.", "Już mi się nie przyda, więc zostawiam go w drzwiach."],
+	"too_close": ["Nie teraz. Są za blisko!"],
+	"pry": ["Zabita gwoździami. Łom powinien wystarczyć."],
+	"clock_blind": ["Zegar szafkowy. Ma tylko małą wskazówkę, dużą ktoś wyjął.", "Obudowa jest podwójna. Coś jest w środku, ale nie widzę zamka."],
+	"clock_fits": ["Wskazówka ze sklepu pasuje na trzpień."],
+	"clock_wrong": ["Wahadło kołysze się chwilę i staje. To nie ta godzina."],
+	"clock_right": ["Coś szczęknęło. Obudowa się otwiera."],
+	"clock_done": ["Zegar znów chodzi. Skrytka jest pusta."],
+	"slab_stuck": ["Płyta z żelaznym kółkiem. Dookoła ktoś usypał krąg z soli.", "Drgnęła o włos. Gołymi rękami jej nie podniosę. Przydałby się łom."],
+	"slab_open": ["Płyta z żelaznym kółkiem. Dookoła ktoś usypał krąg z soli.", "Łom wchodzi w szczelinę."],
+	"slab_down": ["Drabina. Z dołu bije ciepło.", "I ktoś tam mówi. Cicho, jakby do siebie."],
+	"brother_1": ["To ja. Przypłynąłem po ciebie."],
+	"brother_2": ["Słyszysz? Oddycha.", "Sól je trzymała. A my ją wywoziliśmy. Tona po tonie."],
+	"brother_3": ["Chodź. Łódka czeka przy pomoście."],
+	"brother_4": ["Po co? Ono zna drogę do domu.", "Powiedziałem mu, gdzie mieszkasz."],
+}
 
 const LOOK := {
-	"hut": ["Chata rybacka. Drzwi są uchylone.", "Widzę łóżko, biurko i stertę śmieci.\n" + NEXT_STAGE],
-	"ladder": ["Drabina na piętro. Z góry czuć dymem i rybą.", "Pewnie stoją tam piece wędzarni.\n" + NEXT_STAGE],
+	"hut": ["Chata rybacka. Drzwi są uchylone."],
+	"ladder": ["Drabina na piętro. Klapa ani drgnie, ktoś zastawił ją od środka."],
 	"cross": ["Krzyż wysoki jak dom. Nie jest z drewna.", "To mięso. Ciepłe.\nWydaje mi się, że oddycha."],
 	"tomb": ["Kamienne płyty, a pod nimi zejście do grobowca.", "Zamknięte na mosiężną kłódkę. Klucza nigdzie nie widać."],
-	"tower": ["Wieża rybacka. Na górze wciąż pali się lampa.\n" + NEXT_STAGE],
-	"hatch": ["Drewniana klapa w ziemi. Prowadzi pod wieżę.", "Ktoś wyrył na deskach trzy koła.\n" + NEXT_STAGE],
-	"house4": ["Duży dom z balkonem. Drzwi są otwarte.\n" + NEXT_STAGE],
+	"tower": ["Wieża rybacka. Na górze wciąż pali się lampa, ale drzwi zabito deskami."],
+	"hatch": ["Drewniana klapa w ziemi. Prowadzi pod wieżę.", "Ktoś wyrył na deskach trzy koła. Nie ma ani uchwytu, ani zamka."],
+	"house4": ["Duży dom z balkonem. Drzwi zastawiono od środka meblami."],
 	"pool": ["Basen w ogrodzie. Woda jest czarna i zimna.", "Na dnie majaczy krata. Najpierw trzeba by spuścić wodę."],
-	"house5": ["Dom mieszkalny. Drzwi są otwarte, w środku ktoś zostawił światło.\n" + NEXT_STAGE],
+	"house5": ["Dom przy placu. To tutaj brat wynajmował pokój.", "Drzwi są otwarte. W środku ktoś zostawił światło."],
 	"shop": ["Sklep. Zamknięty na klucz.", "Spod drzwi czuć zgniłe mięso."],
 	"town_hall": ["Ratusz. Drzwi zamknięte od środka.", "Zegar stanął na 3:07."],
 	"house8": ["Zamknięte. Przez szybę widać salon i pusty bar."],
-	"mayor": ["Dom burmistrza. Drzwi ustępują bez oporu.", "W środku kominek, fotele i półki pełne książek.\n" + NEXT_STAGE],
+	"mayor": ["Dom burmistrza. Drzwi ustępują bez oporu."],
 	"church": ["Wrota kościoła. Zamknięte.", "Po drugiej stronie ktoś powoli przesuwa ławki."],
-	"barn11": ["Mała stodoła. W środku tylko słoma.\n" + NEXT_STAGE],
+	"barn11": ["Mała stodoła. W środku tylko słoma i zapach kurzu."],
 	"mine": ["Kopalnia soli. Wrota zabezpieczono łańcuchem.", "To tutaj pracował mój brat."],
 	"barn13": ["Większa stodoła. Łańcuch trzyma mocno.", "Pachnie sianem i czymś jeszcze."],
 	"chained": ["Parter opleciono łańcuchami. Bez narzędzia nie wejdę.", "Zza drzwi ciągnie chłodem, jak z szybu."],
@@ -147,8 +279,12 @@ const LOOK := {
 	"sailor": ["Doker w sztormiaku. Nie żyje najwyżej od kilku dni.", "Na szyi ma ślady zębów. Ludzkich zębów."],
 	"sailor_take": ["W zaciśniętej dłoni trzyma rewolwer.\nWystrzelił tylko raz."],
 	"sailor_empty": ["Lepiej go nie ruszać."],
+	"sailor_gone": ["Tu siedział doker. Została tylko krew.", "Ślady prowadzą w stronę kościoła."],
 	"journal": ["Na skrzyni leży dziennik w skórzanej oprawie."],
 	"journal_empty": ["Skrzynie po rybach. Nic więcej tu nie ma."],
+	"sailor_left": ["Na deskach leży rewolwer."],
+	"townsman_left": ["Na deskach zostało pudełko nabojów."],
+	"townsman_gone": ["Leżał tu człowiek. Teraz jest tylko plama."],
 	"townsman": ["Mieszkaniec Salt Town. A raczej to, co z niego zostało."],
 	"townsman_take": ["W kieszeni kamizelki ma pudełko nabojów."],
 	"stall": ["Stragan. Wśród zgniłych jabłek stoją miseczki z solą.", "Wygląda to jak ofiara. Albo zapora."],
@@ -163,6 +299,61 @@ const LOOK := {
 	"hay_take": ["Ktoś tu spał. Zostawił bandaż."],
 	"grave": ["Świeży grób. Ziemia zapada się od środka."],
 	"grave_take": ["Na płycie leżą naboje. Pewnie nie wystarczyły."],
+	"crowbar": ["Tablica z narzędziami."],
+	"crowbar_take": ["Łom. Ciężki, ale może się przydać."],
+	"crowbar_empty": ["Młotek, hak i kłębek liny. Nic więcej mi się nie przyda."],
+	"note": ["Na biurku leży kartka zapisana w pośpiechu."],
+	"note_empty": ["Butelki, kartki i mapa miasteczka."],
+	"hut_ammo": ["Skrzynki po rybach."],
+	"hut_ammo_take": ["Na wierzchu ktoś zostawił garść nabojów."],
+	"hut_ladder": ["Drabina do wędzarni. Klapa na górze jest zastawiona.", "Coś ciężkiego przesuwa się po deskach nad moją głową."],
+	"hut_bed": ["Pościel jest zimna i sztywna od soli."],
+	"hut_net": ["Zwinięta sieć. Zaplątało się w nią kilka zębów."],
+	"house_table": ["Kolacja na cztery osoby. Nikt nie zdążył zjeść.", "Pośrodku stoi słoik soli."],
+	"house_fire": ["Ogień jeszcze się pali. Ktoś dołożył niedawno."],
+	"house_books": ["Powieści, kalendarze, stare roczniki gazety.", "Wszystkie numery z października wyjęto."],
+	"house_photos": ["Rodzina na tle kopalni. Cztery osoby.", "Na ostatnim zdjęciu nikt już nie patrzy w obiektyw."],
+	"letter": ["Biurko brata. Na wierzchu leży koperta z moim imieniem."],
+	"letter_empty": ["Biurko brata. Lampa wciąż ciepła."],
+	"letter_take": ["Obok listu leży klucz."],
+	"attic_plan": ["Plan wyrobisk. Brat zakreślił na czerwono komorę 307.", "Od niej prowadzi linia, której nie ma na wydruku. Urywa się pod kościołem."],
+	"attic_bed": ["Niepościelone łóżko."],
+	"attic_bed_take": ["Pod poduszką leży zwinięty bandaż."],
+	"attic_bed_empty": ["Niepościelone łóżko. Pod poduszką nic już nie ma."],
+	"attic_helmet": ["Zapasowy kask. Lampka nie działa.", "Swój musiał zabrać ze sobą."],
+	"attic_wardrobe": ["Robocze ubrania i jedna odprasowana koszula. Na powrót do domu."],
+	"shop_crate": ["Skrzynia z napisem „SÓL”. Coś w niej grzechocze, ale to nie sól.", "Wieko zabito gwoździami. Bez łomu nie dam rady."],
+	"shop_crate_take": ["Pod warstwą soli leżą naboje."],
+	"shop_crate_empty": ["Pusta skrzynia. Na dnie została tylko sól."],
+	"hand": ["Kasa jest uchylona."],
+	"hand_take": ["Zamiast pieniędzy leży w niej czarna wskazówka zegara."],
+	"hand_empty": ["Kasa. Kilka monet, których nikt już nie potrzebuje."],
+	"ledger": ["Zeszyt z rachunkami."],
+	"ledger_empty": ["Słoje i zaschnięta krew. Wolę nie wiedzieć czyja."],
+	"shop_meat": ["Mięso wisi tu od tygodni.", "Nie widzę ani jednej muchy."],
+	"shop_scales": ["Waga. Na szalce zamiast odważnika leży sól."],
+	"shop_back": ["Zaplecze zabite deskami. Coś ociera się o nie z drugiej strony."],
+	"mayor_letter": ["Na biurku leży list bez znaczka."],
+	"mayor_letter_empty": ["Biurko burmistrza. Atrament dawno zasechł."],
+	"mayor_ammo": ["Barek burmistrza."],
+	"mayor_ammo_take": ["Za butelkami stoi pudełko nabojów."],
+	"mayor_ammo_empty": ["Barek. Butelki są pełne wody. Słonej."],
+	"mayor_portrait": ["Portret burmistrza. Ktoś wydrapał mu oczy, od środka ramy."],
+	"mayor_gate": ["Na piętro prowadzi krata z mosiężnym zamkiem. Bez klucza nic z tego."],
+	"mayor_books": ["Prawo górnicze, kroniki miasta i trzy półki książek o snach."],
+	"prayer": ["Otwarta księga. Świece wokół niej ktoś zapalił niedawno."],
+	"prayer_empty": ["Księga parafialna. Dalsze strony są puste."],
+	"church_ammo": ["Przesunięta ławka. Pod nią dogasają świece."],
+	"church_ammo_take": ["Między świecami leżą naboje, ułożone równo jak ofiara."],
+	"church_ammo_empty": ["Dogasające świece."],
+	"church_bandage": ["Ktoś przesiedział tu noc, z plecami przy ścianie."],
+	"church_bandage_take": ["Zostawił opatrunek. Nieużywany."],
+	"church_bandage_empty": ["Dogasające świece i ślady butów. Urywają się w pół kroku."],
+	"font": ["Chrzcielnica. Zamiast wody jest w niej sól."],
+	"altar": ["Ołtarz jest mokry. To nie wino."],
+	"flesh_cross": ["Taki sam krzyż jak ten na wyspie. Ciepły.", "Kiedy podchodzę, wszystkie świece pochylają się w jego stronę."],
+	"mine_ladder": ["Płyta nad drabiną się zamknęła. Nie ma odwrotu."],
+	"mine_helmet": ["Kask górnika. Pasek przegryziono."],
 	"fountain": ["Pomnik górnika. Tabliczka: „Sól nas karmi, sól nas chroni”.", "Słowo „chroni” ktoś zadrapał do gołego kamienia."],
 	"well": ["Studnia. Wiadro wisi suche.", "Z dołu słychać powolne kapanie."],
 	"gazebo": ["Ławki w altance. Deski są lepkie od krwi."],
@@ -170,7 +361,24 @@ const LOOK := {
 	"field": ["Pszenica stoi nieskoszona. Coś wydeptało w niej ścieżkę."],
 }
 
-const ALL_FOUND := ["Obszedłem całe Salt Town. Siedemnaście miejsc.", "Teraz trzeba wejść do środka.", "[Koniec tego etapu. Możesz dalej zwiedzać, a następne będą wnętrza.]"]
+const ALL_FOUND := ["Obszedłem całe Salt Town. Siedemnaście miejsc.", "Większość drzwi wciąż jest zamknięta. Na razie."]
+const THE_END := "Ciąg dalszy nastąpi."
 
 const CONTROLS_TANK := "W/S  do przodu / do tyłu\nA/D  obrót\nShift  bieg     Q  zwrot w tył\nE lub Spacja  akcja / strzał\nCtrl lub prawy przycisk myszy  celowanie\nR  przeładowanie     M  mapa\nTab  ekwipunek     Esc  pauza"
 const CONTROLS_MODERN := "WSAD  ruch względem kamery\nShift  bieg     Q  zwrot w tył\nE lub Spacja  akcja / strzał\nCtrl lub prawy przycisk myszy  celowanie\nR  przeładowanie     M  mapa\nTab  ekwipunek     Esc  pauza"
+
+
+## Pierwszy niezałatwiony cel z GOALS albo pusta tablica.
+static func goal() -> Array:
+	for g: Array in GOALS:
+		if not Game.flags.get(g[0], false):
+			return g
+	return []
+
+
+## Co wiadomo o miejscu na mapie. Otwarte kluczem zmienia opis.
+static func place_state(number: int) -> String:
+	for s: Dictionary in SPOTS:
+		if s.get("place", 0) == number and s.has("needs") and Game.flags.get("open_" + s["id"], false):
+			return "otwarty"
+	return PLACES[number]["state"]

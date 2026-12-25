@@ -400,12 +400,25 @@ def dead_look(seed, spots=()):
     return f
 
 
+def brother_anims(A):
+    """Brat w wyrobisku: stoi zgarbiony przed ścianą mięsa, a zawołany odwraca samą głowę, dalej niż człowiek powinien."""
+    B = {"hips": (1, 0, 0), "spine": (9, 3, 0), "chest": (10, 3, 0), "neck": (12, 0, 0), "head": (16, 6, 0), "arm.L": (3, -5, 0), "arm.R": (-2, 5, 0), "fore.L": (-10, 0, 0), "fore.R": (-16, 0, 0),
+         "thigh.L": (-3, -4, 0), "thigh.R": (3, 4, 0), "shin.L": (6, 0, 0), "shin.R": (5, 0, 0), "foot.L": (-3, 0, 10), "foot.R": (-8, 0, -12)}
+    sway = {"hips": (0, 1.2, 1), "spine": (1.5, 2, 1), "chest": (1.5, 1, 1.5), "neck": (1, 1, 1), "head": (2, 2, 2), "arm.L": (2, 1, 0), "arm.R": (2, 1, 0)}
+    A.make("idle", alive(B, 6.0, sway, 17))
+    T = add(B, {"spine": (-4, 0, 10), "chest": (-9, 0, 26), "neck": (-16, 0, 34), "head": (-20, -14, 62)})
+    A.make("look_back", [(0, B), (.7, add(B, {"neck": (-6, 0, 0), "head": (-16, 0, 0)})), (.9, add(B, {"neck": (-6, 0, 2), "head": (-16, 0, 6)})), (2.6, T), (2.7, add(T, {"head": (0, 5, 4)})), (4.5, add(T, {"head": (3, 9, 3)}))])
+
+
 CHARS = {
     "hero": dict(anims=hero_anims, height=1.82, gun=True, curl={".L": (1, .75, .85), ".R": (1.5, 1.0, 1.9)}, look=hero_look),
     "zombie": dict(anims=lambda A: zombie_anims(A, "reach"), limbs=True, height=1.80, curl={".L": (.6, .5, 1.0), ".R": (.4, 1.1, .7)},
                    look=dead_look(8, [(0, -.10, 1.60, .040), (.05, -.12, 1.32, .13), (-.24, .0, 1.12, .08)])),
     "zombie2": dict(anims=lambda A: zombie_anims(A, "slump"), limbs=True, height=1.78, curl={".L": (.4, 1.0, .6), ".R": (.7, .6, 1.2)}, look=dead_look(21, [(-.04, -.10, 1.36, .10)])),
     "zombie3": dict(anims=lambda A: zombie_anims(A, "waddle"), limbs=True, height=1.76, curl={".L": (.5, .7, .9), ".R": (.5, .9, .5)}, look=dead_look(33, [(.01, -.14, 1.40, .09)])),
+    "zombie4": dict(scan="townsman", anims=lambda A: zombie_anims(A, "reach"), limbs=True, height=1.77, curl={".L": (.5, .9, .6), ".R": (.6, .7, 1.0)}, look=dead_look(6, [(.02, -.10, 1.44, .08)])),
+    "zombie5": dict(scan="dockworker", anims=lambda A: zombie_anims(A, "waddle"), limbs=True, height=1.80, curl={".L": (.6, .6, .9), ".R": (.4, 1.0, .6)}, look=dead_look(5, [(.0, -.12, 1.46, .10)])),
+    "brother": dict(anims=brother_anims, height=1.81, curl={".L": (.7, .9, .8), ".R": (.5, .8, .9)}, look=dead_look(12)),
     "dockworker": dict(anims=corpse_anims, height=1.80, curl={".L": (.6, .8, .8), ".R": (.5, .6, .7)}, look=dead_look(5)),
     "townsman": dict(anims=corpse_anims, height=1.77, curl={".L": (.6, .8, .8), ".R": (.5, .6, .7)}, look=dead_look(6)),
 }
@@ -473,7 +486,7 @@ def main(only):
         bpy.ops.wm.read_factory_settings(use_empty=True)
         bpy.context.scene.render.fps = FPS
         SKELETON.clear()
-        body, gun, atlas, stumps = dress(o, Scan(name))
+        body, gun, atlas, stumps = dress(o, Scan(o.get("scan", name)))
         path = os.path.join(OUT, name + ".png")
         figure.finish(atlas, body.data, o["look"], path)
         pieces = [body, gun]

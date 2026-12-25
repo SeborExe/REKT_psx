@@ -4,9 +4,9 @@ extends Actor
 ## Bywa nieobliczalny: przyspiesza, rzuca się z bliska, a po kilku strzałach pada, ale nie zawsze na dobre.
 ## Kula szarpie tą częścią ciała, w którą trafiła, a czasem odrywa rękę albo nogę. Bez nogi zombie się czołga.
 
-enum State { FEEDING, RISING, WANDER, CHASE, LUNGE, BITE, HIT, COIL, LEAP, FALL, DOWN, ROLL, CRAWL, DEAD }
+enum State { FEEDING, RISING, WANDER, CHASE, LUNGE, BITE, HIT, COIL, LEAP, FALL, DOWN, ROLL, CRAWL, DEAD, WAIT }
 
-const MODELS := ["zombie", "zombie2", "zombie3"]
+const MODELS := ["zombie", "zombie2", "zombie3", "zombie4", "zombie5"]
 const SPEED := 0.52
 const RUSH := 1.55
 const LEAP_SPEED := 4.3
@@ -26,6 +26,8 @@ const LIMBS := ["arm.L", "arm.R", "thigh.L", "thigh.R"]
 
 var id := ""
 var home := Vector3.ZERO
+var start := Vector3.ZERO  # gdzie stał na początku
+var wakes := 0.0           # z jakiej odległości budzi się ten, który czeka albo żeruje; 0: sam nigdy
 var state := State.FEEDING
 
 var _life := randi_range(5, 8)   # strzały do śmierci
@@ -55,19 +57,59 @@ var _claw := 0.0           # przerwa między atakami z ziemi
 var _strike := 0.0
 
 
+func begin(mode: String) -> void:
+	match mode:
+		"still":
+			state = State.WAIT
+			wakes = 2.7
+			play("idle", 0.6)
+		"feed":
+			state = State.FEEDING
+			wakes = 3.2
+			play("feed")
+		"lurk":
+			_go_down(true, true)
+			state = State.DOWN
+			_lurks = true
+			_timer = INF
+			play("death")
+			anim.seek(length_of("death"), true)
+			return
+		_:
+			state = State.WANDER
+			play("idle")
+	anim.seek(randf(), true)
+
+
+## Budzi tego, który czekał albo żerował.
+func provoke() -> void:
+	if state == State.FEEDING:
+		rise()
+	elif state == State.WAIT:
+		state = State.CHASE
+		_mood = randf_range(0.8, 2.0)
+		Sfx.play_any("zombie_idle", 2)
+
+
 func _physics_process(delta: float) -> void:
 	var player := world.player
 	velocity = Vector3.ZERO
 	var to_player := player.global_position - global_position
 	to_player.y = 0.0
 	var dist := to_player.length()
-	if dist > World.AWAKE_RANGE:
+	if minf(dist, global_position.distance_to(world.camera.global_position)) > World.AWAKE_RANGE:
 		return
 	_timer = maxf(0.0, _timer - delta)
 	match state:
 		State.FEEDING:
 			if anim.current_animation != "turn_head":
 				play("feed")
+			if dist < wakes and player.state != Player.State.SCRIPTED:
+				rise()
+		State.WAIT:
+			_moans(delta)
+			if dist < wakes and player.state != Player.State.SCRIPTED:
+				provoke()
 		State.RISING:
 			if dist > 0.6 or _timer == 0.0:
 				collision_layer = 4
@@ -76,8 +118,10 @@ func _physics_process(delta: float) -> void:
 		State.WANDER:
 			_moans(delta)
 			_roam(delta)
-			if dist < NOTICE and player.state != Player.State.DEAD and _blocked <= 0.0 and world.sees(global_position + Vector3.UP, player.global_position + Vector3.UP):
+			# zrezygnowany znów rusza dopiero po chwili, chyba że gracz przechodzi tuż obok
+			if dist < NOTICE and player.state != Player.State.DEAD and (_blocked <= 0.0 or dist < 2.0) and world.sees(global_position + Vector3.UP, player.global_position + Vector3.UP):
 				state = State.CHASE
+				_blocked = 0.0
 		State.CHASE:
 			_moans(delta)
 			if dist > LOSE or _blocked > 5.0:
@@ -125,9 +169,15 @@ func _physics_process(delta: float) -> void:
 			if player.state == Player.State.DEAD:
 				state = State.CHASE
 			elif _timer == 0.0 or player.struggle >= 9.0:
+				# kto szybko się wyrwie, ten przewraca napastnika i ma chwilę na ucieczkę
+				var won := player.struggle >= 9.0 and player.state != Player.State.DEAD
 				player.grab_end()
 				_push = -facing() * 2.0
-				_stagger("hit", 1.0)
+				if won:
+					_fall(-facing(), true)
+					_patience = randf_range(1.0, 2.2)
+				else:
+					_stagger("hit", 1.0)
 		State.HIT:
 			if _timer == 0.0:
 				state = State.CHASE
@@ -240,6 +290,8 @@ func hear() -> void:
 	if state == State.WANDER:
 		state = State.CHASE
 		_blocked = 0.0
+	elif wakes > 0.0:
+		provoke()
 
 
 ## Człapanie: przyspiesza na zdrowej nodze, zwalnia na ciągniętej.
@@ -458,7 +510,7 @@ func _start_crawl() -> void:
 	state = State.CRAWL
 	if not test_move(global_transform, facing() * REACH):
 		position += facing() * REACH
-	collision_layer = 4
+	collision_layer = 0  # gracz może nad nim przejść, inaczej korkowałby wąskie przejścia
 	collision_mask = 5
 	_timer = length_of("crawl_start")
 	_claw = 0.5
@@ -525,13 +577,15 @@ func _fall(direction: Vector3, brief := false) -> void:
 	_patience = randf_range(9.0, 20.0) if _lurks else (randf_range(0.6, 2.5) if randf() < 0.5 else randf_range(4.0, 9.0))
 
 
-func _go_down(on_back: bool) -> void:
+func _go_down(on_back: bool, silent := false) -> void:
 	state = State.FALL
 	_on_back = on_back
 	_snatched = false
 	_lurks = false
 	collision_layer = 0
 	collision_mask = 1
+	if silent:
+		return
 	Sfx.play("zombie_death", -1.0, randf_range(0.94, 1.05))
 	get_tree().create_timer(0.85).timeout.connect(func() -> void: Sfx.play("thud", -3.0))
 
@@ -616,4 +670,4 @@ func upright() -> bool:
 
 
 func dangerous() -> bool:
-	return not lying() and state not in [State.FEEDING, State.WANDER]
+	return not lying() and state not in [State.FEEDING, State.WANDER, State.WAIT]

@@ -70,7 +70,7 @@ func _round(i: int) -> void:
 	var from := Vector3.INF
 	while from == Vector3.INF or world.free_spot(from).distance_to(from) > 0.12 or not world.sees(from + Vector3.UP, pl.position + Vector3.UP):
 		from = pl.position + Vector3(4.6, 0, 0).rotated(Vector3.UP, randf() * TAU)
-	var z := world.add_zombie(str(i), Vector2(from.x, from.z), randf_range(-180, 180), false)
+	var z := world.add_zombie(str(i), Vector2(from.x, from.z), randf_range(-180, 180), "wander", i)
 	var last := z.state
 	var falls := 0
 	var t := 0.0

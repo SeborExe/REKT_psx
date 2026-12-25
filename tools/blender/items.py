@@ -1,6 +1,6 @@
 """Przedmioty do ekwipunku: ikony 64x48 i arkusze obrotu do oglądania (24 klatki po 160x120, 6 w rzędzie).
 
-    python items.py [revolver ammo book bandage]
+    python items.py [revolver ammo book bandage crowbar shop_key church_key clock_hand]
 """
 import math
 import os
@@ -15,7 +15,7 @@ from mathutils import Matrix, Vector
 from PIL import Image
 
 import kit
-from kit import bx, flat, lathe, metal, planks, rod, text
+from kit import bx, flat, lathe, metal, planks, rod, sweep, text
 
 OUT = os.path.normpath(os.path.join(HERE, "..", "..", "assets", "items"))
 
@@ -56,7 +56,54 @@ def bandage():
     bx(.35, -.22, -.17, .5, -.2, .17, r); bx(.255, -.22, -.075, .595, -.2, .075, r)
 
 
-ITEMS = {"revolver": (revolver, 14, 2.75), "ammo": (ammo, 28, 2.5), "book": (book, 22, 2.35), "bandage": (bandage, 24, 2.2)}
+def crowbar():
+    m = flat((0.21, 0.026, 0.018), .42, .3, .6)
+    sweep([(-1.15, 0, -.42), (-1.0, 0, -.36), (-.8, 0, -.30), (.62, 0, .20), (.82, 0, .30), (.92, 0, .46), (.86, 0, .62), (.70, 0, .66)], .13, .12, m, (0, 1, 0))
+    for a in (-.045, .045):
+        bx(.56, a - .03, .60, .72, a + .03, .69, m)
+    bx(-1.28, -.075, -.47, -1.12, .075, -.41, m)
+
+
+def old_key(c, bow, teeth, tag=None):
+    """Klucz z piórem o podanych zębach: [(gdzie, jak długi)]."""
+    m = metal(c, .74, .32)
+    bow(m)
+    rod((-.38, 0, 0), (.95, 0, 0), .062, m, 14); lathe((-.36, 0, 0), [(.09, 0), (.11, .03), (.11, .07), (.08, .10)], m, 14, (1, 0, 0))
+    for x, h in teeth:
+        bx(x, -.035, -h, x + .13, .035, 0, m)
+    if tag:
+        rod((-.80, 0, -.22), (-.78, -.06, -.48), .010, flat((0.3, 0.26, 0.18)))
+        kit.box((-.76, -.08, -.98), (.40, .025, .52), flat((0.38, 0.32, 0.21), .9, .2, .3), 0, 0, 4)
+        text(tag, (-.76, -.10, -.72), .125, flat((0.05, 0.03, 0.03)), "S")
+
+
+def ring_bow(m):
+    sweep([(-.68 + .30 * math.cos(2 * math.pi * i / 24), 0, .24 * math.sin(2 * math.pi * i / 24)) for i in range(24)], .085, .085, m, (0, 1, 0), True)
+
+
+def cross_bow(m):
+    ring = lambda x, z, r: sweep([(x + r * math.cos(2 * math.pi * i / 18), 0, z + r * math.sin(2 * math.pi * i / 18)) for i in range(18)], .07, .07, m, (0, 1, 0), True)
+    ring(-.95, 0, .16); ring(-.66, .27, .16); ring(-.66, -.27, .16)
+    bx(-.86, -.04, -.05, -.36, .04, .05, m); bx(-.70, -.04, -.20, -.61, .04, .20, m)
+
+
+def shop_key():
+    old_key((0.20, 0.19, 0.18), ring_bow, ((.62, .24), (.82, .32)), "SKLEP")
+
+
+def church_key():
+    old_key((0.46, 0.31, 0.09), cross_bow, ((.48, .30), (.66, .20), (.82, .36)))
+
+
+def clock_hand():
+    m = metal((0.16, 0.19, 0.28), .9, .3)
+    pts = [(-1.0, .0), (-.90, .05), (-.55, .045), (-.35, .14), (-.18, .16), (-.05, .05), (.90, .022), (1.18, 0), (.90, -.022), (-.05, -.05), (-.18, -.16), (-.35, -.14), (-.55, -.045), (-.90, -.05)]
+    n = len(pts)
+    kit.mesh([(x, y, z) for y in (-.03, .03) for x, z in pts], [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))] + [(i, i + n, (i + 1) % n + n, (i + 1) % n) for i in range(n)], m, "wskazowka")
+    lathe((-.72, -.05, 0), [(.13, 0), (.15, .03), (.15, .07), (.13, .10)], metal((0.42, 0.29, 0.09), .72, .3), 20, (0, 1, 0)); lathe((-.72, -.056, 0), [(.05, 0), (.05, .01)], flat((0.01, 0.01, 0.01)), 12, (0, 1, 0))
+
+
+ITEMS = {"crowbar": (crowbar, 12, 2.5), "shop_key": (shop_key, 16, 2.5), "church_key": (church_key, 16, 2.4), "clock_hand": (clock_hand, 14, 2.5), "revolver": (revolver, 14, 2.75), "ammo": (ammo, 28, 2.5), "book": (book, 22, 2.35), "bandage": (bandage, 24, 2.2)}
 TURNS, COLS = 24, 6
 
 

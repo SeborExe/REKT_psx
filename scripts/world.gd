@@ -44,6 +44,8 @@ static func data() -> Dictionary:
 		_data = JSON.parse_string(FileAccess.get_file_as_string("res://data/world.json"))
 		var inside: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/rooms.json"))
 		_data["rooms"] = inside["rooms"]
+		for room: String in _data["rooms"]:
+			_data["rooms"][room]["name"] = room
 		_data["cameras"].merge(inside["cameras"])
 		for list: String in ["lights", "colliders", "occluders"]:
 			_data[list].append_array(inside[list])
@@ -56,6 +58,11 @@ static func room_at(p: Vector3) -> Dictionary:
 		if vec(room["offset"]).distance_to(p) < ROOM_SIZE:
 			return room
 	return {}
+
+
+## Nazwa pokoju, w którym leży punkt, albo "".
+static func room_name(p: Vector3) -> String:
+	return room_at(p).get("name", "")
 
 
 ## Miejsce w pokoju, podane w metrach od jego środka: x na wschód, y na północ.
@@ -162,22 +169,23 @@ func add_player(at: Vector3, yaw: float) -> void:
 	_choose_camera()
 
 
-func add_zombie(id: String, at: Vector2, yaw_deg: float, feeding: bool) -> Zombie:
+## mode: "wander" krąży, "still" stoi, dopóki ktoś nie podejdzie, "feed" klęczy, a "lurk" leży i udaje martwego.
+func add_zombie(id: String, at: Vector2, yaw_deg: float, mode := "wander", model := 0) -> Zombie:
 	var z := Zombie.new()
 	add_child(z)
-	z.setup(Zombie.MODELS[int(id) % Zombie.MODELS.size()], self)
+	z.setup(Zombie.MODELS[model % Zombie.MODELS.size()], self)
 	z.id = id
 	z.position = Vector3(at.x, 0, at.y)
 	z.home = z.position
+	z.start = z.position
 	z.yaw = deg_to_rad(yaw_deg)
-	z.state = Zombie.State.FEEDING if feeding else Zombie.State.WANDER
-	z.play("feed" if feeding else "idle")
-	z.anim.seek(randf(), true)
+	z.begin(mode)
 	zombies.append(z)
 	return z
 
 
-func add_corpse(model: String, animation: String, at: Vector2, yaw_deg: float) -> Actor:
+## Postać, która nie ma własnego rozumu: ciało albo ktoś w scence.
+func add_figure(model: String, animation: String, at: Vector2, yaw_deg: float) -> Actor:
 	var a := Actor.new()
 	add_child(a)
 	a.setup(model, self, false)
@@ -185,9 +193,20 @@ func add_corpse(model: String, animation: String, at: Vector2, yaw_deg: float) -
 	a.yaw = deg_to_rad(yaw_deg)
 	a.play(animation)
 	a.animate(1.0)
-	a.set_meta("corpse", true)
-	pool_of_blood(Vector3(at.x, 0, at.y), 0.75, false)
+	a.set_meta("figure", model)
 	return a
+
+
+func add_corpse(model: String, animation: String, at: Vector2, yaw_deg: float) -> void:
+	add_figure(model, animation, at, yaw_deg)
+	pool_of_blood(Vector3(at.x, 0, at.y), 0.75, false)
+
+
+func figure(model: String) -> Actor:
+	for a in actors():
+		if a.get_meta("figure", "") == model and not a.is_queued_for_deletion():
+			return a
+	return null
 
 
 ## spot: id, at (Vector2), r (zasięg), spark (czy błyska).
@@ -311,6 +330,8 @@ func _physics_process(delta: float) -> void:
 	near.sort_custom(func(a: Actor, b: Actor) -> bool:
 		return a.global_position.distance_squared_to(camera.global_position) < b.global_position.distance_squared_to(camera.global_position))
 	for a: Actor in near:
+		if a.has_meta("figure"):
+			a.animate(delta)
 		a.update_lights(delta)
 		_moonlight(a.material)
 		var hips := a.bone_position("hips")
@@ -354,7 +375,7 @@ func _find_places() -> void:
 
 func on_wood(p: Vector3) -> bool:
 	if not _room.is_empty():
-		return true
+		return not Story.ROOMS[_room["name"]].get("stone", false)
 	var m := map_px(p)
 	return WOOD.any(func(r: Rect2) -> bool: return r.has_point(m))
 
@@ -420,15 +441,21 @@ func move_player(at: Vector2, yaw: float) -> void:
 	player.position = Vector3(at.x, 0, at.y)
 	player.yaw = yaw
 	camera_name = ""
+	if player.state in [Player.State.GRABBED, Player.State.PUSH, Player.State.HURT]:  # uścisk zostaje po drugiej stronie drzwi
+		player.state = Player.State.FREE
+	for z in zombies:
+		if z.state == Zombie.State.BITE:
+			z.state = Zombie.State.CHASE
 	for z in zombies:  # nic nie czeka tuż za drzwiami
-		if not z.lying() and z.position.distance_to(player.position) < 7.0 and z.home.distance_to(player.position) > 7.0:
-			z.position = z.home
+		if z.dangerous() and z.position.distance_to(player.position) < 7.0 and z.start.distance_to(player.position) > 2.5:
+			z.position = z.start
+			z.home = z.start
 			z.state = Zombie.State.WANDER
 
 
 ## Czy coś właśnie poluje na gracza w pobliżu. Od tego zależy muzyka.
-func in_danger() -> bool:
-	return zombies.any(func(z: Zombie) -> bool: return z.dangerous() and z.global_position.distance_to(player.global_position) < 12.0)
+func in_danger(reach := 12.0) -> bool:
+	return zombies.any(func(z: Zombie) -> bool: return z.dangerous() and z.global_position.distance_to(player.global_position) < reach)
 
 
 func _on_fired(origin: Vector3, direction: Vector3, locked: Zombie) -> void:
@@ -500,6 +527,13 @@ func blood(at: Vector3, amount: int, direction := Vector3.ZERO) -> void:
 	add_child(p)
 	p.emitting = true
 	get_tree().create_timer(1.2).timeout.connect(p.queue_free)
+
+
+## Zabiera ciało, gdy gracz nie patrzy. Zostaje tylko krew.
+func remove_figure(model: String) -> void:
+	var a := figure(model)
+	if a:
+		a.queue_free()
 
 
 func pool_of_blood(at: Vector3, size: float, growing: bool) -> void:
