@@ -6,7 +6,7 @@ Gra obejmuje całe Salt Town z zewnątrz, odtworzone z mapy oryginalnego REKT z 
 
 Wersja 0.4 poprawia wygląd i walkę: nowe drzewa i altanka, chód i bieg z nagrań ruchu prawdziwych ludzi, strzały, które szarpią trafioną częścią ciała, oraz zombie, którym można odstrzelić rękę albo nogę. Bez nogi zombie się czołga.
 
-<img src="docs/port.png" width="32%" alt="Molo i chata rybacka"> <img src="docs/altanka.png" width="32%" alt="Zombie w altance"> <img src="docs/wyspa.png" width="32%" alt="Krzyż na wyspie">
+<img src="docs/port.png" width="32%" alt="Molo i chata rybacka"> <img src="docs/altanka.png" width="32%" alt="Altanka przy kościele"> <img src="docs/wyspa.png" width="32%" alt="Krzyż na wyspie">
 
 ## Jak zagrać (Windows 11)
 
