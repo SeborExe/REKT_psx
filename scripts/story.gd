@@ -21,7 +21,7 @@ const ARRIVAL := ["Brat pisał, że wynajmuje pokój w domu przy placu, zaraz za
 ## Co dalej: flaga, po której cel jest załatwiony, numer miejsca na mapie i podpowiedź.
 const GOALS := [
 	["letter", 5, "Znajdź pokój brata w domu przy placu."],
-	["hand", 6, "Przeszukaj sklep. Potrzebna wskazówka zegara."],
+	["hand", 6, "Znajdź wskazówkę zegara w sklepie."],
 	["church_key", 9, "Uruchom zegar w domu burmistrza."],
 	["slab", 10, "Wejdź do kościoła i zajrzyj za ołtarz."],
 ]
@@ -61,20 +61,20 @@ const DOCS := {
 
 ## Siedemnaście lokacji z mapy: numer, nazwa, środek na mapie i co już o nich wiadomo.
 const PLACES := {
-	1: {"name": "Port i chata rybacka", "map": Vector2(563, 626), "state": "chata otwarta"},
+	1: {"name": "Port i chata rybacka", "map": Vector2(563, 626), "state": "otwarta"},
 	2: {"name": "Wyspa", "map": Vector2(338, 748), "state": "grobowiec na kłódkę"},
 	3: {"name": "Wieża rybacka", "map": Vector2(545, 742), "state": "zabita deskami"},
 	4: {"name": "Większy dom", "map": Vector2(598, 905), "state": "drzwi zastawione"},
 	5: {"name": "Dom przy placu", "map": Vector2(638, 742), "state": "otwarty"},
 	6: {"name": "Sklep", "map": Vector2(747, 786), "state": "zamknięty na klucz"},
 	7: {"name": "Ratusz", "map": Vector2(742, 645), "state": "zamknięty"},
-	8: {"name": "Dom mieszkalny przy parku", "map": Vector2(640, 555), "state": "zamknięty"},
+	8: {"name": "Dom przy parku", "map": Vector2(640, 555), "state": "zamknięty"},
 	9: {"name": "Dom burmistrza", "map": Vector2(495, 455), "state": "parter otwarty"},
 	10: {"name": "Kościół", "map": Vector2(855, 520), "state": "zamknięty"},
 	11: {"name": "Mała stodoła", "map": Vector2(490, 354), "state": "tylko słoma"},
 	12: {"name": "Kopalnia soli", "map": Vector2(535, 184), "state": "zamknięta"},
 	13: {"name": "Większa stodoła", "map": Vector2(630, 312), "state": "zamknięta"},
-	14: {"name": "Dom przy zboczu", "map": Vector2(760, 432), "state": "góra otwarta, dół na łańcuchach"},
+	14: {"name": "Dom przy zboczu", "map": Vector2(760, 432), "state": "góra otwarta"},
 	15: {"name": "Dom księdza", "map": Vector2(746, 322), "state": "zamknięty"},
 	16: {"name": "Dom za mostkiem", "map": Vector2(745, 115), "state": "zamknięty"},
 	17: {"name": "Wielka willa", "map": Vector2(1110, 255), "state": "zamknięta"},

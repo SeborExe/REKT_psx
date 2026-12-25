@@ -312,7 +312,7 @@ func town_map(player_at: Vector2, player_yaw: float) -> void:
 			at = posmod(at + step, known.size()) if at >= 0 else (0 if step > 0 else known.size() - 1)
 			Sfx.play("ui_move")
 		text.text = "SALT TOWN" if at < 0 else "%d. %s: %s" % [known[at], Story.PLACES[known[at]]["name"], Story.place_state(known[at])]
-		text.size.x = 230
+		text.size.x = 250
 		t += get_process_delta_time()
 		me.visible = fmod(t, 0.8) < 0.55
 		for n: int in tags:
