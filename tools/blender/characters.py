@@ -226,6 +226,9 @@ def hero_anims(A):
     A.make("grabbed", [(0, g), (.2, add(g, {"chest": (3, 7, 9), "head": (4, -9, -10), "arm.L": (8, 0, 0)})), (.4, add(g, {"chest": (-3, -6, -8), "head": (-4, 9, 8), "arm.R": (9, 0, 0)})), (.6, g)])
     sh = add(AIM, {"spine": (14, 0, 0), "arm.R": (-4, 0, 0), "arm.L": (-8, 0, 22), "fore.R": (6, 0, 0), "fore.L": (18, 0, 30)})
     A.make("push", [(0, g), (.16, sh), (.4, sh), (.6, STAND)])
+    rest = {"hips": (-90, 0, 0), "spine": (1, 0, 0), "chest": (2, 0, 0), "head": (12, 0, -20), "arm.L": (-8, -14, 0), "arm.R": (0, 13, 0), "fore.L": (-34, 0, -62), "fore.R": (-8, 0, 0),
+            "thigh.L": (-1, -3, 0), "shin.L": (1, 0, 0), "thigh.R": (-1, 3, 0), "shin.R": (1, 0, 0), "foot.L": (16, 0, 12), "foot.R": (16, 0, -16)}
+    A.make("sleep", [(0, rest), (1.9, add(rest, {"chest": (-2.2, 0, 0), "head": (2, 0, 0), "arm.L": (1.5, 0, 0), "arm.R": (1.5, 0, 0)})), (4.2, rest)])
     kn = {"hips": (6, 0, 0), "spine": (20, 0, 0), "chest": (14, 0, 6), "head": (24, 0, 0), "thigh.L": (-60, 0, 0), "shin.L": (120, 0, 0), "foot.L": (30, 0, 0), "thigh.R": (-30, 0, 0), "shin.R": (112, 0, 0), "foot.R": (40, 0, 0),
           "arm.L": (-30, 0, 24), "fore.L": (-80, 0, -30), "arm.R": (10, 8, 0), "fore.R": (-30, 0, 0)}
     A.make("death", [(0, STAND), (.5, kn), (1.1, add(kn, {"spine": (8, 0, 0), "head": (10, 0, 0)})), (1.55, add(LIE_FRONT, {"hips": (-18, 0, 0)})), (1.7, LIE_FRONT), (3.0, LIE_FRONT)])

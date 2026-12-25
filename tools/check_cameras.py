@@ -13,7 +13,10 @@ from PIL import Image
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 BG = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "assets", "backgrounds")
 D = json.load(open(os.path.join(ROOT, "data", "world.json")))
-START = {"town": [(-24.0, 0.5), (-50.2, 10.0)]}  # molo i wyspa
+INSIDE = json.load(open(os.path.join(ROOT, "data", "rooms.json")))
+D["cameras"].update(INSIDE["cameras"])
+D["colliders"] += INSIDE["colliders"]
+START = {"town": [(-24.0, 0.5), (-50.2, 10.0)], **{n: [tuple(r["start"])] for n, r in INSIDE["rooms"].items()}}  # molo i wyspa, a w pokojach próg
 STEP, R = 0.2, 0.28
 
 

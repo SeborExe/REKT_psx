@@ -49,13 +49,15 @@ func _fit() -> void:
 	_screen.position = ((size - _screen.size) / 2.0).floor()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	_shader.set_shader_parameter("fade", _fade)
 	_shader.set_shader_parameter("crt", Game.crt)
 	var pixels := Vector2i(640, 480) if Game.sharp else Vector2i(320, 240)
 	if _view.size != pixels:
 		_view.size = pixels
 		_shader.set_shader_parameter("resolution", Vector2(pixels))
+	if world and _leave == "":
+		Game.played += delta
 	if world == null or world.player == null or _busy:
 		return
 	if world.player.state == Player.State.DEAD:
@@ -83,40 +85,53 @@ func _clear_ui() -> void:
 func _run() -> void:
 	await get_tree().process_frame
 	while true:
-		await _title()
-		await _intro()
-		Game.reset()
+		if await _title():
+			await _intro()
+			Game.reset()
 		await _play()
-		while _leave == "dead":
-			await _game_over()
-			Game.restore_checkpoint()
+		while _leave == "dead" and await _game_over():
 			await _play()
 
 
 # ------------------------------------------------------------------- tytuł ---
-func _title() -> void:
+## Zwraca true, gdy zaczyna się nowa gra, a false po wczytaniu zapisu.
+func _title() -> bool:
 	_fade = 0.0
 	Sfx.ambience("amb_port", -12.0)
 	Sfx.music("music_title", -3.0)
 	ui.picture(ui, "res://assets/backgrounds/tytul.png", Vector2.ZERO).modulate = Color(0.58, 0.58, 0.62)
 	ui.picture(ui, "res://assets/ui/logo.png", Vector2(32, 24))
 	ui.label(ui, "SALT TOWN", Rect2(0, 112, 320, 16), Ui.CREAM, HORIZONTAL_ALIGNMENT_CENTER)
-	ui.label(ui, "demo 0.4", Rect2(200, 222, 114, 16), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT)
+	ui.label(ui, "demo 0.5", Rect2(200, 222, 114, 16), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT)
 	fade(1.0, 1.5)
-	var at := 0
+	var fresh := true
+	var entries := ["NOWA GRA", "WCZYTAJ GRĘ", "OPCJE", "STEROWANIE", "WYJŚCIE"]
+	if not Game.any_save():
+		entries.erase("WCZYTAJ GRĘ")
+	var at := entries.size() - 4  # gdy jest zapis, od razu wskazuje wczytanie
 	while true:
-		at = await ui.menu(func() -> Array: return ["NOWA GRA", "OPCJE", "STEROWANIE", "WYJŚCIE"], Vector2(0, 150), at, false)
-		match at:
-			0: break
-			1: await _options()
-			2: await _controls()
-			3:
+		at = await ui.menu(func() -> Array: return entries, Vector2(0, 144), at, false)
+		match entries[at]:
+			"NOWA GRA": break
+			"WCZYTAJ GRĘ":
+				if await _load_menu():
+					fresh = false
+					break
+			"OPCJE": await _options()
+			"STEROWANIE": await _controls()
+			"WYJŚCIE":
 				await fade(0.0, 0.5)
 				get_tree().quit()
 	Sfx.play("gunshot", -8.0, 0.7)
 	Sfx.music("")
 	await fade(0.0, 1.4)
 	_clear_ui()
+	return fresh
+
+
+func _load_menu() -> bool:
+	var slot := await ui.slots("WCZYTAJ GRĘ", false)
+	return slot > 0 and Game.load_game(slot)
 
 
 func _options() -> void:
@@ -195,6 +210,12 @@ func _play() -> void:
 		s["at"] = World.px(s["px"])
 		s["spark"] = s.get("spark", false) and not Game.flags.get(s["id"], false)
 		world.add_spot(s)
+	for room: String in Story.ROOMS:
+		for spot: Dictionary in Story.ROOMS[room]["spots"]:
+			var s := spot.duplicate()
+			s["at"] = World.in_room(room, s["at"])
+			s["room"] = room
+			world.add_spot(s)
 	world.add_corpse("dockworker", "sit", World.px(Vector2(566, 648.6)), 0.0)
 	world.add_corpse("townsman", "lie", World.px(Vector2(757.75, 538)), 180.0)
 	for i in Story.ZOMBIES.size():
@@ -226,7 +247,12 @@ func _play() -> void:
 
 
 ## Przy brzegu słychać wodę, dalej wiatr. Muzyka wchodzi, gdy coś idzie za graczem.
+## W bezpiecznym pokoju trzaska ogień i gra spokojna muzyka.
 func _atmosphere() -> void:
+	if not World.room_at(world.player.position).is_empty():
+		Sfx.ambience("amb_room", -6.0)
+		Sfx.music("music_safe", -9.0)
+		return
 	var x := World.map_px(world.player.position).x
 	Sfx.ambience("amb_port" if x < 585.0 else "amb_town", -5.0 if x < 585.0 else -3.0)
 	Sfx.music("music_danger" if world.in_danger() else "", -7.0)
@@ -344,6 +370,24 @@ func _on_interact(spot: Dictionary) -> void:
 		await ui.say(Story.LOOK[id])
 		if await ui.ask("Popłynąć na wyspę?" if id == "boat" else "Wrócić do miasteczka?"):
 			await _sail(id == "boat")
+	elif spot.has("door"):
+		if not Game.flags.get(id, false):
+			await ui.say(Story.LOOK[id])
+			Game.flags[id] = true
+		var inside: Dictionary = World.data()["rooms"][spot["door"]]
+		await _through_door(Vector2(inside["start"][0], inside["start"][1]), PI)
+	elif spot.has("exit"):
+		var home: Dictionary = Story.ROOMS[spot["room"]]
+		await _through_door(World.px(home["back"]), home["back_yaw"])
+	elif id == "trunk":
+		if not Game.flags.get(id, false):
+			Game.flags[id] = true
+			await ui.say(Story.LOOK[id])
+		await ui.trunk()
+		world.player.gun.visible = Game.has("revolver")
+	elif id == "bed":
+		if await ui.ask("Położyć się i zapisać grę?"):
+			await _sleep(Story.ROOMS[spot["room"]])
 	elif id == "journal":
 		if Game.flags.get(id, false):
 			await ui.say(Story.LOOK["journal_empty"])
@@ -364,12 +408,67 @@ func _on_interact(spot: Dictionary) -> void:
 		if spot.get("sound", false):
 			Sfx.play("locked", -4.0)
 		await ui.say(Story.LOOK[id])
-	if not spot.has("boat") and Game.places_found() == Story.PLACES.size() and not Game.flags.get("all_found", false):
+	if not (spot.has("boat") or spot.has("room")) and Game.places_found() == Story.PLACES.size() and not Game.flags.get("all_found", false):
 		Game.flags["all_found"] = true
 		Sfx.play("bell")
 		await ui.say(Story.ALL_FOUND)
 	await _thaw()
 	_busy = false
+
+
+func _through_door(to: Vector2, yaw: float) -> void:
+	await fade(0.0, 0.35)
+	var dark := ui.black()
+	_fade = 1.0
+	await ui.door()
+	world.move_player(to, yaw)
+	_fade = 0.0
+	dark.queue_free()
+	await _thaw()
+	Sfx.play("door_shut", -4.0)
+	await fade(1.0, 0.5)
+
+
+## Sen przy świecy i zapis gry.
+func _sleep(home: Dictionary) -> void:
+	var slot := await ui.slots("ZAPISZ GRĘ", true)
+	if slot == 0:
+		return
+	await fade(0.0, 0.6)
+	var p := world.player
+	var beside := p.position
+	var facing := p.yaw
+	var room: Vector3 = p.position  # łóżko leży względem środka pokoju
+	for r: Dictionary in World.data()["rooms"].values():
+		if World.vec(r["offset"]).distance_to(p.position) < World.ROOM_SIZE:
+			room = World.vec(r["offset"])
+	var bed: Vector3 = home["pillow"]
+	p.process_mode = Node.PROCESS_MODE_DISABLED
+	p.position = room + bed
+	p.yaw = home["pillow_yaw"]
+	p.gun.visible = false
+	p.play("sleep", 1.0, 0.0, true)
+	p.animate(1.0)
+	world.camera_locked = true
+	world.set_camera(home["bed_camera"])
+	await _thaw()
+	Sfx.play("bed", -4.0)
+	await fade(1.0, 1.0)
+	await ui.wait(1.2)
+	var ok := Game.save_game(slot, home["name"], beside, facing)
+	if ok:
+		Sfx.play("saved", -3.0)
+	ui.toast("Gra zapisana." if ok else "Nie udało się zapisać gry.")
+	await ui.wait(2.2)
+	await fade(0.0, 0.9)
+	p.position = beside
+	p.yaw = facing
+	p.gun.visible = Game.has("revolver")
+	p.play("idle", 1.0, 0.0, true)
+	p.process_mode = Node.PROCESS_MODE_INHERIT
+	_free_camera()
+	await _thaw()
+	await fade(1.0, 0.7)
 
 
 ## Przeprawa łódką. Za pierwszym razem kamera pokazuje krzyż.
@@ -408,19 +507,22 @@ func _take(id: String, item: String, amount: int) -> bool:
 	return true
 
 
-func _game_over() -> void:
+## Zwraca true, gdy gra ma ruszyć dalej: z ostatniego punktu albo z zapisu.
+func _game_over() -> bool:
 	ui.black()
 	ui.label(ui, "NIE ŻYJESZ", Rect2(0, 100, 320, 16), Ui.RED, HORIZONTAL_ALIGNMENT_CENTER)
 	Sfx.ambience("")
 	await fade(1.0, 1.2)
-	await _any_key(4.0)
+	var entries := ["OSTATNI PUNKT", "WCZYTAJ GRĘ", "EKRAN TYTUŁOWY"]
+	if not Game.any_save():
+		entries.erase("WCZYTAJ GRĘ")
+	var at := 0
+	while true:
+		at = await ui.menu(func() -> Array: return entries, Vector2(0, 150), at, false)
+		if entries[at] != "WCZYTAJ GRĘ" or await _load_menu():
+			break
+	if entries[at] == "OSTATNI PUNKT":
+		Game.restore_checkpoint()
 	await fade(0.0, 0.8)
 	_clear_ui()
-
-
-func _any_key(seconds: float) -> void:
-	var t := 0.0
-	await ui.frame()
-	while t < seconds and not Input.is_action_just_pressed("action") and not Input.is_action_just_pressed("cancel"):
-		t += get_process_delta_time()
-		await ui.frame()
+	return entries[at] != "EKRAN TYTUŁOWY"

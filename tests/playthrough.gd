@@ -30,6 +30,9 @@ func _ready() -> void:
 			tour = a.trim_prefix("--tour=").split(",")
 		menus = menus or a == "--menus"
 	Game.modern_controls = false
+	Game.save_path = "user://bot_%d.sav"  # nie rusza zapisów gracza
+	for slot in range(1, Game.SLOTS + 1):
+		DirAccess.remove_absolute(Game.save_path % slot)
 	main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	add_child(main)
 	_script()
@@ -88,7 +91,7 @@ func skip_text() -> void:
 	await wait(0.2)
 	while main._busy and main._leave == "" and main._fade > 0.9:
 		await tap("action")
-		await wait(0.05)
+		await wait(0.15)  # dłużej niż gra oddaje sterowanie, inaczej kolejne wciśnięcie zagadnie to samo miejsce
 
 
 func release() -> void:
@@ -143,10 +146,15 @@ func use(at: Vector2) -> void:
 	await tap("action")
 
 
-## Siatka przejść z tych samych danych, z których gra buduje ściany.
-func _build_nav() -> void:
+## Siatka przejść z tych samych danych, z których gra buduje ściany: całe miasteczko albo jeden pokój.
+func _build_nav(room := "") -> void:
 	nav = AStarGrid2D.new()
 	nav.region = Rect2i(-240, -320, 620, 560)
+	var starts := [World.px(Story.START), World.px(Story.LANDING)]
+	if room != "":
+		var start: Array = World.data()["rooms"][room]["start"]
+		starts = [Vector2(start[0], start[1])]
+		nav.region = Rect2i(Vector2i((starts[0] / CELL).round()) - Vector2i(40, 40), Vector2i(80, 80))
 	nav.cell_size = Vector2(CELL, CELL)
 	nav.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	nav.update()
@@ -155,15 +163,17 @@ func _build_nav() -> void:
 	for c: Dictionary in d["cameras"].values():
 		for r: Array in c["zone"]:
 			var from := Vector2i(floori(r[0] / CELL), floori(r[1] / CELL))
-			nav.fill_solid_region(Rect2i(from, Vector2i(ceili(r[2] / CELL), ceili(r[3] / CELL)) - from), false)
+			nav.fill_solid_region(Rect2i(from, Vector2i(ceili(r[2] / CELL), ceili(r[3] / CELL)) - from).intersection(nav.region), false)
 	var m := 0.38
 	for c: Array in d["colliders"]:
 		var r: Array = c.slice(1) if c[0] == "r" else [c[1] - c[3], c[2] - c[3], c[1] + c[3], c[2] + c[3]]
 		var from := Vector2i(ceili((r[0] - m) / CELL), ceili((r[1] - m) / CELL))
 		var to := Vector2i(floori((r[2] + m) / CELL), floori((r[3] + m) / CELL))
-		nav.fill_solid_region(Rect2i(from, to - from + Vector2i.ONE), true)
+		nav.fill_solid_region(Rect2i(from, to - from + Vector2i.ONE).intersection(nav.region), true)
 	# odcięte skrawki, na przykład za stertą siana, nie mogą być celem
-	var todo: Array[Vector2i] = [_nearest(World.px(Story.START)), _nearest(World.px(Story.LANDING))]
+	var todo: Array[Vector2i] = []
+	for p: Vector2 in starts:
+		todo.append(_nearest(p))
 	var reached := {}
 	while not todo.is_empty():
 		var q: Vector2i = todo.pop_back()
@@ -279,8 +289,8 @@ func fight() -> void:
 
 
 func visit(id: String) -> void:
-	var s: Dictionary = Story.SPOTS.filter(func(q: Dictionary) -> bool: return q["id"] == id)[0]
-	var at := World.px(s["px"])
+	var s: Dictionary = main.world.spots.filter(func(q: Dictionary) -> bool: return q["id"] == id)[0]
+	var at: Vector2 = s["at"]
 	await travel(at)
 	var had := Game.items.size()
 	await shot(id)
@@ -303,8 +313,92 @@ func visit(id: String) -> void:
 			await wait(0.1)
 	if s.has("item"):
 		await check(Game.items.size() > had or Game.flags.get(id, false), "zabrano: " + id)
+	if s.has("door"):
+		await _refuge(s["door"])
 	if s.has("place"):
 		await check(Game.flags.get("place_%d" % s["place"], false), "odkryto miejsce %d" % s["place"])
+
+
+## Czeka, aż gracz znów może chodzić, i zagląda po drodze za drzwi.
+func _settle() -> void:
+	while main._busy or main._fade < 0.99:
+		await wait(0.05)
+	await wait(0.2)
+
+
+## Bezpieczny pokój: każde miejsce, skrzynia w obie strony, zapis, wyjście i wczytanie tego zapisu.
+func _refuge(room: String) -> void:
+	await wait(0.5)
+	await _settle()
+	_build_nav(room)
+	await shot("pokoj")
+	await check(not World.room_at(main.world.player.position).is_empty(), "wejście do pokoju")
+	for id: String in ["suitcases", "books", "stove", "armchair", "radio", "desk"]:
+		await visit(id)
+	# skrzynia: przekłada pierwszą rzecz tam i z powrotem
+	var spot := func(id: String) -> Vector2: return main.world.spots.filter(func(q: Dictionary) -> bool: return q["id"] == id)[0]["at"]
+	Game.give("bandage", 1)
+	await travel(spot.call("trunk"))
+	await shot("skrzynia")
+	await use(spot.call("trunk"))
+	await wait(0.6)
+	while Game.flags.get("trunk", false) and not main.ui.modal:
+		await wait(0.05)
+	for i in 6:
+		if main.ui.get_child_count() > 4:
+			break
+		await tap("action")
+		await wait(0.1)
+	await wait(0.3)
+	var first: String = Game.items[0]
+	var amount: int = Game.counts[first]
+	await tap("action")
+	await check(Game.box.get(first, 0) == amount and not Game.has(first), "schowano do skrzyni: " + first)
+	await tap("right")
+	await tap("right")
+	await wait(0.2)
+	await shot("skrzynia_otwarta")
+	await tap("action")
+	await check(Game.box.is_empty() and Game.counts[first] == amount, "zabrano ze skrzyni: " + first)
+	await tap("left")
+	await tap("left")
+	await tap("action")
+	await tap("cancel")
+	await _settle()
+	var stored := Game.box.duplicate()
+	await check(stored.size() == 1, "jedna rzecz zostaje w skrzyni: %s" % stored)
+	# łóżko: zapis
+	await travel(spot.call("bed"))
+	await shot("lozko")
+	await use(spot.call("bed"))
+	await wait(1.2)
+	await shot("lozko_pytanie")
+	await tap("action")
+	await wait(0.4)
+	await shot("zapis")
+	await tap("action")
+	while main.world.camera_name != "schron_sen" or main._fade < 0.99:
+		await wait(0.05)
+	await wait(2.0)
+	await shot("sen")
+	await _settle()
+	var d := Game.read_save(1)
+	await check(not d.is_empty() and d["state"]["box"] == stored and d["state"]["hp"] == Game.hp, "zapis na dysku")
+	var before := [Game.hp, Game.loaded, Game.items.duplicate(), Game.counts.duplicate(), Game.flags.duplicate()]
+	Game.reset()
+	await check(Game.load_game(1) and [Game.hp, Game.loaded, Game.items, Game.counts, Game.flags] == before and Game.box == stored, "wczytanie oddaje ten sam stan")
+	for item: String in stored:
+		Game.retrieve(item)
+	# wyjście
+	await travel(spot.call("room_door"))
+	await use(spot.call("room_door"))
+	await wait(1.3)
+	await shot("drzwi")
+	await wait(0.8)
+	await _settle()
+	_build_nav()
+	await shot("po_wyjsciu")
+	await check(World.room_at(main.world.player.position).is_empty() and main.world.closest_enemy(main.world.player.position, 6.0) == null, "wyjście na schody")
 
 
 func _script() -> void:
@@ -471,5 +565,31 @@ func _menus() -> void:
 	await wait(2.0)
 	await shot("znowu_tytul")
 	await check(main.world == null and main.ui.get_child_count() > 3, "powrót do ekranu tytułowego")
+	# wczytanie z ekranu tytułowego
+	Game.reset()
+	Game.give("bandage", 3)
+	var room: Array = World.data()["rooms"]["schronienie"]["start"]
+	await check(Game.save_game(2, "Dom przy zboczu", Vector3(room[0], 0, room[1]), PI), "zapis próbny")
+	Game.reset()
+	await tap("action")
+	while main.world == null:
+		await tap("cancel")
+		await wait(0.1)
+	await wait(2.0)
+	await skip_text()
+	main._leave = "title"
+	while main.world != null:
+		await wait(0.1)
+	await wait(2.0)
+	await shot("tytul_z_zapisem")
+	await tap("action")
+	await wait(0.4)
+	await shot("wczytywanie")
+	await tap("action")
+	while main.world == null or main._fade < 0.99:
+		await wait(0.1)
+	await wait(0.5)
+	await shot("wczytana_gra")
+	await check(Game.counts.get("bandage", 0) == 3 and not World.room_at(main.world.player.position).is_empty(), "gra wczytana w bezpiecznym pokoju")
 	print("OK, menu")
 	get_tree().quit(0)

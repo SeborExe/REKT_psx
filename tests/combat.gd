@@ -11,6 +11,7 @@ var rounds := 30
 var shots := ""
 var stats := {"strzały": 0, "trafione": 0, "upadki": 0, "podcięcia": 0, "kończyny": 0, "czołganie": 0, "powroty": 0, "skoki": 0, "chwyty": 0, "obrażenia": 0}
 var _snapped := {}
+var _off_target: Array[float] = []  # o ile stopni w poziomie lufa mija cel przy każdym strzale
 
 
 func _ready() -> void:
@@ -28,17 +29,35 @@ func _ready() -> void:
 	world.build()
 	var at := World.px(PLACE)
 	world.add_player(Vector3(at.x, 0, at.y), 0.0)
+	world.player.fired.disconnect(world._on_fired)
 	world.player.fired.connect(func(_o: Vector3, _d: Vector3, target: Zombie) -> void:
 		stats["strzały"] += 1
-		stats["trafione"] += int(target != null))
+		stats["trafione"] += int(target != null)
+		if target and target.position.distance_to(world.player.position) > 1.0:  # bliżej dłonie mijają już cel
+			_off_target.append(_barrel_error(target)))
+	world.player.fired.connect(world._on_fired)  # po pomiarze, bo trafiony zombie od razu się przesuwa
 	await get_tree().create_timer(0.5).timeout
 	for i in rounds:
 		await _round(i)
 	print("rund: ", rounds, "  ", stats)
-	var ok: bool = stats["trafione"] >= stats["strzały"] * 0.85 and stats["powroty"] > rounds * 0.25 and stats["skoki"] > rounds * 0.15 \
+	_off_target.sort()
+	var typical := _off_target[_off_target.size() / 2]
+	print("lufa mija cel: zwykle o %.1f st., najwyżej o %.1f st." % [typical, _off_target[-1]])
+	var ok: bool = typical < 4.0 and _off_target[-1] < 15.0 and stats["trafione"] >= stats["strzały"] * 0.85 and stats["powroty"] > rounds * 0.25 and stats["skoki"] > rounds * 0.15 \
 		and stats["kończyny"] > rounds * 0.1 and stats["kończyny"] < rounds * 0.8
 	print("OK, walka" if ok else "BŁĄD: walka poza założeniami")
 	get_tree().quit(0 if ok else 1)
+
+
+## Prawdziwy kierunek lufy, odczytany z dłoni w bieżącej klatce animacji. W pozie spoczynkowej lufa patrzy w dół.
+func _barrel_error(target: Zombie) -> float:
+	var s := world.player.skeleton
+	var hand := world.player.bone_index("hand.R")
+	var now := s.global_transform * s.get_bone_global_pose(hand)
+	var rest := s.global_transform * s.get_bone_global_rest(hand)
+	var barrel := now.basis.orthonormalized() * rest.basis.orthonormalized().inverse() * Vector3.DOWN
+	var to := target.aim_point() - now.origin
+	return rad_to_deg(absf(Vector2(barrel.x, barrel.z).angle_to(Vector2(to.x, to.z))))
 
 
 func _round(i: int) -> void:

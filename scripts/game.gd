@@ -4,6 +4,9 @@ extends Node
 const SETTINGS_PATH := "user://ustawienia.cfg"
 const MAX_HP := 100
 const CYLINDER := 6
+const POCKETS := 8        # miejsca w ekwipunku
+const SLOTS := 4          # miejsca na zapis gry
+const SAVE_VERSION := 1
 
 const KEYS := {
 	"forward": [KEY_W, KEY_UP], "back": [KEY_S, KEY_DOWN], "left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT],
@@ -34,6 +37,9 @@ var items: Array[String] = []
 var counts := {}
 var flags := {}
 var checkpoint := {}
+var box := {}             # skrzynia, wspólna dla wszystkich bezpiecznych pokojów: przedmiot: ile
+var played := 0.0         # czas gry w sekundach
+var save_path := "user://zapis_%d.sav"
 
 
 func _ready() -> void:
@@ -68,18 +74,60 @@ func reset() -> void:
 	counts = {}
 	flags = {}
 	checkpoint = {}
+	box = {}
+	played = 0.0
 
 
-func save_checkpoint(at: Vector3, yaw: float) -> void:
-	checkpoint = {"at": at, "yaw": yaw, "hp": maxi(hp, 60), "loaded": loaded, "items": items.duplicate(), "counts": counts.duplicate(), "flags": flags.duplicate()}
+## Punkt, do którego wraca się po śmierci. Bez zapisu na dysku.
+func save_checkpoint(at: Vector3, yaw: float, least_hp := 60) -> void:
+	checkpoint = {"at": at, "yaw": yaw, "hp": maxi(hp, least_hp), "loaded": loaded, "items": items.duplicate(), "counts": counts.duplicate(), "flags": flags.duplicate(), "box": box.duplicate(), "played": played}
 
 
 func restore_checkpoint() -> void:
 	hp = checkpoint["hp"]
 	loaded = checkpoint["loaded"]
-	items = checkpoint["items"].duplicate()
+	items.assign(checkpoint["items"])
 	counts = checkpoint["counts"].duplicate()
 	flags = checkpoint["flags"].duplicate()
+	box = checkpoint["box"].duplicate()
+	played = checkpoint["played"]
+
+
+## Zapisuje bieżący stan w podanym miejscu. Zwraca, czy się udało.
+func save_game(slot: int, place: String, at: Vector3, yaw: float) -> bool:
+	save_checkpoint(at, yaw, 1)
+	var path := save_path % slot
+	var f := FileAccess.open(path + ".tmp", FileAccess.WRITE)
+	if f == null:
+		return false
+	f.store_var({"version": SAVE_VERSION, "place": place, "date": Time.get_datetime_string_from_system(false, true).left(16), "found": places_found(), "state": checkpoint})
+	var ok := f.get_error() == OK
+	f.close()  # dopiero cały plik zastępuje poprzedni zapis
+	return ok and DirAccess.rename_absolute(path + ".tmp", path) == OK
+
+
+## Zawartość zapisu albo pusty słownik, gdy go nie ma lub jest uszkodzony.
+func read_save(slot: int) -> Dictionary:
+	var f := FileAccess.open(save_path % slot, FileAccess.READ)
+	if f == null or f.get_length() < 8:
+		return {}
+	var d: Variant = f.get_var()
+	if d is not Dictionary or d.get("version") != SAVE_VERSION or d.get("state") is not Dictionary:
+		return {}
+	return d if d["state"].has_all(["at", "yaw", "hp", "loaded", "items", "counts", "flags", "box", "played"]) else {}
+
+
+func load_game(slot: int) -> bool:
+	var d := read_save(slot)
+	if d.is_empty():
+		return false
+	checkpoint = d["state"]
+	restore_checkpoint()
+	return true
+
+
+func any_save() -> bool:
+	return range(1, SLOTS + 1).any(func(slot: int) -> bool: return not read_save(slot).is_empty())
 
 
 func has(item: String) -> bool:
@@ -97,6 +145,20 @@ func take(item: String, amount := 1) -> void:
 	if counts[item] <= 0:
 		counts.erase(item)
 		items.erase(item)
+
+
+## Przekłada całą kupkę z ekwipunku do skrzyni i z powrotem. Naboje w bębnie zostają w broni.
+func store(item: String) -> void:
+	box[item] = box.get(item, 0) + counts.get(item, 0)
+	take(item, counts.get(item, 0))
+
+
+func retrieve(item: String) -> bool:
+	if not has(item) and items.size() >= POCKETS:
+		return false
+	give(item, box[item])
+	box.erase(item)
+	return true
 
 
 func places_found() -> int:

@@ -191,6 +191,42 @@ def develop(rgb, z, c, flick):
     return Image.fromarray((x * 255 + 0.5).astype(np.uint8))
 
 
+def take(s, name, c, out):
+    """Jedno ujęcie: tło, w razie potrzeby wersja z przygaszonym światłem, i mapa głębi."""
+    t = time.time()
+    os.makedirs(out, exist_ok=True)
+    cam = bpy.data.objects.get("cam")
+    if cam is None:
+        cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
+        s.collection.objects.link(cam)
+        s.camera = cam
+    cam.matrix_world = cam_matrix(c)
+    cam.data.sensor_fit = "VERTICAL"
+    cam.data.angle_y = math.radians(c["fov"])
+    cam.data.clip_end = 400
+    near = crowns_in_the_way(cam.matrix_world.translation)
+    for o in near:
+        o.visible_camera = False
+    fills = [kit.lamp(p, k, e, 1.2, export=False) for p, k, e in c["fill"]]
+    for variant in ((True, False) if has_flicker(c) else (True,)):
+        for o in flicker_lamps():
+            o.hide_render = not variant
+        rgb, z = shoot(s, "/tmp/%s.exr" % name)
+        rgb = rgb.reshape(H, SS, W, SS, 3).mean((1, 3))
+        z = z.reshape(H, SS, W, SS).min((1, 3))
+        develop(rgb, z, c, variant).save(os.path.join(out, name + ("" if variant else "_off") + ".png"))
+    for o in flicker_lamps():
+        o.hide_render = False
+    for o in fills:
+        bpy.data.objects.remove(o)
+    for o in near:
+        o.visible_camera = True
+    d = np.clip(np.log2(1 + np.minimum(z, FAR)) / math.log2(1 + FAR), 0, 1) * 65535
+    d = d.astype(np.uint16)
+    Image.fromarray(np.stack([d >> 8, d & 255, d * 0], -1).astype(np.uint8)).save(os.path.join(out, name + "_depth.png"))
+    print("%s %.1fs" % (name, time.time() - t), flush=True)
+
+
 def main():
     a = argparse.ArgumentParser()
     a.add_argument("--cams", default="")
@@ -208,42 +244,10 @@ def main():
     if a.json_only:
         return
     s = setup(24 if a.preview else a.samples)
-    os.makedirs(a.out, exist_ok=True)
     for name in (a.cams.split(",") if a.cams else list(world.CAMERAS)):
-        if name not in world.CAMERAS:
-            continue
-        c, t = world.CAMERAS[name], time.time()
-        cam = bpy.data.objects.get("cam")
-        if cam is None:
-            cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
-            s.collection.objects.link(cam)
-            s.camera = cam
-        cam.matrix_world = cam_matrix(c)
-        cam.data.sensor_fit = "VERTICAL"
-        cam.data.angle_y = math.radians(c["fov"])
-        cam.data.clip_end = 400
-        near = crowns_in_the_way(cam.matrix_world.translation)
-        for o in near:
-            o.visible_camera = False
-        fills = [kit.lamp(p, k, e, 1.2, export=False) for p, k, e in c["fill"]]
-        for variant in ((True, False) if has_flicker(c) else (True,)):
-            for o in flicker_lamps():
-                o.hide_render = not variant
-            rgb, z = shoot(s, "/tmp/%s.exr" % name)
-            hh, ww = H, W
-            rgb = rgb.reshape(hh, SS, ww, SS, 3).mean((1, 3))
-            z = z.reshape(hh, SS, ww, SS).min((1, 3))
-            develop(rgb, z, c, variant).save(os.path.join(a.out, name + ("" if variant else "_off") + ".png"))
-        for o in flicker_lamps():
-            o.hide_render = False
-        for o in fills:
-            bpy.data.objects.remove(o)
-        for o in near:
-            o.visible_camera = True
-        d = np.clip(np.log2(1 + np.minimum(z, FAR)) / math.log2(1 + FAR), 0, 1) * 65535
-        d = d.astype(np.uint16)
-        Image.fromarray(np.stack([d >> 8, d & 255, d * 0], -1).astype(np.uint8)).save(os.path.join(a.out, name + "_depth.png"))
-        print("%s %.1fs" % (name, time.time() - t), flush=True)
+        if name in world.CAMERAS:
+            take(s, name, world.CAMERAS[name], a.out)
 
 
-main()
+if __name__ == "__main__":
+    main()

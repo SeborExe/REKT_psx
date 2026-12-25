@@ -2,11 +2,13 @@
 
 Survival horror w stylu Resident Evil 2 (1998) i Silent Hill (1999). Gracz przypływa do Salt Town, małego miasteczka żyjącego z kopalni soli, i odkrywa, że nikogo tu nie ma. Prawie nikogo.
 
-Gra obejmuje całe Salt Town z zewnątrz, odtworzone z mapy oryginalnego REKT z Minecrafta: 17 lokacji, plac z fontanną, park, altanka, pola, mostek i wyspa, na którą pływa się łódką. Wnętrza budynków powstaną w następnym etapie.
+Gra obejmuje całe Salt Town z zewnątrz, odtworzone z mapy oryginalnego REKT z Minecrafta: 17 lokacji, plac z fontanną, park, altanka, pola, mostek i wyspa, na którą pływa się łódką. Pierwsze wnętrze to save room na piętrze domu przy zboczu (nr 14), kolejne powstaną w następnych etapach.
 
-Wersja 0.4 poprawia wygląd i walkę: nowe drzewa i altanka, chód i bieg z nagrań ruchu prawdziwych ludzi, strzały, które szarpią trafioną częścią ciała, oraz zombie, którym można odstrzelić rękę albo nogę. Bez nogi zombie się czołga.
+Wersja 0.5 dodaje save room: łóżko do zapisu gry, skrzynię na przedmioty i przejście przez drzwi jak w Resident Evil. Celowanie jest poprawione, lufa patrzy teraz dokładnie na cel.
 
-<img src="docs/port.png" width="32%" alt="Molo i chata rybacka"> <img src="docs/altanka.png" width="32%" alt="Altanka przy kościele"> <img src="docs/wyspa.png" width="32%" alt="Krzyż na wyspie">
+Wersja 0.4 poprawiła wygląd i walkę: nowe drzewa i altanka, chód i bieg z nagrań ruchu prawdziwych ludzi, strzały, które szarpią trafioną częścią ciała, oraz zombie, którym można odstrzelić rękę albo nogę. Bez nogi zombie się czołga.
+
+<img src="docs/port.png" width="24%" alt="Molo i chata rybacka"> <img src="docs/altanka.png" width="24%" alt="Altanka przy kościele"> <img src="docs/wyspa.png" width="24%" alt="Krzyż na wyspie"> <img src="docs/saveroom.png" width="24%" alt="Save room przy zboczu">
 
 ## Jak zagrać (Windows 11)
 
@@ -52,7 +54,8 @@ Zombie po kilku strzałach pada, ale nie zawsze umiera. Leżące ciało można d
 3. Bandaże: stragan na placu i sterta siana przy większej stodole.
 4. Po miasteczku krąży siedem zombie. Każdy pada po trzech lub czterech strzałach i często jeszcze wstaje. Na jednego schodzi średnio sześć nabojów, a od większości można uciec.
 5. Łódka na wyspę stoi przy małym pomoście na południe od chaty.
-6. Nazwa miejsca trafia na mapę, gdy podejdziesz do jego drzwi. Etap kończy się po odkryciu wszystkich siedemnastu.
+6. Save room jest na piętrze domu przy zboczu. Wejdź po schodach od wschodniej strony, między domem a kościołem.
+7. Nazwa miejsca trafia na mapę, gdy podejdziesz do jego drzwi. Etap kończy się po odkryciu wszystkich siedemnastu.
 
 </details>
 
@@ -71,7 +74,9 @@ To propozycje. Każdą można zmienić.
 | Bohater | Bezimienny mężczyzna, szuka brata, który pracował w kopalni | Potrzebny był powód, żeby wejść do pustego miasta. |
 | Motyw soli | Ludzie sypali sól pod drzwi, „coś było pod solą” | Rozwija pomysł z kopalnią. |
 | Postacie | Około 4000 trójkątów, jedna tekstura 512x512, trzy odmiany zombie | Bliżej Resident Evil 3 niż Alone in the Dark, a nadal w stylu epoki. |
-| Śmierć | Powrót do ostatnio odkrytego miejsca | Zastępuje zapis, dopóki nie powstanie save room w domu nr 14. |
+| Śmierć | Do wyboru: ostatnio odkryte miejsce albo zapis z łóżka | Łóżko jest na razie jedno, więc sam zapis cofałby bardzo daleko. |
+| Zapis | Cztery miejsca, zapis nie leczy i nic nie kosztuje | Tak jak w Resident Evil 2, tylko bez taśm do maszyny. |
+| Skrzynia | Bez dna, przekłada całą kupkę przedmiotów | Kolejne save roomy pokażą tę samą zawartość. |
 
 Tła, przedmioty, dźwięk i muzyka powstały na potrzeby tej gry ze skryptów w `tools/`. Zasoby z zewnątrz są trzy. Ciała, twarze i ubrania postaci pochodzą z danych [MakeHuman](http://www.makehumancommunity.org) (domena publiczna, CC0), przerobionych i pomalowanych skryptami. Chód i bieg to nagrania z mocap.cs.cmu.edu, bazy Carnegie Mellon University (The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217). Można ich używać także w grach płatnych. Czcionka to [Jersey 10](https://fonts.google.com/specimen/Jersey+10) na licencji SIL OFL (`assets/fonts/Jersey10-OFL.txt`).
 
@@ -83,7 +88,7 @@ Tła, przedmioty, dźwięk i muzyka powstały na potrzeby tej gry ze skryptów w
 | `scripts/` | `main.gd` (przebieg gry), `world.gd` (kamery, tła, światło), `player.gd`, `zombie.gd`, `ui.gd` |
 | `shaders/` | Wygląd PS1: postacie, tła z głębią, dithering i CRT |
 | `assets/` | Gotowe tła, modele, dźwięki, ikony i mapa |
-| `data/world.json` | Kamery, ich strefy, kolizje i światła. Plik generowany, nie edytuj ręcznie. |
+| `data/world.json`, `data/rooms.json` | Kamery, ich strefy, kolizje i światła miasteczka i wnętrz. Pliki generowane, nie edytuj ręcznie. |
 | `tools/` | Skrypty, z których powstały zasoby |
 | `tests/` | Bot, który sam obchodzi miasteczko, próba walki i szukanie pułapek w kolizjach |
 
@@ -104,6 +109,8 @@ python tools/check_cameras.py                                # czy gracz jest ws
 
 Ulice, budynki i kamery opisuje `tools/blender/world.py`, a klocki, z których powstają (ściany, okna, ławki, płoty), `kit.py`. Drzewa i krzewy: `flora.py`. Położenia podaje się w pikselach mapy. `zones.py` sam dzieli teren między kamery. Postacie i animacje: `characters.py` (dane MakeHuman i nagrania ruchu, razem około 35 MB, pobierają się same przy pierwszym uruchomieniu). Ikony i obracane przedmioty: `items.py`. Mapa na pergaminie: `tools/ui/mapa.py`. Dźwięk: `tools/audio/synth.py` (wymaga `ffmpeg`). Logo: `tools/ui/logo.py`.
 
+Wnętrza buduje `tools/blender/rooms.py`, każde osobno, więc zmiana pokoju trwa kilka minut. Scenę otwierania drzwi renderuje `door.py`.
+
 ### Test
 
 ```
@@ -113,4 +120,4 @@ godot --headless --path . --fixed-fps 30 res://tests/combat.tscn     # 30 walk: 
 godot --headless --path . --fixed-fps 30 res://tests/monkey.tscn     # 260 wędrowców szuka miejsc, w których można utknąć
 ```
 
-Bot sam znajduje drogę do wszystkich 17 miejsc, walczy po drodze, płynie na wyspę i zapisuje zrzuty ekranu. Wariant `--menus` sprawdza opcje, ekwipunek, śmierć i powrót do punktu kontrolnego.
+Bot sam znajduje drogę do wszystkich 17 miejsc, walczy po drodze, płynie na wyspę i zapisuje zrzuty ekranu. W save roomie używa skrzyni, zapisuje grę i sprawdza, czy wczytanie oddaje ten sam stan. Wariant `--menus` sprawdza opcje, ekwipunek, śmierć, powrót do punktu kontrolnego i wczytanie gry z ekranu tytułowego.

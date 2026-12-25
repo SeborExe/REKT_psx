@@ -1,7 +1,8 @@
 class_name World
 extends Node3D
 ## Salt Town: tła z głębią, stałe kamery ze strefami, kolizje, postacie i miejsca do zbadania.
-## Dane pochodzą z data/world.json, który generuje tools/blender/render.py.
+## Dane pochodzą z data/world.json i data/rooms.json, które generują tools/blender/render.py i rooms.py.
+## Wnętrza stoją w tym samym świecie, tylko daleko od miasteczka.
 
 const BG_SHADER := preload("res://shaders/background.gdshader")
 const BG_PATH := "res://assets/backgrounds/%s.png"
@@ -9,6 +10,7 @@ const MAP_ORIGIN := Vector2(644, 638)  # fontanna, środek świata
 const MAP_SCALE := 0.16                # metry na piksel mapy
 const SHADOWS := 6
 const AWAKE_RANGE := 30.0              # dalsze postacie stoją w miejscu
+const ROOM_SIZE := 20.0                 # tak daleko od środka pokoju wciąż jest się w pokoju
 const WOOD := [Rect2(478, 625, 66, 29), Rect2(534, 643, 60, 28), Rect2(511, 673, 53, 11), Rect2(741, 511, 29, 48), Rect2(729, 212, 22, 50)]
 
 signal interacted(spot: Dictionary)
@@ -26,6 +28,7 @@ var gibs: Array[Gib] = []
 var spots: Array[Dictionary] = []
 
 var _bg: ShaderMaterial
+var _room := {}  # pokój, który pokazuje kamera, pusty na dworze
 var _cams := {}
 var _lights: Array[Dictionary] = []
 var _flicker := 1.0
@@ -39,7 +42,26 @@ var _sparks := {}
 static func data() -> Dictionary:
 	if _data.is_empty():
 		_data = JSON.parse_string(FileAccess.get_file_as_string("res://data/world.json"))
+		var inside: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/rooms.json"))
+		_data["rooms"] = inside["rooms"]
+		_data["cameras"].merge(inside["cameras"])
+		for list: String in ["lights", "colliders", "occluders"]:
+			_data[list].append_array(inside[list])
 	return _data
+
+
+## Pokój, w którym leży punkt, albo pusty słownik.
+static func room_at(p: Vector3) -> Dictionary:
+	for room: Dictionary in data()["rooms"].values():
+		if vec(room["offset"]).distance_to(p) < ROOM_SIZE:
+			return room
+	return {}
+
+
+## Miejsce w pokoju, podane w metrach od jego środka: x na wschód, y na północ.
+static func in_room(room: String, at: Vector2) -> Vector2:
+	var o := vec(data()["rooms"][room]["offset"])
+	return Vector2(o.x + at.x, o.z - at.y)
 
 
 static func vec(a: Array) -> Vector3:
@@ -52,6 +74,9 @@ static func px(p: Vector2) -> Vector2:
 
 
 static func map_px(p: Vector3) -> Vector2:
+	var room := room_at(p)
+	if not room.is_empty():
+		return Vector2(room["map"][0], room["map"][1])
 	return Vector2(p.x, p.z) / MAP_SCALE + MAP_ORIGIN
 
 
@@ -227,6 +252,8 @@ func set_camera(cam_name: String) -> void:
 	var c: Dictionary = data()["cameras"][cam_name]
 	camera.global_transform = Transform3D(Basis(vec(c["right"]), vec(c["up"]), vec(c["back"])), vec(c["pos"]))
 	camera.fov = c["fov"]
+	_room = data()["rooms"].get(c["room"], {})
+	_bg.set_shader_parameter("mist", 0.35 if _room.is_empty() else 0.0)
 	_bg.set_shader_parameter("image_on", load(BG_PATH % cam_name))
 	_bg.set_shader_parameter("image_off", load(BG_PATH % (cam_name + ("_off" if c["flicker"] else ""))))
 	_bg.set_shader_parameter("depth_map", load(BG_PATH % (cam_name + "_depth")))
@@ -260,10 +287,14 @@ func sees(from: Vector3, to: Vector3) -> bool:
 
 func _process(delta: float) -> void:
 	_flicker_timer -= delta
-	if _flicker_timer <= 0.0:
+	if _room.get("fire", false):  # ogień w piecyku pełga, a nie gaśnie jak zepsuta latarnia
+		if _flicker_timer <= 0.0:
+			_flicker_target = randf_range(0.55, 1.0)
+			_flicker_timer = randf_range(0.06, 0.2)
+	elif _flicker_timer <= 0.0:
 		_flicker_target = 1.0 if randf() < 0.6 else randf_range(0.0, 0.7)
 		_flicker_timer = randf_range(0.04, 0.16) if _flicker_target < 1.0 or randf() < 0.4 else randf_range(0.5, 2.6)
-	_flicker = move_toward(_flicker, _flicker_target, delta * 14.0)
+	_flicker = move_toward(_flicker, _flicker_target, delta * (14.0 if _room.is_empty() else 3.5))
 	_flash = move_toward(_flash, 0.0, delta * 11.0)
 
 
@@ -307,8 +338,8 @@ func _physics_process(delta: float) -> void:
 func _moonlight(m: ShaderMaterial) -> void:
 	var d := data()
 	m.set_shader_parameter("moon_dir", vec(d["moon"]["dir"]))
-	m.set_shader_parameter("moon_col", vec(d["moon"]["color"]) * d["moon"]["energy"])
-	m.set_shader_parameter("ambient", vec(d["sky"]) * 1.7 + Vector3(0.9, 0.7, 0.4) * _flash * 0.25)
+	m.set_shader_parameter("moon_col", vec(d["moon"]["color"]) * d["moon"]["energy"] if _room.is_empty() else Vector3.ZERO)
+	m.set_shader_parameter("ambient", (vec(d["sky"]) * 1.7 if _room.is_empty() else vec(_room["ambient"])) + Vector3(0.9, 0.7, 0.4) * _flash * 0.25)
 
 
 func _find_places() -> void:
@@ -322,6 +353,8 @@ func _find_places() -> void:
 
 
 func on_wood(p: Vector3) -> bool:
+	if not _room.is_empty():
+		return true
 	var m := map_px(p)
 	return WOOD.any(func(r: Rect2) -> bool: return r.has_point(m))
 
@@ -334,9 +367,11 @@ func spot_in_reach() -> Dictionary:
 	for s in spots:
 		var to: Vector2 = s["at"] - p
 		var d := to.length()
-		if d < s.get("r", 1.2) and (d < 0.45 or f.dot(to / d) > 0.25) and d < best_d:
+		var ahead := f.dot(to / maxf(d, 0.01))
+		var score := d * (1.6 - ahead)  # z dwóch miejsc obok siebie wygrywa to, na które się patrzy
+		if d < s.get("r", 1.2) and (d < 0.45 or ahead > 0.25) and score < best_d:
 			best = s
-			best_d = d
+			best_d = score
 	return best
 
 
@@ -378,6 +413,17 @@ func free_spot(from: Vector3) -> Vector3:
 			if get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty():
 				return p
 	return Vector3.INF
+
+
+## Przestawia gracza w inne miejsce świata, na przykład za drzwi. Kamera wybierze się sama.
+func move_player(at: Vector2, yaw: float) -> void:
+	player.position = Vector3(at.x, 0, at.y)
+	player.yaw = yaw
+	camera_name = ""
+	for z in zombies:  # nic nie czeka tuż za drzwiami
+		if not z.lying() and z.position.distance_to(player.position) < 7.0 and z.home.distance_to(player.position) > 7.0:
+			z.position = z.home
+			z.state = Zombie.State.WANDER
 
 
 ## Czy coś właśnie poluje na gracza w pobliżu. Od tego zależy muzyka.

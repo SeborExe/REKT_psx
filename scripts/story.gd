@@ -69,7 +69,7 @@ const SPOTS := [
 	{"id": "mine", "px": Vector2(535, 226), "r": 1.6, "sound": true, "place": 12},
 	{"id": "barn13", "px": Vector2(630, 342), "r": 1.6, "sound": true, "place": 13},
 	{"id": "chained", "px": Vector2(724, 416), "r": 1.6, "sound": true, "place": 14},
-	{"id": "stairs", "px": Vector2(774, 474), "r": 1.9, "place": 14},
+	{"id": "stairs", "px": Vector2(774, 474), "r": 1.9, "place": 14, "door": "schronienie"},
 	{"id": "priest", "px": Vector2(745, 361), "r": 1.6, "sound": true, "place": 15},
 	{"id": "house16", "px": Vector2(740, 188), "r": 1.6, "sound": true, "place": 16},
 	{"id": "villa", "px": Vector2(1107, 352), "r": 1.6, "sound": true, "place": 17},
@@ -90,6 +90,22 @@ const SPOTS := [
 	{"id": "bridge", "px": Vector2(750.5, 238), "r": 1.7},
 	{"id": "field", "px": Vector2(634, 236), "r": 1.6},
 ]
+
+## Wnętrza. back i back_yaw: gdzie staje się po wyjściu na dwór, spots: jak wyżej, ale "at" to metry od środka pokoju (wschód, północ).
+## pillow: gdzie leży śpiący bohater, już w układzie gry.
+const ROOMS := {
+	"schronienie": {"name": "Dom przy zboczu", "back": Vector2(778, 483), "back_yaw": 0.0, "bed_camera": "schron_sen", "pillow": Vector3(-2.40, 0.45, -2.05), "pillow_yaw": PI / 2.0, "spots": [
+		{"id": "room_door", "at": Vector2(0.6, -2.6), "r": 1.3, "exit": true},
+		{"id": "trunk", "at": Vector2(-2.9, -0.62), "r": 1.7},
+		{"id": "bed", "at": Vector2(-2.1, 1.9), "r": 1.7},
+		{"id": "books", "at": Vector2(2.15, 2.4), "r": 1.4},
+		{"id": "desk", "at": Vector2(0.3, 2.3), "r": 1.6},
+		{"id": "stove", "at": Vector2(2.75, 0.62), "r": 1.5},
+		{"id": "armchair", "at": Vector2(2.4, -1.5), "r": 1.4},
+		{"id": "radio", "at": Vector2(1.55, -2.35), "r": 1.2},
+		{"id": "suitcases", "at": Vector2(-2.7, -2.2), "r": 1.2},
+	]},
+}
 
 ## Zombie w miasteczku. Pierwszy żeruje w altance i ma własną scenkę.
 const ZOMBIES := [
@@ -115,7 +131,14 @@ const LOOK := {
 	"mine": ["Kopalnia soli. Wrota zabezpieczono łańcuchem.", "To tutaj pracował mój brat."],
 	"barn13": ["Większa stodoła. Łańcuch trzyma mocno.", "Pachnie sianem i czymś jeszcze."],
 	"chained": ["Parter opleciono łańcuchami. Bez narzędzia nie wejdę.", "Zza drzwi ciągnie chłodem, jak z szybu."],
-	"stairs": ["Schody od strony zbocza. Na górze pali się ciepłe światło.", "Skrzynia, łóżko, książki. Tu będzie można odpocząć.\n" + NEXT_STAGE],
+	"stairs": ["Schody od strony zbocza. Na górze pali się ciepłe światło.", "Drzwi nie są zamknięte."],
+	"trunk": ["Stary kufer. Zmieści się w nim wszystko, czego nie chcę nosić."],
+	"books": ["Książki o górnictwie, modlitewniki, kilka powieści.", "Połowa ma kartki sztywne od soli."],
+	"desk": ["Otwarty zeszyt. Ktoś liczył w nim dni i worki soli.", "Przy jedenastym października nie ma już liczby. Tylko kreska przez całą stronę."],
+	"stove": ["Piecyk jest gorący. Ktoś dołożył do ognia niedawno.", "Dziwne. Na schodach nie było żadnych śladów."],
+	"armchair": ["Wytarty fotel. Aż kusi, żeby usiąść.", "Zegar nad nim stanął na 3:07."],
+	"radio": ["Radio. Na każdej stacji ten sam szum.", "Kiedy podkręcam głośność, szum zaczyna oddychać."],
+	"suitcases": ["Spakowane walizki. Właściciel nie zdążył po nie wrócić."],
 	"priest": ["Dom księdza. Zamknięty.", "Na balkonie leży porzucona sutanna."],
 	"house16": ["Dom za mostkiem. Zamknięty na głucho."],
 	"villa": ["Wielka willa. Okna ciemne, a przy drzwiach palą się lampy.", "Zamknięte. Ale ktoś je dla mnie zapalił."],

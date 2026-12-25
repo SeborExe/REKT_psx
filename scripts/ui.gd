@@ -343,17 +343,9 @@ func inventory() -> String:
 			for n in nodes:
 				n.queue_free()
 			nodes = []
-			for k in 8:
-				var cell := panel(Rect2(130 + (k % 2) * 92, 26 + floorf(k / 2.0) * 38, 88, 36), Color(0.03, 0.04, 0.05), Color(0.2, 0.22, 0.24))
-				nodes.append(cell)
-				if k < Game.items.size():
-					var item: String = Game.items[k]
-					var icon := picture(cell, "res://assets/items/%s.png" % ICONS[item], Vector2(20, 1))
-					icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-					icon.size = Vector2(45, 34)
-					var count: int = Game.loaded if item == "revolver" else Game.counts[item]
-					if item in ["revolver", "ammo"] or count > 1:
-						label(cell, str(count), Rect2(66, 20, 18, 14), CREAM, HORIZONTAL_ALIGNMENT_RIGHT)
+			for k in Game.POCKETS:
+				var item: String = Game.items[k] if k < Game.items.size() else ""
+				nodes.append(_cell(Rect2(130 + (k % 2) * 92, 26 + floorf(k / 2.0) * 38, 88, 36), item, Game.counts.get(item, 0)))
 		for k in nodes.size():
 			(nodes[k].get_theme_stylebox("panel") as StyleBoxFlat).border_color = RED if k == selected else Color(0.2, 0.22, 0.24)
 		var c := Game.condition()
@@ -368,7 +360,7 @@ func inventory() -> String:
 			break
 		var move := Vector2i(int(pressed("right")) - int(pressed("left")), int(pressed("back")) - int(pressed("forward")))
 		if move != Vector2i.ZERO:
-			selected = posmod(selected + move.x + move.y * 2, 8)
+			selected = posmod(selected + move.x + move.y * 2, Game.POCKETS)
 			Sfx.play("ui_move")
 		elif pressed("action") and current != "":
 			Sfx.play("ui_ok")
@@ -395,6 +387,169 @@ func inventory() -> String:
 	await frame()
 	modal = false
 	return result
+
+
+## Kratka z ikoną przedmiotu i liczbą sztuk.
+func _cell(rect: Rect2, item: String, count: int) -> Panel:
+	var cell := panel(rect, Color(0.03, 0.04, 0.05), Color(0.2, 0.22, 0.24))
+	if item == "":
+		return cell
+	var icon := picture(cell, "res://assets/items/%s.png" % ICONS[item], Vector2((rect.size.x - 45.0) / 2.0 - 2.0, 1))
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.size = Vector2(45, 34)
+	if item == "revolver":
+		count = Game.loaded
+	if item in ["revolver", "ammo"] or count > 1:
+		label(cell, str(count), Rect2(rect.size.x - 28, 20, 24, 14), CREAM, HORIZONTAL_ALIGNMENT_RIGHT)
+	return cell
+
+
+## Skrzynia jak w Resident Evil: po lewej kieszenie, po prawej skrzynia, akcja przekłada całą kupkę.
+func trunk() -> void:
+	const ROWS := 4
+	modal = true
+	Sfx.play("trunk_open", -4.0)
+	await frame()
+	var bg := black()
+	bg.color = Color(0.030, 0.024, 0.020)
+	var heads: Array[Label] = [label(self, "EKWIPUNEK", Rect2(10, 5, 142, 16)), label(self, "SKRZYNIA", Rect2(168, 5, 142, 16))]
+	var info := panel(Rect2(10, 182, 300, 50), Color(0.03, 0.04, 0.05), Color(0.25, 0.28, 0.30))
+	var text := label(info, "", Rect2(8, 2, 284, 46))
+	var up := label(self, "▲", Rect2(228, 14, 16, 12), RED)
+	var down := label(self, "▼", Rect2(228, 170, 16, 12), RED)
+	var at := Vector2i.ZERO  # kolumny 0 i 1 to kieszenie, 2 i 3 to skrzynia
+	var top := 0
+	var note := ""
+	var cells := {}
+	var rebuild := true
+	while true:
+		var stored: Array = Game.box.keys()
+		var rows := maxi(ROWS, ceili((stored.size() + 1) / 2.0))
+		if rebuild:
+			rebuild = false
+			for c: Panel in cells.values():
+				c.queue_free()
+			cells = {}
+			for y in ROWS:
+				for x in 4:
+					var k := y * 2 + x if x < 2 else (y + top) * 2 + x - 2
+					var list: Array = Game.items if x < 2 else stored
+					var item: String = list[k] if k < list.size() else ""
+					var count: int = Game.counts.get(item, 0) if x < 2 else Game.box.get(item, 0)
+					cells[Vector2i(x, y)] = _cell(Rect2((10 if x < 2 else 24) + x * 72, 26 + y * 38, 70, 36), item, count)
+		var inside := at.x >= 2
+		for c: Vector2i in cells:
+			(cells[c].get_theme_stylebox("panel") as StyleBoxFlat).border_color = RED if c == at else Color(0.2, 0.22, 0.24)
+		for i in 2:
+			heads[i].modulate = Color(0.95, 0.25, 0.2) if inside == (i == 1) else Color(0.55, 0.55, 0.55)
+		up.visible = top > 0
+		down.visible = top + ROWS < rows
+		var index := (at.y + top) * 2 + at.x - 2 if inside else at.y * 2 + at.x
+		var from: Array = stored if inside else Game.items
+		var current: String = from[index] if index < from.size() else ""
+		text.text = note if note != "" else ("%s\n%s" % [ITEMS[current]["name"], "Akcja: zabierz ze skrzyni" if inside else "Akcja: schowaj do skrzyni"] if current != "" else "")
+		await frame()
+		var move := Vector2i(int(pressed("right")) - int(pressed("left")), int(pressed("back")) - int(pressed("forward")))
+		if pressed("cancel") or pressed("inventory"):
+			break
+		elif move != Vector2i.ZERO:
+			note = ""
+			Sfx.play("ui_move")
+			at.x = posmod(at.x + move.x, 4)
+			at.y += move.y
+			if at.x >= 2 and at.y in [-1, ROWS]:  # skrzynia nie ma dna, więc jej lista się przewija
+				top = clampi(top + move.y, 0, rows - ROWS)
+				at.y = clampi(at.y, 0, ROWS - 1)
+				rebuild = true
+			at.y = posmod(at.y, ROWS)
+		elif pressed("action") and current != "":
+			if not inside:
+				Game.store(current)
+			elif not Game.retrieve(current):
+				note = "Mam pełne kieszenie."
+			Sfx.play("ui_ok" if note == "" else "ui_back")
+			top = clampi(top, 0, maxi(0, ceili((Game.box.size() + 1) / 2.0) - ROWS))
+			rebuild = true
+	Sfx.play("trunk_shut", -4.0)
+	for n: Node in get_children():
+		n.queue_free()
+	await frame()
+	modal = false
+
+
+## Lista zapisów. Przy zapisie można wybrać każde miejsce, przy wczytywaniu tylko zajęte. Zwraca numer albo 0.
+func slots(title: String, saving: bool) -> int:
+	modal = true
+	await frame()
+	var bg := black()
+	bg.color = Color(0.022, 0.028, 0.036)
+	label(bg, title, Rect2(10, 8, 300, 16), RED, HORIZONTAL_ALIGNMENT_CENTER)
+	var saves: Array[Dictionary] = []
+	var boxes: Array[Panel] = []
+	for i in Game.SLOTS:
+		var d := Game.read_save(i + 1)
+		saves.append(d)
+		var p := panel(Rect2(20, 32 + i * 46, 280, 42), Color(0.03, 0.04, 0.05))
+		p.reparent(bg)
+		boxes.append(p)
+		label(p, str(i + 1), Rect2(8, 11, 16, 16), DIM)
+		if d.is_empty():
+			label(p, "Pusty", Rect2(30, 11, 200, 16), DIM)
+			continue
+		var t := int(d["state"]["played"])
+		label(p, d["place"], Rect2(30, 3, 180, 16))
+		label(p, d["date"], Rect2(30, 20, 180, 16), DIM)
+		label(p, "%d:%02d:%02d" % [t / 3600, t / 60 % 60, t % 60], Rect2(200, 3, 72, 16), CREAM, HORIZONTAL_ALIGNMENT_RIGHT)
+		label(p, "%d/%d miejsc" % [d["found"], Story.PLACES.size()], Rect2(180, 20, 92, 16), DIM, HORIZONTAL_ALIGNMENT_RIGHT)
+	var at := 0
+	if not saving:  # od razu najnowszy zapis
+		for i in saves.size():
+			if not saves[i].is_empty() and (saves[at].is_empty() or saves[i]["date"] > saves[at]["date"]):
+				at = i
+	var result := 0
+	while true:
+		for i in boxes.size():
+			(boxes[i].get_theme_stylebox("panel") as StyleBoxFlat).border_color = RED if i == at else Color(0.2, 0.22, 0.24)
+		await frame()
+		var step := int(pressed("back")) - int(pressed("forward"))
+		if step != 0:
+			at = posmod(at + step, saves.size())
+			Sfx.play("ui_move")
+		elif pressed("cancel") or pressed("inventory"):
+			Sfx.play("ui_back")
+			break
+		elif pressed("action"):
+			if saves[at].is_empty() and not saving:
+				Sfx.play("ui_back")
+			elif saves[at].is_empty() or not saving or await ask("Zastąpić zapis %d?" % (at + 1)):
+				Sfx.play("ui_ok")
+				result = at + 1
+				break
+	bg.queue_free()
+	await frame()
+	modal = false
+	return result
+
+
+## Drzwi otwierają się w ciemności, a gra w tym czasie przestawia świat. Akcja skraca scenę.
+func door() -> void:
+	const FRAMES := 24
+	var sheet := AtlasTexture.new()
+	sheet.atlas = load("res://assets/ui/drzwi.png")
+	var view := TextureRect.new()
+	view.texture = sheet
+	view.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(view)
+	Sfx.play("door_open", -3.0)
+	var t := 0.0
+	await frame()
+	while t < 1.9 and not pressed("action"):
+		var k := clampi(3 + int(t / 2.0 * (FRAMES - 3)), 0, FRAMES - 1)
+		sheet.region = Rect2(k % 6 * 320, floorf(k / 6.0) * 240, 320, 240)
+		view.modulate = Color.WHITE * minf(1.0, t / 0.25)
+		await frame()
+		t += get_process_delta_time()
+	view.queue_free()
 
 
 ## Małe menu przy wybranym przedmiocie. Zwraca 0 (użyj), 1 (obejrzyj) albo -1.
