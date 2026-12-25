@@ -116,6 +116,34 @@ def add(p, q):
     return out
 
 
+def reach(pose, bone):
+    """Obrót i położenie początku kości w podanej pozie."""
+    p, a, _ = SKELETON[bone]
+    r = Matrix.Identity(3)
+    for ang, ax in zip(pose.get(bone, (0, 0, 0)), "XYZ"):
+        r = Matrix.Rotation(math.radians(ang), 3, ax) @ r
+    if p is None:
+        return np.array(r), np.array(a)
+    pr, ph = reach(pose, p)
+    return pr @ np.array(r), ph + pr @ np.array(a - SKELETON[p][1])
+
+
+def both_hands(pose):
+    """Dobiera lewą rękę tak, żeby trzymała broń dokładnie jak w AIM, dokądkolwiek pójdzie prawa."""
+    from scipy.optimize import least_squares
+    left = ("arm.L", "fore.L", "hand.L")
+    (r, p), (r2, p2) = reach(AIM, "hand.R"), reach(AIM, "hand.L")
+    turn, off = r.T @ r2, r.T @ (p2 - p)
+    r, p = reach(pose, "hand.R")
+    start = np.concatenate([pose[b] for b in left])
+
+    def miss(x):
+        hr, hp = reach(merge(pose, {b: tuple(x[3 * i:3 * i + 3]) for i, b in enumerate(left)}), "hand.L")
+        return np.concatenate([(hp - p - r @ off) * 40, (hr - r @ turn).ravel() * 1.5, (x - start) * .01, [max(0, x[3] + 5) * .3]])
+    x = least_squares(miss, start).x
+    return merge(pose, {b: tuple(float(v) for v in x[3 * i:3 * i + 3]) for i, b in enumerate(left)})
+
+
 def motion(name, dur, k=1.0, each=None, over=None, flight=False, back=False):
     """Chód z nagrania: cykl trwa dur sekund i zaczyna się, gdy lewa pięta dotyka ziemi.
 
@@ -156,8 +184,9 @@ def alive(pose, dur, sway, seed=0, base=None):
 
 STAND = {"arm.L": (2, -4, 0), "arm.R": (2, 4, 0), "fore.L": (-14, 0, 0), "fore.R": (-14, 0, 0), "thigh.L": (-3, -3, 0), "thigh.R": (2, 3, 0),
          "shin.L": (5, 0, 0), "shin.R": (4, 0, 0), "foot.L": (-2, 0, 8), "foot.R": (-6, 0, -10), "chest": (2, 0, 0), "head": (1, 0, 0)}
-AIM = {"chest": (4, 0, 9), "spine": (2, 0, 6), "head": (0, 0, -13), "arm.R": (-84, 0, 17), "fore.R": (-6, 0, 6), "hand.R": (0, 0, 0),
-       "arm.L": (-76, 0, -30), "fore.L": (-22, 0, -38), "thigh.L": (-16, -4, 0), "shin.L": (17, 0, 0), "foot.L": (-1, 0, 4),
+# lufa patrzy dokładnie przed siebie (-Y): nadgarstek prawej ręki prostuje to, o ile ramię schodzi się do środka
+AIM = {"chest": (4, 0, 5), "spine": (3, 0, 3), "head": (1, 0, -8), "arm.R": (-62.1, -4.6, 15.1), "fore.R": (-58.4, 8.5, 8), "hand.R": (25.9, 20, 4.3),
+       "arm.L": (-80.9, 9.9, -29.2), "fore.L": (-14, -2, -19.2), "hand.L": (-2.2, 2.5, 5.5), "thigh.L": (-16, -4, 0), "shin.L": (17, 0, 0), "foot.L": (-1, 0, 4),
        "thigh.R": (10, 6, -10), "shin.R": (9, 0, 0), "foot.R": (-19, 0, -14)}
 LIE_BACK = {"hips": (-88, 0, 0), "spine": (-2, 0, 0), "chest": (2, 0, 4), "head": (-6, 0, 34), "arm.L": (-6, -58, 0), "arm.R": (-10, 34, 0), "fore.L": (-34, 0, 0), "fore.R": (-12, 0, 0),
             "thigh.L": (-14, -9, 0), "shin.L": (28, 0, 0), "thigh.R": (0, 12, 0), "shin.R": (6, 0, 0), "foot.L": (30, 0, 20), "foot.R": (30, 0, -24)}
@@ -179,14 +208,15 @@ def hero_anims(A):
     A.make("limp", motion("walk_slouch", 1.2, .8, each={"thigh.L": .5, "shin.L": .45, "arm.R": .6}, over=limp))
     A.make("idle_hurt", alive(None, 4.8, {"hips": (0, 1.5, 1), "head": (3, 2, 4), "fore.L": (3, 0, 3)}, 5, breath(limp(STAND, 0), 4.8, 2.2)))
     low = add(AIM, {"arm.R": (46, 0, 8), "arm.L": (40, 0, 4), "fore.R": (-50, 0, 4), "fore.L": (-40, 0, -6), "chest": (3, 0, -5), "head": (4, 0, 4)})
-    A.make("aim", [(0, STAND), (.10, low), (.20, add(AIM, {"arm.R": (-4, 0, 0), "arm.L": (-4, 0, 0), "spine": (2, 0, 0)})), (.30, AIM)])
+    A.make("aim", [(0, STAND), (.10, low), (.20, both_hands(add(AIM, {"arm.R": (-4, 0, 0), "spine": (2, 0, 0)}))), (.30, AIM)])
     steady = {"chest": (.5, .4, .7), "arm.R": (.7, 0, .6), "arm.L": (.7, 0, .6), "head": (.6, .4, .6), "hips": (.3, .6, .5)}
     A.make("aim_idle", alive(AIM, 4.2, steady, 7, breath(AIM, 4.2, .45)))
     # odrzut: nadgarstki i łokcie podrywają lufę, bark cofa się, a ciało dogania ruch i wraca z lekkim wahnięciem
-    kick = {"arm.R": (-11, 0, 3), "fore.R": (-17, 0, 0), "hand.R": (-14, 0, 0), "arm.L": (-10, 0, 2), "fore.L": (-13, 0, -5), "hand.L": (-9, 0, 0), "chest": (-4, 0, -5), "head": (2, 0, 3)}
-    ride = {"arm.R": (-16, 0, 3), "fore.R": (-9, 0, 0), "hand.R": (-9, 0, 0), "arm.L": (-15, 0, 2), "fore.L": (-7, 0, -3), "chest": (-7, 0, -5), "spine": (-4, 0, -2), "head": (3, 0, 3), "thigh.R": (4, 0, 0), "shin.R": (5, 0, 0), "shin.L": (4, 0, 0)}
+    kick = {"arm.R": (-7, 0, 2), "fore.R": (-9, 0, 0), "hand.R": (-11, 0, 0), "arm.L": (-10, 0, 2), "fore.L": (-13, 0, -5), "hand.L": (-9, 0, 0), "chest": (-4, 0, -5), "head": (2, 0, 3)}
+    ride = {"arm.R": (-11, 0, 2), "fore.R": (-6, 0, 0), "hand.R": (-6, 0, 0), "arm.L": (-15, 0, 2), "fore.L": (-7, 0, -3), "chest": (-7, 0, -5), "spine": (-4, 0, -2), "head": (3, 0, 3), "thigh.R": (4, 0, 0), "shin.R": (5, 0, 0), "shin.L": (4, 0, 0)}
     dip = {"arm.R": (3, 0, 0), "arm.L": (3, 0, 0), "hand.R": (3, 0, 0), "chest": (1.5, 0, 1), "spine": (1, 0, 0), "head": (-1, 0, 0)}
-    A.make("shoot", [(0, add(AIM, {k: tuple(x * .6 for x in v) for k, v in kick.items()})), (.034, add(AIM, kick)), (.10, add(AIM, ride)), (.24, add(AIM, {k: tuple(x * .3 for x in v) for k, v in ride.items()})), (.36, add(AIM, dip)), (.52, AIM)])
+    share = lambda q, k: {b: tuple(x * k for x in v) for b, v in q.items()}
+    A.make("shoot", [(0, both_hands(add(AIM, share(kick, .6)))), (.034, both_hands(add(AIM, kick))), (.10, both_hands(add(AIM, ride))), (.24, both_hands(add(AIM, share(ride, .3)))), (.36, both_hands(add(AIM, dip))), (.52, AIM)])
     down, up = add(AIM, {"arm.R": (40, 0, 6), "fore.R": (-52, 0, 18), "arm.L": (34, 0, 4), "fore.L": (-54, 0, -12), "head": (24, 0, 0), "chest": (3, 0, -4)}), {"arm.L": (22, 0, 6), "fore.L": (16, 0, 0), "head": (-3, 0, 4)}
     spill = add(down, {"hand.R": (-46, 0, 0), "arm.R": (-14, 0, 0), "head": (-6, 0, 0)})
     A.make("reload", [(0, AIM), (.22, down), (.34, spill), (.46, down), (.62, add(down, up)), (.82, add(down, {"hand.R": (4, 0, 0)})), (.98, add(down, up)), (1.18, down), (1.28, add(down, {"hand.R": (12, 0, 8), "arm.L": (-4, 0, 0)})), (1.38, down), (1.6, AIM)])

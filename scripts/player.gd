@@ -208,14 +208,14 @@ func _track(delta: float) -> bool:
 		_target = world.closest_body(global_position, facing(), BODY_RANGE)
 	if _target == null:
 		return true
-	return turn_towards(_target.aim_point(), delta * 12.0) < 0.3
+	return turn_towards(_target.aim_point(), delta * 12.0) < 0.12
 
 
-## Pochyla ręce i głowę ku celowi, który leży albo się czołga.
+## Pochyla ręce i głowę ku celowi: do stojącego odrobinę, do leżącego albo czołgającego się mocno.
 func _tilt(delta: float) -> void:
 	var want := 0.0
-	if state == State.AIM and _target and not _target.upright():
-		want = clampf(atan2(1.2, _target.aim_point().distance_to(global_position)), 0.0, 0.8)
+	if state == State.AIM and _target:
+		want = clampf(atan2(0.15 if _target.upright() else 1.2, _target.aim_point().distance_to(global_position)), 0.0, 0.8)
 	_pitch = move_toward(_pitch, want, delta * 4.0)
 	bend("arm.L", Vector3(_pitch * 0.85, 0, 0))
 	bend("arm.R", Vector3(_pitch * 0.9, 0, 0))
