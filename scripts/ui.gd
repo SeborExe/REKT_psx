@@ -1060,8 +1060,10 @@ func caption(text: String, seconds: float) -> bool:
 ## Podsumowanie po zakończeniu dema.
 func ending() -> void:
 	modal = true
-	var bg := art(self, "res://assets/ui/menu.png")
-	bg.modulate = Color(0.34, 0.34, 0.36)
+	var bay := Harbour.new()
+	bay.calm = true
+	add_child(bay)
+	black().color = Color(0, 0, 0, 0.55)
 	art(self, "res://assets/ui/logo.png", Rect2(70, 2, 180, 81))
 	title(self, "KONIEC DEMA", Rect2(0, 84, 320, 24), 20, RED, HORIZONTAL_ALIGNMENT_CENTER)
 	label(self, Story.THE_END, Rect2(0, 109, 320, 16), CREAM, HORIZONTAL_ALIGNMENT_CENTER, 13)

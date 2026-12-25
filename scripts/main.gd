@@ -110,12 +110,12 @@ func _run() -> void:
 ## Zwraca true, gdy zaczyna się nowa gra, a false po wczytaniu zapisu.
 func _title() -> bool:
 	_fade = 0.0
-	Sfx.ambience("amb_port", -12.0)
+	Sfx.ambience("amb_storm", -9.0)
 	Sfx.music("music_title", -3.0)
 	var harbour := Harbour.new()
 	ui.add_child(harbour)
-	ui.art(ui, "res://assets/ui/logo.png", Rect2(2, 4, 240, 108))
-	ui.label(ui, "demo 1.5.1", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
+	ui.art(ui, "res://assets/ui/logo.png", Rect2(6, 5, 200, 90))
+	ui.label(ui, "demo 1.6", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
 	ui.label(ui, "Strzałki: wybór     Enter: zatwierdź", Rect2(16, 224, 200, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_LEFT, 10)
 	fade(1.0, 1.5)
 	var fresh := true
@@ -138,8 +138,8 @@ func _title() -> bool:
 				get_tree().quit()
 	Sfx.play("gunshot", -8.0, 0.7)
 	Sfx.music("")
-	harbour.strike(-4.0, 1.8)
-	await ui.wait(0.35)
+	harbour.strike("c", -1.0)
+	await ui.wait(0.6)
 	await fade(0.0, 1.5)
 	_clear_ui()
 	return fresh

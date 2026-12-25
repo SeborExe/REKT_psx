@@ -683,12 +683,8 @@ def fields():
     heap((X(604), Y(366), 0), 1.0, .9, flat((0.30, 0.22, 0.09), .95, .9), 4); cc(X(604), Y(366), .9)
 
 
-def island():
-    """Wyspa z mięsnym krzyżem i grobowcem."""
-    x0, y0, x1, y1 = rc(*ISLAND)
-    bx(x0, y0, -.6, x1, y1, .0, slabs((0.36, 0.35, 0.32), 1.6, .9))
-    bx(*rc(366, 740, 408, 756)[:2], -.4, *rc(366, 740, 408, 756)[2:], -.004, slabs((0.30, 0.29, 0.27), 1.1, .6))
-    c, y = X(326), Y(748)
+def meat_cross(c, y):
+    """Krzyż z mięsa i soli, wysoki na osiem metrów."""
     me = bpy.data.metaballs.new("cross")
     me.resolution = .11
     me.threshold = .55
@@ -718,7 +714,16 @@ def island():
     m = bpy.data.meshes.new_from_object(tmp.evaluated_get(bpy.context.evaluated_depsgraph_get()))
     bpy.data.objects.remove(tmp)
     m.materials.clear(); m.materials.append(flesh()); m.shade_smooth()
-    put(m, c, y); cc(c, y, 1.75)
+    put(m, c, y)
+
+
+def island():
+    """Wyspa z mięsnym krzyżem i grobowcem."""
+    x0, y0, x1, y1 = rc(*ISLAND)
+    bx(x0, y0, -.6, x1, y1, .0, slabs((0.36, 0.35, 0.32), 1.6, .9))
+    bx(*rc(366, 740, 408, 756)[:2], -.4, *rc(366, 740, 408, 756)[2:], -.004, slabs((0.30, 0.29, 0.27), 1.1, .6))
+    c, y = X(326), Y(748)
+    meat_cross(c, y); cc(c, y, 1.75)
     # płyty grobowca od wschodu, z mosiężną kłódką
     g, d = c + 3.6, stone((0.28, 0.27, 0.25), 1.3, False)
     bx(g - 1.4, y - 1.2, 0, g + 1.4, y + 1.2, .22, d); box((g, y - .58, .22), (2.5, 1.12, .14), d); box((g, y + .58, .22), (2.5, 1.12, .14), d)

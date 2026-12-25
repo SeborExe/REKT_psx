@@ -196,6 +196,22 @@ def amb_port():
     return loop(x, 3)
 
 
+def amb_storm():
+    """Sztorm na ekran tytułowy: wycie wichru, ulewa, fale o pale i skrzypiąca latarnia."""
+    d = 27
+    x = filt(noise(d), 30, 260) * slow(d, .45, .35, 1) * 5.0
+    for lo, hi, rate, g in ((330, 430, .55, 2.6), (560, 680, .8, 1.8), (900, 1060, 1.1, .9)):  # wycie w linach i szczelinach
+        x += filt(noise(d), lo, hi, .08) * slow(d, rate, 0, 1) ** 2.2 * g
+    x += filt(noise(d), 1500, 7500) * slow(d, .7, .55, 1) * .34
+    for _ in range(13):
+        k = rng.uniform(1.4, 2.8); n = int(k * SR)
+        put(x, filt(noise(k), 90, 1300) * np.sin(np.pi * np.linspace(0, 1, n) ** .6) ** 2, rng.uniform(0, d - 3), rng.uniform(.7, 1.5))
+    for i in range(9):
+        put(x, creak(rng.uniform(.5, 1.1), 16, 40), i * 2.7 + rng.uniform(0, .9), .16)
+        put(x, metal_hit([(820, 1), (1370, .6), (2650, .3)], .5, .09), i * 2.7 + rng.uniform(.3, 1.6), .06)
+    return loop(np.tanh(x * .55), 3)
+
+
 def amb_town():
     d = 38
     x = wind(d, .4, 1, .22) * .6
@@ -817,7 +833,7 @@ SOUNDS = {
     "zombie_attack": (lambda: reverb(voice(1.2, [120, 185, 150, 96], [O_, A_, E_, A_], .5, .8), .7, .2), .85), "zombie_scream": (lambda: reverb(voice(1.05, [210, 420, 455, 300, 170], [E_, A_, A_, E_, O_], .7, .95), .8, .28), .95), "zombie_hit": (lambda: voice(.55, [170, 140, 90], [E_, A_, O_], .5, .8), .8), "zombie_death": (lambda: reverb(voice(2.1, [165, 150, 96, 58], [A_, A_, O_, U_], .6, .9), .8, .25), .85),
     "hero_hurt": (lambda: voice(.42, [175, 205, 130], [A_, E_, A_], .3, .25), .75), "hero_death": (lambda: reverb(voice(1.5, [200, 170, 120, 84], [A_, A_, O_, U_], .4, .4), .8, .2), .8),
     "row": (row, .6),
-    "amb_port": (amb_port, .5), "amb_town": (amb_town, .5), "music_title": (music_title, .7), "music_danger": (music_danger, .6),
+    "amb_port": (amb_port, .5), "amb_storm": (amb_storm, .6), "amb_town": (amb_town, .5), "music_title": (music_title, .7), "music_danger": (music_danger, .6),
     "amb_room": (amb_room, .4), "door_open": (door_open, .6), "door_shut": (door_shut, .75),
     "trunk_open": (trunk_open, .55), "trunk_shut": (trunk_shut, .6), "saved": (saved, .4),
 }
