@@ -172,7 +172,7 @@ const ROOMS := {
 	]},
 	"sklep": {"name": "Sklep", "back": Vector2(702, 785), "back_yaw": -PI / 2.0, "yaw": PI / 2.0, "spots": [
 		{"id": "shop_door", "at": Vector2(-4.0, 0.0), "r": 1.3, "exit": true},
-		{"id": "shop_crate", "at": Vector2(-3.25, -2.35), "r": 1.5, "pry": true, "item": "shells", "amount": 6},
+		{"id": "shop_crate", "at": Vector2(-3.25, -2.35), "r": 1.5, "pry": true, "item": "shells", "amount": 8},
 		{"id": "hand", "at": Vector2(1.75, 0.35), "r": 1.05, "spark": true, "height": 1.35, "item": "clock_hand"},
 		{"id": "shotgun", "at": Vector2(1.44, 0.95), "r": 1.15, "spark": true, "height": 1.2, "item": "shotgun", "prop": [1.055, 177.0, 0.0, 90.0]},
 		{"id": "ledger", "at": Vector2(1.45, 1.95), "r": 1.4, "spark": true, "height": 1.15, "doc": true},
@@ -187,7 +187,7 @@ const ROOMS := {
 		{"id": "mayor_door", "at": Vector2(5.0, 0.35), "r": 1.35, "exit": true},
 		{"id": "clock", "at": Vector2(-0.55, -3.1), "r": 1.4, "clock": true},
 		{"id": "mayor_letter", "at": Vector2(-3.05, -2.1), "r": 1.5, "spark": true, "height": 0.85, "doc": "mayor"},
-		{"id": "mayor_ammo", "at": Vector2(1.0, -3.15), "r": 1.3, "spark": true, "height": 1.0, "item": "ammo", "amount": 8},
+		{"id": "mayor_ammo", "at": Vector2(1.0, -3.15), "r": 1.3, "spark": true, "height": 1.0, "item": "ammo", "amount": 12},
 		{"id": "mayor_portrait", "at": Vector2(0.4, 2.5), "r": 2.4},
 		{"id": "mayor_gate", "at": Vector2(-2.85, 2.8), "r": 1.6, "sound": true},
 		{"id": "mayor_books", "at": Vector2(-4.7, -0.1), "r": 1.4},
@@ -222,9 +222,22 @@ const ZOMBIES := [
 ]
 ## Ci pojawiają się na ulicach dopiero po danym zdarzeniu: flaga i miejsca.
 const LATE := {
-	"hand": [Vector2(676, 748), Vector2(659, 676)],
-	"church_key": [Vector2(596, 505), Vector2(706, 560), Vector2(705, 554)],  # dwaj ostatni stoją obok siebie, w sam raz na dwururkę
+	"hand": [{"kind": "zombie", "px": Vector2(676, 748)}, {"kind": "meat", "px": Vector2(648, 662), "mode": "feed", "yaw": 90.0}],
+	"church_key": [
+		{"kind": "meat", "px": Vector2(596, 505)},
+		{"kind": "zombie", "px": Vector2(706, 560)}, {"kind": "zombie", "px": Vector2(705, 554)},  # stoją obok siebie, w sam raz na dwururkę
+		{"kind": "pig", "px": Vector2(756.6, 548.3), "mode": "feed", "yaw": -89.0, "camera": "altanka_zblizenie"},
+	],
 }
+## Potwory z dala od głównej drogi, dla tych, którzy zwiedzają całe miasteczko.
+const MONSTERS := [
+	{"id": "basen_1", "kind": "meat", "px": Vector2(556, 918), "yaw": 0.0, "mode": "wander"},
+	{"id": "basen_2", "kind": "meat", "px": Vector2(540, 912), "yaw": 90.0, "mode": "wander"},
+	{"id": "mostek", "kind": "pig", "px": Vector2(752, 200), "yaw": 180.0, "mode": "feed"},
+	{"id": "kopalnia", "kind": "meat", "px": Vector2(545, 236), "yaw": 180.0, "mode": "feed"},
+	{"id": "willa_1", "kind": "pig", "px": Vector2(1096, 372), "yaw": 0.0, "mode": "still"},
+	{"id": "willa_2", "kind": "meat", "px": Vector2(1118, 376), "yaw": 0.0, "mode": "wander"},
+]
 
 ## Zagadki, które bohater szkicuje na mapie: numer miejsca, rysunek, flaga, po której jest po sprawie, i gdzie obok numeru stoi rysunek.
 const PUZZLES := {

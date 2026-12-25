@@ -36,6 +36,7 @@ const CLOCK_START := 600  # dziesiąta zero zero
 const CLOCK_ANSWER := 187 # trzecia siedem
 const MAP_VIEW := Rect2(170, 38, 1380, 1035)  # wycinek mapy z Minecrafta widoczny na assets/ui/mapa.png
 
+var console: Console  # gdy jest otwarta, klawisze należą do niej
 var modal := false
 var puzzle := false  # zagadka na ekranie czeka na ruch gracza
 
@@ -50,7 +51,7 @@ func _init() -> void:
 
 
 func pressed(action: String) -> bool:
-	return Input.is_action_just_pressed(action)
+	return Input.is_action_just_pressed(action) and not (console and console.is_open)
 
 
 func frame() -> void:

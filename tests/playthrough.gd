@@ -77,6 +77,11 @@ func _process(delta: float) -> void:
 			fail("bot zginął")
 	if _t > _last_shot + 200.0 and main.world and not _dead:
 		_dead = true
+		var pl: Player = main.world.player
+		print("broń %s, nabojów %s, cel %s, przerwa %.2f, czas %.2f, animacja %s, klawisze %s" % [Game.weapon, Game.loaded, "%s %s %.1f m" % [pl._target.kind, pl._target.state_name(), pl._target.position.distance_to(pl.position)] if pl._target else "brak", pl._cooldown, pl._timer, pl.anim.current_animation, _held])
+		for z: Enemy in main.world.enemies:
+			if z.position.distance_to(pl.position) < 12.0:
+				print("  %s %s %s %.1f m" % [z.kind, z.id, z.state_name(), z.position.distance_to(pl.position)])
 		print("cisza: zajęte %s, jasność %.2f, wyjście %s, stan gracza %s, okna %s" % [main._busy, main._fade, main._leave, Player.State.keys()[main.world.player.state], main.ui.get_children()])
 		fail("nic się nie dzieje od 200 sekund")
 	if _t > LIMIT:
@@ -268,9 +273,9 @@ func travel(to: Vector2) -> void:
 		elif not _lost:
 			return
 	if _lost:
-		for z: Zombie in main.world.zombies:
+		for z: Enemy in main.world.enemies:
 			if z.position.distance_to(main.world.player.position) < 3.0:
-				print("obok: %s, stan %s, %s, warstwa %d, czołga się %s" % [z.id, Zombie.State.keys()[z.state], z.position, z.collision_layer, z.crawling()])
+				print("obok: %s, stan %s, %s, warstwa %d, czołga się %s" % [z.id, z.state_name(), z.position, z.collision_layer, z.crawling()])
 		await fail("utknął w drodze do %s, gracz %s" % [World.map_px(Vector3(to.x, 0, to.y)), here()])
 
 
@@ -280,7 +285,7 @@ func _threat() -> bool:
 	if _best_gun() == "":
 		return false
 	var outside: bool = World.room_at(main.world.player.position).is_empty()
-	var z: Zombie = main.world.closest_enemy(main.world.player.position, 4.5 if outside else 6.5)
+	var z: Enemy = main.world.closest_enemy(main.world.player.position, 4.5 if outside else 6.5)
 	return z != null and z.dangerous()
 
 
@@ -288,12 +293,12 @@ func _threat() -> bool:
 func _best_gun() -> String:
 	var pl: Player = main.world.player
 	var near := 0
-	for z: Zombie in main.world.zombies:
+	for z: Enemy in main.world.enemies:
 		near += int(z.dangerous() and z.position.distance_to(pl.position) < 3.2)
 	var guns: Array = ["revolver", "shotgun"].filter(func(g: String) -> bool: return Game.has(g) and ammo_left(g) > 0)
 	if guns.size() == 2:
-		var z: Zombie = main.world.closest_enemy(pl.position, 2.4)
-		return "shotgun" if near > 1 or z != null and z.dangerous() else "revolver"
+		var z: Enemy = main.world.closest_enemy(pl.position, 2.4)
+		return "shotgun" if near > 1 or z is Pig or z != null and z.dangerous() else "revolver"
 	return guns[0] if guns else ""
 
 
@@ -318,15 +323,26 @@ func fight() -> void:
 	var hp := Game.hp
 	var ammo := _bullets()
 	var photo := false
-	var last: Zombie = null
+	var last: Enemy = null
 	var outcome := ""
+	var fled := -9.0
 	while pl.state != Player.State.DEAD:
-		var z: Zombie = main.world.closest_enemy(pl.position, Player.AUTO_RANGE)
+		var z: Enemy = main.world.closest_enemy(pl.position, Player.AUTO_RANGE)
 		if pl.state == Player.State.GRABBED:
 			await tap("left")
 			continue
+		var down: bool = main.world.enemies.any(func(e: Enemy) -> bool: return e is Pig and e.lying() and not e.dead() and e.position.distance_to(pl.position) < 9.0)
+		if z == null and down and _bullets() > 0:  # wieprz zaraz wstanie, więc jest chwila na przeładowanie
+			if pl.state != Player.State.RELOAD:
+				release()
+				await wait(0.1)
+				if Game.has("shotgun") and ammo_left("shotgun") > 0 and Game.weapon != "shotgun":
+					await tap("shotgun")
+				await tap("reload")
+			await wait(0.2)
+			continue
 		if z == null or not z.dangerous():
-			outcome = "nikogo w zasięgu" if z == null else Zombie.State.keys()[z.state]
+			outcome = "nikogo w zasięgu" if z == null else z.state_name()
 			break
 		last = z
 		var gun := _best_gun()
@@ -340,8 +356,9 @@ func fight() -> void:
 		if empty and gun != Game.weapon and Game.rounds() > 0:
 			gun = Game.weapon  # lepiej strzelić z tego, co załadowane
 			empty = false
-		if empty and z.global_position.distance_to(pl.position) < 2.6:
+		if empty and z.global_position.distance_to(pl.position) < 2.6 and _t > fled + 3.0:  # kto odbiega bez przerwy, ten nigdy nie przeładuje
 			await _retreat()
+			fled = _t
 		if gun != Game.weapon:
 			await tap(gun)
 		press("aim", true)
@@ -359,7 +376,7 @@ func fight() -> void:
 		await wait(0.3)
 	release()
 	print("walka: naboje %d, HP %d -> %d, zostało %d + %d, koniec: %s, ostatni zombie: %s, %.1f m" % [ammo - _bullets(), hp, Game.hp, ammo_left("revolver"), ammo_left("shotgun"), outcome,
-		Zombie.State.keys()[last.state] if last else "-", last.global_position.distance_to(pl.position) if last else 0.0])
+		last.state_name() if last else "-", last.global_position.distance_to(pl.position) if last else 0.0])
 	shots_fired += ammo - _bullets()
 	if pl.state == Player.State.DEAD:
 		return
@@ -377,7 +394,7 @@ func fight() -> void:
 
 
 ## Bez nabojów zostaje rura: czeka z uniesioną i bije, gdy zombie podejdzie.
-func _club(z: Zombie) -> void:
+func _club(z: Enemy) -> void:
 	if Game.weapon != "pipe":
 		await tap("pipe")
 	press("aim", true)
@@ -394,8 +411,8 @@ func _club(z: Zombie) -> void:
 func _finish_off() -> void:
 	var pl: Player = main.world.player
 	await wait(0.5)
-	for z: Zombie in main.world.zombies.duplicate():
-		if not z.lying() or z.near_point(pl.position).distance_to(pl.position) > 4.0 or z.state == Zombie.State.DEAD and _checked.has(z):
+	for z: Enemy in main.world.enemies.duplicate():
+		if not z.lying() or z is Pig and not z.dead() or z.near_point(pl.position).distance_to(pl.position) > 4.0 or z.dead() and _checked.has(z):
 			continue
 		_checked[z] = true
 		var to := z.near_point(pl.position)
@@ -416,7 +433,7 @@ func _finish_off() -> void:
 			press("action", false)
 			await wait(0.9)
 			stabs += 1
-			if z.state == Zombie.State.DEAD or not z.lying() or pl.state != Player.State.AIM:
+			if z.dead() or not z.lying() or pl.state != Player.State.AIM:
 				break
 		release()
 		await wait(0.1)
@@ -446,7 +463,7 @@ func _retreat(reach := 20) -> void:
 		if path.size() > reach + 10:
 			continue
 		var d := INF
-		for z: Zombie in main.world.zombies:
+		for z: Enemy in main.world.enemies:
 			if z.dangerous():
 				for q: Vector2i in path.slice(3):
 					d = minf(d, 2.0 * (Vector2(q) * CELL).distance_to(Vector2(z.position.x, z.position.z)))
@@ -743,9 +760,9 @@ func _script() -> void:
 		_reach()
 		return
 	if not tour.is_empty():
-		for z: Zombie in main.world.zombies.duplicate():
+		for z: Enemy in main.world.enemies.duplicate():
 			if not z.id.begins_with("kosciol_"):  # bez wiernych nie byłoby scenki w kościele
-				main.world.zombies.erase(z)
+				main.world.enemies.erase(z)
 				z.queue_free()
 		Game.flags["awake"] = true
 		for item in gifts:

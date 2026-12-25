@@ -49,6 +49,8 @@ var flags := {}
 var checkpoint := {}
 var box := {}             # skrzynia, wspólna dla wszystkich bezpiecznych pokojów: przedmiot: ile
 var played := 0.0         # czas gry w sekundach
+var god := false          # konsola: nic nie rani gracza
+var endless := false      # konsola: naboje się nie kończą
 var save_path := "user://zapis_%d.sav"
 
 
@@ -227,9 +229,10 @@ func reload(of := weapon) -> int:
 ## Zużywa naboje na jeden strzał. Zwraca false, gdy w broni jest pusto.
 func spend() -> bool:
 	var uses: int = WEAPONS[weapon]["uses"]
-	if rounds() < uses:
+	if rounds() < uses and not endless:
 		return false
-	loaded[weapon] = rounds() - uses
+	if not endless:
+		loaded[weapon] = rounds() - uses
 	return true
 
 

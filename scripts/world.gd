@@ -11,6 +11,8 @@ const MAP_SCALE := 0.16                # metry na piksel mapy
 const SHADOWS := 6
 const AWAKE_RANGE := 30.0              # dalsze postacie stoją w miejscu
 const SPREAD := 0.24                   # pół kąta, w którym rozchodzi się śrut
+const CELL := 0.4                      # oczko siatki, po której szybcy przeciwnicy szukają drogi
+const GIRTH := 0.28                    # tyle miejsca potrzebuje najgrubszy z nich
 const ROOM_SIZE := 20.0                 # tak daleko od środka pokoju wciąż jest się w pokoju
 const WOOD := [Rect2(478, 625, 66, 29), Rect2(534, 643, 60, 28), Rect2(511, 673, 53, 11), Rect2(741, 511, 29, 48), Rect2(729, 212, 22, 50)]
 
@@ -25,7 +27,8 @@ var camera: Camera3D
 var camera_name := ""
 var camera_locked := false
 var player: Player
-var zombies: Array[Zombie] = []
+var enemies: Array[Enemy] = []
+var unseen := false     # konsola: przeciwnicy nie widzą gracza
 var gibs: Array[Gib] = []
 var spots: Array[Dictionary] = []
 
@@ -39,6 +42,7 @@ var _flicker_timer := 0.0
 var _flash := 0.0
 var _flash_pos := Vector3.ZERO
 var _sparks := {}
+var _paths := AStarGrid2D.new()  # którędy da się przejść po miasteczku
 var _props := {}
 
 
@@ -100,6 +104,7 @@ func build() -> void:
 			_cams[cam_name] = c
 	_build_camera()
 	_build_colliders(d["colliders"], d["occluders"])
+	_build_paths(d["colliders"])
 
 
 func _build_camera() -> void:
@@ -142,6 +147,62 @@ func _build_colliders(list: Array, occluders: Array) -> void:
 		blockers.add_child(_box(r))
 
 
+func _build_paths(list: Array) -> void:
+	_paths.region = Rect2i(-260, -260, 520, 520)
+	_paths.cell_size = Vector2(CELL, CELL)
+	_paths.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	_paths.update()
+	for c: Array in list:
+		var r := Rect2(c[1], c[2], c[3] - c[1], c[4] - c[2]) if c[0] == "r" else Rect2(c[1] - c[3], c[2] - c[3], c[3] * 2.0, c[3] * 2.0)
+		r = r.grow(GIRTH)
+		var from := Vector2i((r.position / CELL).ceil())
+		var to := Vector2i((r.end / CELL).floor())
+		_paths.fill_solid_region(Rect2i(from, to - from + Vector2i.ONE).intersection(_paths.region))
+
+
+## Droga przez miasteczko jako kolejne punkty. Pusta, gdy jej nie ma albo gdy to nie jest miasteczko.
+func route(from: Vector3, to: Vector3) -> PackedVector2Array:
+	var a := _open_cell(from)
+	var b := _open_cell(to)
+	if a == Vector2i.MAX or b == Vector2i.MAX:
+		return []
+	return _paths.get_point_path(a, b)
+
+
+## Najbliższe wolne oczko siatki, z którego da się gdzieś dojść.
+func _open_cell(p: Vector3) -> Vector2i:
+	var c := Vector2i((Vector2(p.x, p.z) / CELL).round())
+	var near: Array[Vector2i] = []
+	for x in range(-3, 4):
+		for y in range(-3, 4):
+			var q := c + Vector2i(x, y)
+			if _paths.is_in_boundsv(q) and not _paths.is_point_solid(q):
+				near.append(q)
+	near.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return (a - c).length_squared() < (b - c).length_squared())
+	var pocket := {}
+	for q in near:
+		if not pocket.has(q) and not _is_pocket(q, pocket):
+			return q
+	return Vector2i.MAX
+
+
+## Kilka oczek zamkniętych między murkami, na przykład za ławką. Dopisuje je do pocket.
+func _is_pocket(from: Vector2i, pocket: Dictionary) -> bool:
+	var seen := {from: true}
+	var queue: Array[Vector2i] = [from]
+	while queue:
+		var q: Vector2i = queue.pop_back()
+		for side: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var n := q + side
+			if not seen.has(n) and _paths.is_in_boundsv(n) and not _paths.is_point_solid(n):
+				seen[n] = true
+				queue.append(n)
+		if seen.size() > 60:
+			return false
+	pocket.merge(seen)
+	return true
+
+
 func _body(layer: int) -> StaticBody3D:
 	var b := StaticBody3D.new()
 	b.collision_layer = layer
@@ -173,19 +234,20 @@ func add_player(at: Vector3, yaw: float) -> void:
 	_choose_camera()
 
 
-## mode: "wander" krąży, "still" stoi, dopóki ktoś nie podejdzie, "feed" klęczy, a "lurk" leży i udaje martwego.
-func add_zombie(id: String, at: Vector2, yaw_deg: float, mode := "wander", model := 0) -> Zombie:
-	var z := Zombie.new()
-	add_child(z)
-	z.setup(Zombie.MODELS[model % Zombie.MODELS.size()], self)
-	z.id = id
-	z.position = Vector3(at.x, 0, at.y)
-	z.home = z.position
-	z.start = z.position
-	z.yaw = deg_to_rad(yaw_deg)
-	z.begin(mode)
-	zombies.append(z)
-	return z
+## kind: "zombie", "pig" albo "meat", mode: patrz Enemy.begin, model: który z zombie.
+func add_enemy(kind: String, id: String, at: Vector2, yaw_deg: float, mode := "wander", model := 0) -> Enemy:
+	var e: Enemy = {"zombie": Zombie, "pig": Pig, "meat": Meat}[kind].new()
+	add_child(e)
+	e.setup(Zombie.MODELS[model % Zombie.MODELS.size()] if kind == "zombie" else kind, self)
+	e.kind = kind
+	e.id = id
+	e.position = Vector3(at.x, 0, at.y)
+	e.home = e.position
+	e.start = e.position
+	e.yaw = deg_to_rad(yaw_deg)
+	e.begin(mode)
+	enemies.append(e)
+	return e
 
 
 ## Rzecz, którą widać na miejscu, dopóki gracz jej nie zabierze. Leży tak, jak mówi place.
@@ -277,6 +339,25 @@ func camera_for(p: Vector3, current := "") -> String:
 		if _in_zone(cam_name, p, "zone"):
 			return cam_name
 	return current
+
+
+## Kamera, z której najlepiej widać kogoś, kto stoi w danym miejscu. Do scenek, więc strefy mają mniejsze znaczenie niż kadr.
+func camera_on(p: Vector3) -> String:
+	var best := camera_name
+	var nearest := 1e9
+	for cam_name: String in _cams:
+		var c: Dictionary = _cams[cam_name]
+		var from := vec(c["pos"])
+		var eye := Basis(vec(c["right"]), vec(c["up"]), vec(c["back"])).inverse() * (p + Vector3.UP - from)
+		var half := tan(deg_to_rad(c["fov"]) / 2.0)
+		if eye.z > -2.0 or absf(eye.x / eye.z) > half * 1.1 or absf(eye.y / eye.z) > half * 0.62:
+			continue
+		if not (_in_zone(cam_name, p, "zone") or _in_zone(cam_name, p, "hold")) or not sees(from, p + Vector3.UP):
+			continue
+		if from.distance_to(p) < nearest:
+			nearest = from.distance_to(p)
+			best = cam_name
+	return best
 
 
 func _choose_camera() -> void:
@@ -377,6 +458,13 @@ func _physics_process(delta: float) -> void:
 			interacted.emit(spot)
 
 
+## Ustawia i oświetla kogoś, kto pojawił się, gdy gra stoi.
+func show_now(a: Actor) -> void:
+	a.animate(1.0)
+	a.update_lights(1.0)
+	_moonlight(a.material)
+
+
 func _moonlight(m: ShaderMaterial) -> void:
 	var d := data()
 	m.set_shader_parameter("moon_dir", vec(d["moon"]["dir"]))
@@ -418,9 +506,9 @@ func spot_in_reach() -> Dictionary:
 
 
 # ------------------------------------------------------------------- walka ---
-func closest_enemy(from: Vector3, reach: float) -> Zombie:
-	var best: Zombie = null
-	for z in zombies:
+func closest_enemy(from: Vector3, reach: float) -> Enemy:
+	var best: Enemy = null
+	for z in enemies:
 		var d := z.global_position.distance_to(from)
 		if not z.lying() and d < reach and sees(from + Vector3.UP, z.global_position + Vector3.UP):
 			best = z
@@ -429,9 +517,9 @@ func closest_enemy(from: Vector3, reach: float) -> Zombie:
 
 
 ## Leżące ciało przed graczem, wszystko jedno czy martwe.
-func closest_body(from: Vector3, direction: Vector3, reach: float) -> Zombie:
-	var best: Zombie = null
-	for z in zombies:
+func closest_body(from: Vector3, direction: Vector3, reach: float) -> Enemy:
+	var best: Enemy = null
+	for z in enemies:
 		var to := z.near_point(from) - from
 		to.y = 0.0
 		if z.lying() and to.length() < reach and direction.dot(to.normalized()) > 0.5:
@@ -464,36 +552,33 @@ func move_player(at: Vector2, yaw: float) -> void:
 	camera_name = ""
 	if player.state in [Player.State.GRABBED, Player.State.PUSH, Player.State.HURT]:  # uścisk zostaje po drugiej stronie drzwi
 		player.state = Player.State.FREE
-	for z in zombies:
-		if z.state == Zombie.State.BITE:
-			z.state = Zombie.State.CHASE
-	for z in zombies:  # nic nie czeka tuż za drzwiami
+	for z in enemies:
+		z.release()
+	for z in enemies:  # nic nie czeka tuż za drzwiami
 		if z.dangerous() and z.position.distance_to(player.position) < 7.0 and z.start.distance_to(player.position) > 2.5:
-			z.position = z.start
-			z.home = z.start
-			z.state = Zombie.State.WANDER
+			z.go_home()
 
 
 ## Czy coś właśnie poluje na gracza w pobliżu. Od tego zależy muzyka.
 func in_danger(reach := 12.0) -> bool:
-	return zombies.any(func(z: Zombie) -> bool: return z.dangerous() and z.global_position.distance_to(player.global_position) < reach)
+	return enemies.any(func(z: Enemy) -> bool: return z.dangerous() and z.global_position.distance_to(player.global_position) < reach)
 
 
-func _on_fired(origin: Vector3, direction: Vector3, locked: Zombie) -> void:
+func _on_fired(origin: Vector3, direction: Vector3, locked: Enemy) -> void:
 	_flash = 1.0
 	_flash_pos = origin
 	var heavy := Game.weapon == "shotgun"
 	_muzzle_flash(origin, 1.8 if heavy else 1.0)
 	if heavy:
 		smoke(origin, direction)
-		for z in zombies:
+		for z in enemies:
 			if z.global_position.distance_to(player.global_position) < 18.0:
 				z.hear()
 		_buckshot(origin, direction, locked)
 		return
 	var target := locked
 	var nearest := 20.0
-	for z in zombies:
+	for z in enemies:
 		var to := z.global_position - player.global_position
 		to.y = 0.0
 		if to.length() < 14.0:
@@ -509,18 +594,18 @@ func _on_fired(origin: Vector3, direction: Vector3, locked: Zombie) -> void:
 
 
 ## Śrut trafia każdego, kto stoi w stożku, najwyżej trzech. Siła ładunku dzieli się między nich i słabnie z odległością.
-func _buckshot(origin: Vector3, direction: Vector3, locked: Zombie) -> void:
-	var hit: Array[Zombie] = []
+func _buckshot(origin: Vector3, direction: Vector3, locked: Enemy) -> void:
+	var hit: Array[Enemy] = []
 	if locked and not locked.upright():
 		hit.append(locked)
 	else:
-		for z in zombies:
+		for z in enemies:
 			var to := z.global_position - player.global_position
 			to.y = 0.0
 			if z.lying() or to.length() > 14.0 or absf(direction.signed_angle_to(to, Vector3.UP)) > SPREAD + atan2(0.45, to.length()) or not sees(origin, z.global_position + Vector3.UP):
 				continue
 			hit.append(z)
-		hit.sort_custom(func(a: Zombie, b: Zombie) -> bool: return a.global_position.distance_squared_to(player.global_position) < b.global_position.distance_squared_to(player.global_position))
+		hit.sort_custom(func(a: Enemy, b: Enemy) -> bool: return a.global_position.distance_squared_to(player.global_position) < b.global_position.distance_squared_to(player.global_position))
 		# kto stoi tuż za pierwszym, tego zasłania cudze ciało
 		for i in range(hit.size() - 1, 0, -1):
 			var a := hit[i].global_position - player.global_position
@@ -538,7 +623,7 @@ func _buckshot(origin: Vector3, direction: Vector3, locked: Zombie) -> void:
 
 
 ## Cios z góry dosięga jednego leżącego, cięcie nożem najbliższego przed bohaterem, a zamach rurą dwóch.
-func _on_struck(target: Zombie, blow: String) -> void:
+func _on_struck(target: Enemy, blow: String) -> void:
 	var from := player.global_position
 	if target and not target.upright():
 		var gap := target.near_point(from) - from
@@ -558,13 +643,13 @@ func _on_struck(target: Zombie, blow: String) -> void:
 func _swing_pipe(from: Vector3, blow: String) -> void:
 	var ahead := player.facing()
 	var heavy := blow in ["heavy", "smash"]
-	var hit: Array[Zombie] = []
-	for z in zombies:
+	var hit: Array[Enemy] = []
+	for z in enemies:
 		var to := z.global_position - from
 		to.y = 0.0
 		if not z.lying() and to.length() < Player.SWING_REACH and (to.length() < 0.4 or ahead.dot(to.normalized()) > (0.8 if heavy else 0.35)):
 			hit.append(z)
-	hit.sort_custom(func(a: Zombie, b: Zombie) -> bool: return a.global_position.distance_squared_to(from) < b.global_position.distance_squared_to(from))
+	hit.sort_custom(func(a: Enemy, b: Enemy) -> bool: return a.global_position.distance_squared_to(from) < b.global_position.distance_squared_to(from))
 	hit.resize(mini(hit.size(), 1 if heavy else 2))
 	var side := player.global_basis.x * (0.0 if heavy else (0.7 if blow == "swing" else -0.7))  # +X to lewa strona bohatera
 	for i in hit.size():
@@ -582,7 +667,7 @@ func _swing_pipe(from: Vector3, blow: String) -> void:
 		p.initial_velocity_min = 1.0
 		p.initial_velocity_max = 2.6
 		p.emitting = true
-		for z in zombies:  # brzęk słychać w okolicy, ale nie tak daleko jak strzał
+		for z in enemies:  # brzęk słychać w okolicy, ale nie tak daleko jak strzał
 			if z.global_position.distance_to(from) < 6.0:
 				z.hear()
 
@@ -664,12 +749,12 @@ func _muzzle_flash(at: Vector3, size := 1.0) -> void:
 
 
 ## Kałuża krwi rośnie pod każdym, kto padł, także pod tym, który jeszcze wstanie.
-func enemy_fell(z: Zombie) -> void:
+func enemy_fell(z: Enemy) -> void:
 	var t := z.create_tween()
 	t.tween_interval(1.3)
 	t.tween_callback(func() -> void:
 		if z.lying():
-			pool_of_blood(z.bone_position("chest"), 0.9, true))
+			pool_of_blood(z.bone_position(z.heart), 0.9, true))
 
 
 ## Krew tryska w stronę direction, a bez niej na wszystkie strony.

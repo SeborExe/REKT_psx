@@ -4,7 +4,9 @@ Survival horror w stylu Resident Evil 2 (1998) i Silent Hill (1999). Gracz przyp
 
 Gra obejmuje całe Salt Town z zewnątrz, odtworzone z mapy oryginalnego REKT z Minecrafta: 17 lokacji, plac z fontanną, park, altanka, pola, mostek i wyspa, na którą pływa się łódką. Do kilku budynków można wejść, reszta otworzy się w następnych etapach.
 
-Wersja 0.9 dodaje metalową rurę. Stoi oparta o ścianę chaty w porcie. Zwykły cios to szeroki zamach, raz z prawej, raz z lewej, który trafia nawet dwóch zombie obok siebie. Przytrzymany cios idzie znad głowy i zwykle zwala z nóg. Od machania brakuje tchu, a zmęczony bohater bije wolniej. Rura odbija się z brzękiem od ścian. Oddech po biegu i przy ranach powstał od nowa: dźwięk przechodzi teraz przez policzony kształt gardła i ust, a na początku wydechu słychać trochę głosu. W ekwipunku jest dziesięć miejsc zamiast ośmiu.
+Wersja 1.0 dodaje dwóch przeciwników i konsolę developera. Ścierwo to latający kawał gnijącego mięsa z zębami: krąży poza zasięgiem rąk, wrzeszczy i nurkuje w twarz. Wieprz to człowiek-świnia w rzeźnickim fartuchu: biega prawie tak szybko jak gracz, bije łapami, a z daleka szarżuje. Oba modele, ich animacje i głosy są własne. Pierwsze spotkanie z każdym ma krótką scenkę. Konsola otwiera się klawiszem `~` i jest opisana niżej.
+
+Wersja 0.9 dodała metalową rurę. Stoi oparta o ścianę chaty w porcie. Zwykły cios to szeroki zamach, raz z prawej, raz z lewej, który trafia nawet dwóch zombie obok siebie. Przytrzymany cios idzie znad głowy i zwykle zwala z nóg. Od machania brakuje tchu, a zmęczony bohater bije wolniej. Rura odbija się z brzękiem od ścian. Oddech po biegu i przy ranach powstał od nowa: dźwięk przechodzi teraz przez policzony kształt gardła i ust, a na początku wydechu słychać trochę głosu. W ekwipunku jest dziesięć miejsc zamiast ośmiu.
 
 Wersja 0.8 poprawiła odczucia z gry. Bohater dyszy po długim biegu, a ranny oddycha chrapliwie. Od początku ma nóż: na stojącego jest słaby, ale leżącego dobija bez marnowania nabojów. W sklepie na ladzie leży dwururka. Każdy strzał zużywa oba naboje, z bliska zombie odlatuje do tyłu, a gdy kilku stoi obok siebie, obrażenia i odrzut dzielą się między nich. Na mapie bohater sam zaznacza ołówkiem, co znalazł: czerwona kreska to zamknięte drzwi, strzałka to dom, do którego wszedł, a rysunek to zagadka. Rozwiązaną zagadkę skreśla. Zapisy z wersji 0.7 nie działają.
 
@@ -16,13 +18,13 @@ Wersja 0.5 dodała save room: łóżko do zapisu gry, skrzynię na przedmioty i 
 
 Wersja 0.4 poprawiła wygląd i walkę: nowe drzewa i altanka, chód i bieg z nagrań ruchu prawdziwych ludzi, strzały, które szarpią trafioną częścią ciała, oraz zombie, którym można odstrzelić rękę albo nogę. Bez nogi zombie się czołga.
 
-<img src="docs/port.png" width="24%" alt="Molo i chata rybacka"> <img src="docs/altanka.png" width="24%" alt="Altanka przy kościele"> <img src="docs/wyspa.png" width="24%" alt="Krzyż na wyspie"> <img src="docs/saveroom.png" width="24%" alt="Save room przy zboczu"> <img src="docs/sklep.png" width="24%" alt="Za ladą sklepu"> <img src="docs/kosciol.png" width="24%" alt="Walka w kościele"> <img src="docs/dwururka.png" width="24%" alt="Strzał z dwururki"> <img src="docs/mapa.png" width="24%" alt="Znaki na mapie"> <img src="docs/rura.png" width="24%" alt="Cios rurą znad głowy">
+<img src="docs/port.png" width="24%" alt="Molo i chata rybacka"> <img src="docs/altanka.png" width="24%" alt="Altanka przy kościele"> <img src="docs/wyspa.png" width="24%" alt="Krzyż na wyspie"> <img src="docs/saveroom.png" width="24%" alt="Save room przy zboczu"> <img src="docs/sklep.png" width="24%" alt="Za ladą sklepu"> <img src="docs/kosciol.png" width="24%" alt="Walka w kościele"> <img src="docs/dwururka.png" width="24%" alt="Strzał z dwururki"> <img src="docs/mapa.png" width="24%" alt="Znaki na mapie"> <img src="docs/rura.png" width="24%" alt="Cios rurą znad głowy"> <img src="docs/wieprz.png" width="24%" alt="Wieprz w altance"> <img src="docs/scierwo.png" width="24%" alt="Ścierwo nurkuje">
 
 ## Jak zagrać (Windows 11)
 
 ### Najprościej: gotowy plik, bez Godota
 
-1. Weź plik `REKT-demo-0.9-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`.
+1. Weź plik `REKT-demo-1.0-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`.
 2. Windows może pokazać niebieskie okno „System Windows ochronił ten komputer”, bo plik nie jest podpisany cyfrowo. Kliknij **Więcej informacji**, a potem **Uruchom mimo to**.
 
 ### Z kodu źródłowego, w Godocie
@@ -51,10 +53,33 @@ Godot jest darmowy i nie ma instalatora.
 | M | mapa miasteczka |
 | Tab | ekwipunek |
 | Esc | pauza |
+| ~ (nad Tabem) lub F1 | konsola developera |
 
 Działa też pad. Gdy zombie chwyci, szybko naciskaj klawisze ruchu, żeby się wyrwać. W **Opcjach** można włączyć sterowanie nowoczesne (ruch względem kamery), wyłączyć filtr CRT i zmienić ostrość postaci.
 
 Zombie po kilku strzałach pada, ale nie zawsze umiera. Leżące ciało można dobić nożem albo rurą: podejdź, przytrzymaj celowanie i wciśnij akcję. Kto pada z długim jękiem, ten już nie wstanie. Rewolwer też to potrafi, tylko szkoda nabojów. Kula trafia w losową część ciała. Kilka trafień w tę samą rękę albo nogę zwykle ją odrywa, a zombie bez nogi dalej sunie po ziemi i łapie za kostki.
+
+Ścierwo najłatwiej trafić, gdy zawiśnie i wrzaśnie, bo zaraz potem nurkuje. Strącone na ziemię można dobić. Wieprz przed szarżą ryje racicą i parska: wtedy trzeba odbiec w bok, bo w biegu prawie nie skręca. Kto stanie przed murem i w porę odskoczy, ten ogłuszy go na niecałe dwie sekundy. Dwa celne strzały z dwururki z bliska go zabijają, rewolwer potrzebuje około trzynastu nabojów.
+
+## Konsola developera
+
+Klawisz `~` (nad Tabem) albo F1 zatrzymuje grę i otwiera konsolę. Tab dopowiada, strzałki przywołują poprzednie polecenia, a średnik oddziela kilka naraz, na przykład `bog; amunicja; daj wszystko; dodaj wieprz 2`. Większość poleceń ma też angielską nazwę. Polskie znaki można pomijać. Konsola działa w trakcie gry, a na ekranie tytułowym tylko częściowo.
+
+| Polecenie | Co robi |
+| --- | --- |
+| `pomoc` | lista wszystkich poleceń |
+| `bog`, `amunicja`, `duch`, `noclip` | nieśmiertelność, naboje bez końca, przeciwnicy nie widzą gracza, przechodzenie przez ściany |
+| `daj wszystko`, `daj bron`, `daj naboje 50` | rzeczy do ekwipunku |
+| `zdrowie 40` | ustawia zdrowie |
+| `dodaj zombie 3`, `dodaj wieprz`, `dodaj scierwo 2` | stawia przeciwników przed bohaterem |
+| `zabij`, `zabij wieprz`, `czysto`, `wrogowie` | zabija w okolicy, usuwa wszystkich, pokazuje listę |
+| `idz 9`, `idz kosciol`, `idz clock` | przenosi do miejsca z mapy, pokoju albo przedmiotu |
+| `etap port`, `dom`, `sklep`, `burmistrz`, `kosciol` | zaczyna demo od tego momentu, z pasującym ekwipunkiem |
+| `scenka wieprz`, `scenka scierwo` | powtarza pierwsze spotkanie |
+| `tempo 0.5`, `info` | zwolnione tempo, podgląd położenia, kamery i liczby klatek |
+| `flagi`, `flaga nazwa 1`, `mapa` | stan zagadek i zdarzeń, odkrycie mapy |
+| `dzwiek pig_squeal` | odtwarza dźwięk z gry |
+| `punkt`, `restart` | zapamiętuje punkt powrotu i wraca do niego |
 
 <details>
 <summary>Podpowiedź: co gdzie leży</summary>
@@ -73,7 +98,7 @@ Reszta miasteczka:
 1. Rewolwer ma martwy doker pod południową ścianą chaty rybackiej, tuż obok miejsca startu.
 2. Naboje: wózek na placu, kapliczka w parku, hałda soli przy kopalni, świeży grób na cmentarzu, mieszkaniec w altance.
 3. Bandaże: stragan na placu i sterta siana przy większej stodole.
-4. Po miasteczku krąży siedem zombie, a po ważnych wydarzeniach przybywa następnych. Na jednego schodzi średnio sześć nabojów, więc na wszystkich ich nie starczy. Od większości można uciec. Kto szybko wyrwie się z uścisku, ten przewraca napastnika.
+4. Po miasteczku krąży siedem zombie, a po ważnych wydarzeniach przybywa następnych. Dwa ścierwa i wieprz czekają na głównej drodze, pozostałe pilnują basenu, kopalni, mostku i willi. Na jednego schodzi średnio sześć nabojów, więc na wszystkich ich nie starczy. Od większości można uciec. Kto szybko wyrwie się z uścisku, ten przewraca napastnika.
 5. Łódka na wyspę stoi przy małym pomoście na południe od chaty.
 6. Save room jest na piętrze domu przy zboczu. Wejdź po schodach od wschodniej strony, między domem a kościołem.
 7. Nazwa miejsca trafia na mapę, gdy podejdziesz do jego drzwi. Obejście wszystkich siedemnastu nie jest potrzebne do ukończenia dema.
@@ -100,6 +125,7 @@ To propozycje. Każdą można zmienić.
 | Zapis | Cztery miejsca, zapis nie leczy i nic nie kosztuje | Tak jak w Resident Evil 2, tylko bez taśm do maszyny. |
 | Dwururka | Wzorowana na strzelbie z kurkami ze zdjęcia. Trafia najwyżej trzech naraz, a lecący zombie przewraca tych, których potrąci | Jedna mocna broń, na którą szkoda nabojów, gdy zombie jest sam i daleko. |
 | Nóż | Dwa rodzaje ciosu: cięcie na stojącego i pchnięcie w dół na leżącego | Gra sama wybiera właściwy, więc wystarczy jeden przycisk. |
+| Wieprz | Szarżuje prosto, bez chwytania | Ma być groźny i szybki, ale uczciwy: parsknięcie zawsze zapowiada szarżę. |
 | Skrzynia | Bez dna, przekłada całą kupkę przedmiotów | Kolejne save roomy pokażą tę samą zawartość. |
 
 Tła, przedmioty, dźwięk i muzyka powstały na potrzeby tej gry ze skryptów w `tools/`. Zasoby z zewnątrz są cztery. Modele postaci wygenerowano w [Meshy](https://www.meshy.ai) na płatnym planie autora gry, a skrypty uprościły je, przemalowały i podłączyły do szkieletu gry. Chód i bieg to nagrania z mocap.cs.cmu.edu, bazy Carnegie Mellon University (The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217). Można ich używać także w grach płatnych. Instrumenty w muzyce save roomu to próbki FluidR3 GM (Frank Wen, licencja MIT), sam utwór jest własny. Czcionka to [Jersey 10](https://fonts.google.com/specimen/Jersey+10) na licencji SIL OFL (`assets/fonts/Jersey10-OFL.txt`).
@@ -109,7 +135,7 @@ Tła, przedmioty, dźwięk i muzyka powstały na potrzeby tej gry ze skryptów w
 | Folder | Zawartość |
 | --- | --- |
 | `scripts/story.gd` | **Wszystkie teksty** i miejsca do zbadania. Najłatwiejsze miejsce do zmian. |
-| `scripts/` | `main.gd` (przebieg gry), `world.gd` (kamery, tła, światło), `player.gd`, `zombie.gd`, `ui.gd` |
+| `scripts/` | `main.gd` (przebieg gry), `world.gd` (kamery, tła, światło), `player.gd`, `enemy.gd` (wspólna część przeciwników), `zombie.gd`, `pig.gd`, `meat.gd`, `console.gd`, `ui.gd` |
 | `shaders/` | Wygląd PS1: postacie, tła z głębią, dithering i CRT |
 | `assets/` | Gotowe tła, modele, dźwięki, ikony i mapa |
 | `data/world.json`, `data/rooms.json` | Kamery, ich strefy, kolizje i światła miasteczka i wnętrz. Pliki generowane, nie edytuj ręcznie. |
@@ -131,7 +157,7 @@ python tools/blender/render.py                               # wszystkie ujęcia
 python tools/check_cameras.py                                # czy gracz jest wszędzie widoczny
 ```
 
-Ulice, budynki i kamery opisuje `tools/blender/world.py`, a klocki, z których powstają (ściany, okna, ławki, płoty), `kit.py`. Drzewa i krzewy: `flora.py`. Położenia podaje się w pikselach mapy. `zones.py` sam dzieli teren między kamery. Postacie i animacje: `characters.py` (nagrania ruchu pobierają się same przy pierwszym uruchomieniu). Modele z Meshy zleca i pobiera `tools/meshy/meshy.py`, a `scan.py` upraszcza je do gry. Pliki źródłowe są za duże na repozytorium, więc przed przebudową trzeba je włożyć do `tools/cache/meshy/` jako `hero.glb`, `zombie.glb` i tak dalej. Ikony i obracane przedmioty: `items.py`. Mapa na pergaminie: `tools/ui/mapa.py`. Dźwięk: `tools/audio/synth.py` (wymaga `ffmpeg`), a muzyka save roomu: `tools/audio/saferoom.py` (wymaga też `fluidsynth` i próbek FluidR3 GM). Logo: `tools/ui/logo.py`.
+Ulice, budynki i kamery opisuje `tools/blender/world.py`, a klocki, z których powstają (ściany, okna, ławki, płoty), `kit.py`. Drzewa i krzewy: `flora.py`. Położenia podaje się w pikselach mapy. `zones.py` sam dzieli teren między kamery. Postacie i animacje: `characters.py` (nagrania ruchu pobierają się same przy pierwszym uruchomieniu). Modele z Meshy zleca i pobiera `tools/meshy/meshy.py`, a `scan.py` upraszcza je do gry. Pliki źródłowe są za duże na repozytorium, więc przed przebudową trzeba je włożyć do `tools/cache/meshy/` jako `hero.glb`, `zombie.glb` i tak dalej. Wieprza i ścierwo rzeźbi od zera `monsters.py` przy pomocy `sculpt.py`. Ikony i obracane przedmioty: `items.py`. Mapa na pergaminie: `tools/ui/mapa.py`. Dźwięk: `tools/audio/synth.py` (wymaga `ffmpeg`), a muzyka save roomu: `tools/audio/saferoom.py` (wymaga też `fluidsynth` i próbek FluidR3 GM). Logo: `tools/ui/logo.py`.
 
 Wnętrza buduje `tools/blender/rooms.py`, każde osobno, więc zmiana pokoju trwa kilka minut. Save room jest w tym samym pliku, pozostałe pokoje w `houses.py`. Tarczę zegara z zagadki rysuje `clock.py`. Scenę otwierania drzwi renderuje `door.py`.
 
@@ -144,6 +170,8 @@ godot --headless --path . --fixed-fps 30 res://tests/playthrough.tscn -- --quick
 godot --headless --path . --fixed-fps 30 res://tests/playthrough.tscn -- --reach    # czy do każdego miejsca da się podejść
 godot --headless --path . --fixed-fps 30 res://tests/combat.tscn     # 30 walk: trafienia, upadki, powroty, skoki, oderwane kończyny
 godot --headless --path . --fixed-fps 30 res://tests/weapons.tscn    # nóż, dwururka, odrzut, dzielenie obrażeń i oddech
+godot --headless --path . --fixed-fps 30 res://tests/monsters.tscn   # wieprz i ścierwo: wytrzymałość, ataki, uniki
+godot --headless --path . --fixed-fps 30 res://tests/console.tscn    # wpisuje polecenia w konsoli i sprawdza skutki
 godot --headless --path . --fixed-fps 30 res://tests/monkey.tscn     # 260 wędrowców szuka miejsc, w których można utknąć
 ```
 

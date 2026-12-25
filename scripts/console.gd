@@ -1,0 +1,619 @@
+class_name Console
+extends CanvasLayer
+## Konsola developera pod klawiszem ~ (tym nad Tabem) albo F1. Zatrzymuje grę i przyjmuje polecenia po polsku lub po angielsku.
+
+const FONT_SIZE := 18
+const LINES := 400
+const KINDS := {"zombie": "zombie", "z": "zombie", "wieprz": "pig", "swinia": "pig", "pig": "pig", "scierwo": "meat", "mieso": "meat", "latajacy": "meat", "meat": "meat"}
+## Nazwy rzeczy po polsku, żeby nie trzeba było znać tych z kodu.
+const THINGS := {"noz": "knife", "rura": "pipe", "rewolwer": "revolver", "strzelba": "shotgun", "dwururka": "shotgun", "naboje": "ammo", "srut": "shells", "bandaz": "bandage", "lom": "crowbar",
+	"klucz_sklep": "shop_key", "wskazowka": "clock_hand", "klucz_kosciol": "church_key"}
+const AMOUNTS := {"ammo": 24, "shells": 12, "bandage": 3}
+## Etapy demo: miejsce startu, co już załatwione i co jest w kieszeniach.
+const STAGES := {
+	"port": {"room": "", "at": Story.START, "yaw": PI / 2.0, "flags": [], "items": {}},
+	"dom": {"room": "", "at": Vector2(636, 688), "yaw": 0.0, "flags": ["awake"], "items": {"revolver": 1, "ammo": 14, "pipe": 1, "crowbar": 1}},
+	"sklep": {"room": "sklep", "flags": ["awake", "letter", "open_shop"], "items": {"revolver": 1, "ammo": 14, "pipe": 1, "crowbar": 1, "bandage": 1}},
+	"burmistrz": {"room": "burmistrz", "flags": ["awake", "letter", "open_shop", "shotgun", "hand", "shop_crate"], "items": {"revolver": 1, "ammo": 14, "pipe": 1, "crowbar": 1, "bandage": 2, "shotgun": 1, "shells": 10, "clock_hand": 1}},
+	"kosciol": {"room": "", "at": Vector2(564, 477), "yaw": PI / 2.0, "flags": ["awake", "letter", "open_shop", "shotgun", "hand", "shop_crate", "clock_hand_in", "clock_open", "church_key", "window"], "items": {"revolver": 1, "ammo": 14, "pipe": 1, "crowbar": 1, "bandage": 2, "shotgun": 1, "shells": 12, "church_key": 1}},
+}
+
+var is_open := false
+var overlay := false       # podgląd położenia, kamery i liczby klatek
+
+var _main: Node
+var _panel: Panel
+var _log: RichTextLabel
+var _entry: LineEdit
+var _hint: Label
+var _status: Label
+var _history: Array[String] = []
+var _at := 0
+var _flying := false
+var _commands := {}        # nazwa: [skróty, użycie, opis, funkcja, podpowiedzi]
+
+
+func _init(main: Node) -> void:
+	_main = main
+	layer = 100
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
+
+func _ready() -> void:
+	var font := SystemFont.new()
+	font.font_names = PackedStringArray(["Consolas", "Cascadia Mono", "DejaVu Sans Mono", "monospace"])
+	_panel = Panel.new()
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(0.01, 0.015, 0.02, 0.88)
+	box.border_color = Color(0.55, 0.10, 0.08)
+	box.border_width_bottom = 2
+	_panel.add_theme_stylebox_override("panel", box)
+	_panel.anchor_right = 1.0
+	_panel.anchor_bottom = 0.52
+	add_child(_panel)
+	_log = RichTextLabel.new()
+	_log.scroll_following = true
+	_log.focus_mode = Control.FOCUS_NONE
+	_log.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_log.offset_left = 14
+	_log.offset_top = 8
+	_log.offset_right = -14
+	_log.offset_bottom = -58
+	for f: String in ["normal_font", "bold_font"]:
+		_log.add_theme_font_override(f, font)
+		_log.add_theme_font_size_override(f + "_size", FONT_SIZE)
+	_log.add_theme_color_override("default_color", Color(0.80, 0.80, 0.74))
+	_panel.add_child(_log)
+	_hint = _line(font, Color(0.50, 0.52, 0.50))
+	_hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	_hint.offset_left = 14
+	_hint.offset_top = -58
+	_hint.offset_bottom = -34
+	_panel.add_child(_hint)
+	_entry = LineEdit.new()
+	_entry.add_theme_font_override("font", font)
+	_entry.add_theme_font_size_override("font_size", FONT_SIZE)
+	_entry.placeholder_text = "wpisz polecenie, na przykład: pomoc"
+	_entry.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	_entry.offset_left = 8
+	_entry.offset_right = -8
+	_entry.offset_top = -34
+	_entry.offset_bottom = -4
+	_entry.keep_editing_on_text_submit = true
+	_entry.text_submitted.connect(_submit)
+	_entry.text_changed.connect(func(_t: String) -> void: _suggest())
+	_panel.add_child(_entry)
+	_panel.visible = false
+	_status = _line(font, Color(0.95, 0.80, 0.35))
+	_status.position = Vector2(10, 6)
+	_status.add_theme_color_override("font_shadow_color", Color.BLACK)
+	add_child(_status)
+	_register()
+	say("Konsola REKT. Klawisz ~ zamyka, Tab dopowiada, strzałki w górę i w dół przywołują poprzednie polecenia.")
+	say("Wpisz [b]pomoc[/b], żeby zobaczyć wszystkie polecenia.")
+
+
+func _line(font: Font, color: Color) -> Label:
+	var l := Label.new()
+	l.add_theme_font_override("font", font)
+	l.add_theme_font_size_override("font_size", FONT_SIZE - 3)
+	l.add_theme_color_override("font_color", color)
+	return l
+
+
+func _input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key == null or not key.pressed or key.echo and not is_open:
+		return
+	if key.physical_keycode in [KEY_QUOTELEFT, KEY_F1]:
+		if not key.echo:
+			toggle()
+		get_viewport().set_input_as_handled()
+		return
+	if not is_open:
+		return
+	match key.keycode:
+		KEY_ESCAPE:
+			toggle()
+		KEY_TAB:
+			_complete()
+		KEY_UP:
+			_recall(-1)
+		KEY_DOWN:
+			_recall(1)
+		KEY_PAGEUP:
+			_log.get_v_scroll_bar().value -= 200
+		KEY_PAGEDOWN:
+			_log.get_v_scroll_bar().value += 200
+		_:
+			return
+	get_viewport().set_input_as_handled()
+
+
+func toggle() -> void:
+	if _panel.visible:
+		_panel.visible = false
+		_entry.release_focus()
+		# klawisz, który zamknął konsolę, nie może od razu zadziałać w grze
+		await get_tree().process_frame
+		await get_tree().process_frame
+		if not _panel.visible:
+			is_open = false
+			get_tree().paused = false
+		return
+	is_open = true
+	get_tree().paused = true
+	_panel.visible = true
+	_entry.clear()
+	_entry.grab_focus()
+	_entry.edit()
+	_suggest()
+
+
+func _process(_delta: float) -> void:
+	var on: Array[String] = []
+	for f: Array in [[Game.god, "bóg"], [Game.endless, "amunicja bez końca"], [_unseen(), "duch"], [_flying, "noclip"], [Engine.time_scale != 1.0, "tempo %.2f" % Engine.time_scale]]:
+		if f[0]:
+			on.append(f[1])
+	var text := "  ".join(on)
+	if overlay:
+		text = "%d kl./s  %s\n%s" % [Engine.get_frames_per_second(), _where(), text]
+	_status.text = text
+	_status.visible = not _panel.visible
+
+
+func say(text: String) -> void:
+	_log.append_text(text + "\n")
+	if _log.get_paragraph_count() > LINES:
+		_log.remove_paragraph(0)
+
+
+func bad(text: String) -> void:
+	say("[color=#d0604a]%s[/color]" % text)
+
+
+# ---------------------------------------------------------------- wpisywanie ---
+func _submit(line: String) -> void:
+	_entry.clear()
+	line = line.strip_edges()
+	if line == "":
+		return
+	if _history.is_empty() or _history.back() != line:
+		_history.append(line)
+	_at = _history.size()
+	run(line)
+	_suggest()
+
+
+## Wykonuje jedno polecenie albo kilka rozdzielonych średnikiem.
+func run(line: String) -> void:
+	for part in line.split(";", false):
+		var words := part.strip_edges().split(" ", false)
+		if words.is_empty():
+			continue
+		say("[color=#8a8a80]> %s[/color]" % part.strip_edges().replace("[", "[lb]"))
+		var command := _find(plain(words[0]))
+		if command == "":
+			bad("Nie znam polecenia „%s”. Lista jest pod: pomoc" % words[0].replace("[", "[lb]"))
+			continue
+		var args: Array[String] = []
+		for w in words.slice(1):
+			args.append(plain(w))
+		(_commands[command][3] as Callable).call(args)
+
+
+## Małe litery bez polskich znaków, żeby „świnia” i „swinia” znaczyły to samo.
+static func plain(text: String) -> String:
+	text = text.to_lower()
+	for i in 9:
+		text = text.replace("ąćęłńóśźż"[i], "acelnoszz"[i])
+	return text
+
+
+func _find(word: String) -> String:
+	if _commands.has(word):
+		return word
+	for c: String in _commands:
+		if word in _commands[c][0]:
+			return c
+	return ""
+
+
+func _recall(step: int) -> void:
+	if _history.is_empty():
+		return
+	_at = clampi(_at + step, 0, _history.size())
+	_entry.text = _history[_at] if _at < _history.size() else ""
+	_entry.caret_column = _entry.text.length()
+	_suggest()
+
+
+## Co można dopisać w tym miejscu: nazwę polecenia albo jego pierwszy parametr.
+func _options() -> Array:
+	var words := plain(_entry.text).split(" ")
+	if words.size() == 1:
+		return _commands.keys().filter(func(c: String) -> bool: return c.begins_with(words[0]))
+	var command := _find(words[0])
+	if command == "" or words.size() > 2:
+		return []
+	return ((_commands[command][4] as Callable).call() as Array).filter(func(o: String) -> bool: return o.begins_with(words[1]))
+
+
+func _suggest() -> void:
+	var words := plain(_entry.text).split(" ", false)
+	var command := _find(words[0]) if words else ""
+	var options := _options() if _entry.text != "" else []
+	var text := "  ".join(options.slice(0, 14)) + ("  ..." if options.size() > 14 else "")
+	if command != "" and (options.is_empty() or options == [command]):
+		text = "%s %s   %s" % [command, _commands[command][1], _commands[command][2]]
+	_hint.text = text.replace("[lb]", "[")
+
+
+func _complete() -> void:
+	var options := _options()
+	if options.is_empty():
+		return
+	var common: String = options[0]
+	for o: String in options:
+		while not o.begins_with(common):
+			common = common.left(-1)
+	var words := _entry.text.split(" ")
+	words[-1] = common
+	_entry.text = " ".join(words) + (" " if options.size() == 1 else "")
+	_entry.caret_column = _entry.text.length()
+	_suggest()
+
+
+# ----------------------------------------------------------------- polecenia ---
+func _register() -> void:
+	var none := func() -> Array: return []
+	var places := func() -> Array: return range(1, 18).map(func(n: int) -> String: return str(n)) + Story.ROOMS.keys() + _spot_names()
+	var kinds := func() -> Array: return ["zombie", "wieprz", "scierwo"]
+	var things := func() -> Array: return ["wszystko", "bron"] + THINGS.keys()
+	_commands = {
+		"pomoc": [["help", "?"], "", "lista poleceń", _help, none],
+		"bog": [["god"], "", "nic nie rani bohatera", func(_a: Array) -> void: Game.god = _flip("Nieśmiertelność", Game.god), none],
+		"amunicja": [["ammo"], "", "naboje się nie kończą", func(_a: Array) -> void: Game.endless = _flip("Amunicja bez końca", Game.endless), none],
+		"duch": [["ghost", "notarget"], "", "przeciwnicy nie widzą bohatera", _ghost, none],
+		"noclip": [["przenikanie"], "", "bohater przechodzi przez ściany", _noclip, none],
+		"zdrowie": [["hp", "health"], "<1-100>", "ustawia zdrowie", _health, none],
+		"daj": [["give"], "<rzecz|bron|wszystko> [ile]", "dokłada rzecz do ekwipunku", _give, things],
+		"zabierz": [["take"], "<rzecz|wszystko>", "zabiera rzecz z ekwipunku", _remove, things],
+		"dodaj": [["spawn"], "<zombie|wieprz|scierwo> [ile]", "stawia przeciwnika przed bohaterem", _spawn, kinds],
+		"zabij": [["kill"], "[zombie|wieprz|scierwo]", "zabija przeciwników w okolicy 25 m", _kill, kinds],
+		"czysto": [["clear"], "", "usuwa wszystkich przeciwników bez śladu", _clear, none],
+		"wrogowie": [["enemies", "ai"], "", "lista przeciwników w pobliżu i co robią", _enemies, none],
+		"idz": [["goto", "tp"], "<1-17|pokoj|miejsce>", "przenosi do miejsca z mapy, pokoju albo przedmiotu", _goto, places],
+		"etap": [["stage"], "<%s>" % "|".join(STAGES.keys()), "zaczyna demo od wybranego momentu", _stage, func() -> Array: return STAGES.keys()],
+		"scenka": [["scene"], "<wieprz|scierwo>", "powtarza pierwsze spotkanie z potworem", _meeting, func() -> Array: return ["wieprz", "scierwo"]],
+		"flagi": [["flags"], "[fragment nazwy]", "pokazuje, co gra już zapamiętała", _flags, none],
+		"flaga": [["flag"], "<nazwa> [0|1]", "przełącza flagę; część zmian widać dopiero po: restart", _flag, func() -> Array: return Game.flags.keys()],
+		"mapa": [["map"], "", "odkrywa wszystkie miejsca na mapie", _map, none],
+		"tempo": [["speed", "timescale"], "<0.1-4>", "zwalnia albo przyspiesza grę, 1 to normalnie", _tempo, none],
+		"info": [["fps", "pos", "pozycja", "kamera"], "", "podgląd położenia, kamery i liczby klatek", func(_a: Array) -> void: overlay = _flip("Podgląd", overlay), none],
+		"dzwiek": [["sound", "play"], "<nazwa>", "odtwarza dźwięk z gry", _sound, _sounds],
+		"punkt": [["checkpoint"], "", "zapamiętuje to miejsce jako punkt powrotu", _checkpoint, none],
+		"restart": [["reload"], "", "wczytuje świat od nowa z ostatniego punktu", _restart, none],
+		"wyczysc": [["cls"], "", "czyści okno konsoli", func(_a: Array) -> void: _log.clear(), none],
+		"wyjdz": [["quit", "exit"], "", "zamyka grę", func(_a: Array) -> void: get_tree().quit(), none],
+	}
+
+
+func _help(_args: Array) -> void:
+	for c: String in _commands:
+		var names := c + (" (%s)" % ", ".join(_commands[c][0]) if _commands[c][0] else "")
+		say("[b]%s[/b] %s  [color=#8a8a80]%s[/color]" % [names, (_commands[c][1] as String).replace("[", "[lb]"), _commands[c][2]])
+	say("Kilka poleceń naraz oddziela się średnikiem, na przykład: bog; amunicja; daj wszystko; dodaj wieprz 2")
+
+
+func _flip(what: String, now: bool) -> bool:
+	say("%s: %s" % [what, "wyłączone" if now else "włączone"])
+	return not now
+
+
+## Świat i gracz albo null, gdy na ekranie jest tytuł.
+func _world() -> World:
+	var w: World = _main.world
+	if w == null or w.player == null:
+		bad("To działa dopiero w trakcie gry.")
+		return null
+	return w
+
+
+func _unseen() -> bool:
+	return _main.world != null and _main.world.unseen
+
+
+func _where() -> String:
+	var w: World = _main.world
+	if w == null or w.player == null:
+		return ""
+	var p := World.map_px(w.player.position)
+	return "mapa %d, %d  metry %.1f, %.1f  kamera %s  %s  HP %d" % [p.x, p.y, w.player.position.x, w.player.position.z, w.camera_name, World.room_name(w.player.position), Game.hp]
+
+
+func _number(args: Array, i: int, otherwise: float) -> float:
+	return (args[i] as String).to_float() if args.size() > i and (args[i] as String).is_valid_float() else otherwise
+
+
+func _ghost(_args: Array) -> void:
+	var w := _world()
+	if w:
+		w.unseen = _flip("Duch", w.unseen)
+
+
+func _noclip(_args: Array) -> void:
+	var w := _world()
+	if w:
+		_flying = _flip("Przechodzenie przez ściany", _flying)
+		w.player.collision_layer = 0 if _flying else 4
+		w.player.collision_mask = 0 if _flying else 5
+
+
+func _health(args: Array) -> void:
+	var w := _world()
+	if w:
+		Game.hp = clampi(int(_number(args, 0, 100)), 1, Game.MAX_HP)
+		say("Zdrowie: %d" % Game.hp)
+
+
+func _thing(word: String) -> String:
+	return THINGS.get(word, word)
+
+
+func _give(args: Array) -> void:
+	var w := _world()
+	if w == null:
+		return
+	if args.is_empty():
+		bad("Co dać? Na przykład: daj strzelba, daj naboje 30, daj wszystko")
+		return
+	var list: Array = [_thing(args[0])]
+	if args[0] in ["wszystko", "all"]:
+		list = ["knife", "pipe", "revolver", "shotgun", "ammo", "shells", "bandage", "crowbar"]
+	elif args[0] in ["bron", "weapons"]:
+		list = Game.WEAPONS.keys() + ["ammo", "shells"]
+	for item: String in list:
+		if not Ui.ITEMS.has(item):
+			bad("Nie ma takiej rzeczy. Do wyboru: " + ", ".join(THINGS.keys()))
+			return
+		if not Game.has(item) and Game.full():
+			bad("Ekwipunek jest pełny, nie mieści się: " + Ui.ITEMS[item]["name"])
+			continue
+		var stacks: bool = AMOUNTS.has(item)
+		if not stacks and Game.has(item):
+			continue
+		Game.give(item, clampi(int(_number(args, 1, AMOUNTS.get(item, 1))), 1, 999) if stacks else 1)
+		if Game.WEAPONS.has(item):
+			Game.loaded[item] = Game.WEAPONS[item]["holds"]
+		say("+ %s%s" % [Ui.ITEMS[item]["name"], ", razem %d" % Game.counts[item] if stacks else ""])
+	if Game.weapon == "" or Game.WEAPONS.has(list[0]) and list.size() == 1:
+		Game.weapon = list[0] if Game.WEAPONS.has(list[0]) else Game.weapon
+	w.player.hold(Game.weapon)
+
+
+func _remove(args: Array) -> void:
+	var w := _world()
+	if w == null or args.is_empty():
+		return
+	for item: String in (Game.items.duplicate() if args[0] in ["wszystko", "all"] else [_thing(args[0])]):
+		if Game.has(item):
+			Game.take(item, Game.counts[item])
+	w.player.hold(Game.weapon)
+	say("Zostało: " + (", ".join(Game.items.map(func(i: String) -> String: return Ui.ITEMS[i]["name"])) if Game.items else "nic"))
+
+
+## Wolne miejsce w stronę wish od bohatera, ale przed pierwszą ścianą.
+func _before(w: World, wish: Vector3) -> Vector3:
+	var from := w.player.position + Vector3.UP
+	var wall := w.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + wish, 1))
+	return w.free_spot((wall["position"] - wish.normalized() * 0.6 if wall else from + wish) - Vector3.UP)
+
+
+## Strona, w której jest dość miejsca, najchętniej przed bohaterem.
+func _roomiest(w: World) -> Vector3:
+	var best := w.player.facing()
+	var far := 0.0
+	for turn: float in [0.0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4, PI]:
+		var way := w.player.facing().rotated(Vector3.UP, turn)
+		var p := _before(w, way * 3.6)
+		if p != Vector3.INF and p.distance_to(w.player.position) > far + 0.5:
+			far = p.distance_to(w.player.position)
+			best = way
+	return best
+
+
+func _spawn(args: Array) -> void:
+	var w := _world()
+	if w == null:
+		return
+	var kind: String = KINDS.get(args[0] if args else "zombie", "")
+	if kind == "":
+		bad("Do wyboru: zombie, wieprz, scierwo")
+		return
+	var p := w.player
+	var n := clampi(int(_number(args, 1, 1)), 1, 12)
+	var done := 0
+	var way := _roomiest(w)
+	for i in n:
+		var side := (i - (n - 1) / 2.0) * 1.2
+		var at := _before(w, way * (4.0 if World.room_name(p.position) == "" else 3.0) + way.rotated(Vector3.UP, PI / 2.0) * side)
+		if at == Vector3.INF:
+			continue
+		w.show_now(w.add_enemy(kind, "konsola_%d" % Time.get_ticks_usec(), Vector2(at.x, at.z), rad_to_deg(atan2(-way.x, -way.z)), "wander", randi() % 5))
+		done += 1
+	if done < n:
+		bad("Zabrakło miejsca, stoi ich: %d" % done)
+	else:
+		say("Dodane: %d" % done)
+
+
+func _kill(args: Array) -> void:
+	var w := _world()
+	if w == null:
+		return
+	var n := 0
+	for e in w.enemies:
+		if not e.dead() and e.position.distance_to(w.player.position) < 25.0 and (args.is_empty() or e.kind == KINDS.get(args[0], "")):
+			e.perish()
+			n += 1
+	say("Zabici: %d" % n)
+
+
+func _clear(_args: Array) -> void:
+	var w := _world()
+	if w:
+		say("Usunięci: %d" % w.enemies.size())
+		if w.player.state == Player.State.GRABBED:
+			w.player.grab_end()
+		for e in w.enemies:
+			e.queue_free()
+		w.enemies.clear()
+
+
+func _enemies(_args: Array) -> void:
+	var w := _world()
+	if w == null:
+		return
+	var near := w.enemies.filter(func(e: Enemy) -> bool: return e.position.distance_to(w.player.position) < 40.0)
+	near.sort_custom(func(a: Enemy, b: Enemy) -> bool: return a.position.distance_squared_to(w.player.position) < b.position.distance_squared_to(w.player.position))
+	for e: Enemy in near.slice(0, 14):
+		say("%s „%s”  %.1f m  %s  życie %.1f" % [e.kind, e.id, e.position.distance_to(w.player.position), e.state_name(), e._life])
+	say("Razem w świecie: %d, w promieniu 40 m: %d" % [w.enemies.size(), near.size()])
+
+
+func _spot_names() -> Array:
+	return _main.world.spots.map(func(s: Dictionary) -> String: return s["id"]) if _main.world else []
+
+
+func _goto(args: Array) -> void:
+	var w := _world()
+	if w == null:
+		return
+	if args.is_empty():
+		for n: int in Story.PLACES:
+			say("%d  %s" % [n, Story.PLACES[n]["name"]])
+		say("Pokoje: " + ", ".join(Story.ROOMS.keys()))
+		return
+	var to: String = args[0]
+	if Story.ROOMS.has(to):
+		var start: Array = World.data()["rooms"][to]["start"]
+		w.move_player(Vector2(start[0], start[1]), Story.ROOMS[to]["yaw"])
+		say(Story.ROOMS[to]["name"])
+		return
+	for s in w.spots:
+		if s["id"] == to or to.is_valid_int() and s.get("place", 0) == to.to_int():
+			var at := w.free_spot(Vector3(s["at"].x, 0, s["at"].y))
+			if at == Vector3.INF:
+				bad("Nie ma tam gdzie stanąć.")
+				return
+			w.move_player(Vector2(at.x, at.z), atan2(s["at"].x - at.x, s["at"].y - at.z))
+			say("Jesteś przy: " + (Story.PLACES[to.to_int()]["name"] if to.is_valid_int() else to))
+			return
+	bad("Nie znam tego miejsca. Samo „idz” pokaże listę.")
+
+
+func _stage(args: Array) -> void:
+	if _world() == null:
+		return
+	var stage: Dictionary = STAGES.get(args[0] if args else "", {})
+	if stage.is_empty():
+		bad("Do wyboru: " + ", ".join(STAGES.keys()))
+		return
+	Game.reset()
+	for f: String in stage["flags"]:
+		Game.flags[f] = true
+	for item: String in stage["items"]:
+		Game.give(item, stage["items"][item])
+		if Game.WEAPONS.has(item):
+			Game.loaded[item] = Game.WEAPONS[item]["holds"]
+			Game.weapon = item
+	var at := Vector2.ZERO
+	var yaw: float = stage.get("yaw", 0.0)
+	if stage["room"] != "":
+		var start: Array = World.data()["rooms"][stage["room"]]["start"]
+		at = Vector2(start[0], start[1])
+		yaw = Story.ROOMS[stage["room"]]["yaw"]
+	else:
+		at = World.px(stage["at"])
+	Game.save_checkpoint(Vector3(at.x, 0, at.y), yaw)
+	_jump()
+
+
+func _jump() -> void:
+	if _main._busy:
+		bad("Najpierw zamknij okno albo poczekaj na koniec scenki.")
+		return
+	_flying = false
+	_main._leave = "jump"
+	if _panel.visible:
+		toggle()
+
+
+func _restart(_args: Array) -> void:
+	if _world():
+		Game.restore_checkpoint()
+		_jump()
+
+
+func _checkpoint(_args: Array) -> void:
+	var w := _world()
+	if w:
+		Game.save_checkpoint(w.player.position, w.player.yaw, 1)
+		say("Zapamiętane. Wróci tu polecenie: restart")
+
+
+func _meeting(args: Array) -> void:
+	var w := _world()
+	var kind: String = KINDS.get(args[0] if args else "", "")
+	if w == null or kind not in ["pig", "meat"]:
+		bad("Do wyboru: wieprz, scierwo")
+		return
+	Game.flags.erase("met_" + kind)
+	var at := _before(w, _roomiest(w) * 3.6)
+	if at == Vector3.INF:
+		bad("Za mało miejsca wokół bohatera.")
+		return
+	w.add_enemy(kind, "konsola_%d" % Time.get_ticks_usec(), Vector2(at.x, at.z), rad_to_deg(w.player.yaw) + 60.0, "feed").wakes = 0.0
+	if _panel.visible:
+		toggle()
+
+
+func _flags(args: Array) -> void:
+	var names := Game.flags.keys().filter(func(f: String) -> bool: return args.is_empty() or args[0] in f)
+	names.sort()
+	say(", ".join(names.map(func(f: String) -> String: return f if Game.flags[f] is bool and Game.flags[f] else "%s=%s" % [f, Game.flags[f]])) if names else "Nic takiego nie ma.")
+
+
+func _flag(args: Array) -> void:
+	if args.is_empty():
+		_flags(args)
+		return
+	Game.flags[args[0]] = args[1] == "1" if args.size() > 1 else not Game.flags.get(args[0], false)
+	say("%s: %s" % [args[0], "tak" if Game.flags[args[0]] else "nie"])
+
+
+func _map(_args: Array) -> void:
+	for n: int in Story.PLACES:
+		Game.flags["place_%d" % n] = true
+	say("Mapa odkryta.")
+
+
+func _tempo(args: Array) -> void:
+	Engine.time_scale = clampf(_number(args, 0, 1.0), 0.1, 4.0)
+	say("Tempo: %.2f" % Engine.time_scale)
+
+
+func _sounds() -> Array:
+	var out := []
+	for f in ResourceLoader.list_directory("res://assets/audio"):
+		if f.ends_with(".ogg"):
+			out.append(f.trim_suffix(".ogg"))
+	return out
+
+
+func _sound(args: Array) -> void:
+	if args and args[0] in _sounds():
+		Sfx.play(args[0])
+	else:
+		say(", ".join(_sounds()))

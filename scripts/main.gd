@@ -5,13 +5,14 @@ extends Control
 
 var world: World
 var ui: Ui
+var console: Console
 
 var _view: SubViewport
 var _screen: TextureRect
 var _shader: ShaderMaterial
 var _fade := 0.0
 var _busy := false
-var _leave := ""  # "dead", "title" albo "end"
+var _leave := ""  # "dead", "title", "end" albo "jump", gdy konsola zaczyna od innego miejsca
 
 
 func _ready() -> void:
@@ -37,6 +38,9 @@ func _ready() -> void:
 	_view.add_child(layer)
 	ui = Ui.new()
 	layer.add_child(ui)
+	console = Console.new(self)
+	add_child(console)
+	ui.console = console
 	resized.connect(_fit)
 	_fit()
 	_run()
@@ -89,7 +93,7 @@ func _run() -> void:
 			await _intro()
 			Game.reset()
 		await _play()
-		while _leave == "dead" and await _game_over():
+		while _leave == "jump" or _leave == "dead" and await _game_over():
 			await _play()
 		if _leave == "end":
 			await _ending()
@@ -104,7 +108,7 @@ func _title() -> bool:
 	ui.picture(ui, "res://assets/backgrounds/tytul.png", Vector2.ZERO).modulate = Color(0.58, 0.58, 0.62)
 	ui.picture(ui, "res://assets/ui/logo.png", Vector2(32, 24))
 	ui.label(ui, "SALT TOWN", Rect2(0, 112, 320, 16), Ui.CREAM, HORIZONTAL_ALIGNMENT_CENTER)
-	ui.label(ui, "demo 0.9", Rect2(200, 222, 114, 16), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT)
+	ui.label(ui, "demo 1.0", Rect2(200, 222, 114, 16), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT)
 	fade(1.0, 1.5)
 	var fresh := true
 	var entries := ["NOWA GRA", "WCZYTAJ GRĘ", "OPCJE", "STEROWANIE", "WYJŚCIE"]
@@ -171,7 +175,7 @@ func _controls() -> void:
 	shade.color = Color(0, 0, 0, 0.82)
 	var l := ui.label(ui, Story.CONTROLS_MODERN if Game.modern_controls else Story.CONTROLS_TANK, Rect2(24, 50, 280, 150))
 	await ui.frame()
-	while not (Input.is_action_just_pressed("action") or Input.is_action_just_pressed("cancel")):
+	while not (ui.pressed("action") or ui.pressed("cancel")):
 		await ui.frame()
 	Sfx.play("ui_back")
 	l.queue_free()
@@ -187,10 +191,10 @@ func _intro() -> void:
 		l.text = page
 		await fade(1.0, 0.8)
 		var t := 0.0
-		while t < 1.6 + page.length() * 0.045 and not Input.is_action_just_pressed("action"):
+		while t < 1.6 + page.length() * 0.045 and not ui.pressed("action"):
 			t += get_process_delta_time()
 			await ui.frame()
-		if Input.is_action_just_pressed("cancel"):
+		if ui.pressed("cancel"):
 			break
 		await fade(0.0, 0.5)
 	_clear_ui()
@@ -214,18 +218,20 @@ func _play() -> void:
 			_add_spot(spot, World.in_room(room, spot["at"]), room)
 		var i := 0
 		for z: Dictionary in Story.ROOMS[room].get("zombies", []):
-			_add_zombie("%s_%d" % [room, i], World.in_room(room, z["at"]), z["yaw"], z["mode"], z["model"])
+			_add_enemy(z.get("kind", "zombie"), "%s_%d" % [room, i], World.in_room(room, z["at"]), z["yaw"], z["mode"], z.get("model", 0))
 			i += 1
 	if not Game.flags.get("church_key", false):  # potem wstają i idą do kościoła
 		world.add_corpse("dockworker", "sit", World.px(Vector2(566, 648.6)), 0.0)
 		world.add_corpse("townsman", "lie", World.px(Vector2(757.75, 538)), 180.0)
 	if Game.flags.get("window", false):
-		_add_zombie("burmistrz_9", World.in_room("burmistrz", Vector2(2.7, -2.75)), 180.0, "wander", 2)
+		_add_enemy("zombie", "burmistrz_9", World.in_room("burmistrz", Vector2(2.7, -2.75)), 180.0, "wander", 2)
 	for i in Story.ZOMBIES.size():
 		var feeding: bool = i == 0 and not Game.flags.get("awake", false)
-		var z := _add_zombie(str(i), World.px(Story.ZOMBIES[i]), -89.0 if i == 0 else randf_range(-180, 180), "feed" if feeding else "wander", i % 3)
+		var z := _add_enemy("zombie", str(i), World.px(Story.ZOMBIES[i]), -89.0 if i == 0 else randf_range(-180, 180), "feed" if feeding else "wander", i % 3)
 		if feeding and z:
 			z.wakes = 0.0  # ten czeka na swoją scenkę
+	for m: Dictionary in Story.MONSTERS:
+		_add_enemy(m["kind"], m["id"], World.px(m["px"]), m["yaw"], m["mode"])
 	for event: String in Story.LATE:
 		if Game.flags.get(event, false):
 			_add_late(event)
@@ -248,6 +254,8 @@ func _play() -> void:
 		if not _busy:
 			if not Game.flags.get("awake", false) and _sees_feeding():
 				await _meet_zombie()
+			elif _new_monster():
+				await _meet_monster(_new_monster())
 			elif World.room_name(world.player.position) == "wyrobisko" and world.player.position.x > World.in_room("wyrobisko", Vector2(0.6, 0)).x:
 				await _finale()
 		await get_tree().process_frame
@@ -271,15 +279,21 @@ func _add_spot(spot: Dictionary, at: Vector2, room := "") -> void:
 
 
 ## Pokonani nie wracają, więc zamiast nich wynikiem jest null.
-func _add_zombie(id: String, at: Vector2, yaw_deg: float, mode: String, model: int) -> Zombie:
+func _add_enemy(kind: String, id: String, at: Vector2, yaw_deg: float, mode: String, model := 0) -> Enemy:
 	if Game.flags.get("dead_" + id, false):
 		return null
-	return world.add_zombie(id, at, yaw_deg, mode, model)
+	var e := world.add_enemy(kind, id, at, yaw_deg, mode, model)
+	if kind != "zombie" and mode == "feed" and not Game.flags.get("met_" + kind, false):
+		e.wakes = 0.0  # pierwszy taki potwór czeka na swoją scenkę
+	return e
 
 
 func _add_late(event: String) -> void:
 	for i in Story.LATE[event].size():
-		_add_zombie("%s_%d" % [event, i], World.px(Story.LATE[event][i]), randf_range(-180, 180), "wander", 3 + i)
+		var m: Dictionary = Story.LATE[event][i]
+		var e := _add_enemy(m["kind"], "%s_%d" % [event, i], World.px(m["px"]), m.get("yaw", randf_range(-180, 180)), m.get("mode", "wander"), 3 + i)
+		if e and m.has("camera"):
+			e.set_meta("camera", m["camera"])
 
 
 ## Przy brzegu słychać wodę, dalej wiatr. Muzyka wchodzi, gdy coś idzie za graczem.
@@ -300,7 +314,7 @@ func _atmosphere() -> void:
 
 
 func _sees_feeding() -> bool:
-	for z in world.zombies:
+	for z in world.enemies:
 		if z.id == "0" and z.state == Zombie.State.FEEDING:
 			return z.global_position.distance_to(world.player.global_position) < 5.0
 	return false
@@ -329,7 +343,7 @@ func _thaw() -> void:
 ## Pierwsze spotkanie: cięcie na zbliżenie, zombie powoli odwraca głowę.
 func _meet_zombie() -> void:
 	_busy = true
-	var z: Zombie = world.zombies.filter(func(o: Zombie) -> bool: return o.id == "0")[0]
+	var z: Enemy = world.enemies.filter(func(o: Enemy) -> bool: return o.id == "0")[0]
 	_scene("altanka_zblizenie")
 	for i in 3:
 		Sfx.play("bite", -4.0, randf_range(0.8, 1.0))
@@ -345,6 +359,55 @@ func _meet_zombie() -> void:
 	Game.flags["awake"] = true
 	await ui.wait(1.0)
 	world.player.state = Player.State.FREE
+	_busy = false
+
+
+## Potwór nowego rodzaju, który żeruje w pobliżu i nikt go jeszcze nie widział.
+func _new_monster() -> Enemy:
+	for e in world.enemies:
+		if e.kind != "zombie" and not Game.flags.get("met_" + e.kind, false) and not e.dead():
+			var far := e.global_position.distance_to(world.player.global_position)
+			if far < (7.5 if e.kind == "pig" else 5.0) and world.player.state == Player.State.FREE and world.sees(e.global_position + Vector3.UP, world.player.global_position + Vector3.UP):
+				return e
+	return null
+
+
+## Pierwsze spotkanie z wieprzem albo ze ścierwem. Gdy ktoś już goni gracza, potwór wstaje bez scenki.
+func _meet_monster(e: Enemy) -> void:
+	Game.flags["met_" + e.kind] = true
+	var pig := e as Pig
+	var calm := pig.state == Pig.State.FEEDING if pig else (e as Meat).state == Meat.State.LURK
+	if e.wakes == 0.0:
+		e.wakes = 4.0
+	if not calm or world.in_danger():
+		e.provoke()
+		return
+	_busy = true
+	var bars := ui.bars()
+	_scene(e.get_meta("camera", world.camera_on(e.position)))
+	world.player.turn_towards(e.position, PI)
+	if pig:
+		for i in 2:
+			Sfx.play("bite", -2.0, randf_range(0.7, 0.85))
+			await ui.wait(0.5)
+		pig.play("turn_head", 1.0, 0.2)
+		Sfx.play("pig_grunt1")
+		await ui.wait(1.25)
+		pig.rise()
+		if e.has_meta("camera"):  # wstaje i odwraca się przodem do kamery
+			var to := world.camera.global_position - e.global_position
+			create_tween().tween_property(e, "rotation:y", e.rotation.y + wrapf(atan2(to.x, to.z) - e.rotation.y, -PI, PI), 0.9)
+		await ui.wait(1.0)
+		Sfx.play("sting", -4.0)
+		await ui.wait(1.35)
+	else:
+		Sfx.play("flutter", -4.0, 0.8)
+		await ui.wait(0.9)
+		e.provoke()
+		Sfx.play("sting", -4.0)
+		await ui.wait(1.3)
+	_end_scene()
+	bars.queue_free()
 	_busy = false
 
 
@@ -396,7 +459,7 @@ func _bell_tolls() -> void:
 	_scene("kosciol")
 	Sfx.play("bell", -1.0, 0.8)
 	await ui.wait(2.6)
-	var z: Zombie = world.zombies.filter(func(o: Zombie) -> bool: return o.id == "hand_0")[0]
+	var z: Enemy = world.enemies.filter(func(o: Enemy) -> bool: return o.id == "hand_0")[0]
 	_scene(world.camera_for(z.position))
 	Sfx.play("bell", -4.0, 0.8)
 	Sfx.play("zombie_idle1", -2.0)
@@ -411,9 +474,14 @@ func _bell_tolls() -> void:
 func _window_breaks() -> void:
 	world.remove_figure("dockworker")
 	world.remove_figure("townsman")
+	if not Game.flags.get("awake", false):  # kto ominął zombie w altance, ten już go nie spotka, bo znalazł go wieprz
+		Game.flags["awake"] = true
+		for z in world.enemies.filter(func(o: Enemy) -> bool: return o.id == "0"):
+			z.perish()
+			z.visible = false
 	_add_late("church_key")
 	var at := World.in_room("burmistrz", Vector2(2.7, -2.75))
-	var z := world.add_zombie("burmistrz_9", at, 180.0, "feed", 2)
+	var z := world.add_enemy("zombie", "burmistrz_9", at, 180.0, "feed", 2)
 	Game.flags["window"] = true
 	Sfx.play("glass")
 	if world.in_danger():
@@ -435,23 +503,23 @@ func _window_breaks() -> void:
 ## Wejście do kościoła: wierni klęczą przodem do krzyża, aż nagle przestają.
 func _congregation() -> void:
 	Game.flags["congregation"] = true
-	var here := world.zombies.filter(func(o: Zombie) -> bool: return o.id.begins_with("kosciol_") and not o.lying())
+	var here := world.enemies.filter(func(o: Enemy) -> bool: return o.id.begins_with("kosciol_") and not o.lying())
 	if here.is_empty():
 		return
-	for z: Zombie in here:
+	for z: Enemy in here:
 		z.wakes = 0.0
 	var bars := ui.bars()
 	_scene("kosciol_wysoko")
 	await ui.wait(2.8)
 	_scene("kosciol_wierni")
 	await ui.wait(2.4)
-	for z: Zombie in here:
+	for z: Enemy in here:
 		if z.state == Zombie.State.FEEDING:
 			z.play("turn_head", 1.0, 0.2)
 	await ui.wait(1.2)
 	Sfx.play("sting", -2.0)
 	await ui.wait(1.5)
-	for z: Zombie in here:
+	for z: Enemy in here:
 		z.wakes = 9.0
 		if z.state == Zombie.State.FEEDING:
 			z.provoke()

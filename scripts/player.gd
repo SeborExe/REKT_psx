@@ -32,8 +32,8 @@ const WINDED := 13.0       # po tylu sekundach biegu brakuje mu tchu
 const RECOVERY := 11.0     # a tyle trwa, zanim odetchnie
 
 signal died
-signal fired(origin: Vector3, direction: Vector3, target: Zombie)
-signal struck(target: Zombie, blow: String)  # cios dosięga celu albo jego miejsca
+signal fired(origin: Vector3, direction: Vector3, target: Enemy)
+signal struck(target: Enemy, blow: String)  # cios dosięga celu albo jego miejsca
 
 var state := State.FREE
 var struggle := 0.0
@@ -45,7 +45,7 @@ var _turn_left := 0.0
 var _last_phase := 0.0
 var _move_basis := Basis.IDENTITY
 var _last_input := Vector2.ZERO
-var _target: Zombie
+var _target: Enemy
 var _manual := 0.0         # gracz sam obraca bronią, więc celowanie na chwilę odpuszcza
 var _queued := 0.0         # strzał wciśnięty odrobinę za wcześnie
 var _pitch := 0.0          # pochylenie broni ku leżącym i czołgającym się
@@ -54,6 +54,7 @@ var _wedged := 0.0
 var _strike := 0.0         # za ile sekund dojdzie cios
 var _blow := ""
 var _charge := 0.0         # za ile sekund okaże się, czy to zwykły zamach, czy cios znad głowy
+var _shove := Vector3.ZERO # pęd po uderzeniu czegoś ciężkiego
 var _step := Vector3.ZERO  # krok ku celowi podczas ciosu
 var _tired := 0.0          # 0: wypoczęty, 1: bez tchu
 var _breath := 0.0         # za ile sekund następny oddech, który słychać
@@ -82,6 +83,8 @@ func _physics_process(delta: float) -> void:
 		State.PUSH, State.HURT:
 			if _timer == 0.0:
 				state = State.FREE
+	velocity += _shove
+	_shove *= exp(-6.0 * delta)
 	var before := position
 	move_and_slide()
 	position.y = 0.0
@@ -94,7 +97,7 @@ func _physics_process(delta: float) -> void:
 
 ## Ostatnia deska ratunku: jeśli gracz chce iść, a nie może ruszyć w żadną stronę, przestawia go na najbliższe wolne miejsce.
 func _unwedge(before: Vector3, delta: float) -> void:
-	_wedged = _wedged + delta if velocity.length() > 0.1 and position.distance_to(before) < 0.001 else 0.0
+	_wedged = _wedged + delta if velocity.length() > 0.1 and _shove.length() < 0.1 and position.distance_to(before) < 0.001 else 0.0
 	if _wedged < 0.4:
 		return
 	_wedged = 0.0
@@ -254,7 +257,7 @@ func _aim(delta: float) -> void:
 
 ## Zaczyna cios: stojącego tnie albo wali rurą na przemian z prawej i z lewej, a leżącego i czołgającego się bije z góry.
 func _attack() -> void:
-	var low := _target != null and (not _target.upright() or _target.state == Zombie.State.RISING)
+	var low := _target != null and (not _target.upright() or _target.getting_up())
 	if Game.weapon == "knife":
 		_begin("stab" if low else "slash")
 	elif low:
@@ -376,9 +379,11 @@ func grab_end() -> void:
 		play("push", 1.0, 0.05, true)
 
 
-func damage(amount: int, stagger := true) -> void:
-	if state == State.DEAD:
+## push: w którą stronę i z jaką prędkością cios odrzuca bohatera.
+func damage(amount: int, stagger := true, push := Vector3.ZERO) -> void:
+	if state == State.DEAD or Game.god:
 		return
+	_shove = push
 	Game.hp = maxi(0, Game.hp - amount)
 	if Game.hp == 0:
 		state = State.DEAD

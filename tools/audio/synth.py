@@ -437,6 +437,86 @@ def clang():
     return reverb(x, 1.3, .3)
 
 
+def snout(d, f0, rough, nasal=1.0, bright=1.0):
+    """Głos świni: chrapliwy, przez nos, z podniebieniem, które klapie w oddechu."""
+    n = int(d * SR); k = np.linspace(0, 1, n)
+    f = np.interp(k, np.linspace(0, 1, len(f0)), f0) * (1 + .05 * (slow(d, 25) - .5)) * (1 + rough * .5 * (slow(d, 90) - .5))
+    ph = np.cumsum(f) / SR
+    src = (2 * (ph % 1) - 1) ** 3 + .5 * np.sin(2 * np.pi * ph * .5) * rough + noise(d) * (.25 + .5 * rough)
+    src *= 1 - rough * .75 * (np.sin(2 * np.pi * np.cumsum(28 + 10 * slow(d, 9)) / SR) > .1)
+    out = 1.2 * filt(src, 260, 620, .2) * nasal + .9 * filt(src, 950, 1500, .2) + .6 * bright * filt(src, 2300, 3300, .2) + .25 * bright * filt(src, 3800, 5200, .3)
+    return np.tanh(out * 2.2)
+
+
+def pig_grunt(a, b):
+    x = np.zeros(int(1.0 * SR)); at = 0.0
+    for i in range(rng.integers(2, 4)):
+        d = rng.uniform(.13, .24); g = snout(d, [a, a * 1.25, b], .95)
+        put(x, g * np.sin(np.pi * np.linspace(0, 1, len(g)) ** .6) ** 1.2, at, rng.uniform(.7, 1)); at += d + rng.uniform(.03, .10)
+    return reverb(x, .5, .14)
+
+
+def pig_snort():
+    """Zapowiedź szarży: dwa parsknięcia przez ryj."""
+    x = np.zeros(int(.9 * SR))
+    for at, d in ((0, .20), (.30, .30)):
+        n = noise(d); fl = .5 + .5 * np.sign(np.sin(2 * np.pi * np.cumsum(np.linspace(46, 30, len(n))) / SR))
+        put(x, (filt(n, 500, 1900) * 1.4 + filt(n, 2400, 5000) * .6) * (.35 + .65 * fl) * np.sin(np.pi * np.linspace(0, 1, len(n)) ** .5), at, 1.0)
+        put(x, snout(d, [70, 88, 60], 1.0) * .5 * np.sin(np.pi * np.linspace(0, 1, int(d * SR))), at)
+    return reverb(x, .6, .15)
+
+
+def pig_squeal(d, f):
+    x = snout(d, f, .55, .5, 1.6); y = snout(d, [q * .503 for q in f], .9)
+    e = np.interp(np.linspace(0, 1, len(x)), [0, .06, .7, 1], [0, 1, .85, 0])
+    return reverb((x + .5 * y) * e, 1.2, .3)
+
+
+def crash():
+    """Pół tony mięsa uderza w mur."""
+    x = np.zeros(int(1.0 * SR)); t = T(.5)
+    put(x, np.sin(2 * np.pi * (46 * t + 50 * .04 * (1 - np.exp(-t / .04)))) * np.exp(-t / .11), 0, 1.6); put(x, filt(noise(.4), 90, 900) * env(int(.4 * SR), .001, .07), 0, 3.0)
+    for i in range(14):
+        put(x, click(rng.uniform(500, 2600), .008), .06 + rng.exponential(.12), rng.uniform(.1, .5))
+    return reverb(np.tanh(x), 1.4, .35)
+
+
+def flutter():
+    """Dwa uderzenia mokrych płatów skóry i brzęk much, które za ścierwem ciągną."""
+    x = np.zeros(int(.62 * SR))
+    for at in (0, .15, .30):
+        put(x, filt(noise(.12), 160, 1100) * np.sin(np.pi * np.linspace(0, 1, int(.12 * SR)) ** .7) ** 2, at, 1.0); put(x, filt(noise(.03), 900, 3200) * env(int(.03 * SR), .001, .006), at + .07, .35)
+    k = T(.6); f = 178 + 22 * slow(.6, 9)[:len(k)]; ph = np.cumsum(f) / SR
+    put(x, filt((2 * (ph % 1) - 1) + (2 * ((ph * 1.31) % 1) - 1), 350, 2600) * np.sin(np.pi * k / .6), 0, .35)
+    return x
+
+
+def meat_screech():
+    """Wrzask z gardła, które nie ma płuc: bulgot przechodzi w pisk."""
+    d = 1.05; a = voice(d, [240, 620, 700, 560, 300], [E_, A_, E_, A_, O_], .9, 1.0); b = voice(d, [130, 300, 330, 260, 140], [O_, A_, A_, O_, U_], .8, 1.0)
+    k = np.linspace(0, 1, len(a)); bub = .55 + .45 * np.sin(2 * np.pi * np.cumsum(np.interp(k, [0, .3, 1], [14, 34, 18])) / SR)
+    e = np.interp(k, [0, .1, .6, 1], [0, 1, .8, 0])
+    return reverb((a + b[:len(a)] * .8) * bub * e, 1.0, .3)
+
+
+def snap():
+    """Rząd zębów trafia na drugi rząd zębów."""
+    x = np.zeros(int(.4 * SR))
+    for i in range(7):
+        put(x, click(rng.uniform(1500, 3400), .005), .02 + i * rng.uniform(.002, .006), rng.uniform(.4, 1)); put(x, metal_hit([(rng.uniform(700, 1100), 1), (rng.uniform(1900, 2600), .5)], .08, .010), .02 + i * .004, .22)
+    put(x, filt(noise(.16), 250, 1600) * env(int(.16 * SR), .012, .04), .04, 1.0)
+    return reverb(x, .4, .12)
+
+
+def splat():
+    """Kilkanaście kilo mięsa spada na bruk."""
+    x = np.zeros(int(.8 * SR)); t = T(.25)
+    put(x, np.sin(2 * np.pi * 62 * t) * np.exp(-t / .05), 0, 1.0); put(x, filt(noise(.3), 200, 1500) * env(int(.3 * SR), .002, .05), 0, 2.2)
+    for i in range(16):
+        put(x, filt(noise(.05), 500, 3400) * env(int(.05 * SR), .003, .010), .03 + rng.exponential(.10), rng.uniform(.2, .8))
+    return reverb(x, .5, .14)
+
+
 def shotgun():
     """Obie lufy naraz: niżej, dłużej i szerzej niż rewolwer."""
     x = np.zeros(int(1.3 * SR)); t = T(.8)
@@ -595,6 +675,9 @@ SOUNDS = {
     "swing": (swing, .5), "stab": (stab, .75), "heave": (heave, .55), "clang": (clang, .7), **{"club%d" % (i + 1): (lambda k=k: club(k), .85) for i, k in enumerate((1.0, .93, 1.08))}, "draw": (draw, .45), "pencil": (pencil, .4),
     **{"pant%d" % (i + 1): (lambda q=q: breath(*q), .55) for i, q in enumerate(((.36, .50, .04, .55, 118), (.32, .56, .03, .75, 112), (.40, .46, .05, .40, 124), (.34, .60, .04, .65, 108)))},
     **{"wheeze%d" % (i + 1): (lambda q=q: breath(*q), .55) for i, q in enumerate(((.70, .95, .10, .80, 104, .5), (.60, 1.10, .08, .90, 98, .7), (.80, .85, .14, .70, 110, .6)))},
+    **{"pig_grunt%d" % (i + 1): (lambda q=q: pig_grunt(*q), .7) for i, q in enumerate(((78, 58), (92, 66), (68, 50)))}, "pig_snort": (pig_snort, .85), "pig_hurt": (lambda: pig_squeal(.5, [420, 760, 520, 300]), .85), "crash": (crash, .95),
+    "pig_squeal": (lambda: pig_squeal(1.25, [380, 900, 1080, 980, 1120, 700, 420]), .95), "pig_death": (lambda: pig_squeal(2.2, [700, 1040, 820, 900, 520, 330, 190, 110]), .9),
+    "flutter": (flutter, .4), "meat_screech": (meat_screech, .9), "meat_hurt": (lambda: reverb(voice(.4, [380, 520, 260], [E_, A_, O_], .9, 1.0), .6, .2), .8), "snap": (snap, .85), "splat": (splat, .9),
     "locked": (lambda: reverb(np.concatenate([metal_hit([(380, 1), (860, .6), (1900, .4)], .13, .04)] * 3 + [np.zeros(2000)]), .8, .3), .6),
     "ui_move": (lambda: tone(660, .06, .002, .05), .25), "ui_ok": (lambda: np.concatenate([tone(440, .07, .002, .03), tone(880, .16, .002, .14)]), .3), "ui_back": (lambda: np.concatenate([tone(520, .07, .002, .03), tone(300, .14, .002, .12)]), .3),
     "text": (lambda: click(1400, .004), .12), "pickup": (lambda: reverb(np.concatenate([tone(587, .09, .003, .05), tone(880, .3, .003, .26)]), .8, .3), .4),

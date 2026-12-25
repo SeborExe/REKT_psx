@@ -48,8 +48,8 @@ func check(ok: bool, what: String) -> void:
 
 ## Ustawia zombie w podanych odległościach (do przodu, w lewo) i zwraca je po chwili, już przy podniesionej broni.
 func _face(weapon: String, places: Array) -> Array[Zombie]:
-	for z in world.zombies.duplicate():
-		world.zombies.erase(z)
+	for z in world.enemies.duplicate():
+		world.enemies.erase(z)
 		z.queue_free()
 	Input.action_release("aim")
 	Input.action_release("action")
@@ -65,7 +65,7 @@ func _face(weapon: String, places: Array) -> Array[Zombie]:
 	var out: Array[Zombie] = []
 	for p: Vector2 in places:
 		var side := Vector3(p.y, 0, p.x).rotated(Vector3.UP, YAW)
-		var z := world.add_zombie("proba", at + Vector2(side.x, side.z), rad_to_deg(YAW) + 180.0, "still", out.size())
+		var z := world.add_enemy("zombie", "proba", at + Vector2(side.x, side.z), rad_to_deg(YAW) + 180.0, "still", out.size()) as Zombie
 		z.wakes = 0.0
 		z._life = 7.0
 		z._nerve = 3.0
@@ -95,7 +95,7 @@ func _shotgun() -> void:
 		await wait(1.0)
 		single += z.position.distance_to(from) / TRIES
 		fell += int(z.lying())
-		dead += int(z.state == Zombie.State.DEAD)
+		dead += int(z.dead())
 		if i == 0:
 			check(Game.rounds("shotgun") == 0, "jeden strzał zużywa oba naboje")
 			await wait(0.4)
@@ -119,7 +119,7 @@ func _shotgun() -> void:
 		await wait(1.0)
 		pair += (two[0].position.distance_to(from[0]) + two[1].position.distance_to(from[1])) / 2.0 / TRIES
 		both += int(two[0].lying() and two[1].lying())
-		killed += int(two[0].state == Zombie.State.DEAD) + int(two[1].state == Zombie.State.DEAD)
+		killed += int(two[0].dead()) + int(two[1].dead())
 	print("dwa obok siebie: trafione oba %d z %d, odrzut średnio %.2f m, martwe %d" % [both, TRIES, pair, killed])
 	check(both == TRIES and pair < single * 0.8 and pair > 0.4, "ładunek dzieli się na dwóch, a odrzut maleje")
 	var far := 0.0
@@ -159,7 +159,7 @@ func _knife() -> void:
 		if i == 0:
 			_film("dobijanie", 14)
 		var n := 0
-		while z.state != Zombie.State.DEAD and n < 20:
+		while not z.dead() and n < 20:
 			await _tap()
 			await wait(1.0)
 			n += 1
@@ -215,7 +215,7 @@ func _pipe() -> void:
 		if i == 0:
 			_film("dobijanie_rura", 14)
 		var n := 0
-		while z.state != Zombie.State.DEAD and n < 20:
+		while not z.dead() and n < 20:
 			await _tap()
 			await wait(1.0)
 			n += 1

@@ -31,7 +31,7 @@ func _ready() -> void:
 	var at := World.px(PLACE)
 	world.add_player(Vector3(at.x, 0, at.y), 0.0)
 	world.player.fired.disconnect(world._on_fired)
-	world.player.fired.connect(func(_o: Vector3, _d: Vector3, target: Zombie) -> void:
+	world.player.fired.connect(func(_o: Vector3, _d: Vector3, target: Enemy) -> void:
 		stats["strzały"] += 1
 		stats["trafione"] += int(target != null)
 		if target and target.position.distance_to(world.player.position) > 1.0:  # bliżej dłonie mijają już cel
@@ -51,7 +51,7 @@ func _ready() -> void:
 
 
 ## Prawdziwy kierunek lufy, odczytany z dłoni w bieżącej klatce animacji. W pozie spoczynkowej lufa patrzy w dół.
-func _barrel_error(target: Zombie) -> float:
+func _barrel_error(target: Enemy) -> float:
 	var s := world.player.skeleton
 	var hand := world.player.bone_index("hand.R")
 	var now := s.global_transform * s.get_bone_global_pose(hand)
@@ -71,7 +71,7 @@ func _round(i: int) -> void:
 	var from := Vector3.INF
 	while from == Vector3.INF or world.free_spot(from).distance_to(from) > 0.12 or not world.sees(from + Vector3.UP, pl.position + Vector3.UP):
 		from = pl.position + Vector3(4.6, 0, 0).rotated(Vector3.UP, randf() * TAU)
-	var z := world.add_zombie(str(i), Vector2(from.x, from.z), randf_range(-180, 180), "wander", i)
+	var z := world.add_enemy("zombie", str(i), Vector2(from.x, from.z), randf_range(-180, 180), "wander", i) as Zombie
 	var last := z.state
 	var falls := 0
 	var t := 0.0
@@ -86,15 +86,15 @@ func _round(i: int) -> void:
 		t += 1.0 / 30.0
 		if z.state != last:
 			match z.state:
-				Zombie.State.FALL, Zombie.State.DEAD: stats["upadki" if z._falls > falls or z.state == Zombie.State.DEAD else "podcięcia"] += 1
+				Zombie.State.FALL, Zombie.State.DEAD: stats["upadki" if z._falls > falls or z.dead() else "podcięcia"] += 1
 				Zombie.State.CRAWL: stats["czołganie"] += 1
 				Zombie.State.RISING: stats["powroty"] += 1
 				Zombie.State.LEAP: stats["skoki"] += 1
 				Zombie.State.BITE: stats["chwyty"] += 1
 			last = z.state
 			falls = z._falls
-			_snap(Zombie.State.keys()[z.state])
-		if z.state == Zombie.State.DEAD:
+			_snap(z.state_name())
+		if z.dead():
 			break
 		var tick := int(t * 30.0) % 12
 		if pl.state == Player.State.GRABBED:
@@ -114,9 +114,9 @@ func _round(i: int) -> void:
 	stats["kończyny"] += z._lost.size()
 	Input.action_release("aim")
 	if t >= 90.0:
-		print("runda %d: zombie wciąż żyje, stan %s, odległość %.1f" % [i, Zombie.State.keys()[z.state], z.global_position.distance_to(pl.position)])
+		print("runda %d: zombie wciąż żyje, stan %s, odległość %.1f" % [i, z.state_name(), z.global_position.distance_to(pl.position)])
 	await get_tree().create_timer(0.3).timeout
-	world.zombies.erase(z)
+	world.enemies.erase(z)
 	z.queue_free()
 
 
