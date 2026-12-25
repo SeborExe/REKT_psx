@@ -320,10 +320,18 @@ def thud():
 
 
 def reload():
-    x = np.zeros(int(1.6 * SR))
-    for f, d, at in ((1700, .02, .1), (2600, .012, .45), (2400, .012, .7), (2700, .012, .95), (1500, .025, 1.3)):
-        put(x, click(f, d), at)
-    return x
+    """Bęben wychyla się na bok, sześć łusek sypie się na ziemię, trzy razy naboje wchodzą do komór i bęben wraca. Zgrane z animacją reload."""
+    x = np.zeros(int(2.7 * SR))
+    put(x, click(1700, .02), .32, .8); put(x, metal_hit([(980, 1), (2300, .6)], .15, .02), .36, .35)
+    for i in range(6):
+        at = .74 + rng.uniform(0, .26)
+        put(x, metal_hit([(2300 * rng.uniform(.9, 1.15), 1), (4700, .5), (7100, .25)], .16, .022), at, rng.uniform(.10, .2)); put(x, click(2600, .004), at, .12)
+    for at in (1.20, 1.50, 1.80):
+        put(x, filt(noise(.05), 1200, 4200) * env(int(.05 * SR), .012, .012), at, .25); put(x, click(2300 * rng.uniform(.95, 1.06), .009), at + .035, .75)
+    for i in range(5):
+        put(x, click(3100, .003), 1.98 + i * .022, .16)  # bęben przekręca się o kilka ząbków
+    put(x, click(1350, .024), 2.14, 1.1); put(x, metal_hit([(760, 1), (1850, .6), (3400, .3)], .2, .025), 2.145, .5)
+    return reverb(x, .5, .12)
 
 
 # pole przekroju gardła i ust od krtani do warg, w cm2: szeroko otwarte "ha", rozluźnione "he" i wdech przez usta
@@ -610,6 +618,52 @@ def amb_mine():
     return loop(reverb(x, 3.0, .4, 1500)[:int((d + 2) * SR)], 2)
 
 
+def rifle():
+    """Jedna ciężka kula z długiej lufy: ostry trzask, a po nim długie echo między domami. Na końcu kurek wraca pod palec."""
+    x = np.zeros(int(1.3 * SR)); t = T(.8)
+    put(x, noise(.5) * env(int(.5 * SR), .0003, .022), 0, 2.6); put(x, filt(noise(1.2), 50, 1100) * env(int(1.2 * SR), .0008, .12), 0, 3.4)
+    put(x, np.sin(2 * np.pi * (44 * t + 90 * .035 * (1 - np.exp(-t / .035)))) * np.exp(-t / .13), 0, 2.2)
+    x = np.tanh(x * 2.8)
+    y = reverb(x, 3.4, .55, 2600); put(y, filt(x, 120, 1500), .21, .30); put(y, filt(x, 90, 900), .46, .22); put(y, filt(x, 80, 500), .83, .12)
+    put(y, latch(1.25), .60, .30)
+    return y
+
+
+def rifle_reload():
+    """Trzy naboje wchodzą po jednym do magazynka, na koniec kurek. Zgrane z animacją rifle_reload."""
+    x = np.zeros(int(2.7 * SR))
+    put(x, filt(noise(.16), 300, 1600) * env(int(.16 * SR), .03, .04), .58, .3)
+    for at in (1.00, 1.34, 1.68):
+        put(x, shell_in(), at - .05, .9); put(x, metal_hit([(890, 1), (2050, .5)], .12, .016), at + .04, .4)
+    put(x, latch(1.2), 2.08, 1.2)
+    return reverb(x, .5, .14)
+
+
+def chop(k):
+    """Siekiera wchodzi w ciało: głuchy cios, trzask kości i mokre wyszarpnięcie ostrza."""
+    x = np.zeros(int(.7 * SR)); t = T(.3)
+    put(x, np.sin(2 * np.pi * (66 * k * t + 40 * .02 * (1 - np.exp(-t / .02)))) * np.exp(-t / .05), 0, .9)
+    put(x, filt(noise(.05), 1800, 7000) * env(int(.05 * SR), .0005, .007), 0, 1.0); put(x, filt(noise(.2), 200, 1800) * env(int(.2 * SR), .001, .03), .002, 3.0)
+    for i in range(5):
+        put(x, click(rng.uniform(700, 1700), .006), .010 + i * rng.uniform(.008, .016), rng.uniform(.35, .8))
+    for i in range(7):
+        put(x, filt(noise(.06), 400, 2600) * env(int(.06 * SR), .006, .016), .19 + i * .024, rng.uniform(.3, .7))
+    return reverb(np.tanh(x * 1.3), .5, .12)
+
+
+def boards():
+    """Pół tony mięsa przechodzi przez drzwi zabite deskami: trzask, lecące drzazgi i deski na podłodze."""
+    x = np.zeros(int(2.4 * SR))
+    put(x, thud(), 0, 1.6); put(x, filt(noise(.5), 90, 1500) * env(int(.5 * SR), .001, .09), 0, 2.2)
+    for i in range(16):
+        at = .004 + .55 * rng.random() ** 2.2
+        put(x, filt(noise(.14), 450 * rng.uniform(.7, 1.5), 5400) * env(int(.14 * SR), .0006, rng.uniform(.010, .028)), at, rng.uniform(.5, 1.5) * (1 - at))
+    for at, f in ((.42, 210), (.58, 260), (.71, 185), (.93, 240), (1.02, 300)):
+        q = T(.2)
+        put(x, sum(g * np.sin(2 * np.pi * f * m * q) * np.exp(-q / (.03 / m)) for m, g in ((1, 1), (2.7, .6), (5.1, .3))), at, .8); put(x, filt(noise(.1), 300, 2500) * env(int(.1 * SR), .001, .015), at, .6)
+    return reverb(np.tanh(x * 1.2), 1.0, .25)
+
+
 def unlock():
     x = np.zeros(int(1.3 * SR))
     for at, f in ((.02, 1), (.16, 1.15), (.24, .95)):
@@ -671,8 +725,8 @@ SOUNDS = {
     "glass": (glass, .75), "tick": (tick, .5), "chime": (chime, .6), "roar": (roar, .95),
     **{"step_wood%d" % i: (lambda: step("wood"), .5) for i in (1, 2, 3)}, **{"step_stone%d" % i: (lambda: step("stone"), .5) for i in (1, 2, 3)},
     "gunshot": (gunshot, .97), "empty": (lambda: click(2600), .4), "bite": (bite, .7), "thud": (thud, .8), "impact": (impact, .7), "rip": (rip, .85), "bell": (bell, .85), "sting": (sting, .8),
-    "reload": (reload, .5), "long_reload": (break_reload, .6), "shells_in": (lambda: np.concatenate([latch(.9)[:int(.25 * SR)], shell_in(), shell_in(), latch(.72)]), .5), "shotgun": (shotgun, .98),
-    "swing": (swing, .5), "stab": (stab, .75), "heave": (heave, .55), "clang": (clang, .7), **{"club%d" % (i + 1): (lambda k=k: club(k), .85) for i, k in enumerate((1.0, .93, 1.08))}, "draw": (draw, .45), "pencil": (pencil, .4),
+    "reload": (reload, .55), "long_reload": (break_reload, .6), "shells_in": (lambda: np.concatenate([latch(.9)[:int(.25 * SR)], shell_in(), shell_in(), latch(.72)]), .5), "shotgun": (shotgun, .98),
+    "swing": (swing, .5), "stab": (stab, .75), "heave": (heave, .55), "clang": (clang, .7), **{"club%d" % (i + 1): (lambda k=k: club(k), .85) for i, k in enumerate((1.0, .93, 1.08))}, "draw": (draw, .45), "rifle": (rifle, .98), "rifle_reload": (rifle_reload, .6), "boards": (boards, .95), **{"chop%d" % (i + 1): (lambda k=k: chop(k), .9) for i, k in enumerate((1.0, .9))}, "pencil": (pencil, .4),
     **{"pant%d" % (i + 1): (lambda q=q: breath(*q), .55) for i, q in enumerate(((.36, .50, .04, .55, 118), (.32, .56, .03, .75, 112), (.40, .46, .05, .40, 124), (.34, .60, .04, .65, 108)))},
     **{"wheeze%d" % (i + 1): (lambda q=q: breath(*q), .55) for i, q in enumerate(((.70, .95, .10, .80, 104, .5), (.60, 1.10, .08, .90, 98, .7), (.80, .85, .14, .70, 110, .6)))},
     **{"pig_grunt%d" % (i + 1): (lambda q=q: pig_grunt(*q), .7) for i, q in enumerate(((78, 58), (92, 66), (68, 50)))}, "pig_snort": (pig_snort, .85), "pig_hurt": (lambda: pig_squeal(.5, [420, 760, 520, 300]), .85), "crash": (crash, .95),

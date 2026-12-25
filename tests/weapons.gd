@@ -1,5 +1,5 @@
 extends Node
-## Próba noża, rury i dwururki: ustawia zombie w znanych miejscach i sprawdza, co robi z nimi jeden cios albo strzał.
+## Próba noża, rury, siekiery, dwururki i strzelby myśliwskiej: ustawia zombie w znanych miejscach i sprawdza, co robi z nimi jeden cios albo strzał.
 ##   godot --headless --path . --fixed-fps 30 res://tests/weapons.tscn
 ##   z --shots=KATALOG robi zrzuty kolejnych klatek (bez --headless)
 
@@ -23,6 +23,9 @@ func _ready() -> void:
 	Game.give("shotgun")
 	Game.give("shells", 200)
 	Game.give("pipe")
+	Game.give("axe")
+	Game.give("rifle")
+	Game.give("slugs", 200)
 	world = World.new()
 	add_child(world)
 	world.build()
@@ -32,6 +35,8 @@ func _ready() -> void:
 	await _shotgun()
 	await _knife()
 	await _pipe()
+	await _axe()
+	await _rifle()
 	await _breath()
 	print("OK, broń" if failed == 0 else "BŁĄD: broń, niespełnione: %d" % failed)
 	get_tree().quit(mini(failed, 1))
@@ -56,6 +61,7 @@ func _face(weapon: String, places: Array) -> Array[Zombie]:
 	Game.hp = 100
 	Game.weapon = weapon
 	Game.loaded["shotgun"] = 2
+	Game.loaded["rifle"] = 3
 	var pl := world.player
 	var at := World.px(PLACE)
 	pl.position = Vector3(at.x, 0, at.y)
@@ -228,6 +234,91 @@ func _pipe() -> void:
 		await _tap()
 		await wait(0.5)
 	check(world.player._tired > 0.45 and _heard("pant"), "od machania rurą brakuje tchu")
+
+
+func _axe() -> void:
+	var blows := 0
+	for i in TRIES:
+		var z := (await _face("axe", [Vector2(1.45, 0)]))[0]
+		if i == 0:
+			_film("rabanie", 16)
+		var n := 0
+		while z.upright() and n < 30:
+			await _tap()
+			await wait(0.42)
+			n += 1
+			Game.hp = 100
+		blows += n
+	print("siekiera: powalenie zajmuje średnio %.1f rąbnięć" % (float(blows) / TRIES))
+	check(blows > 1.5 * TRIES and blows < 4.5 * TRIES, "siekiera powala szybciej niż rura")
+	var reach := {}
+	for weapon: String in ["pipe", "axe"]:
+		reach[weapon] = 0.0
+		for i in 20:
+			var z := (await _face(weapon, [Vector2(1.0 + i * 0.05, 0)]))[0]
+			z.process_mode = Node.PROCESS_MODE_DISABLED
+			await _tap()
+			await wait(0.5)
+			if z._life < 7.0:
+				reach[weapon] = 1.0 + i * 0.05
+	print("zasięg: ", reach)
+	check(reach["axe"] < reach["pipe"] - 0.1, "siekiera sięga bliżej niż rura")
+	var one := 0
+	for i in TRIES:
+		var two := await _face("axe", [Vector2(1.2, 0.4), Vector2(1.2, -0.4)])
+		await _tap()
+		await wait(0.4)
+		one += int((two[0]._life < 7.0) != (two[1]._life < 7.0))
+	check(one >= TRIES - 2, "siekiera trafia jednego: %d z %d" % [one, TRIES])
+	var hews := 0
+	for i in TRIES:
+		var z := (await _face("axe", [Vector2(1.3, 0)]))[0]
+		z._fall(world.player.facing(), true)
+		z._timer = 1.2
+		z._patience = 60.0
+		await wait(1.4)
+		if i == 0:
+			_film("dobijanie_siekiera", 14)
+		var n := 0
+		while not z.dead() and n < 20:
+			await _tap()
+			await wait(0.9)
+			n += 1
+		hews += n
+	check(hews <= 2 * TRIES, "siekiera dobija leżącego: średnio %.1f" % (float(hews) / TRIES))
+	Input.action_release("aim")
+
+
+func _rifle() -> void:
+	var fell := 0
+	var dead := 0
+	var other := 0
+	for i in TRIES:
+		var two := await _face("rifle", [Vector2(5.0, 0), Vector2(6.2, 0.3)])
+		if i == 0:
+			_film("mysliwska", 14)
+		await _tap()
+		await wait(1.1)
+		fell += int(two[0].lying())
+		dead += int(two[0].dead())
+		other += int(two[1]._life < 7.0)
+	print("strzelba myśliwska z pięciu metrów: na ziemi %d z %d, martwe %d, trafiony drugi %d" % [fell, TRIES, dead, other])
+	check(fell >= TRIES - 2 and other == 0, "jedna kula zwala z nóg jednego")
+	await _face("rifle", [])
+	Game.loaded["rifle"] = 3
+	var had: int = Game.counts["slugs"]
+	for i in 3:
+		await _tap()
+		await wait(1.1)
+	check(Game.rounds("rifle") == 0, "mieści trzy naboje")
+	_film("ladowanie", 14)
+	await _tap()
+	await wait(0.2)
+	check(world.player.state == Player.State.RELOAD, "po trzech strzałach trzeba załadować")
+	await wait(2.6)
+	check(Game.rounds("rifle") == 3 and Game.counts["slugs"] == had - 3, "wchodzą trzy naboje z kieszeni")
+	Game.weapon = "revolver"
+	Input.action_release("aim")
 
 
 func _heard(sound: String) -> bool:

@@ -495,10 +495,11 @@ def main():
         data["lights"] += [dict(l, pos=g(l["pos"])) for l in kit.LIGHTS]
         data["colliders"] += [["r", *rect(r)] for r in d["solid"]]
         for name, c in d["cameras"].items():
-            c.update(room=room, fill=[])
+            c.update(room=room, fill=c.get("fill", []))
             m = render.cam_matrix(c)
             data["cameras"][name] = dict(room=room, pos=g(m.translation), right=render.g3(m.col[0]), up=render.g3(m.col[1]), back=render.g3(m.col[2]), fov=c["fov"],
-                                         flicker=render.has_flicker(c), zone=[rect(r) for r in c["zone"]], hold=[rect(r) for r in c["hold"]], fill=[])
+                                         flicker=render.has_flicker(c), zone=[rect(r) for r in c["zone"]], hold=[rect(r) for r in c["hold"]],
+                                         fill=[dict(pos=g(p), color=list(k), power=e) for p, k, e in c["fill"]])
         if a.json_only or a.rooms and room not in a.rooms.split(","):
             continue
         s = render.setup(a.samples)
@@ -507,8 +508,8 @@ def main():
         for name, c in d["cameras"].items():
             if not a.cams or name in a.cams.split(","):
                 for ob in bpy.data.objects:
-                    if "oko" in ob:
-                        ob.hide_render = ob["oko"] != c.get("oko", 0)
+                    if "stan" in ob:  # to samo miejsce przed zdarzeniem i po nim
+                        ob.hide_render = ob["stan"] != c.get("stan", 0)
                 render.take(s, name, c, a.out)
     with open(os.path.join(ROOT, "data", "rooms.json"), "w") as f:
         json.dump(data, f, separators=(",", ":"))

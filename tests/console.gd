@@ -94,9 +94,11 @@ func _ready() -> void:
 	for n in range(1, 18):
 		await run("idz %d" % n)
 		check("Nie ma tam" not in console._log.get_parsed_text().right(80), "idz %d" % n)
-	for kind: String in ["wieprz", "scierwo"]:
+	while main._busy:  # po drodze mógł odezwać się ktoś jeszcze niespotkany
+		await wait(0.1)
+	for kind: String in ["wieprz", "rzeznik", "scierwo"]:
 		await run("czysto; idz 7; bog; scenka " + kind)
-		check(not Game.god or kind == "scierwo", "bog przełącza")
+		check(Game.god == (kind == "rzeznik"), "bog przełącza")
 		await wait(0.7)
 		await snap("scenka_" + kind)
 		check(main._busy, "scenka %s się zaczyna" % kind)

@@ -314,60 +314,26 @@ def sever(body, at, d, bone):
     return part
 
 
-# ------------------------------------------------------------------ rewolwer ---
-def revolver(hand, w):
-    """Lufa w dół wzdłuż opuszczonej ręki, chwyt w dłoni. hand: położenie nadgarstka."""
-    im = Image.new("RGB", (32, 32), (62, 64, 70))
-    im.paste((34, 35, 40), (0, 10, 32, 20))
-    im.paste((92, 52, 28), (0, 22, 32, 32))
-    v, faces, uv, fuv = [], [], [], []
-
-    def tube(a, b, r, n, row, flat=1.0):
-        a, b = Vector(a), Vector(b)
-        ax = (b - a).normalized()
-        s = Vector((1, 0, 0))
-        t = ax.cross(s).normalized()
-        k = len(v)
-        for e, p in enumerate((a, b)):
-            for i in range(n):
-                g = 2 * math.pi * (i + .5) / n
-                v.append(np.array(p + s * math.cos(g) * r * flat + t * math.sin(g) * r)); uv.append(((i + .5) / n, 1 - (row + e * 6 + 1) / 32))
-        for i in range(n):
-            j = (i + 1) % n
-            faces.append([k + i, k + j, k + n + j, k + n + i])
-        faces.append([k + i for i in range(n)][::-1]); faces.append([k + n + i for i in range(n)])
-        fuv.extend(faces[-n - 2:])
-    x, y, z = hand
-    y -= .035
-    z -= .085
-    tube((x, y - .028, z - .03), (x, y - .028, z - .215), .0095, 6, 1)          # lufa
-    tube((x, y - .012, z - .06), (x, y - .012, z - .19), .006, 4, 11)
-    tube((x, y - .020, z - .015), (x, y - .020, z - .065), .021, 8, 11)          # bęben
-    tube((x, y - .018, z + .03), (x, y - .018, z - .07), .024, 4, 1, .45)        # szkielet
-    tube((x, y + .005, z + .012), (x, y + .075, z + .035), .019, 6, 22, .75)     # chwyt
-    tube((x, y - .043, z - .205), (x, y - .036, z - .212), .005, 4, 11)          # muszka
-    tube((x, y + .0, z + .032), (x, y - .02, z + .045), .006, 4, 11)             # kurek
-    W = np.zeros((len(v), len(w)), np.float32)
-    W[:, w.index("wrist.R")] = 1
-    return human.Part(np.array(v), faces, fuv, np.array(uv), W, im)
-
-
-# ------------------------------------------------------- dwururka i nóż ---
+# ------------------------------------------------------------------- broń ---
 TILT = math.radians(46)  # broń długa i nóż leżą w dłoni skośnie, bo pięść obejmuje kolbę, a nie wskazuje celu
 AHEAD, OVER = np.array([0, -math.sin(TILT), -math.cos(TILT)]), np.array([0, -math.cos(TILT), math.sin(TILT)])
 PALM = np.array([0, .004, -.062])  # środek pięści względem nadgarstka
 HINGE = .088                       # od pięści do zawiasu, wzdłuż lufy
+LEVEL = (np.array([0, 0, -1.]), np.array([0, -1., 0]))  # rewolwer leży w dłoni prosto: lufa przedłuża przedramię
+PINCH = np.array([-.044, -.008, -.150])  # między palcami lewej dłoni, licząc od nadgarstka: stąd wystaje trzymany nabój
+CRANE, DRUM = (.060, .036, .012), (.060, .063, 0)  # zawias i oś bębna w rewolwerze: do przodu, w górę, w lewo
 
 
 class Lathe:
     """Skleja bryły o przekroju elipsy, opisane w układzie broni: (do przodu, w górę, w lewo) od środka pięści."""
 
-    def __init__(self, hand, im):
-        self.o, self.im = np.array(hand) + PALM, im
+    def __init__(self, hand, im, axes=None, origin=PALM):
+        self.o, self.im = np.array(hand) + origin, im
+        self.f, self.u = axes or (AHEAD, OVER)
         self.v, self.faces, self.uv = [], [], []
 
     def at(self, f, u, s):
-        return self.o + AHEAD * f + OVER * u + np.array([s, 0, 0])
+        return self.o + self.f * f + self.u * u + np.array([s, 0, 0])
 
     def loft(self, rings, n, box, phase=.5):
         """rings: [(do przodu, w górę, w bok, pół wysokości, pół szerokości)], box: kawałek tekstury (u0, v0, u1, v1) w pikselach od góry."""
@@ -385,10 +351,72 @@ class Lathe:
         self.faces.append([k + i for i in range(n)][::-1])
         self.faces.append([k + (len(rings) - 1) * (n + 1) + i for i in range(n)])
 
+    def plate(self, outline, box):
+        """Klinga: płaski kształt [(do przodu, w górę, pół grubości)], im cieńszy brzeg, tym ostrzejszy."""
+        k, n, (w, h) = len(self.v), len(outline), self.im.size
+        q = np.array(outline, float)
+        lo, hi = q[:, :2].min(0), q[:, :2].max(0)
+        for s in (1, -1):
+            for f, u, t in outline:
+                a, b = (np.array([f, u]) - lo) / (hi - lo)
+                self.v.append(self.at(f, u, s * t))
+                self.uv.append(((box[0] + .5 + (box[2] - box[0] - 1) * a) / w, 1 - (box[1] + .5 + (box[3] - box[1] - 1) * (1 - b)) / h))
+        ccw = np.sum(q[:, 0] * np.roll(q[:, 1], -1) - np.roll(q[:, 0], -1) * q[:, 1]) > 0
+        one, two = [k + i for i in range(n)], [k + n + i for i in range(n)]
+        self.faces += [one[::-1] if ccw else one, two if ccw else two[::-1]]
+        for i in range(n):
+            j = (i + 1) % n
+            q = [k + i, k + j, k + n + j, k + n + i]
+            self.faces.append(q if ccw else q[::-1])
+
     def part(self, w):
         W = np.zeros((len(self.v), len(w)), np.float32)
         W[:, w.index("wrist.R")] = 1
         return human.Part(np.array(self.v), self.faces, self.faces, np.array(self.uv), W, self.im)
+
+
+def revolver_paint():
+    """Oksydowana stal z jaśniejszą krawędzią, mosiądz i orzechowe okładki."""
+    rng, im = np.random.default_rng(4), np.zeros((48, 48, 3))
+    y, x = np.mgrid[0:48, 0:48]
+    im[0:16] = np.array([50, 53, 62]) * (.62 + 1.0 * np.exp(-((y[0:16] - 4) / 3.0) ** 2))[..., None]
+    im[16:24] = np.array([30, 31, 36]) * (.7 + .6 * ((x[16:24] // 4) % 2))[..., None]
+    im[24:30] = np.array([176, 128, 56]) * (.7 + .5 * np.exp(-((y[24:30] - 26) / 1.4) ** 2))[..., None]
+    im[30:] = np.array([104, 58, 30]) * (.72 + .22 * np.sin(y[30:] * 1.7 + 1.6 * np.sin(x[30:] * .2)) + .25 * ((x[30:] + y[30:]) % 4 == 0))[..., None]
+    return Image.fromarray(np.clip(im + rng.normal(0, 3, (48, 48, 1)), 0, 255).astype(np.uint8))
+
+
+def revolver(hand, left, w):
+    """Rewolwer z bębnem odchylanym na lewą stronę. Zwraca szkielet, bęben, spłonki w bębnie i nabój w palcach lewej ręki."""
+    im = revolver_paint()
+    STEEL, DARK, BRASS, WOOD = (0, 0, 48, 16), (0, 16, 48, 24), (0, 24, 48, 30), (0, 30, 48, 48)
+    b, d, r = (Lathe(hand, im, LEVEL) for _ in range(3))
+    b.loft([(.088, .070, 0, .0120, .0105), (.10, .070, 0, .0105, .0100), (.245, .070, 0, .0095, .0090)], 8, STEEL)       # lufa
+    b.loft([(.2452, .070, 0, .0055, .0055), (.2454, .070, 0, .002, .002)], 6, (0, 17, 4, 19))
+    b.loft([(.090, .054, 0, .0075, .0070), (.165, .056, 0, .0060, .0055), (.172, .060, 0, .003, .003)], 6, DARK)          # osłona wyrzutnika
+    b.loft([(.020, .090, 0, .0050, .0075), (.050, .092, 0, .0050, .0075), (.100, .088, 0, .0060, .0080)], 4, STEEL)      # mostek nad bębnem
+    b.loft([(.012, .058, 0, .034, .0105), (.030, .060, 0, .036, .0125), (.0345, .060, 0, .035, .0120)], 6, STEEL)        # tarcza za bębnem
+    b.loft([(.024, .030, 0, .0090, .0110), (.060, .034, 0, .0060, .0095), (.098, .040, 0, .0090, .0095)], 4, STEEL)      # dół szkieletu
+    b.loft([(.0875, .066, 0, .028, .0100), (.100, .066, 0, .024, .0100)], 6, STEEL)
+    b.loft([(.232, .080, 0, .004, .0025), (.243, .086, 0, .005, .0025)], 4, STEEL); b.loft([(.020, .097, 0, .003, .007), (.030, .098, 0, .003, .007)], 4, DARK)  # muszka i szczerbina
+    b.loft([(.016, .078, 0, .006, .005), (.004, .096, 0, .005, .0045), (-.010, .104, 0, .0045, .006)], 4, DARK)          # kurek
+    b.loft([(.070, .028, 0, .0025, .004), (.062, .004, 0, .0025, .004), (.036, -.004, 0, .0025, .004), (.018, .008, 0, .0025, .004)], 4, STEEL)  # kabłąk
+    b.loft([(.046, .028, 0, .003, .003), (.040, .008, 0, .002, .0025)], 4, DARK)
+    b.loft([(.026, .050, 0, .020, .0120), (.010, .022, 0, .021, .0150), (-.006, -.006, 0, .021, .0165), (-.020, -.036, 0, .023, .0170), (-.026, -.058, 0, .021, .0165)], 8, WOOD)  # rękojeść
+    f, u, _ = DRUM
+    d.loft([(f - .024, u, 0, .0205, .0205), (f - .004, u, 0, .0210, .0210), (f + .016, u, 0, .0195, .0195), (f + .026, u, 0, .0165, .0165)], 12, DARK)
+    d.loft([(f + .026, u, 0, .005, .005), (f + .060, u, 0, .0035, .0035)], 6, STEEL)                                      # pręt wyrzutnika
+    d.loft([(f + .018, u - .004, .004, .004, .006), (f + .018, CRANE[1], CRANE[2], .005, .004)], 4, STEEL)                # ramię, na którym się odchyla
+    for i in range(6):
+        g = 2 * math.pi * i / 6
+        a, c = u + .0128 * math.cos(g), .0128 * math.sin(g)
+        d.loft([(f - .0242, a, c, .0050, .0050), (f - .0243, a, c, .002, .002)], 6, (0, 18, 3, 21))                       # komory
+        r.loft([(f - .0238, a, c, .0060, .0060), (f - .0262, a, c, .0060, .0060), (f - .0263, a, c, .002, .002)], 6, BRASS)
+    n = Lathe(left, im, LEVEL, PINCH)
+    for k in (0, 1):  # nabój w palcach i drugi, który czeka w dłoni
+        n.loft([(-.010 - .012 * k, -.015 * k, .013 * k, .0062, .0062), (.020 - .012 * k, -.015 * k, .013 * k, .0060, .0060)], 6, BRASS)
+        n.loft([(.020 - .012 * k, -.015 * k, .013 * k, .0054, .0054), (.029 - .012 * k, -.015 * k, .013 * k, .0040, .0040), (.034 - .012 * k, -.015 * k, .013 * k, .001, .001)], 6, DARK)
+    return {"revolver": b.part(w), "revolver_drum": d.part(w), "revolver_brass": r.part(w), "revolver_round": n.part(w)}
 
 
 def gun_paint():
@@ -460,4 +488,57 @@ def knife(hand, w):
     k.loft([(-.062, 0, 0, .016, .011), (-.02, 0, 0, .013, .010), (.03, 0, 0, .013, .010), (.052, 0, 0, .016, .011)], 6, (0, 16, 32, 32))
     k.loft([(.052, 0, 0, .022, .010), (.060, 0, 0, .022, .010)], 4, (0, 0, 32, 4))
     k.loft([(.060, .001, 0, .017, .004), (.17, .002, 0, .018, .0035), (.215, .006, 0, .012, .003), (.245, .014, 0, .002, .001)], 4, (0, 0, 32, 16), 0)
+    return k.part(w)
+
+
+def rifle(hand, left, w):
+    """Strzelba myśliwska: jedna bardzo długa lufa, zamek z kurkiem z prawej strony i orzechowe łoże okute mosiądzem."""
+    rng, im = np.random.default_rng(17), np.zeros((64, 64, 3))
+    y, x = np.mgrid[0:64, 0:64]
+    im[0:14] = np.array([44, 43, 45]) * (.55 + 1.1 * np.exp(-((y[0:14] - 3.5) / 2.2) ** 2))[..., None]
+    im[14:26] = np.array([96, 94, 88]) * (.8 + .35 * (np.sin(x[14:26] * 1.3) * np.sin(y[14:26] * 1.5 + x[14:26] * .4) > .35))[..., None]  # rytowana blacha zamka
+    im[26:32] = np.array([168, 126, 62]) * (.65 + .6 * np.exp(-((y[26:32] - 28) / 1.3) ** 2))[..., None]
+    grain = np.sin(y * 1.7 + 2.6 * np.sin(x * .10 + .5) + rng.normal(0, .3, (64, 64))) * .5 + .5
+    im[32:] = (np.array([70, 36, 20]) * (.66 + .55 * grain)[..., None] * (1.35 - (y - 32) / 32 * .6)[..., None])[32:]
+    im = Image.fromarray(np.clip(im + rng.normal(0, 3, (64, 64, 1)), 0, 255).astype(np.uint8))
+    IRON, PLATE, BRASS, WOOD = (0, 0, 64, 14), (0, 14, 64, 26), (0, 26, 64, 32), (0, 32, 64, 64)
+    b = Lathe(hand, im)
+    b.loft([(.070, .010, 0, .025, .021), (.030, .008, 0, .024, .019), (.0, .002, 0, .021, .018), (-.055, -.016, 0, .022, .018), (-.12, -.030, 0, .033, .020), (-.22, -.044, 0, .048, .022), (-.335, -.060, 0, .062, .023)], 8, WOOD)
+    b.loft([(-.333, -.060, 0, .063, .024), (-.345, -.061, 0, .060, .022)], 8, BRASS)                                      # stopka
+    b.plate([(-.17, -.030, .0225), (-.20, -.018, .0232), (-.255, -.026, .0240), (-.275, -.046, .0240), (-.25, -.062, .0236), (-.19, -.052, .0228)], IRON)  # ciemna wstawka na kolbie
+    b.loft([(.065, .008, 0, .026, .022), (.20, .004, 0, .021, .020), (.40, .008, 0, .016, .016), (.545, .013, 0, .013, .0135)], 8, WOOD)
+    b.loft([(.543, .013, 0, .0145, .0148), (.560, .014, 0, .0135, .0140)], 8, BRASS)
+    b.loft([(.072, .034, 0, .0170, .0165), (.16, .034, 0, .0155, .0150), (.24, .034, 0, .0130, .0130), (.60, .034, 0, .0112, .0112), (.930, .034, 0, .0100, .0100)], 8, IRON)  # lufa
+    b.loft([(.9302, .034, 0, .0062, .0062), (.9304, .034, 0, .002, .002)], 6, (0, 11, 4, 14))
+    b.loft([(.40, .0135, 0, .0042, .0042), (.905, .0165, 0, .0042, .0042)], 6, (0, 48, 64, 64))                           # wycior
+    for f in (.63, .76, .885):
+        b.loft([(f, .017, 0, .0080, .0075), (f + .030, .017, 0, .0080, .0075)], 6, BRASS)
+    b.plate([(.150, .024, .0238), (.120, .032, .0250), (.045, .030, .0250), (.000, .014, .0215), (-.018, .000, .0205), (.030, -.004, .0236), (.120, .004, .0246)], PLATE)  # zamek
+    b.loft([(.072, .020, -.027, .010, .005), (.066, .045, -.028, .007, .005), (.074, .066, -.027, .006, .005), (.094, .070, -.024, .006, .006), (.104, .060, -.020, .006, .006)], 5, PLATE)  # kurek
+    b.loft([(.066, .066, -.028, .004, .005), (.048, .082, -.028, .003, .005)], 4, PLATE); b.loft([(.108, .044, -.016, .006, .006), (.108, .056, -.019, .005, .005)], 5, BRASS)
+    b.loft([(.100, -.014, 0, .003, .007), (.076, -.022, 0, .003, .007), (.066, -.046, 0, .003, .006), (.034, -.052, 0, .003, .006), (.012, -.040, 0, .003, .006), (-.012, -.046, 0, .003, .005), (-.030, -.034, 0, .003, .005)], 4, BRASS)  # kabłąk
+    b.loft([(.048, -.012, 0, .004, .003), (.040, -.036, 0, .003, .003)], 4, IRON)
+    b.loft([(.215, .050, 0, .005, .007), (.228, .049, 0, .005, .007)], 4, IRON); b.loft([(.905, .046, 0, .006, .002), (.917, .045, 0, .005, .002)], 4, BRASS)
+    n = Lathe(left, im, LEVEL, PINCH)
+    for k in (0, 1):
+        n.loft([(-.016 - .010 * k, -.019 * k, .016 * k, .0088, .0088), (.034 - .010 * k, -.019 * k, .016 * k, .0082, .0082)], 6, BRASS)
+        n.loft([(.034 - .010 * k, -.019 * k, .016 * k, .0072, .0072), (.052 - .010 * k, -.019 * k, .016 * k, .0050, .0050), (.058 - .010 * k, -.019 * k, .016 * k, .001, .001)], 6, IRON)
+    return {"rifle": b.part(w), "rifle_round": n.part(w)}
+
+
+def axe(hand, w):
+    """Siekiera: krótki jesionowy trzonek i kuta głowica z wytartym do jasnej stali ostrzem."""
+    rng, im = np.random.default_rng(33), np.zeros((48, 64, 3))
+    y, x = np.mgrid[0:48, 0:64]
+    im[0:24] = np.array([74, 72, 74]) * (.85 + .25 * np.sin(x[0:24] * .7 + 3 * np.sin(y[0:24] * .5)))[..., None]
+    edge = np.clip((7 - y[0:24]) / 2.0, 0, 1)[..., None]
+    im[0:24] = im[0:24] * (1 - edge) + np.array([188, 190, 192]) * edge
+    rust = np.sin(x * .31 + 1.2 * np.sin(y * .5)) + np.sin(y * .7 + x * .13 + 2) > 1.05
+    im[0:24] = np.where((rust & (y > 6))[0:24][..., None], np.array([92, 48, 28]), im[0:24])
+    im[24:] = np.array([140, 98, 58]) * (.70 + .30 * np.sin(y[24:] * 1.5 + 1.3 * np.sin(x[24:] * .16)))[..., None]
+    im[24:, :14] *= .55  # dół trzonka ściemniał od rąk
+    k = Lathe(hand, Image.fromarray(np.clip(im + rng.normal(0, 4, (48, 64, 1)), 0, 255).astype(np.uint8)))
+    WOOD = (0, 24, 64, 48)
+    k.loft([(-.165, -.016, 0, .0230, .0150), (-.145, -.012, 0, .0210, .0140), (-.09, -.002, 0, .0165, .0125), (.02, .002, 0, .0165, .0125), (.16, -.004, 0, .0170, .0125), (.30, .0, 0, .0175, .0120), (.405, .002, 0, .0185, .0105)], 8, WOOD)
+    k.plate([(.318, .020, .0170), (.312, -.034, .0180), (.372, -.036, .0180), (.392, -.030, .0175), (.392, .022, .0165), (.400, .070, .0090), (.428, .118, .0010), (.380, .128, .0010), (.318, .126, .0010), (.268, .112, .0010), (.306, .066, .0090)], (0, 0, 64, 24))
     return k.part(w)

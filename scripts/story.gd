@@ -110,6 +110,7 @@ const SPOTS := [
 
 	{"id": "sailor", "px": Vector2(566, 648), "r": 1.6, "spark": true, "height": 0.35, "item": "revolver"},
 	{"id": "pipe", "px": Vector2(557, 652.5), "r": 1.4, "spark": true, "height": 0.85, "item": "pipe", "prop": [0.19, 176.0, -72.0, 0.0]},
+	{"id": "axe", "px": Vector2(623, 588.7), "r": 1.4, "spark": true, "height": 0.6, "item": "axe", "prop": [0.17, 176.0, -76.0, 0.0]},
 	{"id": "journal", "px": Vector2(511, 631), "r": 1.5, "spark": true, "height": 1.0, "doc": true},
 	{"id": "townsman", "px": Vector2(757.75, 538), "r": 1.4, "spark": true, "height": 0.35, "item": "ammo", "amount": 6},
 	{"id": "stall", "px": Vector2(697, 610), "r": 1.9, "spark": true, "height": 1.1, "item": "bandage"},
@@ -123,7 +124,7 @@ const SPOTS := [
 	{"id": "well", "px": Vector2(655, 409), "r": 1.8},
 	{"id": "gazebo", "px": Vector2(744, 519), "r": 1.6},
 	{"id": "bridge", "px": Vector2(750.5, 238), "r": 1.7},
-	{"id": "field", "px": Vector2(634, 236), "r": 1.6},
+	{"id": "field", "px": Vector2(634, 236), "r": 1.6, "spark": true, "height": 0.3, "item": "slugs", "amount": 5},
 ]
 
 ## Wnętrza. back i back_yaw: gdzie staje się po wyjściu na dwór, yaw: dokąd patrzy się po wejściu,
@@ -188,9 +189,10 @@ const ROOMS := {
 		{"id": "clock", "at": Vector2(-0.55, -3.1), "r": 1.4, "clock": true},
 		{"id": "mayor_letter", "at": Vector2(-3.05, -2.1), "r": 1.5, "spark": true, "height": 0.85, "doc": "mayor"},
 		{"id": "mayor_ammo", "at": Vector2(1.0, -3.15), "r": 1.3, "spark": true, "height": 1.0, "item": "ammo", "amount": 12},
+		{"id": "rifle", "at": Vector2(2.12, 3.10), "r": 1.35, "spark": true, "height": 0.9, "item": "rifle", "prop": [0.36, 180.0, -80.0, 0.0]},
 		{"id": "mayor_portrait", "at": Vector2(0.4, 2.5), "r": 2.4},
 		{"id": "mayor_gate", "at": Vector2(-2.85, 2.8), "r": 1.6, "sound": true},
-		{"id": "mayor_books", "at": Vector2(-4.7, -0.1), "r": 1.4},
+		{"id": "mayor_books", "at": Vector2(-4.7, -0.1), "r": 1.4, "spark": true, "height": 1.1, "item": "slugs", "amount": 4},
 	], "zombies": [
 		{"at": Vector2(-3.7, 0.9), "yaw": -80.0, "mode": "still", "model": 0},
 		{"at": Vector2(-1.7, -1.5), "yaw": 200.0, "mode": "wander", "model": 1},
@@ -235,7 +237,7 @@ const MONSTERS := [
 	{"id": "basen_2", "kind": "meat", "px": Vector2(540, 912), "yaw": 90.0, "mode": "wander"},
 	{"id": "mostek", "kind": "pig", "px": Vector2(752, 200), "yaw": 180.0, "mode": "feed"},
 	{"id": "kopalnia", "kind": "meat", "px": Vector2(545, 236), "yaw": 180.0, "mode": "feed"},
-	{"id": "willa_1", "kind": "pig", "px": Vector2(1096, 372), "yaw": 0.0, "mode": "still"},
+	{"id": "willa_1", "kind": "butcher", "px": Vector2(1096, 372), "yaw": 0.0, "mode": "still"},
 	{"id": "willa_2", "kind": "meat", "px": Vector2(1118, 376), "yaw": 0.0, "mode": "wander"},
 ]
 
@@ -258,6 +260,8 @@ const LINES := {
 	"unlocked": ["Klucz pasuje. Zamek puścił.", "Już mi się nie przyda, więc zostawiam go w drzwiach."],
 	"too_close": ["Nie teraz. Są za blisko!"],
 	"shotgun": ["Pod ladą stoi jeszcze pudełko z sześcioma nabojami.", "Dwururka. Oba naboje idą naraz, więc po każdym strzale trzeba ładować.\nBroń zmienia się klawiszem F albo 1, 2, 3, 4."],
+	"rifle": ["Strzelba myśliwska. Jedna kula, ale nic nie ustoi po niej na nogach.\nMieści trzy naboje, wchodzą pojedynczo.", "W kieszeni na kolbie jest jeszcze pięć nabojów.\nBroń zmienia się klawiszem F, a strzelba ma też klawisz 5."],
+	"axe": ["Szybsza i mocniejsza od rury, ale trzeba podejść bliżej.\nPrzytrzymany cios idzie znad głowy.", "Broń zmienia się klawiszem F, a siekiera ma też klawisz 6."],
 	"pipe": ["Celowanie: Ctrl lub prawy przycisk myszy.\nZamach: E, Spacja lub lewy przycisk myszy.", "Przytrzymany cios idzie znad głowy: jest wolniejszy, ale zwala z nóg.\nBroń zmienia się klawiszem F, a rura ma też klawisz 4."],
 	"pry": ["Zabita gwoździami. Łom powinien wystarczyć."],
 	"clock_blind": ["Zegar szafkowy. Ma tylko małą wskazówkę, dużą ktoś wyjął.", "Obudowa jest podwójna. Coś jest w środku, ale nie widzę zamka."],
@@ -313,6 +317,9 @@ const LOOK := {
 	"sailor_take": ["W zaciśniętej dłoni trzyma rewolwer.\nWystrzelił tylko raz."],
 	"sailor_empty": ["Lepiej go nie ruszać."],
 	"sailor_gone": ["Tu siedział doker. Została tylko krew.", "Ślady prowadzą w stronę kościoła."],
+	"axe": ["O ścianę domu ktoś oparł siekierę. Obok nie ma ani jednego polana."],
+	"axe_take": ["Ostrze jest świeżo naostrzone. Na trzonku zostały ślady palców."],
+	"axe_empty": ["Na ścianie są głębokie nacięcia. Ktoś liczył dni albo ćwiczył."],
 	"journal": ["Na skrzyni leży dziennik w skórzanej oprawie."],
 	"journal_empty": ["Skrzynie po rybach. Nic więcej tu nie ma."],
 	"sailor_left": ["Na deskach leży rewolwer."],
@@ -356,7 +363,7 @@ const LOOK := {
 	"attic_helmet": ["Zapasowy kask. Lampka nie działa.", "Swój musiał zabrać ze sobą."],
 	"attic_wardrobe": ["Robocze ubrania i jedna odprasowana koszula. Na powrót do domu."],
 	"shop_crate": ["Skrzynia z napisem „SÓL”. Coś w niej grzechocze, ale to nie sól.", "Wieko zabito gwoździami. Bez łomu nie dam rady."],
-	"shop_crate_take": ["Pod warstwą soli leżą naboje do strzelby."],
+	"shop_crate_take": ["Pod warstwą soli leżą naboje do dwururki."],
 	"shop_crate_empty": ["Pusta skrzynia. Na dnie została tylko sól."],
 	"shotgun": ["Na ladzie leży dwururka. Sklepikarz nie zdążył po nią sięgnąć."],
 	"shotgun_take": ["Stara strzelba z kurkami na wierzchu. Załadowana."],
@@ -369,6 +376,10 @@ const LOOK := {
 	"shop_meat": ["Mięso wisi tu od tygodni.", "Nie widzę ani jednej muchy."],
 	"shop_scales": ["Waga. Na szalce zamiast odważnika leży sól."],
 	"shop_back": ["Zaplecze zabite deskami. Coś ociera się o nie z drugiej strony."],
+	"shop_back_open": ["Haki, pień do rąbania i wiadra z solą.", "To on wieszał tu mięso. Wolę nie sprawdzać czyje."],
+	"rifle": ["Przy kominku stoi strzelba myśliwska. Długa lufa, orzechowa kolba, mosiężne okucia."],
+	"rifle_take": ["Burmistrz trzymał ją pod ręką. Kurek jest odciągnięty, ale nie zdążył wystrzelić."],
+	"rifle_empty": ["Kominek grzeje. Na ścianie został jaśniejszy ślad po strzelbie."],
 	"mayor_letter": ["Na biurku leży list bez znaczka."],
 	"mayor_letter_empty": ["Biurko burmistrza. Atrament dawno zasechł."],
 	"mayor_ammo": ["Barek burmistrza."],
@@ -377,10 +388,12 @@ const LOOK := {
 	"mayor_portrait": ["Portret burmistrza. Ktoś wydrapał mu oczy, od środka ramy."],
 	"mayor_gate": ["Na piętro prowadzi krata z mosiężnym zamkiem. Bez klucza nic z tego."],
 	"mayor_books": ["Prawo górnicze, kroniki miasta i trzy półki książek o snach."],
+	"mayor_books_take": ["Za kronikami ktoś schował pudełko naboi myśliwskich."],
+	"mayor_books_empty": ["Prawo górnicze, kroniki miasta i trzy półki książek o snach."],
 	"prayer": ["Otwarta księga. Świece wokół niej ktoś zapalił niedawno."],
 	"prayer_empty": ["Księga parafialna. Dalsze strony są puste."],
 	"church_ammo": ["Przesunięta ławka. Pod nią dogasają świece."],
-	"church_ammo_take": ["Między świecami stoją naboje do strzelby, ustawione równo jak ofiara."],
+	"church_ammo_take": ["Między świecami stoją naboje do dwururki, ustawione równo jak ofiara."],
 	"church_ammo_empty": ["Dogasające świece."],
 	"church_bandage": ["Ktoś przesiedział tu noc, z plecami przy ścianie."],
 	"church_bandage_take": ["Zostawił opatrunek. Nieużywany."],
@@ -395,13 +408,15 @@ const LOOK := {
 	"gazebo": ["Ławki w altance. Deski są lepkie od krwi."],
 	"bridge": ["Mostek nad strumieniem. Woda smakuje solą."],
 	"field": ["Pszenica stoi nieskoszona. Coś wydeptało w niej ścieżkę."],
+	"field_take": ["Na jej początku leży myśliwska torba. Zostały w niej naboje."],
+	"field_empty": ["Ścieżka urywa się w połowie pola. Dalej nikt już nie szedł na własnych nogach."],
 }
 
 const ALL_FOUND := ["Obszedłem całe Salt Town. Siedemnaście miejsc.", "Większość drzwi wciąż jest zamknięta. Na razie."]
 const THE_END := "Ciąg dalszy nastąpi."
 
-const CONTROLS_TANK := "W/S  do przodu / do tyłu\nA/D  obrót\nShift  bieg     Q  zwrot w tył\nE lub Spacja  akcja / strzał\nCtrl lub prawy przycisk myszy  celowanie\nR  przeładowanie     F lub 1, 2, 3, 4  broń\nM  mapa     Tab  ekwipunek     Esc  pauza"
-const CONTROLS_MODERN := "WSAD  ruch względem kamery\nShift  bieg     Q  zwrot w tył\nE lub Spacja  akcja / strzał\nCtrl lub prawy przycisk myszy  celowanie\nR  przeładowanie     F lub 1, 2, 3, 4  broń\nM  mapa     Tab  ekwipunek     Esc  pauza"
+const CONTROLS_TANK := "W/S  do przodu / do tyłu\nA/D  obrót\nShift  bieg     Q  zwrot w tył\nE lub Spacja  akcja / strzał\nCtrl lub prawy przycisk myszy  celowanie\nR  przeładowanie     F lub 1-6  broń\nM  mapa     Tab  ekwipunek     Esc  pauza"
+const CONTROLS_MODERN := "WSAD  ruch względem kamery\nShift  bieg     Q  zwrot w tył\nE lub Spacja  akcja / strzał\nCtrl lub prawy przycisk myszy  celowanie\nR  przeładowanie     F lub 1-6  broń\nM  mapa     Tab  ekwipunek     Esc  pauza"
 
 
 ## Pierwszy niezałatwiony cel z GOALS albo pusta tablica.

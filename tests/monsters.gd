@@ -1,5 +1,5 @@
 extends Node
-## Próba ścierwa i wieprza: ile znoszą, jak biją i czy da się ich ominąć.
+## Próba ścierwa, wieprza i rzeźnika: ile znoszą, jak biją i czy da się ich ominąć.
 ##   godot --headless --path . --fixed-fps 30 res://tests/monsters.tscn
 ##   z --shots=KATALOG robi zrzuty (bez --headless)
 
@@ -29,10 +29,13 @@ func _ready() -> void:
 	var at := World.px(PLACE)
 	world.add_player(Vector3(at.x, 0, at.y), 0.0)
 	await wait(0.4)
-	for kind: String in ["meat", "pig"]:
+	var only := Array(OS.get_cmdline_user_args()).filter(func(a: String) -> bool: return not a.begins_with("--"))
+	for kind: String in only if only else ["meat", "pig", "butcher"]:
 		await _toughness(kind)
 		await _duel(kind)
 		await _passive(kind)
+	await _around()
+	await _chops()
 	await _dodge()
 	await _wall()
 	print("OK, potwory" if failed == 0 else "BŁĄD: potwory, niespełnione: %d" % failed)
@@ -82,7 +85,7 @@ func _add(kind: String, ahead: float, mode := "wander") -> Enemy:
 ## Ile ciosów każdą bronią trzeba, żeby zabić.
 func _toughness(kind: String) -> void:
 	var means := {}
-	for how: String in ["shot", "cut", "club", "heavy", "blast"]:
+	for how: String in ["shot", "cut", "club", "heavy", "chop", "hew", "blast", "slug"]:
 		var total := 0
 		for i in 10:
 			await _clean("revolver")
@@ -90,12 +93,16 @@ func _toughness(kind: String) -> void:
 			var n := 0
 			while not e.dead() and n < 60:
 				var d := (e.position - world.player.position).normalized()
-				if e.lying() and how != "blast":
-					e.stab(d, how in ["club", "heavy"])
+				if e.lying() and how not in ["blast", "slug"]:
+					e.stab(d, how in ["club", "heavy", "chop", "hew"])
 				elif how == "club" or how == "heavy":
 					e.club(d, how == "heavy")
+				elif how == "chop" or how == "hew":
+					e.chop(d, how == "hew")
 				elif how == "blast":
 					e.blast(8.0, d, 0.9)
+				elif how == "slug":
+					e.blast(World.RIFLE, d, 0.42)
 				else:
 					e.call(how, 1, d) if how == "shot" else e.call(how, d)
 				n += 1
@@ -103,9 +110,11 @@ func _toughness(kind: String) -> void:
 			total += n
 		means[how] = total / 10.0
 	print(kind, " ciosów do śmierci: ", means)
-	var want: Array = [2.0, 4.0] if kind == "meat" else [11.0, 15.0]
+	var want: Array = {"meat": [2.0, 4.0], "pig": [11.0, 15.0], "butcher": [16.0, 21.0]}[kind]
 	check(means["shot"] >= want[0] and means["shot"] <= want[1], "%s ginie po %.1f strzałach z rewolweru" % [kind, means["shot"]])
-	check(means["blast"] <= (1.0 if kind == "meat" else 2.3), "%s: %.1f strzałów z dwururki" % [kind, means["blast"]])
+	check(means["slug"] <= {"meat": 1.0, "pig": 3.2, "butcher": 4.0}[kind], "%s: %.1f strzałów ze strzelby myśliwskiej" % [kind, means["slug"]])
+	check(means["chop"] < means["club"] or kind == "meat", "%s: siekiera bije mocniej niż rura" % kind)
+	check(means["blast"] <= {"meat": 1.0, "pig": 2.3, "butcher": 3.2}[kind], "%s: %.1f strzałów z dwururki" % [kind, means["blast"]])
 
 
 ## Gracz stoi i strzela, jak najszybciej się da.
@@ -136,8 +145,8 @@ func _duel(kind: String) -> void:
 	print("%s, pojedynek z rewolwerem: wygrane %d/8, średnio HP %.0f, naboje %.1f, %.1f s" % [kind, won, hp / 8.0, used / 8.0, time / 8.0])
 	if kind == "meat":
 		check(won == 8, "jedno ścierwo da się zestrzelić, stojąc w miejscu")
-	else:  # z wieprzem trzeba się ruszać albo mieć dwururkę
-		check(won > 0 and hp / 8.0 < 70.0, "stanie w miejscu przed wieprzem to loteria")
+	else:  # z wieprzem trzeba się ruszać albo mieć mocniejszą broń
+		check(hp / 8.0 < 70.0, "%s: kto stoi w miejscu, ten przegrywa" % kind)
 
 
 ## Gracz nic nie robi: przeciwnik musi do niego dojść i go zranić, ale nie zabić w mgnieniu oka.
@@ -157,6 +166,67 @@ func _passive(kind: String) -> void:
 			first = t
 	print("%s, bez obrony: pierwszy cios po %.1f s, prawie śmierć po %.1f s, stany %s" % [kind, first, t, seen])
 	check(first > 1.0 and first < 14.0 and t > 5.0 and t < 59.0, "%s rani tego, kto stoi" % kind)
+
+
+## Ścierwo lata z każdej strony gracza, a nie tylko przed nim, i nie w kółko tym samym tempem.
+func _around() -> void:
+	await _clean("knife")
+	var e := _add("meat", 4.0) as Meat
+	e.provoke()
+	var sides := [0, 0, 0, 0]
+	var nears: Array[float] = []
+	var turns := 0
+	var last := 0.0
+	var way := 0.0
+	for i in 60 * 40:
+		await get_tree().physics_frame
+		Game.hp = 100
+		var gap := e.position - world.player.position
+		var a := atan2(gap.x, gap.z)
+		sides[int(fposmod(a - world.player.yaw + PI / 4, TAU) / (PI / 2)) % 4] += 1
+		nears.append(Vector2(gap.x, gap.z).length())
+		var step := wrapf(a - last, -PI, PI)
+		if absf(step) > 0.008 and signf(step) != way:
+			way = signf(step)
+			turns += 1
+		last = a
+	nears.sort()
+	print("ścierwo przez 40 s: strony %s, odległość %.1f do %.1f m, zmiany kierunku %d" % [sides, nears[120], nears[-120], turns])
+	check(sides.min() > 100, "ścierwo pokazuje się z każdej strony")
+	check(turns > 12, "ścierwo co chwilę zmienia kierunek")
+
+
+## Rzeźnik bije seriami i doskakuje z kilku kroków. Gracz w ostatniej chwili znika mu spod tasaka.
+func _chops() -> void:
+	await _clean("knife")
+	var e := _add("butcher", 5.0) as Butcher
+	e.provoke()
+	var home := world.player.position
+	var chain := 0
+	var leaps := 0
+	var before := 0.0
+	for i in 60 * 40:
+		await get_tree().physics_frame
+		Game.hp = 100
+		if before == 0.0 and e._strike > 0.0:
+			chain = maxi(chain, e._chain)
+		if e._strike > 0.0 and e._strike < 0.08:
+			world.player.position = home - e.facing() * 1.1 if world.player.position.distance_to(home) < 0.5 else home
+		before = e._strike
+	check(chain >= 2, "rzeźnik bije seriami do %d ciosów" % (chain + 1))
+	for i in 8:
+		await _clean("knife")
+		e = _add("butcher", 3.3) as Butcher
+		e._roared = true
+		e._rest = 5.0
+		e._leap = 0.0
+		e.state = Pig.State.CHASE
+		for k in 60:
+			await get_tree().physics_frame
+			if e._strike > 0.0:
+				leaps += int(e._dash == Butcher.POUNCE_SPEED)
+				break
+	check(leaps >= 6, "rzeźnik doskakuje z trzech metrów: %d z 8" % leaps)
 
 
 ## Szarża: kto w porę odbiegnie w bok, tego mija.

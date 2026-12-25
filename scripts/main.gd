@@ -3,6 +3,9 @@ extends Control
 ## Tła i napisy mają 320x240, postacie 640x480 (jak w pecetowym Resident Evil 2) albo też 320x240.
 ## Na końcu wszystko przechodzi przez shaders/screen.gdshader.
 
+const BACKROOM := Vector2(3.15, -2.35)  # tu staje rzeźnik, gdy wyjdzie z zaplecza sklepu
+const OPEN_BACKROOM := {"sklep_srodek": "sklep_srodek_po", "sklep_zaplecze": "sklep_zaplecze_po"}
+
 var world: World
 var ui: Ui
 var console: Console
@@ -108,7 +111,7 @@ func _title() -> bool:
 	ui.picture(ui, "res://assets/backgrounds/tytul.png", Vector2.ZERO).modulate = Color(0.58, 0.58, 0.62)
 	ui.picture(ui, "res://assets/ui/logo.png", Vector2(32, 24))
 	ui.label(ui, "SALT TOWN", Rect2(0, 112, 320, 16), Ui.CREAM, HORIZONTAL_ALIGNMENT_CENTER)
-	ui.label(ui, "demo 1.0", Rect2(200, 222, 114, 16), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT)
+	ui.label(ui, "demo 1.1", Rect2(200, 222, 114, 16), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT)
 	fade(1.0, 1.5)
 	var fresh := true
 	var entries := ["NOWA GRA", "WCZYTAJ GRĘ", "OPCJE", "STEROWANIE", "WYJŚCIE"]
@@ -223,6 +226,9 @@ func _play() -> void:
 	if not Game.flags.get("church_key", false):  # potem wstają i idą do kościoła
 		world.add_corpse("dockworker", "sit", World.px(Vector2(566, 648.6)), 0.0)
 		world.add_corpse("townsman", "lie", World.px(Vector2(757.75, 538)), 180.0)
+	if Game.flags.get("backroom", false):
+		world.changed = OPEN_BACKROOM
+		_add_enemy("butcher", "rzeznik", World.in_room("sklep", BACKROOM), 90.0, "still")
 	if Game.flags.get("window", false):
 		_add_enemy("zombie", "burmistrz_9", World.in_room("burmistrz", Vector2(2.7, -2.75)), 180.0, "wander", 2)
 	for i in Story.ZOMBIES.size():
@@ -254,6 +260,8 @@ func _play() -> void:
 		if not _busy:
 			if not Game.flags.get("awake", false) and _sees_feeding():
 				await _meet_zombie()
+			elif _butcher_waits():
+				await _butcher_breaks_in()
 			elif _new_monster():
 				await _meet_monster(_new_monster())
 			elif World.room_name(world.player.position) == "wyrobisko" and world.player.position.x > World.in_room("wyrobisko", Vector2(0.6, 0)).x:
@@ -367,7 +375,7 @@ func _new_monster() -> Enemy:
 	for e in world.enemies:
 		if e.kind != "zombie" and not Game.flags.get("met_" + e.kind, false) and not e.dead():
 			var far := e.global_position.distance_to(world.player.global_position)
-			if far < (7.5 if e.kind == "pig" else 5.0) and world.player.state == Player.State.FREE and world.sees(e.global_position + Vector3.UP, world.player.global_position + Vector3.UP):
+			if far < (5.0 if e.kind == "meat" else 7.5) and world.player.state == Player.State.FREE and world.sees(e.global_position + Vector3.UP, world.player.global_position + Vector3.UP):
 				return e
 	return null
 
@@ -468,6 +476,52 @@ func _bell_tolls() -> void:
 	bars.queue_free()
 	_freeze()
 	await ui.say(Story.LINES["bell"])
+
+
+## Bohater ma już wskazówkę i wychodzi zza lady w stronę drzwi.
+func _butcher_waits() -> bool:
+	var p := world.player
+	return Game.flags.get("hand", false) and not Game.flags.get("backroom", false) and p.state == Player.State.FREE \
+		and World.room_name(p.position) == "sklep" and p.position.x < World.in_room("sklep", Vector2(-0.5, 0)).x
+
+
+## Deski na zapleczu pękają i wychodzi zza nich rzeźnik. Do drzwi jest bliżej niż do niego, więc można uciec.
+func _butcher_breaks_in() -> void:
+	_busy = true
+	var bars := ui.bars()
+	_scene("sklep_zaplecze")
+	for i in 2:
+		await ui.wait(0.55)
+		Sfx.play("thud", 1.0, 0.75)
+		Sfx.play_any("pig_grunt", 3, -4.0)
+	await ui.wait(0.75)
+	Game.flags["backroom"] = true
+	Game.flags["met_butcher"] = true
+	world.changed = OPEN_BACKROOM
+	world.set_camera("sklep_zaplecze")
+	Sfx.play("boards", 1.0)
+	var door := World.in_room("sklep", Vector2(3.9, -2.4))
+	world.splinters(Vector3(door.x, 1.2, door.y), Vector3(-1, 0, 0))
+	var from := World.in_room("sklep", Vector2(4.9, -2.4))
+	var to := World.in_room("sklep", BACKROOM)
+	var e := world.add_enemy("butcher", "rzeznik", from, -90.0, "still") as Butcher
+	e.start = Vector3(to.x, 0, to.y)
+	e.home = e.start
+	e.process_mode = Node.PROCESS_MODE_DISABLED  # przez ścianę przeprowadza go scenka
+	var step := func(k: float) -> void:
+		e.position = Vector3(lerpf(from.x, to.x, k), 0, to.y)
+		e.play("walk", 1.15, 0.2)
+		e.animate(get_process_delta_time())
+	create_tween().tween_method(step, 0.0, 1.0, 1.5)
+	await ui.wait(0.7)
+	Sfx.play("sting", -4.0)
+	await ui.wait(0.85)
+	e.process_mode = Node.PROCESS_MODE_INHERIT
+	e.roar()
+	await ui.wait(1.3)
+	_end_scene()
+	bars.queue_free()
+	_busy = false
 
 
 ## Ktoś słyszał, jak zegar bije, i wchodzi przez okno.
@@ -683,6 +737,8 @@ func _on_interact(spot: Dictionary) -> void:
 		await _slab()
 	elif spot.has("item"):
 		await _item(spot)
+	elif id == "shop_back" and Game.flags.get("backroom", false):
+		await ui.say(Story.LOOK["shop_back_open"])
 	else:
 		if spot.get("sound", false):
 			Sfx.play("locked", -4.0)
@@ -786,6 +842,12 @@ func _item(spot: Dictionary) -> void:
 		Game.loaded["shotgun"] = 2
 		Game.give("shells", 6)
 		await ui.say(Story.LINES["shotgun"])
+	elif id == "rifle":
+		Game.loaded["rifle"] = 3
+		Game.give("slugs", 5)
+		await ui.say(Story.LINES["rifle"])
+	elif id == "axe":
+		await ui.say(Story.LINES["axe"])
 	elif id == "hand":
 		await _bell_tolls()
 

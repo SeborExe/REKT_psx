@@ -1,6 +1,6 @@
 """Przedmioty do ekwipunku: ikony 64x48 i arkusze obrotu do oglądania (24 klatki po 160x120, 6 w rzędzie).
 
-    python items.py [revolver ammo knife pipe shotgun shells book bandage crowbar shop_key church_key clock_hand]
+    python items.py [revolver ammo knife pipe axe shotgun shells rifle slugs book bandage crowbar shop_key church_key clock_hand]
 """
 import math
 import os
@@ -74,6 +74,49 @@ def shotgun():
     for x in (-.40, -.50):
         rod((x, 0, .02), (x - .03, 0, -.10), .014, g)
     rod((1.36, 0, .235), (1.38, 0, .235), .014, metal((0.5, 0.36, 0.12), .9, .3))
+
+
+def rifle():
+    """Długa jednolufowa strzelba z kurkiem z boku i mosiężnymi okuciami, taka sama jak w rękach bohatera."""
+    s, g = flat((0.026, 0.024, 0.026), .34, .3, .5), metal((0.15, 0.145, 0.14), .8, .35)
+    w, b = planks((0.20, 0.075, 0.03), .3, "x"), metal((0.52, 0.36, 0.12), .9, .3)
+    rod((-.42, 0, .15), (1.60, 0, .15), .050, s, 18); rod((-.42, 0, .15), (.02, 0, .15), .062, s, 8)
+    rod((1.596, 0, .15), (1.604, 0, .15), .030, flat((0.002, 0.002, 0.002)), 12)
+    bx(1.52, -.012, .195, 1.56, .012, .235, b); bx(-.20, -.03, .20, -.14, .03, .235, s)
+    kit.beam((-.50, 0, .08), (.72, 0, .085), .13, w, .10); rod((.60, 0, .055), (1.50, 0, .075), .016, w, 8)
+    for x in (.35, .74, 1.14):
+        rod((x, 0, .075), (x + .06, 0, .075), .036 if x > .7 else .060, b, 12)
+    sweep([(-.46, 0, .10), (-.64, 0, .05), (-.80, 0, -.02), (-1.04, 0, -.09), (-1.48, 0, -.17)], .12, .22, w, (0, 1, 0))
+    bx(-1.52, -.062, -.30, -1.47, .062, -.04, b); bx(-1.30, -.066, -.16, -1.08, -.055, -.07, b)
+    bx(-.66, -.070, .04, -.28, -.050, .15, g)
+    sweep([(-.44, -.085, .13), (-.52, -.085, .24), (-.46, -.085, .29), (-.40, -.085, .25)], .035, .035, g, (0, 1, 0)); rod((-.37, -.05, .16), (-.37, -.09, .20), .026, g, 8)
+    sweep([(-.36, 0, .02), (-.42, 0, -.12), (-.56, 0, -.14), (-.70, 0, -.02)], .03, .022, b, (0, 1, 0)); rod((-.52, 0, .02), (-.55, 0, -.09), .013, g)
+
+
+def slugs():
+    """Pudełko ciężkich naboi myśliwskich, dwa leżą obok."""
+    c = flat((0.035, 0.07, 0.10), .7, .1, .3)
+    bx(-.75, -.4, -.4, .5, .4, .25, c); bx(-.75, -.41, -.14, .5, -.4, .10, flat((0.60, 0.52, 0.34), .7, .1, .2))
+    text(".50", (-.12, -.42, -.02), .22, flat((0.03, 0.02, 0.02)), "S")
+    brass, lead = metal((0.6, 0.38, 0.12), .9, .25), metal((0.16, 0.16, 0.17), .7, .5)
+    for x, y in ((-.5, -.2), (-.22, .1), (.06, -.18), (.3, .12)):
+        lathe((x, y, .2), [(.10, 0), (.10, .10), (0, .10)], brass, 14); lathe((x, y, .28), [(.085, 0), (.08, .09), (.03, .17), (0, .18)], lead, 14)
+    for o, d in (((.72, -.55, -.29), (1, .35, 0)), ((.95, -.05, -.4), (0, 0, 1))):
+        lathe(o, [(.125, 0), (.125, .025), (.10, .04), (.10, .46), (.085, .47)], brass, 16, d)
+        a = Vector(d).normalized() * .45
+        lathe(tuple(Vector(o) + a), [(.085, 0), (.085, .10), (.05, .20), (.0, .23)], lead, 16, d)
+
+
+def axe():
+    """Siekiera na jesionowym trzonku, taka sama jak w rękach bohatera."""
+    w, d, e = planks((0.30, 0.17, 0.075), .3, "x"), metal((0.10, 0.10, 0.11), .85, .45), metal((0.55, 0.56, 0.58), .9, .22)
+    sweep([(-1.42, 0, -.12), (-1.25, 0, -.05), (-.70, 0, .0), (.10, 0, .02), (1.22, 0, .0)], .085, .13, w, (0, 1, 0))
+    def head(out, t, m, n):
+        k = len(out)
+        kit.mesh([(x, y * u, z) for y in (-1, 1) for x, z, u in [(x, z, t[i]) for i, (x, z) in enumerate(out)]], [tuple(range(k)), tuple(range(2 * k - 1, k - 1, -1))] + [(i, i + k, (i + 1) % k + k, (i + 1) % k) for i in range(k)], m, n)
+    head([(.86, .20), (1.16, .20), (1.17, -.16), (1.24, -.44), (.78, -.50), (.86, -.16)], (.085, .085, .085, .030, .030, .085), d, "glowica")
+    head([(1.24, -.44), (1.28, -.60), (1.02, -.68), (.72, -.67), (.78, -.50)], (.030, .003, .003, .003, .030), e, "ostrze")
+    bx(1.20, -.02, -.03, 1.235, .02, .03, d)
 
 
 def knife():
@@ -158,7 +201,7 @@ def clock_hand():
     lathe((-.72, -.05, 0), [(.13, 0), (.15, .03), (.15, .07), (.13, .10)], metal((0.42, 0.29, 0.09), .72, .3), 20, (0, 1, 0)); lathe((-.72, -.056, 0), [(.05, 0), (.05, .01)], flat((0.01, 0.01, 0.01)), 12, (0, 1, 0))
 
 
-ITEMS = {"crowbar": (crowbar, 12, 2.5), "shop_key": (shop_key, 16, 2.5), "church_key": (church_key, 16, 2.4), "clock_hand": (clock_hand, 14, 2.5), "revolver": (revolver, 14, 2.75), "shotgun": (shotgun, 14, 3.1), "shells": (shells, 24, 2.4), "knife": (knife, 14, 2.6), "pipe": (pipe, 14, 3.75), "ammo": (ammo, 28, 2.5), "book": (book, 22, 2.35), "bandage": (bandage, 24, 2.2)}
+ITEMS = {"crowbar": (crowbar, 12, 2.5), "shop_key": (shop_key, 16, 2.5), "church_key": (church_key, 16, 2.4), "clock_hand": (clock_hand, 14, 2.5), "revolver": (revolver, 14, 2.75), "shotgun": (shotgun, 14, 3.1), "shells": (shells, 24, 2.4), "rifle": (rifle, 14, 3.35), "slugs": (slugs, 24, 2.4), "axe": (axe, 14, 3.0), "knife": (knife, 14, 2.6), "pipe": (pipe, 14, 3.75), "ammo": (ammo, 28, 2.5), "book": (book, 22, 2.35), "bandage": (bandage, 24, 2.2)}
 TURNS, COLS = 24, 6
 
 

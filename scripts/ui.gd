@@ -17,9 +17,15 @@ const ITEMS := {
 		"look": ["Stary nóż rybacki. Brat dostał taki sam od ojca.", "Na stojącego nie wystarczy. Ale jak już któryś leży..."]},
 	"pipe": {"name": "Metalowa rura", "about": "Szeroki zamach. Przytrzymaj cios, aby uderzyć znad głowy.",
 		"look": ["Kawał stalowej rury ze złączką na końcu. Leży w rękach lepiej, niż powinna.", "Sięga dalej niż nóż i zatrzyma nawet dwóch naraz. Ale po kilku zamachach brakuje tchu."]},
+	"axe": {"name": "Siekiera", "about": "Szybsza i mocniejsza od rury, ale krótsza.",
+		"look": ["Siekiera na jesionowym trzonku. Ostrze ktoś naostrzył do gołej stali.", "Trzeba podejść bliżej niż z rurą. Za to drugiego ciosu zwykle już nie trzeba."]},
+	"rifle": {"name": "Strzelba myśliwska", "about": "Jeden cel, wielka siła. Mieści trzy naboje.",
+		"look": ["Długa stalowa lufa, orzechowe łoże i mosiężne okucia. Na blasze zamka wyryto liście dębu.", "Ładuje się ją po jednym naboju. Po każdym strzale trzeba odciągnąć kurek."]},
+	"slugs": {"name": "Naboje myśliwskie", "about": "Pasują do strzelby myśliwskiej.",
+		"look": ["Ciężkie mosiężne naboje z ołowianą kulą. Na grubego zwierza.", "Na pudełku ktoś dopisał ołówkiem: „celować w łeb”."]},
 	"shotgun": {"name": "Dwururka", "about": "Z bliska zmiata z nóg. Strzela z obu luf naraz.",
 		"look": ["Strzelba z dwiema lufami i kurkami na wierzchu. Kolba wytarta od lat noszenia.", "Mieści dwa naboje i oba wypala naraz. Kto stoi obok, też dostanie swoją część."]},
-	"shells": {"name": "Naboje do strzelby", "about": "Czerwone, śrutowe. Jeden strzał to dwa.",
+	"shells": {"name": "Naboje do dwururki", "about": "Czerwone, śrutowe. Jeden strzał to dwa.",
 		"look": ["Tekturowe łuski z mosiężną spłonką. Suche, mimo że wszystko dookoła chłonie wilgoć."]},
 	"bandage": {"name": "Bandaż", "about": "Czysty opatrunek. Przywraca siły.",
 		"look": ["Zwinięty opatrunek z czerwonym krzyżem. Taki sam widziałem na kocach przy kopalni."]},
@@ -32,6 +38,7 @@ const ITEMS := {
 	"church_key": {"name": "Klucz do kościoła", "about": "Mosiężny, z uchwytem w kształcie krzyża.",
 		"look": ["Ciężki mosiężny klucz. Uchwyt tworzą trzy kółka ułożone w krzyż.", "Jest ciepły, chociaż wisiał w zimnej skrytce."]},
 }
+const AMMO := {"ammo": "revolver", "shells": "shotgun", "slugs": "rifle"}  # naboje: broń
 const CLOCK_START := 600  # dziesiąta zero zero
 const CLOCK_ANSWER := 187 # trzecia siedem
 const MAP_VIEW := Rect2(170, 38, 1380, 1035)  # wycinek mapy z Minecrafta widoczny na assets/ui/mapa.png
@@ -464,7 +471,7 @@ func inventory() -> String:
 			nodes = []
 			for k in Game.POCKETS:
 				var item: String = Game.items[k] if k < Game.items.size() else ""
-				nodes.append(_cell(Rect2(130 + (k % 2) * 92, 26 + floorf(k / 2.0) * 31, 88, 30), item, Game.counts.get(item, 0)))
+				nodes.append(_cell(Rect2(130 + (k % 2) * 92, 26 + floorf(k / 2.0) * 26, 88, 25), item, Game.counts.get(item, 0)))
 		for k in nodes.size():
 			(nodes[k].get_theme_stylebox("panel") as StyleBoxFlat).border_color = RED if k == selected else Color(0.2, 0.22, 0.24)
 		(folder.get_theme_stylebox("panel") as StyleBoxFlat).border_color = RED if selected < 0 else Color(0.2, 0.22, 0.24)
@@ -540,15 +547,15 @@ func _cell(rect: Rect2, item: String, count: int) -> Panel:
 	var cell := panel(rect, Color(0.03, 0.04, 0.05), Color(0.2, 0.22, 0.24))
 	if item == "":
 		return cell
-	var icon := picture(cell, "res://assets/items/%s.png" % item, Vector2((rect.size.x - 37.0) / 2.0 - 2.0, 1))
+	var icon := picture(cell, "res://assets/items/%s.png" % item, Vector2((rect.size.x - 32.0) / 2.0 - 2.0, 0))
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.size = Vector2(37, 28)
+	icon.size = Vector2(32, 24)
 	if item == Game.weapon:
 		(cell.get_theme_stylebox("panel") as StyleBoxFlat).bg_color = Color(0.13, 0.03, 0.03)
 	if _load_text(item) != "":
 		count = Game.rounds(item)
-	if _load_text(item) != "" or item in ["ammo", "shells"] or count > 1:
-		label(cell, str(count), Rect2(rect.size.x - 28, 14, 24, 14), CREAM, HORIZONTAL_ALIGNMENT_RIGHT)
+	if _load_text(item) != "" or AMMO.has(item) or count > 1:
+		label(cell, str(count), Rect2(rect.size.x - 28, 9, 24, 14), CREAM, HORIZONTAL_ALIGNMENT_RIGHT)
 	return cell
 
 
@@ -560,7 +567,7 @@ func _load_text(item: String) -> String:
 
 ## Skrzynia jak w Resident Evil: po lewej kieszenie, po prawej skrzynia, akcja przekłada całą kupkę.
 func trunk() -> void:
-	const ROWS := 5
+	const ROWS := 6
 	modal = true
 	Sfx.play("trunk_open", -4.0)
 	await frame()
@@ -590,7 +597,7 @@ func trunk() -> void:
 					var list: Array = Game.items if x < 2 else stored
 					var item: String = list[k] if k < list.size() else ""
 					var count: int = Game.counts.get(item, 0) if x < 2 else Game.box.get(item, 0)
-					cells[Vector2i(x, y)] = _cell(Rect2((10 if x < 2 else 24) + x * 72, 26 + y * 31, 70, 30), item, count)
+					cells[Vector2i(x, y)] = _cell(Rect2((10 if x < 2 else 24) + x * 72, 26 + y * 26, 70, 25), item, count)
 		var inside := at.x >= 2
 		for c: Vector2i in cells:
 			(cells[c].get_theme_stylebox("panel") as StyleBoxFlat).border_color = RED if c == at else Color(0.2, 0.22, 0.24)
@@ -871,7 +878,7 @@ func _use(item: String) -> String:
 			Game.hp = mini(Game.MAX_HP, Game.hp + 60)
 			Game.take("bandage")
 			Sfx.play("pickup")
-		"knife", "pipe", "revolver", "shotgun":
+		"knife", "pipe", "axe", "revolver", "shotgun", "rifle":
 			if Game.weapon != item:
 				Game.weapon = item
 				Sfx.play("draw", -4.0)
@@ -879,8 +886,8 @@ func _use(item: String) -> String:
 			if not Game.melee():
 				return _load(item)
 			return "Już trzymam go w ręku." if item == "knife" else "Już trzymam ją w ręku."
-		"ammo", "shells":
-			return _load("revolver" if item == "ammo" else "shotgun")
+		"ammo", "shells", "slugs":
+			return _load(AMMO[item])
 		_:
 			return "Nie wiem, do czego miałbym tego tutaj użyć."
 	return ""
@@ -890,7 +897,7 @@ func _load(gun: String) -> String:
 	if not Game.has(gun):
 		return "Nie mam broni, do której pasują."
 	if Game.rounds(gun) == Game.WEAPONS[gun]["holds"]:
-		return "Bęben jest pełny." if gun == "revolver" else "Obie lufy są załadowane."
+		return {"revolver": "Bęben jest pełny.", "shotgun": "Obie lufy są załadowane.", "rifle": "Mieści tylko trzy naboje i wszystkie już w niej są."}[gun]
 	if Game.reload(gun) == 0:
 		return "Nie mam więcej nabojów."
 	Sfx.play("reload" if gun == "revolver" else "shells_in")

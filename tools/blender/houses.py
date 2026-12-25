@@ -474,7 +474,30 @@ def sklep():
     heap((-.35, -2.45, .90), .26, .10, flat((0.11, 0.09, 0.045), .95, 1, .6), 3)
     kit.sack(-1.75, -2.52, 0, 10); kit.sack(-1.30, -2.45, 0, -20); kit.sack(-1.52, -2.50, .24, 40, .95); block(-2.2, y0, -.95, -2.12)
     kit.crate(-.85, -.05, 0, .62, 20); kit.crate(-.82, -.08, .62, .46, 52); block(-1.24, -.45, -.44, .36)
-    s.E.box(-2.75, -2.05, 0, .05, 0, 2.05, planks((0.10, 0.066, 0.04), .16, "z")); s.E.box(-2.85, -1.95, .05, .09, 1.0, 1.12, timber(OAK, "y"))  # zabite zaplecze
+    # zaplecze: najpierw zabite deskami, potem z dziurą, przez którą ktoś przeszedł
+    for a, b, h0 in ((-2.95, -2.85, 2.15), (-1.95, -1.85, 2.15)):
+        s.E.box(a, b, 0, .06, 0, h0, timber(DARK, "z"))
+    s.E.box(-2.95, -1.85, 0, .07, 2.10, 2.22, timber(DARK, "y"))
+    before = set(bpy.data.objects)
+    s.E.box(-2.85, -1.95, 0, .05, 0, 2.10, planks((0.10, 0.066, 0.04), .16, "z"))
+    for z, t in ((.55, .10), (1.12, -.06), (1.66, .05)):
+        s.E.beam(-2.98, z - t, -1.82, z + t, .15, timber(OAK, "y"), .07)
+    whole = set(bpy.data.objects) - before
+    s.E.box(-2.85, -1.95, 0, .050, 0, 2.10, flat((0.0015, 0.0012, 0.001), 1, 0, 0))
+    rr = random.Random(41)
+    for i in range(6):  # strzępy desek zostały przy futrynie
+        a = -2.85 + i * .15
+        top, low = 2.10 - rr.uniform(.05, .42) * (1.5 if i in (0, 5) else .7), rr.uniform(.06, .30) * (2.2 if i in (0, 5) else .8)
+        wd = timber((0.10, 0.066, 0.04), "z")
+        mesh([s.E.p(u, o, z) for o in (.052, .082) for u, z in ((a + .01, 2.10), (a + .14, 2.10), (a + .14, top), (a + rr.uniform(.04, .10), top - rr.uniform(.08, .22)), (a + .01, top + .04))], [(0, 1, 2, 3, 4), (9, 8, 7, 6, 5), *[(k, k + 5, (k + 1) % 5 + 5, (k + 1) % 5) for k in range(5)]], wd, "strzep")
+        mesh([s.E.p(u, o, z) for o in (.052, .082) for u, z in ((a + .01, 0), (a + .14, 0), (a + .14, low), (a + rr.uniform(.04, .10), low + rr.uniform(.06, .20)), (a + .01, low - .02))], [(0, 1, 2, 3, 4), (9, 8, 7, 6, 5), *[(k, k + 5, (k + 1) % 5 + 5, (k + 1) % 5) for k in range(5)]], wd, "strzep")
+    s.E.beam(-2.98, 1.76, -2.62, 1.60, .15, timber(OAK, "y"), .07); s.E.beam(-2.02, .62, -1.82, .66, .15, timber(OAK, "y"), .07)
+    for x, y, L, r_, t in ((3.35, -2.20, .95, 18, 0), (3.05, -2.62, .70, -35, 0), (2.75, -1.95, .55, 62, 0), (3.55, -1.72, .60, 80, 0), (2.45, -2.45, .32, 10, 0), (3.70, -2.72, 1.10, 84, 14)):
+        box((x, y, .004), (L, .14, .03), timber((0.10, 0.066, 0.04), "x"), r_, 0, t)
+    smear((3.95, -2.40), (3.0, -2.25), .26, 21)
+    for k, group in enumerate((whole, set(bpy.data.objects) - before - whole)):
+        for ob in group:
+            ob["stan"] = k
     smear((1.9, -2.2), (2.6, .9), .32, 5); blood(2.65, 1.15, .42, 8); blood(-1.4, 1.2, .3, 13)
     s.S.box(1.6, 3.2, 0, .012, 1.25, 1.95, flat((0.045, 0.052, 0.048), .85)); chalk = flat((0.42, 0.42, 0.38), .9)
     for i, t in enumerate(("ŚLEDZIE 12", "SÓL  BRAK", "MIĘSO  BRAK")):
@@ -484,7 +507,10 @@ def sklep():
         "sklep_drzwi": cam((.55, -2.55, 2.45), (-2.75, .35, .62), 60, (x0, -1.05, -1.75, y1)),
         "sklep_mieso": cam((-3.55, -1.30, 2.42), (.10, 1.35, .82), 58, (-1.75, -1.05, .95, y1)),
         "sklep_srodek": cam((-3.65, 1.25, 2.50), (-.10, -1.90, .40), 60, (x0, y0, x1, -1.05)),
-        "sklep_lada": cam((3.45, -2.60, 2.48), (1.95, 1.05, .78), 60, (.95, -1.05, x1, y1))})
+        "sklep_lada": cam((3.45, -2.60, 2.48), (1.95, 1.05, .78), 60, (.95, -1.05, x1, y1)),
+        "sklep_zaplecze": dict(pos=(.75, -1.98, 1.42), at=(4.0, -2.38, 1.16), fov=48, zone=[], hold=[], fill=[((2.3, -1.15, 2.35), (1.0, 0.66, 0.36), 46)]),
+        "sklep_zaplecze_po": dict(pos=(.75, -1.98, 1.42), at=(4.0, -2.38, 1.16), fov=48, zone=[], hold=[], fill=[((2.3, -1.15, 2.35), (1.0, 0.66, 0.36), 46)], stan=1),
+        "sklep_srodek_po": dict(cam((-3.65, 1.25, 2.50), (-.10, -1.90, .40), 60), stan=1)})
 
 
 # --------------------------------------------------------------------- 9 ---
@@ -751,7 +777,7 @@ def rock_salt(g):
 
 
 def eye(x, y, z, r, seed=0):
-    """Oko w ścianie mięsa, patrzy na zachód. Bryły z oznaczeniem "oko" widać tylko w ujęciach oko=1, powieki tylko w pozostałych."""
+    """Oko w ścianie mięsa, patrzy na zachód. Bryły ze "stan" równym 1 widać tylko w ujęciach stan=1, powieki tylko w pozostałych."""
     before = set(bpy.data.objects)
     lathe((x + r * .15, y, z), [(r * math.sin(math.pi * i / 12), -r * math.cos(math.pi * i / 12)) for i in range(1, 12)], flat((0.42, 0.36, 0.27), .08, .1, .5), 28, (-1, 0, 0))
     at = lambda k: x + r * .15 - r * k
@@ -759,12 +785,12 @@ def eye(x, y, z, r, seed=0):
     q = lathe((at(.99), y, z), [(r * .40, 0), (r * .30, r * .035)], flat((0.004, 0.002, 0.002), .95, 0, 0), 20, (-1, 0, 0))
     q.scale = (.30, 1, 1) if seed % 2 == 0 else (1, .30, 1)
     for o in set(bpy.data.objects) - before:
-        o["oko"] = 1
+        o["stan"] = 1
     rr = random.Random(seed)
     ring = [(x + r * .05, y + r * 1.05 * math.cos(a), z + r * .92 * math.sin(a), r * rr.uniform(.24, .34)) for a in (2 * math.pi * i / 22 for i in range(22))]
     growth(ring, r * .11)
     lid = growth([(x + r * .10 - r * .52 * math.sin(math.pi * (i + 1) / 10) * math.cos(t), y + r * .95 * math.cos(math.pi * (i + 1) / 10), z + r * .62 * math.sin(t), r * .36) for i in range(9) for t in (-1.0, -.45, .45, 1.0)], r * .11)
-    lid["oko"] = 0
+    lid["stan"] = 0
 
 
 def wyrobisko():
@@ -851,7 +877,7 @@ def wyrobisko():
         "sol_twarz": dict(pos=(2.05, .62, 1.62), at=(3.15, .02, 1.58), fov=32, zone=[], hold=[]),
         "sol_bohater": dict(pos=(3.05, .75, 1.35), at=(.80, -.15, 1.45), fov=38, zone=[], hold=[]),
         "sol_powieki": dict(pos=(3.55, .30, 1.35), at=(5.10, -.05, 1.62), fov=48, zone=[], hold=[]),
-        "sol_oko": dict(pos=(3.55, .30, 1.35), at=(5.10, -.05, 1.62), fov=48, zone=[], hold=[], oko=1)})
+        "sol_oko": dict(pos=(3.55, .30, 1.35), at=(5.10, -.05, 1.62), fov=48, zone=[], hold=[], stan=1)})
 
 
 ROOMS = {"chata": chata, "dom": dom, "pokoj": pokoj, "sklep": sklep, "burmistrz": burmistrz, "kosciol": kosciol, "wyrobisko": wyrobisko}

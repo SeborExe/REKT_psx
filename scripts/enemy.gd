@@ -51,6 +51,11 @@ func club(_direction: Vector3, _heavy: bool, _share := 1.0) -> void:
 	pass
 
 
+## Siekiera: zwykłe rąbnięcie albo cios znad głowy.
+func chop(_direction: Vector3, _heavy: bool) -> void:
+	pass
+
+
 func stab(_direction: Vector3, _blunt := false) -> void:
 	pass
 

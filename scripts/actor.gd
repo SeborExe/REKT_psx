@@ -63,11 +63,11 @@ func setup(model: String, owner_world: World, solid := true) -> void:
 		add_child(shape)
 
 
-## Pokazuje w ręku tylko podaną broń, a przy "" żadnej.
+## Pokazuje w ręku tylko podaną broń, a przy "" żadnej. Naboje w palcach pokazuje dopiero Player w trakcie ładowania.
 func hold(weapon: String) -> void:
 	for part: String in _parts:
 		if part.get_slice("_", 0) in Game.WEAPONS:
-			_parts[part].visible = part.get_slice("_", 0) == weapon
+			_parts[part].visible = part.get_slice("_", 0) == weapon and not part.ends_with("_round")
 
 
 func facing() -> Vector3:

@@ -1,6 +1,6 @@
-"""Potwory rzeźbione od zera w sculpt.py: ludzio-świnia i latający, gnijący kawał mięsa. Zapisuje je jako GLB w assets/models.
+"""Potwory rzeźbione od zera w sculpt.py: ludzio-świnia, jej odmiana z tasakiem i latający, gnijący kawał mięsa. Zapisuje je jako GLB w assets/models.
 
-    python monsters.py [pig meat]
+    python monsters.py [pig butcher meat]
 
 Szkielet świni ma te same nazwy kości co zombie, więc chodzi na tych samych nagraniach i dzieli z nim pozy leżące.
 """
@@ -32,7 +32,7 @@ for s, x in ((".L", 1), (".R", -1)):
 JAW = ("head", (0, -.12, 1.685), (0, -.32, 1.60))
 
 
-def pig_clay():
+def pig_body():
     c = Clay()
     c.add("hips", ball((0, .03, .98), (.225, .175, .16)))
     c.add("spine", ball((0, -.055, 1.13), (.265, .235, .235)), .08)                      # brzuch
@@ -69,6 +69,11 @@ def pig_clay():
     c.both("foot", lambda s: limb((.17 * s, .055, .15), (.17 * s, .0, .07), .056, .055), .03)
     for d in (-1, 1):                                                                    # rozdwojone racice
         c.both("foot", lambda s, d=d: ball((.17 * s + .030 * d, -.055, .040), (.029, .088, .044), turn("Z", 5 * d)), .008)
+    return c
+
+
+def pig_clay():
+    c = pig_body()
     # skórzany fartuch rzeźnika, sztywny i za ciasny
     c.add("spine", slab((0, -.325, 1.10), (.215, .010, .20), turn("X", 3), 1.75), .02)
     c.add("hips", slab((0, -.285, .74), (.225, .010, .22), turn("X", -7), 1.55), .02)
@@ -84,7 +89,7 @@ def pig_region(v):
     return r
 
 
-def pig_color(P, N, K):
+def pig_color(P, N, K, butcher=False):
     x, y, z = P.T
     fine = lumps(P, .018, 71)
     c = np.zeros((len(P), 3), np.float32) + np.array([.62, .45, .38], np.float32)
@@ -93,6 +98,8 @@ def pig_color(P, N, K):
     c = mix(c, (.36, .28, .34), veins(P, .16, 31, .06) * .45)
     c = mix(c, (.34, .06, .05), spots(P, .11, 41, .78, .12) * .95)                       # otwarte rany
     c = mix(c, (.18, .13, .10), np.clip((y - .02 + (z - 1.45) * .25) / .10, 0, 1) * np.clip((z - 1.35) / .1, 0, 1) * (.45 + .45 * (lumps(P * [1, 1, .25], .02, 51) > 0)))   # szczecina na karku
+    if butcher:  # sina, starsza skóra poznaczona bliznami
+        c = mix(c * [.86, .84, .92], (.40, .10, .10), veins(P, .22, 33, .035) * .9)
     head = z > 1.58
     muzzle = np.clip((-.24 - y) / .08, 0, 1) * head
     c = mix(c, (.50, .25, .21), muzzle * .65)
@@ -108,7 +115,9 @@ def pig_color(P, N, K):
     cloth = mix(cloth, (.15, .11, .08), spots(P, .2, 85, .1, .5) * .8)
     c = np.where(legs[:, None], cloth, c)
     c = mix(c, (.52, .32, .28), spots(P, .13, 87, .72, .05) * legs)                      # dziury
-    front = (y < -.245 + 1.2 * x * x + .05 * (z < .95)) & (np.abs(x) < .222) & (z > .51) & (z < 1.31)
+    if butcher:
+        c = white_apron(c, P, head, fine)
+    front = ~np.bool_(butcher) & (y < -.245 + 1.2 * x * x + .05 * (z < .95)) & (np.abs(x) < .222) & (z > .51) & (z < 1.31)
     hide = np.array([.33, .235, .145], np.float32) * (1 + .12 * lumps(P, .06, 91) + .08 * fine)[:, None]
     gore = np.clip(spots(P, .20, 95, -.25, .5) * np.clip(1.25 - np.abs(z - 1.05) / .38, 0, 1) + spots(P * [1, 1, .3], .07, 97, .3, .3) * .6, 0, 1)
     hide = mix(hide, (.27, .035, .03), gore * .95)
@@ -117,6 +126,7 @@ def pig_color(P, N, K):
     # szelki fartucha i rzemień w pasie
     strap = (np.abs(np.abs(x) - (.115 + .10 * np.clip(z - 1.42, 0, 1))) < .017) & (z > 1.27) & (z < 1.72) & ~head & (np.abs(x) < .24)
     strap |= (np.abs(z - 1.045 - .012 * np.sin(x * 30)) < .016) & (np.abs(x) < .32) & ~front
+    strap &= not butcher
     c = np.where(strap[:, None], np.array([.21, .13, .08], np.float32) * (1 + .15 * fine)[:, None], c)
     hands = (np.abs(x) > .33) & (z < .96)
     c = mix(c, (.33, .05, .04), np.clip((.90 - z) / .10, 0, 1) * hands * (.55 + .35 * lumps(P, .05, 99)))
@@ -124,18 +134,93 @@ def pig_color(P, N, K):
     hoof = np.clip((.078 - z) / .012, 0, 1) * ~hands
     c = mix(c, (.17, .13, .11), hoof)
     c = mix(c, (.20, .16, .12), np.clip(1 - z / .42, 0, 1) * .5)                         # błoto
-    c = mix(c, (.20, .16, .11), spots(P * [1, 1, .5], .22, 77, .15, .5) * .45 * ~front)     # brud z chlewa
+    c = mix(c, (.20, .16, .11), spots(P * [1, 1, .5], .22, 77, .15, .5) * (.2 if butcher else .45) * ~front)     # brud z chlewa
     c *= (1 + .09 * fine + .05 * lumps(P, .007, 73))[:, None]
     ivory = np.array([.78, .68, .46], np.float32) * (.75 + .35 * lumps(P, .02, 61) * .5 + .15)[:, None]
     c = np.where((K == 1)[:, None], ivory, c)
+    if butcher:
+        c = steel(c, P, K)
     eye = np.where((np.linalg.norm(P * [0, 1, 1] - [0, -.262, 1.782], axis=1) < .0075)[:, None], [.03, .01, .01], [.95, .52, .20])
+    if butcher:  # lewe oko zaszło bielmem
+        eye = np.where((x > 0)[:, None], [.74, .76, .72], eye)
     return np.where((K == 2)[:, None], eye, c)
 
 
-def pig():
+def butcher_clay():
+    """Ta sama bryła, ale w długim płóciennym fartuchu, który układa się w fałdy."""
+    c = pig_body()
+    c.add("chest", slab((0, -.225, 1.37), (.135, .010, .10), turn("X", -16), 1.2), .02)
+    c.add("spine", slab((0, -.282, 1.235), (.205, .011, .10), turn("X", -24), 2.4), .04)
+    c.add("spine", slab((0, -.318, 1.05), (.228, .011, .14), turn("X", 2), 2.5), .04)
+    c.add("hips", slab((0, -.298, .80), (.245, .011, .17), turn("X", -6), 2.1), .04)
+    c.add("hips", slab((0, -.282, .60), (.255, .011, .14), turn("X", -4), 1.55), .02)
+    c.add("hips", limb((-.20, .19, 1.04), (.20, .19, 1.04), .018, .018), .03)            # węzeł troków na plecach
+    fold = lambda p: .010 * np.sin(p[..., 0] * 52 + 2.5 * np.sin(p[..., 2] * 5) + 1) * np.clip((1.02 - p[..., 2]) / .35, 0, 1) * (p[..., 1] < -.18) * (p[..., 2] > .44)
+    c.bump = lambda p: .0045 * lumps(p, .10, 5) * (p[..., 1] > -.2) + .0022 * lumps(p, .035, 9) + fold(p)
+    return c
+
+
+def white_apron(c, P, head, fine):
+    """Płótno, kiedyś białe: świeża krew na brzuchu, zacieki w dół i odciski racic po wycieraniu."""
+    x, y, z = P.T
+    bib = (z > 1.27) & (np.abs(x) < .140 + .30 * np.clip(1.34 - z, 0, 1)) & (z < 1.475)
+    front = (y < -.205 + 2.0 * x * x + .05 * (z < .95)) & (np.abs(x) < .262) & (z > .455) & (z < 1.31) | bib & (y < -.12)
+    cloth = np.array([.80, .77, .69], np.float32) * (1 + .05 * lumps(P, .06, 91) + .05 * fine)[:, None]
+    cloth = cloth * (1 - .16 * np.clip(np.sin(x * 52 + 2.5 * np.sin(z * 5) + 1) * -1, 0, 1) * np.clip((1.02 - z) / .35, 0, 1))[:, None]
+    cloth = mix(cloth, (.60, .53, .38), spots(P, .24, 93, .05, .5) * .55)                # stary brud
+    old = spots(P, .17, 191, .10, .22) * np.clip(1.3 - np.abs(z - 1.00) / .42, 0, 1)
+    cloth = mix(cloth, (.36, .13, .08), np.clip(old, 0, 1) * .75)                        # zaschnięta
+    run = spots(P * [1, 1, .16], .055, 195, .28, .12) * np.clip((1.16 - z) / .10, 0, 1) * np.clip((z - .46 - .20 * lumps(P * [1, 1, .05], .05, 196)) / .12, 0, 1)
+    splash = np.clip(1.35 - np.linalg.norm((P - [.04, -.33, 1.10]) / [.17, .2, .15], axis=1) + .55 * lumps(P, .07, 197), 0, 1)
+    wipe = np.clip(1.25 - np.linalg.norm((P - [-.15, -.30, .84]) / [.045, .2, .12], axis=1) + .5 * lumps(P * [1, 1, .3], .03, 198), 0, 1)
+    fresh = np.clip(splash * 1.4 + run + wipe + spots(P, .035, 199, .85, .05), 0, 1)
+    cloth = mix(cloth, (.34, .020, .022), fresh * .93)
+    hem = np.clip((np.abs(x) - (.247 - .10 * bib)) / .006, 0, 1) * ~bib + np.clip((.468 - z) / .006, 0, 1)
+    cloth = mix(cloth, (.55, .49, .38), np.clip(hem, 0, 1) * .7)
+    c = np.where(front[:, None], cloth, c)
+    strap = (np.abs(np.abs(x) - (.115 + .10 * np.clip(z - 1.42, 0, 1))) < .021) & (z > 1.40) & (z < 1.72) & ~head & (np.abs(x) < .24)
+    strap |= (np.abs(z - 1.045) < .024) & (np.abs(x) < .33) & ~front
+    return np.where(strap[:, None], np.array([.70, .66, .56], np.float32) * (1 + .10 * fine)[:, None] * (1 - .5 * spots(P, .06, 201, .3, .2))[:, None], c)
+
+
+GRIP = np.array([-.404, -.026, .800])  # rękojeść tasaka w prawej pięści
+
+
+def cleaver(m):
+    """Tasak: ciężka prostokątna klinga ostrzem w dół, gdy ręka zwisa."""
+    def plate(q, x):
+        n, v = len(q), [GRIP + [s * t + x, y, z] for s in (1, -1) for y, z, t in q]
+        f = [[0, i, i + 1] for i in range(1, n - 1)] + [[n, n + i + 1, n + i] for i in range(1, n - 1)]
+        for i in range(n):
+            j = (i + 1) % n
+            f += [[i, i + n, j], [j, i + n, j + n]]
+        return np.array(v), f
+    m.stick(plate([(-.100, .030, .0055), (-.415, .050, .0055), (-.425, -.070, .0030), (-.420, -.130, .0006), (-.250, -.142, .0006), (-.095, -.120, .0006), (-.085, -.060, .0040)], 0), "hand.R", 3)
+    m.stick(plate([(-.110, .018, .0110), (-.110, -.020, .0110), (.095, -.026, .0130), (.115, -.008, .0130), (.095, .018, .0130)], 0), "hand.R", 4)
+
+
+def steel(c, P, K):
+    """Klinga z wyszczerbionym, jasnym ostrzem i zakrzepłą krwią, rękojeść z drewna."""
+    y, z = P[:, 1] - GRIP[1], P[:, 2] - GRIP[2]
+    b = np.array([.50, .51, .52], np.float32) * (1 + .10 * lumps(P, .05, 211) + .06 * np.sin(y * 260))[:, None]
+    b = mix(b, (.28, .20, .15), spots(P, .06, 213, .25, .3) * .7)
+    b = mix(b, (.84, .85, .84), np.clip((-.098 - z) / .010, 0, 1))
+    b = mix(b, (.40, .02, .02), np.clip(spots(P, .10, 215, -.12, .15) * np.clip((.02 - z) / .08, 0, 1) + np.clip((-.33 - y) / .05, 0, 1) * .6, 0, 1) * .92)
+    b = np.where((np.hypot(y + .385, z - .018) < .013)[:, None], [.02, .02, .02], b)
+    c = np.where((K == 3)[:, None], b, c)
+    w = np.array([.25, .14, .08], np.float32) * (1 + .15 * np.sin(y * 300))[:, None]
+    w = np.where((np.hypot((y + .05) % .10 - .05, z) < .008)[:, None], [.60, .52, .35], w)
+    return np.where((K == 4)[:, None], w, c)
+
+
+def butcher():
+    pig(True)
+
+
+def pig(butcher=False):
     SKELETON.clear()
     SKELETON.update({b: (p, Vector(a), Vector(e)) for b, (p, a, e) in PIG.items()})
-    c = pig_clay()
+    c = butcher_clay() if butcher else pig_clay()
     m = Model(c, [*PIG, "jaw"], ((-.56, -.46, -.02), (.56, .32, 2.02)), .0075, (1250, 1250, 2300), pig_region, .02)
     for s in (1, -1):  # kły z żuchwy i z góry, przednie zęby, oczy
         m.stick(spike([(.036 * s, -.285, 1.615), (.062 * s, -.312, 1.665), (.082 * s, -.318, 1.725), (.086 * s, -.300, 1.772)], [.0125, .0115, .008, .001]), "jaw", 1)
@@ -143,10 +228,13 @@ def pig():
         m.stick(bead((.052 * s, -.243, 1.782), .0165), "head", 2)
         for k in range(3):
             m.stick(spike([(.012 * s + .013 * s * k, -.352 + .012 * k, 1.613), (.012 * s + .014 * s * k, -.360 + .012 * k, 1.638 + .004 * (k % 2))], [.0055, .0015], 4), "jaw", 1)
-    ob = m.build("body", lambda q, k: np.where((q[:, 2] > 1.58) & (q[:, 1] < 0), 1.75, np.where((np.abs(q[:, 0]) > .33) & (q[:, 2] < .93), 1.2, 1.0)))
-    m.paint(ob, pig_color, os.path.join(ch.OUT, "pig.png"))
+    if butcher:
+        cleaver(m)
+    ob = m.build("body", lambda q, k: np.where(k >= 3, 1.3, 1.0) * np.where((q[:, 2] > 1.58) & (q[:, 1] < 0), 1.75, np.where((np.abs(q[:, 0]) > .33) & (q[:, 2] < .93), 1.2, 1.0)))
+    name = "butcher" if butcher else "pig"
+    m.paint(ob, lambda P, N, K: pig_color(P, N, K, butcher), os.path.join(ch.OUT, name + ".png"))
     SKELETON["jaw"] = (JAW[0], Vector(JAW[1]), Vector(JAW[2]))
-    export("pig", ob, pig_anims, ch.Animator)
+    export(name, ob, butcher_anims if butcher else pig_anims, ch.Animator)
 
 
 def walkcycle(*a, **k):
@@ -158,7 +246,35 @@ def walkcycle(*a, **k):
         SKELETON["jaw"] = jaw
 
 
-def pig_anims(A):
+def claws(A, P):
+    # hak łapą z prawej: cały tułów idzie za ręką
+    wind = add(P, {"hips": (0, 0, -14), "spine": (-4, 0, -18), "chest": (-6, 0, -26), "head": (0, 0, 40), "arm.R": (20, 78, 0), "fore.R": (-30, 0, 30), "arm.L": (-26, 0, 0), "jaw": (16, 0, 0)})
+    rip = add(P, {"hips": (4, 0, 16), "spine": (12, 0, 22), "chest": (12, 0, 34), "head": (0, 0, -50), "arm.R": (-84, 20, 34), "fore.R": (16, 0, 0), "arm.L": (34, -20, 0), "jaw": (24, 0, 0), "thigh.R": (14, 0, 0)})
+    A.make("claw", [(0, P), (.20, wind), (.28, wind), (.38, rip), (.48, add(rip, {"chest": (4, 0, 10), "arm.R": (20, -10, 14)})), (.78, P)])
+    A.make("claw_left", [(0, P), (.18, mir(wind)), (.25, mir(wind)), (.35, mir(rip)), (.45, add(mir(rip), {"chest": (4, 0, -10), "arm.L": (20, 10, -14)})), (.75, P)])
+
+
+def chops(A, P):
+    """Tasak: cięcie z prawej, powrotne z lewej i rąbnięcie znad łba z krokiem do przodu."""
+    wind = add(P, {"hips": (0, 0, -14), "spine": (-4, 0, -18), "chest": (-6, 0, -28), "head": (0, 0, 42), "arm.R": (30, 74, 10), "fore.R": (-46, 0, 24), "hand.R": (0, 0, -20), "arm.L": (-26, 0, 0), "jaw": (16, 0, 0)})
+    mid = add(P, {"spine": (6, 0, 4), "chest": (6, 0, 4), "head": (0, 0, -6), "arm.R": (-94, 22, 0), "fore.R": (12, 0, 0), "hand.R": (52, 0, 40), "arm.L": (6, -14, 0), "jaw": (22, 0, 0)})
+    rip = add(P, {"hips": (4, 0, 16), "spine": (10, 0, 22), "chest": (10, 0, 34), "head": (0, 0, -50), "arm.R": (-88, 6, 44), "fore.R": (6, 0, 16), "hand.R": (52, 0, 50), "arm.L": (34, -20, 0), "jaw": (24, 0, 0), "thigh.R": (14, 0, 0)})
+    A.make("claw", [(0, P), (.18, wind), (.25, wind), (.31, mid), (.36, rip), (.46, add(rip, {"chest": (4, 0, 8), "arm.R": (14, -8, 10)})), (.74, P)])
+    cross = add(P, {"hips": (0, 0, 14), "spine": (4, 0, 20), "chest": (2, 0, 30), "head": (0, 0, -44), "arm.R": (-66, 0, 52), "fore.R": (-46, 0, 34), "hand.R": (20, 0, 40), "arm.L": (20, -16, 0), "jaw": (16, 0, 0)})
+    away = add(P, {"hips": (4, 0, -14), "spine": (10, 0, -16), "chest": (8, 0, -26), "head": (0, 0, 38), "arm.R": (-50, 58, 0), "fore.R": (10, 0, 0), "hand.R": (40, 0, -40), "arm.L": (-14, -14, 0), "jaw": (24, 0, 0)})
+    A.make("claw_left", [(0, P), (.16, cross), (.22, cross), (.28, mid), (.33, away), (.43, add(away, {"chest": (2, 0, -8)})), (.70, P)])
+    up = add(P, {"hips": (-4, 0, -4), "spine": (-14, 0, -4), "chest": (-20, 0, -8), "neck": (-6, 0, 0), "head": (4, 0, 8), "arm.R": (-160, 8, 0), "fore.R": (-26, 0, 0), "hand.R": (-20, 0, 0), "arm.L": (-50, -20, 0), "jaw": (30, 0, 0), "thigh.L": (-18, 0, 0), "shin.L": (10, 0, 0)})
+    hang = add(P, {"spine": (4, 0, 0), "chest": (2, 0, 0), "arm.R": (-98, 6, 8), "fore.R": (12, 0, 0), "hand.R": (30, 0, 0), "arm.L": (-10, -16, 0), "jaw": (30, 0, 0), "thigh.L": (-22, 0, 0), "shin.L": (16, 0, 0)})
+    down = add(P, {"hips": (12, 0, 4), "spine": (17, 0, 6), "chest": (14, 0, 10), "neck": (-8, 0, 0), "head": (-22, 0, -8), "arm.R": (-52, 2, 14), "fore.R": (20, 0, 0), "hand.R": (30, 0, 0), "arm.L": (30, -20, 0), "jaw": (12, 0, 0), "thigh.L": (-26, 0, 0), "shin.L": (30, 0, 0), "thigh.R": (14, 0, 0)})
+    A.make("chop", [(0, P), (.24, up), (.40, add(up, {"chest": (-4, 0, 0), "arm.R": (-8, 0, 0)})), (.47, hang), (.52, down), (.72, add(down, {"spine": (2, 0, 0)})), (1.08, P)])
+
+
+def butcher_anims(A):
+    pig_anims(A, True)
+
+
+def pig_anims(A, armed=False):
+    """armed: prawa łapa niesie tasak, więc w biegu jest wzniesiona, a zamiast drapać rąbie."""
     ch.RAD.update({"jaw": -.05, "hips": .17, "spine": .20, "chest": .19, "neck": .12, "head": .12, "arm": .10, "fore": .06, "thigh": .11, "shin": .06})
     P = {"hips": (4, 0, 0), "spine": (9, 0, 0), "chest": (12, 0, 0), "neck": (-4, 0, 0), "head": (-14, 0, 0), "jaw": (6, 0, 0), "arm.L": (-10, -10, 0), "fore.L": (-34, 0, -8), "hand.L": (8, 0, 0), "arm.R": (-6, 10, 0), "fore.R": (-30, 0, 8), "hand.R": (8, 0, 0),
          "thigh.L": (-20, -7, 0), "shin.L": (32, 0, 0), "foot.L": (-12, 0, 10), "thigh.R": (-10, 7, 0), "shin.R": (26, 0, 0), "foot.R": (-16, 0, -12)}
@@ -167,7 +283,8 @@ def pig_anims(A):
     A.make("walk", walkcycle("walk", 1.05, 1.0, each={"thigh.L": .9, "thigh.R": .9}, over=lambda q, p: add(merge(q, {"jaw": (8 + 5 * math.sin(p), 0, 0)}), {
         "hips": (4, 6 * math.sin(p), 0), "spine": (9, 4 * math.sin(p), 0), "chest": (12, 0, 5 * math.sin(p)), "neck": (-4, 0, 0), "head": (-15 + 3 * math.cos(2 * p), 0, -4 * math.sin(p)), "arm.L": (-6, -12, 0), "arm.R": (-6, 12, 0), "fore.L": (-22, 0, 0), "fore.R": (-22, 0, 0), "thigh.L": (-4, -4, 0), "thigh.R": (-4, 4, 0), "shin.L": (8, 0, 0), "shin.R": (8, 0, 0)})))
     A.make("run", walkcycle("run", .62, 1.0, over=lambda q, p: add(merge(q, {"jaw": (16 + 8 * math.sin(2 * p), 0, 0)}), {
-        "hips": (8, 5 * math.sin(p), 0), "spine": (14, 0, 0), "chest": (14, 0, 6 * math.sin(p)), "neck": (-8, 0, 0), "head": (-26, 0, -5 * math.sin(p)), "arm.L": (4, -16, 0), "arm.R": (4, 16, 0), "fore.L": (-14, 0, 0), "fore.R": (-14, 0, 0)}), flight=True))
+        "hips": (8, 5 * math.sin(p), 0), "spine": (14, 0, 0), "chest": (14, 0, 6 * math.sin(p)), "neck": (-8, 0, 0), "head": (-26, 0, -5 * math.sin(p)), "arm.L": (4, -16, 0), "arm.R": (4, 16, 0), "fore.L": (-14, 0, 0), "fore.R": (-14, 0, 0)}) if not armed else add(merge(q, {"jaw": (16 + 8 * math.sin(2 * p), 0, 0), "arm.R": (-118 + 9 * math.sin(2 * p), 26, 0), "fore.R": (-62, 0, 0), "hand.R": (10, 0, 0)}), {
+        "hips": (8, 5 * math.sin(p), 0), "spine": (12, 0, -4), "chest": (12, 0, 6 * math.sin(p) - 6), "neck": (-8, 0, 0), "head": (-24, 0, 6 - 5 * math.sin(p)), "arm.L": (4, -16, 0), "fore.L": (-14, 0, 0)}), flight=True))
     ram = lambda q, p: add(merge(q, {"jaw": (4, 0, 0), "arm.L": (44 + 14 * math.sin(p), -26, 0), "arm.R": (44 - 14 * math.sin(p), 26, 0), "fore.L": (-46, 0, 0), "fore.R": (-46, 0, 0), "hand.L": (0, 0, 0), "hand.R": (0, 0, 0)}), {
         "hips": (22, 5 * math.sin(p), 0), "spine": (24, 0, 0), "chest": (20, 0, 6 * math.sin(p)), "neck": (6, 0, 0), "head": (-22 + 4 * math.cos(2 * p), 0, 0)})
     A.make("charge", walkcycle("run", .46, 1.12, over=ram, flight=True))
@@ -176,11 +293,10 @@ def pig_anims(A):
     A.make("snort", [(0, P), (.16, add(low, paw(False))), (.30, add(low, merge(paw(True), {"head": (14, 0, 6), "jaw": (12, 0, 0)}))), (.44, add(low, merge(paw(False), {"head": (-4, 0, -6)}))), (.58, add(low, merge(paw(True), {"head": (16, 0, 4), "jaw": (14, 0, 0)}))), (.72, low)])
     A.make("roar", [(0, P), (.22, add(P, {"spine": (10, 0, 0), "chest": (8, 0, 0), "head": (16, 0, 0), "arm.L": (14, -10, 0), "arm.R": (14, 10, 0)})), (.42, add(P, {"spine": (-14, 0, 0), "chest": (-16, 0, 4), "neck": (-10, 0, 0), "head": (-26, 0, -6), "jaw": (34, 0, 0), "arm.L": (20, -44, 0), "arm.R": (20, 44, 0), "fore.L": (-20, 0, 0), "fore.R": (-20, 0, 0)}))]
            + [(.42 + .12 * i, add(P, {"spine": (-13, 0, 0), "chest": (-15, 0, 4 - 8 * (i % 2)), "neck": (-10, 0, 0), "head": (-25, 6 - 12 * (i % 2), 8 - 16 * (i % 2)), "jaw": (36 - 6 * (i % 2), 0, 0), "arm.L": (22, -46, 0), "arm.R": (22, 46, 0), "fore.L": (-24, 0, 0), "fore.R": (-24, 0, 0)})) for i in range(1, 6)] + [(1.35, P)])
-    # hak łapą z prawej: cały tułów idzie za ręką
-    wind = add(P, {"hips": (0, 0, -14), "spine": (-4, 0, -18), "chest": (-6, 0, -26), "head": (0, 0, 40), "arm.R": (20, 78, 0), "fore.R": (-30, 0, 30), "arm.L": (-26, 0, 0), "jaw": (16, 0, 0)})
-    rip = add(P, {"hips": (4, 0, 16), "spine": (12, 0, 22), "chest": (12, 0, 34), "head": (0, 0, -50), "arm.R": (-84, 20, 34), "fore.R": (16, 0, 0), "arm.L": (34, -20, 0), "jaw": (24, 0, 0), "thigh.R": (14, 0, 0)})
-    A.make("claw", [(0, P), (.20, wind), (.28, wind), (.38, rip), (.48, add(rip, {"chest": (4, 0, 10), "arm.R": (20, -10, 14)})), (.78, P)])
-    A.make("claw_left", [(0, P), (.18, mir(wind)), (.25, mir(wind)), (.35, mir(rip)), (.45, add(mir(rip), {"chest": (4, 0, -10), "arm.L": (20, 10, -14)})), (.75, P)])
+    if armed:
+        chops(A, P)
+    else:
+        claws(A, P)
     # kły od dołu do góry na końcu szarży
     A.make("gore", [(0, low), (.10, add(low, {"chest": (8, 0, 0), "head": (16, 0, 0)})), (.20, add(P, {"spine": (-12, 0, 0), "chest": (-18, 0, 0), "neck": (-14, 0, 0), "head": (-40, 0, 12), "jaw": (10, 0, 0), "arm.L": (-46, -20, 0), "arm.R": (-46, 20, 0), "thigh.L": (-8, 0, 0)})), (.34, add(P, {"spine": (-10, 0, 0), "chest": (-14, 0, 0), "neck": (-10, 0, 0), "head": (-30, 0, -6)})), (.62, P)])
     A.make("hit", [(0, P), (.07, add(P, {"spine": (-14, 0, 8), "chest": (-16, 0, 12), "head": (16, 0, -14), "jaw": (22, 0, 0), "arm.L": (-26, -18, 0), "arm.R": (-20, 24, 0)})), (.20, add(P, {"hips": (-4, 0, 4), "spine": (-10, 0, 4), "chest": (-6, 0, 4), "head": (-14, 0, 6), "thigh.R": (22, 0, 0), "shin.R": (10, 0, 0), "arm.L": (-14, -20, 0), "arm.R": (-10, 20, 0)})), (.5, P)])
@@ -399,7 +515,7 @@ def export(name, body, anims, animator):
 
 
 if __name__ == "__main__":
-    for n in sys.argv[1:] or ["pig", "meat"]:
+    for n in sys.argv[1:] or ["pig", "butcher", "meat"]:
         bpy.ops.wm.read_factory_settings(use_empty=True)
         bpy.context.scene.render.fps = ch.FPS
-        {"pig": pig, "meat": meat}[n]()
+        {"pig": pig, "butcher": butcher, "meat": meat}[n]()

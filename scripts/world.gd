@@ -10,9 +10,11 @@ const MAP_ORIGIN := Vector2(644, 638)  # fontanna, środek świata
 const MAP_SCALE := 0.16                # metry na piksel mapy
 const SHADOWS := 6
 const AWAKE_RANGE := 30.0              # dalsze postacie stoją w miejscu
+const RIFLE := 6.0                     # tyle strzałów z rewolweru jest warta kula ze strzelby myśliwskiej
 const SPREAD := 0.24                   # pół kąta, w którym rozchodzi się śrut
 const CELL := 0.4                      # oczko siatki, po której szybcy przeciwnicy szukają drogi
 const GIRTH := 0.28                    # tyle miejsca potrzebuje najgrubszy z nich
+const GIRTH_INDOORS := 0.36            # w pokojach przejścia są węższe
 const ROOM_SIZE := 20.0                 # tak daleko od środka pokoju wciąż jest się w pokoju
 const WOOD := [Rect2(478, 625, 66, 29), Rect2(534, 643, 60, 28), Rect2(511, 673, 53, 11), Rect2(741, 511, 29, 48), Rect2(729, 212, 22, 50)]
 
@@ -26,6 +28,7 @@ static var _smoke: Texture2D
 var camera: Camera3D
 var camera_name := ""
 var camera_locked := false
+var changed := {}          # ujęcie: inne tło, gdy coś się w tym miejscu zmieniło
 var player: Player
 var enemies: Array[Enemy] = []
 var unseen := false     # konsola: przeciwnicy nie widzą gracza
@@ -42,7 +45,7 @@ var _flicker_timer := 0.0
 var _flash := 0.0
 var _flash_pos := Vector3.ZERO
 var _sparks := {}
-var _paths := AStarGrid2D.new()  # którędy da się przejść po miasteczku
+var _paths := {}  # którędy da się przejść: siatka miasteczka pod "", siatki pokoi pod ich nazwami
 var _props := {}
 
 
@@ -148,53 +151,65 @@ func _build_colliders(list: Array, occluders: Array) -> void:
 
 
 func _build_paths(list: Array) -> void:
-	_paths.region = Rect2i(-260, -260, 520, 520)
-	_paths.cell_size = Vector2(CELL, CELL)
-	_paths.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
-	_paths.update()
+	_paths[""] = _grid(Rect2(-130, -130, 260, 260), CELL, GIRTH, list)
+	for room: Dictionary in data()["rooms"].values():
+		var o := vec(room["offset"])
+		_paths[room["name"]] = _grid(Rect2(o.x - 12.0, o.z - 12.0, 24, 24), CELL / 2.0, GIRTH_INDOORS, list)
+
+
+func _grid(area: Rect2, cell: float, girth: float, list: Array) -> AStarGrid2D:
+	var grid := AStarGrid2D.new()
+	grid.region = Rect2i((area.position / cell).round(), (area.size / cell).round())
+	grid.cell_size = Vector2(cell, cell)
+	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	grid.update()
 	for c: Array in list:
 		var r := Rect2(c[1], c[2], c[3] - c[1], c[4] - c[2]) if c[0] == "r" else Rect2(c[1] - c[3], c[2] - c[3], c[3] * 2.0, c[3] * 2.0)
-		r = r.grow(GIRTH)
-		var from := Vector2i((r.position / CELL).ceil())
-		var to := Vector2i((r.end / CELL).floor())
-		_paths.fill_solid_region(Rect2i(from, to - from + Vector2i.ONE).intersection(_paths.region))
+		if not r.intersects(area):
+			continue
+		r = r.grow(girth)
+		var from := Vector2i((r.position / cell).ceil())
+		var to := Vector2i((r.end / cell).floor())
+		grid.fill_solid_region(Rect2i(from, to - from + Vector2i.ONE).intersection(grid.region))
+	return grid
 
 
-## Droga przez miasteczko jako kolejne punkty. Pusta, gdy jej nie ma albo gdy to nie jest miasteczko.
+## Droga przez miasteczko albo pokój jako kolejne punkty. Pusta, gdy jej nie ma.
 func route(from: Vector3, to: Vector3) -> PackedVector2Array:
-	var a := _open_cell(from)
-	var b := _open_cell(to)
+	var grid: AStarGrid2D = _paths[World.room_name(from)]
+	var a := _open_cell(grid, from)
+	var b := _open_cell(grid, to)
 	if a == Vector2i.MAX or b == Vector2i.MAX:
 		return []
-	return _paths.get_point_path(a, b)
+	return grid.get_point_path(a, b)
 
 
 ## Najbliższe wolne oczko siatki, z którego da się gdzieś dojść.
-func _open_cell(p: Vector3) -> Vector2i:
-	var c := Vector2i((Vector2(p.x, p.z) / CELL).round())
+func _open_cell(grid: AStarGrid2D, p: Vector3) -> Vector2i:
+	var c := Vector2i((Vector2(p.x, p.z) / grid.cell_size).round())
 	var near: Array[Vector2i] = []
 	for x in range(-3, 4):
 		for y in range(-3, 4):
 			var q := c + Vector2i(x, y)
-			if _paths.is_in_boundsv(q) and not _paths.is_point_solid(q):
+			if grid.is_in_boundsv(q) and not grid.is_point_solid(q):
 				near.append(q)
 	near.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return (a - c).length_squared() < (b - c).length_squared())
 	var pocket := {}
 	for q in near:
-		if not pocket.has(q) and not _is_pocket(q, pocket):
+		if not pocket.has(q) and not _is_pocket(grid, q, pocket):
 			return q
 	return Vector2i.MAX
 
 
 ## Kilka oczek zamkniętych między murkami, na przykład za ławką. Dopisuje je do pocket.
-func _is_pocket(from: Vector2i, pocket: Dictionary) -> bool:
+func _is_pocket(grid: AStarGrid2D, from: Vector2i, pocket: Dictionary) -> bool:
 	var seen := {from: true}
 	var queue: Array[Vector2i] = [from]
 	while queue:
 		var q: Vector2i = queue.pop_back()
 		for side: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
 			var n := q + side
-			if not seen.has(n) and _paths.is_in_boundsv(n) and not _paths.is_point_solid(n):
+			if not seen.has(n) and grid.is_in_boundsv(n) and not grid.is_point_solid(n):
 				seen[n] = true
 				queue.append(n)
 		if seen.size() > 60:
@@ -234,9 +249,9 @@ func add_player(at: Vector3, yaw: float) -> void:
 	_choose_camera()
 
 
-## kind: "zombie", "pig" albo "meat", mode: patrz Enemy.begin, model: który z zombie.
+## kind: "zombie", "pig", "butcher" albo "meat", mode: patrz Enemy.begin, model: który z zombie.
 func add_enemy(kind: String, id: String, at: Vector2, yaw_deg: float, mode := "wander", model := 0) -> Enemy:
-	var e: Enemy = {"zombie": Zombie, "pig": Pig, "meat": Meat}[kind].new()
+	var e: Enemy = {"zombie": Zombie, "pig": Pig, "butcher": Butcher, "meat": Meat}[kind].new()
 	add_child(e)
 	e.setup(Zombie.MODELS[model % Zombie.MODELS.size()] if kind == "zombie" else kind, self)
 	e.kind = kind
@@ -375,9 +390,10 @@ func set_camera(cam_name: String) -> void:
 	camera.fov = c["fov"]
 	_room = data()["rooms"].get(c["room"], {})
 	_bg.set_shader_parameter("mist", 0.35 if _room.is_empty() else 0.0)
-	_bg.set_shader_parameter("image_on", load(BG_PATH % cam_name))
-	_bg.set_shader_parameter("image_off", load(BG_PATH % (cam_name + ("_off" if c["flicker"] else ""))))
-	_bg.set_shader_parameter("depth_map", load(BG_PATH % (cam_name + "_depth")))
+	var picture: String = changed.get(cam_name, cam_name)
+	_bg.set_shader_parameter("image_on", load(BG_PATH % picture))
+	_bg.set_shader_parameter("image_off", load(BG_PATH % (picture + ("_off" if c["flicker"] else ""))))
+	_bg.set_shader_parameter("depth_map", load(BG_PATH % (picture + "_depth")))
 	_lights = _lights.filter(func(l: Dictionary) -> bool: return not l.get("fill", false))
 	for f: Dictionary in c["fill"]:
 		_lights.append({"pos": vec(f["pos"]), "color": vec(f["color"]), "power": f["power"], "flicker": false, "fill": true})
@@ -567,10 +583,11 @@ func in_danger(reach := 12.0) -> bool:
 func _on_fired(origin: Vector3, direction: Vector3, locked: Enemy) -> void:
 	_flash = 1.0
 	_flash_pos = origin
-	var heavy := Game.weapon == "shotgun"
-	_muzzle_flash(origin, 1.8 if heavy else 1.0)
-	if heavy:
+	var long := Game.two_handed()
+	_muzzle_flash(origin, 1.8 if long else 1.0)
+	if long:
 		smoke(origin, direction)
+	if Game.weapon == "shotgun":
 		for z in enemies:
 			if z.global_position.distance_to(player.global_position) < 18.0:
 				z.hear()
@@ -581,7 +598,7 @@ func _on_fired(origin: Vector3, direction: Vector3, locked: Enemy) -> void:
 	for z in enemies:
 		var to := z.global_position - player.global_position
 		to.y = 0.0
-		if to.length() < 14.0:
+		if to.length() < (18.0 if long else 14.0):
 			z.hear()
 		if locked or z.lying():
 			continue
@@ -589,7 +606,9 @@ func _on_fired(origin: Vector3, direction: Vector3, locked: Enemy) -> void:
 		if to.length() < nearest and off < atan2(0.45, to.length()) + deg_to_rad(3.0) and sees(origin, z.global_position + Vector3.UP):
 			target = z
 			nearest = to.length()
-	if target:
+	if target and Game.weapon == "rifle":  # jedna ciężka kula: z każdej odległości tak samo
+		target.blast(RIFLE, direction, 0.42)
+	elif target:
 		target.shot(2 if randf() < 0.15 else 1, direction)
 
 
@@ -629,7 +648,12 @@ func _on_struck(target: Enemy, blow: String) -> void:
 		var gap := target.near_point(from) - from
 		gap.y = 0.0
 		if gap.length() < Player.STAB_REACH:
-			target.stab(player.facing(), blow == "smash")
+			target.stab(player.facing(), blow in ["smash", "hew"])
+			if blow == "hew":
+				Sfx.play_any("chop", 2)
+		return
+	if Game.weapon == "axe":
+		_swing_axe(from, blow == "cleave")
 		return
 	if Game.weapon == "pipe":
 		_swing_pipe(from, blow)
@@ -637,6 +661,15 @@ func _on_struck(target: Enemy, blow: String) -> void:
 	var z := closest_enemy(from, Player.SLASH_REACH)
 	if z and z.upright() and player.facing().dot((z.global_position - from).normalized()) > 0.6:
 		z.cut(player.facing())
+
+
+## Siekiera trafia jednego, tego najbliżej przed bohaterem.
+func _swing_axe(from: Vector3, heavy: bool) -> void:
+	var z := closest_enemy(from, Player.CHOP_REACH)
+	if z == null:
+		_hit_wall(from, 0.95)
+	elif z.upright() and player.facing().dot((z.global_position - from).normalized()) > 0.6:
+		z.chop(player.facing(), heavy)
 
 
 ## Rura zatacza łuk przed bohaterem. Pierwszy trafiony dostaje pełną siłą, drugi resztą, a gdy nie ma nikogo, może oberwać mur.
@@ -654,10 +687,13 @@ func _swing_pipe(from: Vector3, blow: String) -> void:
 	var side := player.global_basis.x * (0.0 if heavy else (0.7 if blow == "swing" else -0.7))  # +X to lewa strona bohatera
 	for i in hit.size():
 		hit[i].club((ahead + side).normalized(), heavy, 1.0 if i == 0 else 0.6)
-	if hit:
-		return
+	if hit.is_empty():
+		_hit_wall(from, 1.15)
+
+
+func _hit_wall(from: Vector3, reach: float) -> void:
 	var at := from + Vector3.UP * 1.2
-	var wall := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at, at + ahead * 1.15, 1))
+	var wall := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at, at + player.facing() * reach, 1))
 	if wall:
 		player.bounce()
 		Sfx.play("clang", -4.0, randf_range(0.94, 1.06))
@@ -704,15 +740,29 @@ static func _smoke_texture() -> Texture2D:
 	return _smoke
 
 
-## Dwie puste łuski ze złamanej dwururki.
-func casings(at: Vector3, direction: Vector3) -> void:
-	var p := _puff(at, 2, 0.032, Color(0.55, 0.09, 0.05), 0.75)
+## Puste łuski: dwie czerwone ze złamanej dwururki albo mosiężne z rewolweru.
+func casings(at: Vector3, direction: Vector3, amount := 2, color := Color(0.55, 0.09, 0.05)) -> void:
+	if amount < 1:
+		return
+	var p := _puff(at, amount, 0.032 if amount == 2 else 0.022, color, 0.75)
 	p.direction = direction + Vector3.UP * 1.6
 	p.spread = 16.0
 	p.initial_velocity_min = 1.2
 	p.initial_velocity_max = 1.7
 	p.gravity = Vector3(0, -8.0, 0)
 	p.emitting = true
+
+
+## Drzazgi z wyłamanych desek.
+func splinters(at: Vector3, direction: Vector3) -> void:
+	for size: float in [0.03, 0.06, 0.10]:
+		var p := _puff(at, 16, size, Color(0.20, 0.13, 0.075), 1.1)
+		p.direction = direction + Vector3.UP * 0.35
+		p.spread = 42.0
+		p.initial_velocity_min = 1.5
+		p.initial_velocity_max = 5.0
+		p.gravity = Vector3(0, -8.0, 0)
+		p.emitting = true
 
 
 func _puff(at: Vector3, amount: int, size: float, color: Color, life: float) -> CPUParticles3D:

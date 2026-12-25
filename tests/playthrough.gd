@@ -9,16 +9,17 @@ extends Node
 const LIMIT := 2400.0
 const CELL := 0.25
 ## Całość: najpierw zamknięty sklep, potem wszystko, co się da, a kościół na końcu.
-const ROUTE := ["journal", "pipe", "sailor", "hut", "ladder", "hatch", "shop", "house5", "cart", "house4", "pool", "shop", "town_hall", "stall", "house8", "townsman", "shrine", "mayor", "barn11",
+const ROUTE := ["journal", "pipe", "sailor", "hut", "ladder", "hatch", "shop", "house5", "cart", "house4", "pool", "shop", "town_hall", "stall", "house8", "axe", "townsman", "shrine", "mayor", "barn11",
 	"mine", "salt", "field", "house16", "bridge", "barn13", "hay", "well", "priest", "chained", "stairs", "villa", "grave", "boat", "tomb", "cross", "boat_back", "church"]
 ## Najkrótsza droga gracza, który nie zagląda wszędzie: --quick.
-const QUICK := ["pipe", "sailor", "hut", "house5", "cart", "shop", "town_hall", "stall", "mayor", "stairs", "church"]
+const QUICK := ["pipe", "sailor", "hut", "house5", "cart", "shop", "town_hall", "stall", "axe", "mayor", "stairs", "church"]
+const GUNS := ["revolver", "shotgun", "rifle"]
 const INSIDE := {
 	"chata": ["crowbar", "note", "hut_ammo", "hut_ladder", "hut_bed", "hut_net"],
 	"dom": ["house_table", "house_fire", "house_books", "house_photos", "house_stairs"],
 	"pokoj": ["letter", "attic_plan", "attic_bed", "attic_helmet", "attic_wardrobe"],
 	"sklep": ["shotgun", "shop_crate", "shop_meat", "shop_scales", "shop_back", "ledger", "hand"],
-	"burmistrz": ["mayor_portrait", "mayor_gate", "mayor_books", "mayor_letter", "mayor_ammo", "clock"],
+	"burmistrz": ["rifle", "mayor_portrait", "mayor_gate", "mayor_books", "mayor_letter", "mayor_ammo", "clock"],
 	"kosciol": ["church_ammo", "church_bandage", "prayer", "font", "altar", "flesh_cross", "slab"],
 	"wyrobisko": ["mine_ladder", "mine_helmet"],
 }
@@ -268,6 +269,10 @@ func travel(to: Vector2) -> void:
 		await go(points, true, _threat)
 		if main._busy:
 			await _cutscene()
+			if main.world == null:  # to była scenka końcowa
+				return
+			if not _threat():
+				continue
 		if _threat():
 			await fight()
 		elif not _lost:
@@ -286,24 +291,33 @@ func _threat() -> bool:
 		return false
 	var outside: bool = World.room_at(main.world.player.position).is_empty()
 	var z: Enemy = main.world.closest_enemy(main.world.player.position, 4.5 if outside else 6.5)
+	if z is Butcher and World.room_name(main.world.player.position) == "sklep" and Game.has("clock_hand"):
+		return false  # z ciasnego sklepu lepiej uciec
 	return z != null and z.dangerous()
 
 
-## Dwururka na bliskich i na kilku naraz, rewolwer na resztę, a bez nabojów "".
+## Dwururka na bliskich i na kilku naraz, strzelba myśliwska na wieprze, rewolwer na resztę, a bez nabojów "".
 func _best_gun() -> String:
 	var pl: Player = main.world.player
 	var near := 0
 	for z: Enemy in main.world.enemies:
 		near += int(z.dangerous() and z.position.distance_to(pl.position) < 3.2)
-	var guns: Array = ["revolver", "shotgun"].filter(func(g: String) -> bool: return Game.has(g) and ammo_left(g) > 0)
-	if guns.size() == 2:
-		var z: Enemy = main.world.closest_enemy(pl.position, 2.4)
-		return "shotgun" if near > 1 or z is Pig or z != null and z.dangerous() else "revolver"
-	return guns[0] if guns else ""
+	var guns: Array = GUNS.filter(func(g: String) -> bool: return Game.has(g) and ammo_left(g) > 0)
+	var pig: bool = main.world.closest_enemy(pl.position, 9.0) is Pig
+	var close: Enemy = main.world.closest_enemy(pl.position, 2.4)
+	var order: Array = ["revolver", "shotgun", "rifle"]
+	if pig:
+		order = ["shotgun", "rifle", "revolver"] if close else ["rifle", "shotgun", "revolver"]
+	elif near > 1 or close and close.dangerous():
+		order = ["shotgun", "revolver", "rifle"]
+	for g: String in order:
+		if g in guns:
+			return g
+	return ""
 
 
 func _bullets() -> int:
-	return ammo_left("revolver") + ammo_left("shotgun")
+	return GUNS.reduce(func(sum: int, g: String) -> int: return sum + ammo_left(g), 0)
 
 
 func _cutscene() -> void:
@@ -312,7 +326,9 @@ func _cutscene() -> void:
 	await wait(2.6)
 	await shot("zombie_odwraca_glowe")
 	while main._busy:
-		await wait(0.1)
+		await get_tree().physics_frame
+	if main.world == null or main.world.enemies.any(func(e: Enemy) -> bool: return e.id == "rzeznik"):
+		return  # przed rzeźnikiem trzeba uciekać od razu
 	await wait(1.6)
 	await shot("zombie_wstaje")
 
@@ -346,7 +362,7 @@ func fight() -> void:
 			break
 		last = z
 		var gun := _best_gun()
-		if gun == "" and Game.has("pipe"):
+		if gun == "" and _club_name() != "knife":
 			await _club(z)
 			continue
 		if gun == "":
@@ -382,7 +398,7 @@ func fight() -> void:
 		return
 	_heal()
 	await _finish_off()
-	for gun: String in ["revolver", "shotgun"]:
+	for gun: String in GUNS:
 		if Game.has(gun) and Game.loadable(gun) > 0 and not _threat():
 			while pl.state != Player.State.FREE:
 				await wait(0.05)
@@ -393,13 +409,17 @@ func fight() -> void:
 				await wait(0.05)
 
 
-## Bez nabojów zostaje rura: czeka z uniesioną i bije, gdy zombie podejdzie.
+func _club_name() -> String:
+	return "axe" if Game.has("axe") else ("pipe" if Game.has("pipe") else "knife")
+
+
+## Bez nabojów zostaje siekiera albo rura: czeka z uniesioną i bije, gdy zombie podejdzie.
 func _club(z: Enemy) -> void:
-	if Game.weapon != "pipe":
-		await tap("pipe")
+	if Game.weapon != _club_name():
+		await tap(_club_name())
 	press("aim", true)
 	await get_tree().physics_frame
-	if z.near_point(main.world.player.position).distance_to(main.world.player.position) < 1.9:
+	if z.near_point(main.world.player.position).distance_to(main.world.player.position) < (1.65 if Game.weapon == "axe" else 1.9):
 		press("action", true)
 		await wait(0.1)
 		press("action", false)
@@ -407,7 +427,7 @@ func _club(z: Enemy) -> void:
 	await wait(0.15)
 
 
-## Rozsądny gracz sprawdza nożem albo rurą każde leżące obok ciało, zanim się od niego odwróci.
+## Rozsądny gracz sprawdza ostrzem albo rurą każde leżące obok ciało, zanim się od niego odwróci.
 func _finish_off() -> void:
 	var pl: Player = main.world.player
 	await wait(0.5)
@@ -423,7 +443,7 @@ func _finish_off() -> void:
 		await go(points, false, func() -> bool: return _threat() or z.near_point(pl.position).distance_to(pl.position) < 1.1)
 		if _threat() or not z.lying():
 			return
-		await tap("pipe" if Game.has("pipe") else "knife")
+		await tap(_club_name())
 		await turn_to(Vector2(to.x, to.z))
 		for i in 4:
 			press("aim", true)

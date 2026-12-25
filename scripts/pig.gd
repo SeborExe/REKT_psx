@@ -7,22 +7,30 @@ extends Enemy
 enum State { FEEDING, WAIT, WANDER, RISING, ROAR, CHASE, SNORT, CHARGE, SKID, STUN, CLAW, HIT, FALL, DOWN, DEAD }
 
 const WALK := 0.85
-const RUN := 2.75
-const RAGE := 3.0          # tak biegnie, gdy zostało mu niewiele życia
 const TURN := 2.7
 const CHARGE_SPEED := 5.2
 const CHARGE_TURN := 0.38  # radiany na sekundę
 const CHARGE_TIME := 1.5
-const CHARGE_DAMAGE := 22
-const CLAW_DAMAGE := 13
-const CLAW_RANGE := 1.35
 const NOTICE := 9.0
 const LOSE := 17.0
-const TOUGH := 4.0         # tyle strzałów, zanim się zachwieje
 const CUT := 0.6
 const CLUB := 0.9
 const HEAVY := 2.0
+const CHOP := 1.3          # siekiera: zwykłe rąbnięcie i to znad głowy
+const HEW := 2.8
 const BONES := {"head": 14, "chest": 46, "arm.L": 12, "arm.R": 12, "thigh.L": 8, "thigh.R": 8}
+
+# czym odmiany wieprza różnią się między sobą
+var run := 2.75
+var rage := 3.0            # tak biegnie, gdy zostało mu niewiele życia
+var tough := 4.0           # tyle strzałów, zanim się zachwieje
+var steady := 1.0          # przez tyle mnoży się szansa, że cios go zatrzyma albo zwali z nóg
+var charge_damage := 22
+var claw_damage := 13
+var claw_range := 1.35
+var combo := 0.4           # szansa na następny cios od razu po pierwszym
+var breather := Vector2(0.7, 1.3)  # od ilu do ilu sekund odpoczywa po ciosie
+var voice := 1.0           # niższy głos to mniejsza liczba
 
 var state := State.WANDER
 
@@ -30,7 +38,10 @@ var _rest := 1.0           # za ile sekund może znów zaszarżować
 var _halt := 0.0           # chwila oddechu po ciosie
 var _strike := 0.0         # za ile sekund łapa dosięgnie gracza
 var _left := false
-var _again := false        # po tej łapie pójdzie druga
+var _again := false        # po tym ciosie pójdzie następny
+var _hurts := 0            # ile zabierze zadawany właśnie cios
+var _reach := 0.0          # i jak daleko sięga
+var _dash := 0.0           # jak szybko wieprz idzie za tym ciosem
 var _hit := false          # szarża już kogoś trafiła
 var _on_back := true
 var _roared := false
@@ -40,7 +51,7 @@ var _step := 0.0
 func _init() -> void:
 	radius = 0.33
 	_life = float(randi_range(12, 14))
-	_nerve = TOUGH
+	_nerve = tough
 
 
 func begin(mode: String) -> void:
@@ -74,7 +85,7 @@ func rise() -> void:
 	state = State.RISING
 	_timer = length_of("rise")
 	play("rise", 1.0, 0.1, true)
-	Sfx.play_any("pig_grunt", 3)
+	_grunt()
 
 
 ## Pierwszy raz ryczy na cały głos, potem już tylko biegnie.
@@ -92,7 +103,7 @@ func roar() -> void:
 	_timer = length_of("roar")
 	_rest = randf_range(0.3, 1.5)
 	play("roar", 1.0, 0.1, true)
-	Sfx.play("pig_squeal", -2.0, randf_range(0.92, 1.05))
+	_voice("pig_squeal", -2.0, randf_range(0.92, 1.05))
 
 
 func _physics_process(delta: float) -> void:
@@ -142,7 +153,7 @@ func _physics_process(delta: float) -> void:
 				_timer = CHARGE_TIME
 				_hit = false
 				play("charge", 1.0, 0.08, true)
-				Sfx.play("pig_squeal", -7.0, randf_range(1.1, 1.25))
+				_voice("pig_squeal", -7.0, randf_range(1.1, 1.25))
 		State.CHARGE:
 			_charge(player, dist, delta)
 		State.SKID:
@@ -196,20 +207,22 @@ func _chase(player: Player, dist: float, delta: float) -> void:
 		state = State.SNORT
 		_timer = length_of("snort")
 		play("snort", 1.0, 0.1, true)
-		Sfx.play("pig_snort", 0.0, randf_range(0.94, 1.06))
+		_voice("pig_snort", 0.0, randf_range(0.94, 1.06))
 		return
-	if dist < CLAW_RANGE and off < 0.6 and _detour == 0.0 and not around:
+	if open and _detour == 0.0 and not around and _pounces(dist, off):
+		return
+	if dist < claw_range and off < 0.6 and _detour == 0.0 and not around:
 		if open:
-			_again = randf() < 0.4
+			_again = randf() < combo
 			_swipe()
 		else:
 			play("idle", 1.3, 0.2)
 		return
-	var speed := RAGE if _life < 5.0 else RUN
+	var speed := rage if _life < 5.0 else run
 	if dist < 1.0 and _detour == 0.0 and not around:
 		play("walk", 1.0, 0.2)
 		return
-	play("run", speed / RUN, 0.15)
+	play("run", speed / 2.75, 0.15)
 	velocity = facing() * speed * (1.0 if off < 0.8 else 0.35)
 
 
@@ -221,11 +234,11 @@ func _charge(player: Player, dist: float, delta: float) -> void:
 	if not _hit and dist < 0.95 and _ahead(player) > 0.35 and _open(player):
 		_hit = true
 		var side := signf(facing().cross(player.global_position - global_position).y)
-		player.damage(CHARGE_DAMAGE, true, facing() * 5.0 + facing().rotated(Vector3.UP, PI / 2.0) * side * 1.6)
+		player.damage(charge_damage, true, facing() * 5.0 + facing().rotated(Vector3.UP, PI / 2.0) * side * 1.6)
 		player.grace = 1.6
 		world.blood(player.global_position + Vector3.UP, 12, facing())
 		Sfx.play_any("club", 3)
-		Sfx.play_any("pig_grunt", 3, 2.0)
+		_grunt(2.0)
 		play("gore", 1.0, 0.05, true)
 		state = State.SKID
 		_timer = 0.45
@@ -253,40 +266,60 @@ func _crash(normal: Vector3) -> void:
 	_life = maxf(1.0, _life - 1.0)
 	play("stun", 1.0, 0.03, true)
 	Sfx.play("crash", 0.0, randf_range(0.92, 1.05))
-	Sfx.play("pig_hurt", -2.0, 0.85)
+	_voice("pig_hurt", -2.0, 0.85)
 	world.blood(bone_position("head"), 10, normal)
 
 
+## Miejsce na atak z rozbiegu, którego zwykły wieprz nie zna. Zwraca, czy właśnie się zaczął.
+func _pounces(_dist: float, _off: float) -> bool:
+	return false
+
+
 func _swipe() -> void:
-	state = State.CLAW
 	_left = not _left
-	var clip := "claw_left" if _left else "claw"
+	_strike_with("claw_left" if _left else "claw", 0.36, claw_damage, claw_range + 0.05)
+
+
+## hits: po ilu sekundach cios dochodzi, dash: jak szybko wieprz idzie za nim do przodu.
+func _strike_with(clip: String, hits: float, hurts: int, reach: float, dash := 1.6) -> void:
+	state = State.CLAW
 	_timer = length_of(clip)
-	_strike = 0.36
+	_strike = hits
+	_hurts = hurts
+	_reach = reach
+	_dash = dash
 	play(clip, 1.0, 0.08, true)
-	Sfx.play_any("pig_grunt", 3, 1.0)
+	_grunt(1.0)
 
 
 func _claw(player: Player, dist: float, delta: float) -> void:
 	if _strike > 0.0:
 		turn_towards(player.global_position, 2.2 * delta)
-		velocity = facing() * (1.6 if dist > 0.85 else 0.0)
+		velocity = facing() * (_dash if dist > 0.85 else 0.0)
 		_strike = maxf(0.0, _strike - delta)
 		if _strike == 0.0:
-			Sfx.play("heave", -6.0, 1.15)
-			if dist < 1.4 and _ahead(player) > 0.4 and _open(player):
-				player.damage(CLAW_DAMAGE, true, facing() * 2.2)
+			_whoosh()
+			if dist < _reach and _ahead(player) > 0.4 and _open(player):
+				player.damage(_hurts, true, facing() * 2.2)
 				player.grace = 0.9
-				world.blood(player.global_position + Vector3(0, 1.25, 0), 9, facing())
-				Sfx.play("stab", 0.0, 0.8)
 				_again = false
+				_landed(player)
 	if _timer == 0.0:
 		if _again and dist < 1.8:
 			_again = false
 			_swipe()
 			return
 		state = State.CHASE
-		_halt = randf_range(0.7, 1.3)
+		_halt = randf_range(breather.x, breather.y)
+
+
+func _whoosh() -> void:
+	Sfx.play("heave", -6.0, 1.15)
+
+
+func _landed(player: Player) -> void:
+	world.blood(player.global_position + Vector3(0, 1.25, 0), 9, facing())
+	Sfx.play("stab", 0.0, 0.8)
 
 
 func _roam(delta: float) -> void:
@@ -304,11 +337,19 @@ func _roam(delta: float) -> void:
 	velocity = facing() * WALK * (1.0 if off < 1.0 else 0.2)
 
 
+func _voice(sound: String, volume_db: float, pitch: float) -> void:
+	Sfx.play(sound, volume_db, pitch * voice)
+
+
+func _grunt(volume_db := 0.0) -> void:
+	_voice("pig_grunt%d" % randi_range(1, 3), volume_db, randf_range(0.93, 1.07))
+
+
 func _grunts(delta: float) -> void:
 	_moan -= delta
 	if _moan <= 0.0:
 		_moan = randf_range(1.4, 3.2) if state == State.CHASE else randf_range(3.0, 6.0)
-		Sfx.play_any("pig_grunt", 3, -3.0 - minf(global_position.distance_to(world.player.global_position), 20.0) * 0.8)
+		_grunt(-3.0 - minf(global_position.distance_to(world.player.global_position), 20.0) * 0.8)
 
 
 ## Ciężkie kroki słychać, zanim zobaczy się, kto biegnie.
@@ -360,6 +401,15 @@ func club(direction: Vector3, heavy: bool, share := 1.0) -> void:
 	_suffer((HEAVY if heavy else CLUB) * share, direction, 0.12 if heavy else 0.0, 0.6 if heavy else 0.25 * share)
 
 
+func chop(direction: Vector3, heavy: bool) -> void:
+	var part: String = "head" if heavy else ["head", "chest", "chest", "arm.L", "arm.R"].pick_random()
+	var at := _wound(part)
+	world.blood(at, 20 if heavy else 13, direction)
+	Sfx.play_any("chop", 2)
+	_jolt(part, at, direction, 1.0 if heavy else 0.7)
+	_suffer(HEW if heavy else CHOP, direction, 0.15 if heavy else 0.0, 0.65 if heavy else 0.25)
+
+
 func stab(direction: Vector3, blunt := false) -> void:
 	var at := _wound("chest")
 	world.blood(at, 16, Vector3.UP * 0.4 - direction * 0.4)
@@ -400,6 +450,8 @@ func knock_over(direction: Vector3) -> void:
 func _suffer(worth: float, direction: Vector3, fells: float, stops: float) -> void:
 	if dead():
 		return
+	fells *= steady
+	stops *= steady
 	_life -= worth
 	if lying():
 		_writhe()
@@ -409,14 +461,14 @@ func _suffer(worth: float, direction: Vector3, fells: float, stops: float) -> vo
 		_fall(direction)
 		return
 	if randf() < fells or _nerve <= 0.0 and state == State.CHARGE:
-		_nerve = TOUGH
+		_nerve = tough
 		_fall(direction)
 	elif _nerve <= 0.0 or state != State.CHARGE and randf() < stops:
-		_nerve = maxf(_nerve, 0.0) if _nerve > 0.0 else TOUGH
+		_nerve = maxf(_nerve, 0.0) if _nerve > 0.0 else tough
 		_stagger()
 	else:
 		if randf() < 0.5:
-			Sfx.play_any("pig_grunt", 3, 0.0)
+			_grunt(0.0)
 		if state == State.FEEDING:
 			rise()
 		elif state in [State.WAIT, State.WANDER]:
@@ -432,7 +484,7 @@ func _stagger() -> void:
 	_timer = length_of("hit")
 	play("hit", 1.0, 0.04, true)
 	_push += -facing() * 1.6
-	Sfx.play("pig_hurt", -1.0, randf_range(0.9, 1.08))
+	_voice("pig_hurt", -1.0, randf_range(0.9, 1.08))
 
 
 func _fall(direction: Vector3) -> void:
@@ -446,20 +498,20 @@ func _fall(direction: Vector3) -> void:
 	play(clip, 1.0, 0.05, true)
 	get_tree().create_timer(0.6 if _on_back else 0.85).timeout.connect(func() -> void: Sfx.play("thud", 1.0, 0.8))
 	if _life <= 0.0:
-		Sfx.play("pig_death", 0.0, randf_range(0.94, 1.04))
+		_voice("pig_death", 0.0, randf_range(0.94, 1.04))
 		_die()
 		world.enemy_fell(self)
 	else:
-		Sfx.play("pig_hurt", 0.0, 0.8)
+		_voice("pig_hurt", 0.0, 0.8)
 
 
 func _writhe() -> void:
 	if _life <= 0.0:
-		Sfx.play("pig_death", -2.0, randf_range(0.9, 1.0))
+		_voice("pig_death", -2.0, randf_range(0.9, 1.0))
 		_die()
 		world.enemy_fell(self)
 	elif state == State.DOWN:
-		Sfx.play("pig_hurt", -3.0, randf_range(0.8, 0.95))
+		_voice("pig_hurt", -3.0, randf_range(0.8, 0.95))
 	if state != State.FALL and _timer < length_of("twitch_back"):
 		play("twitch_back" if _on_back else "twitch_front", 1.0, 0.0, true)
 
@@ -471,7 +523,7 @@ func _get_up() -> void:
 	var clip := "rise_back" if _on_back else "rise_front"
 	_timer = length_of(clip)
 	play(clip, 1.0, 0.0, true)
-	Sfx.play_any("pig_grunt", 3, 2.0)
+	_grunt(2.0)
 
 
 func _die() -> void:

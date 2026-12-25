@@ -1,16 +1,18 @@
 class_name Meat
 extends Enemy
-## Ścierwo: gnijący kawał mięsa, który lata na płatach własnej skóry. Krąży poza zasięgiem rąk, wrzeszczy i nurkuje prosto w twarz.
+## Ścierwo: gnijący kawał mięsa, który lata na płatach własnej skóry. Miota się dookoła gracza jak mucha: raz z boku, raz za plecami,
+## przelatuje mu nad głową, udaje, że atakuje, a potem wrzeszczy i naprawdę nurkuje w twarz.
 ## W chwili nurkowania najłatwiej go trafić. Postać stoi na ziemi, a model unosi się nad nią o _height.
 
 enum State { LURK, LIFT, HOVER, HUNT, WINDUP, DIVE, SNAP, HIT, DROP, DOWN, FALLING, DEAD }
 
 const MID := 1.42          # wysokość ciała w modelu
 const HOVER_SPEED := 0.8
-const HUNT_SPEED := 2.4
+const HUNT_SPEED := 3.4    # najszybciej, gdy krąży
+const DART_SPEED := 5.0    # i gdy przerzuca się na drugą stronę
 const DIVE_SPEED := 5.6
 const DIVE_TIME := 0.72
-const TURN := 4.0
+const TURN := 7.0
 const BITE_DAMAGE := 9
 const BITE_RANGE := 0.72
 const NOTICE := 9.0
@@ -25,14 +27,19 @@ var _speed_up := 0.0       # prędkość w pionie, gdy spada
 var _rest := 1.0           # za ile sekund może znów zanurkować
 var _swing_time := randf() * 10.0
 var _flap := 0.0
-var _far := 2.7            # jak daleko od gracza krąży
+var _far := 2.7            # jak daleko od gracza chce teraz wisieć
+var _side := 0.0           # po której jego stronie, jako kąt na mapie
+var _sweep := 0.0          # jak szybko ten kąt się zmienia
+var _spell := 0.0          # za ile sekund wymyśli coś nowego
+var _over := 0.0           # jak długo jeszcze leci na wprost, nad głową gracza
+var _lift := 0.12          # na jakiej wysokości się trzyma
+var _feint := false        # tym razem tylko straszy
 var _drift := Vector3.ZERO
 
 
 func _init() -> void:
 	heart = "hips"
 	_life = float(randi_range(2, 4))
-	_way = [-1.0, 1.0].pick_random()
 
 
 func setup(model: String, owner_world: World, solid := true) -> void:
@@ -80,7 +87,9 @@ func _hunt() -> void:
 	state = State.HUNT
 	_blocked = 0.0
 	_rest = randf_range(0.5, 1.4)
-	_far = randf_range(2.2, 3.2)
+	_spell = 0.0
+	var from := global_position - world.player.global_position
+	_side = atan2(from.x, from.z)
 
 
 func _physics_process(delta: float) -> void:
@@ -117,11 +126,15 @@ func _physics_process(delta: float) -> void:
 				_blocked = 2.0
 			else:
 				_circle(player, to_player, dist, delta)
+				high += _lift
 		State.WINDUP:
 			high = 0.3
 			turn_towards(player.global_position, 7.0 * delta)
 			velocity = -facing() * 0.8
-			if _timer == 0.0:
+			if _timer == 0.0 and _feint:
+				_retreat()
+				_rest = randf_range(0.3, 1.0)
+			elif _timer == 0.0:
 				state = State.DIVE
 				_timer = DIVE_TIME
 				play("dive", 1.0, 0.04, true)
@@ -154,7 +167,7 @@ func _physics_process(delta: float) -> void:
 	if state in [State.LURK, State.LIFT, State.DOWN, State.DEAD]:
 		_height = 0.0  # tu wysokość jest już w animacji
 	elif state not in [State.DROP, State.FALLING]:
-		_height = move_toward(_height, high, delta * (3.0 if state == State.DIVE else 0.9))
+		_height = move_toward(_height, high, delta * (3.0 if state == State.DIVE or _over > 0.0 else 1.4))
 	_keep_apart()
 	velocity += _push
 	_push *= exp((-6.0 if state != State.FALLING else -2.5) * delta)
@@ -166,31 +179,64 @@ func _physics_process(delta: float) -> void:
 	animate(delta)
 
 
-## Krąży wokół gracza bokiem, to bliżej, to dalej, i co jakiś czas zmienia stronę.
+## Lata bez ładu dookoła gracza: co chwilę losuje, po której stronie, jak daleko, jak wysoko i jak szybko.
 func _circle(player: Player, to_player: Vector3, dist: float, delta: float) -> void:
 	_rest = maxf(0.0, _rest - delta)
-	var goal := _way_to(player.global_position, delta) if dist > 2.0 else player.global_position
-	var around := goal != player.global_position
-	turn_towards(goal, TURN * delta)
-	var ahead := to_player.normalized()
-	var side := ahead.rotated(Vector3.UP, PI / 2.0) * _way
-	var gap := dist - _far - 0.4 * sin(_swing_time * 2.3)
-	var want := ahead * clampf(gap * 1.6, -1.0, 1.2) + side * (0.75 if dist < _far + 2.0 else 0.25)
-	if around:
-		want = global_position.direction_to(goal) * 1.1
-	elif get_slide_collision_count() > 0:  # przy murze zawraca
-		_way = -_way if randf() < 0.1 else _way
-		want += get_last_slide_collision().get_normal() * 0.6
-	elif randf() < delta * 0.35:
-		_way = -_way
-	_drift = _drift.lerp(want.limit_length(1.25) * HUNT_SPEED, 1.0 - exp(-4.0 * delta))
+	_spell -= delta
+	_over = maxf(0.0, _over - delta)
+	if dist > 5.0 or not world.sees(global_position + Vector3.UP, player.global_position + Vector3.UP):
+		var goal := _way_to(player.global_position, delta)  # najpierw trzeba dolecieć
+		turn_towards(goal, TURN * delta)
+		_drift = _drift.lerp(global_position.direction_to(goal) * HUNT_SPEED, 1.0 - exp(-4.0 * delta))
+		velocity = _drift
+		play("fly", 1.25, 0.2)
+		_side = atan2(-to_player.x, -to_player.z)
+		return
+	if _spell <= 0.0:
+		_whim()
+	_side += _sweep * delta
+	if get_slide_collision_count() > 0:  # przy murze zawraca i trzyma się bliżej
+		_sweep = -_sweep
+		_side = atan2(-to_player.x, -to_player.z)
+		_far = maxf(1.3, dist - 0.5)
+		_drift += get_last_slide_collision().get_normal() * 1.5
+		_spell = minf(_spell, 0.5)
+	var shake := Vector3(sin(_swing_time * 7.3) + sin(_swing_time * 11.9), 0, cos(_swing_time * 8.7) + sin(_swing_time * 5.1)) * 0.16
+	var place := player.global_position + Vector3(sin(_side), 0, cos(_side)) * _far + shake
+	var want := (place - global_position) * 4.5
+	want.y = 0.0
+	_drift = _drift.lerp(want.limit_length(DART_SPEED if _over > 0.0 else HUNT_SPEED), 1.0 - exp(-7.0 * delta))
 	velocity = _drift
-	play("fly" if _drift.dot(facing()) > 1.4 else "idle", 1.25, 0.2)
-	if _rest == 0.0 and dist < 4.4 and dist > 1.2 and _open(player) and _ahead(player) > 0.8 and _notices(dist, 5.0) and _clear_way(dist):
+	turn_towards(player.global_position, TURN * delta)
+	play("fly" if _drift.dot(facing()) > 1.6 else "idle", 1.0 + 0.12 * _drift.length(), 0.15)
+	if _rest == 0.0 and _over == 0.0 and dist < 4.4 and dist > 1.2 and _open(player) and _ahead(player) > 0.8 and _clear_way(dist):
 		state = State.WINDUP
-		_timer = 0.44
+		_feint = randf() < 0.3
+		_timer = 0.26 if _feint else 0.44
 		play("windup", length_of("windup") / 0.44, 0.06, true)
-		Sfx.play("meat_screech", -1.0, randf_range(0.94, 1.1))
+		Sfx.play("meat_screech", -1.0, randf_range(0.94, 1.1) * (1.2 if _feint else 1.0))
+
+
+## Nowy kaprys: wisi i drga, okrąża, przerzuca się w bok albo przelatuje graczowi nad głową na drugą stronę.
+func _whim() -> void:
+	var roll := randf()
+	_spell = randf_range(0.3, 0.85)
+	_lift = randf_range(-0.12, 0.42)
+	_far = randf_range(1.5, 3.1)
+	if roll < 0.18:
+		_sweep = 0.0
+	elif roll < 0.60:
+		_sweep = randf_range(1.2, 2.6) * [-1.0, 1.0].pick_random()
+	elif roll < 0.82:
+		_side += randf_range(0.8, 2.2) * [-1.0, 1.0].pick_random()
+		_sweep = randf_range(-0.8, 0.8)
+	else:
+		_side += PI + randf_range(-0.6, 0.6)
+		_sweep = 0.0
+		_over = 0.8
+		_spell = 0.8
+		_lift = 0.75
+		Sfx.play("heave", -9.0, randf_range(1.35, 1.6))
 
 
 func _bite(player: Player) -> void:
@@ -205,8 +251,7 @@ func _bite(player: Player) -> void:
 
 func _retreat() -> void:
 	_hunt()
-	_rest = randf_range(1.1, 2.6)
-	_way = [-1.0, 1.0].pick_random()
+	_rest = randf_range(0.9, 2.3)
 	_drift = velocity
 
 
@@ -258,6 +303,12 @@ func club(direction: Vector3, heavy: bool, share := 1.0) -> void:
 	_burst(18 if heavy else 13, direction)
 	Sfx.play_any("club", 3, 1.0)
 	_suffer((3.0 if heavy else 1.6) * share, direction * (3.0 if heavy else 6.5) * share, 0.9 if heavy else 0.6)
+
+
+func chop(direction: Vector3, heavy: bool) -> void:
+	_burst(22 if heavy else 16, direction)
+	Sfx.play_any("chop", 2, 1.0)
+	_suffer(4.0 if heavy else 2.0, direction * (3.0 if heavy else 5.0), 0.9 if heavy else 0.6)
 
 
 func stab(direction: Vector3, blunt := false) -> void:

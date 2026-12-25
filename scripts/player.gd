@@ -18,6 +18,7 @@ const MELEE_RANGE := 3.0   # z nożem albo rurą w ręku patrzy na kogoś dopier
 const SLASH_REACH := 1.3
 const STAB_REACH := 1.35
 const SWING_REACH := 1.75
+const CHOP_REACH := 1.35   # siekiera jest krótsza od rury
 const CHARGE := 0.17       # kto po tylu sekundach zamachu nadal trzyma akcję, ten uderza znad głowy
 ## Ciosy: animacja, po ilu sekundach dochodzi, do jakiej odległości bohater sam podchodzi, po ilu sekundach może przyjść następny i ile kosztuje tchu.
 const BLOWS := {
@@ -27,7 +28,20 @@ const BLOWS := {
 	"swing_back": {"clip": "pipe_back", "hits": 0.25, "near": 1.2, "wait": 0.56, "effort": 0.065},
 	"heavy": {"clip": "pipe_heavy", "hits": 0.42, "near": 1.15, "wait": 1.0, "effort": 0.12},
 	"smash": {"clip": "pipe_smash", "hits": 0.42, "near": 1.05, "wait": 0.95, "effort": 0.08},
+	"chop": {"clip": "axe_chop", "hits": 0.19, "near": 0.95, "wait": 0.42, "effort": 0.05},
+	"chop_back": {"clip": "axe_back", "hits": 0.19, "near": 0.95, "wait": 0.42, "effort": 0.05},
+	"cleave": {"clip": "axe_heavy", "hits": 0.36, "near": 0.92, "wait": 0.82, "effort": 0.10},
+	"hew": {"clip": "axe_smash", "hits": 0.37, "near": 0.85, "wait": 0.80, "effort": 0.06},
 }
+## Którym ciosem bije broń oburęczna: z prawej, z lewej, znad głowy i w leżącego.
+const SETS := {"pipe": ["swing", "swing_back", "heavy", "smash"], "axe": ["chop", "chop_back", "cleave", "hew"]}
+## Kiedy w trakcie ładowania widać nabój w palcach i spłonki w bębnie, w sekundach animacji.
+const ROUNDS := {
+	"revolver_round": [[0.90, 1.26], [1.32, 1.56], [1.62, 1.86]],
+	"revolver_brass": [[0.0, 0.56], [1.56, 9.0]],
+	"rifle_round": [[0.72, 1.08], [1.16, 1.42], [1.50, 1.76]],
+}
+const MUZZLE := {"shotgun": 0.66, "rifle": 0.98}  # jak daleko od dłoni kończy się lufa
 const WINDED := 13.0       # po tylu sekundach biegu brakuje mu tchu
 const RECOVERY := 11.0     # a tyle trwa, zanim odetchnie
 
@@ -93,6 +107,16 @@ func _physics_process(delta: float) -> void:
 	animate(delta)
 	_footsteps()
 	_breathe(delta)
+	_show_rounds()
+
+
+## Nabój znika z palców, gdy wejdzie do komory, a następny pojawia się, gdy ręka się cofnie.
+func _show_rounds() -> void:
+	for part: String in ROUNDS:
+		var loading := state == State.RELOAD and part.begins_with(Game.weapon)
+		var t := anim.current_animation_position if loading else 0.0
+		var seen: bool = part == "revolver_brass" and not loading or loading and ROUNDS[part].any(func(w: Array) -> bool: return t >= w[0] and t < w[1])
+		_parts[part].visible = seen and part.begins_with(Game.weapon) and Game.weapon != ""
 
 
 ## Ostatnia deska ratunku: jeśli gracz chce iść, a nie może ruszyć w żadną stronę, przestawia go na najbliższe wolne miejsce.
@@ -144,11 +168,12 @@ func _free(delta: float) -> void:
 
 ## Nazwa ruchu z bronią w ręku. Długa broń wymaga obu rąk także w marszu.
 func _clip(what: String) -> String:
-	return Game.WEAPONS[Game.weapon]["clips"] + what
+	var w: Dictionary = Game.WEAPONS[Game.weapon]
+	return w.get(what, w["clips"] + what)
 
 
 func _carry(what: String) -> String:
-	return "long_" + what if Game.weapon == "shotgun" else what
+	return "long_" + what if Game.two_handed() else what
 
 
 ## Zmiana broni klawiszem, bez otwierania ekwipunku.
@@ -211,6 +236,8 @@ func _start_reload() -> bool:
 	Sfx.play(_clip("reload"), -4.0)
 	if Game.weapon == "shotgun":  # po złamaniu luf wypadają puste łuski
 		get_tree().create_timer(0.5).timeout.connect(func() -> void: world.casings(bone_position("hand.R") + facing() * 0.12, -facing()))
+	elif Game.weapon == "revolver":  # a z odchylonego bębna wysypują się prosto na ziemię
+		get_tree().create_timer(0.56).timeout.connect(func() -> void: world.casings(bone_position("hand.R") + facing() * 0.05 + global_basis.x * 0.04, facing() * 0.2 - Vector3.UP, 6 - Game.rounds(), Color(0.62, 0.44, 0.16)))
 	return true
 
 
@@ -234,7 +261,7 @@ func _aim(delta: float) -> void:
 	_swing_weapon(delta)
 	if _timer > 0.0 or _cooldown > 0.0:
 		return
-	if not (Game.melee() and anim.current_animation in ["pipe_swing", "pipe_back"]):  # po zamachu rura sama wraca do gardy
+	if not (Game.melee() and anim.current_animation in ["pipe_swing", "pipe_back", "axe_chop", "axe_back"]):  # po zamachu broń sama wraca do gardy
 		play(_clip("idle" if Game.melee() else "aim_idle"), 1.0, 0.1)
 	if Input.is_action_just_pressed("reload"):
 		_start_reload()
@@ -243,34 +270,36 @@ func _aim(delta: float) -> void:
 		if Game.melee():
 			_attack()
 		elif Game.spend():
-			var heavy := Game.weapon == "shotgun"
+			var heavy := Game.two_handed()
 			_cooldown = length_of(_clip("shoot")) if heavy else 0.55
 			play(_clip("shoot"), 1.0, 0.0, true)
 			kick("chest", Vector3.UP, -facing() + global_basis.x * randf_range(-0.6, 0.6), 3.0 if heavy else 1.6)
 			kick("head", Vector3.UP, -facing(), -3.5 if heavy else -2.0)
-			Sfx.play("shotgun" if heavy else "gunshot", -1.0, randf_range(0.97, 1.03))
+			Sfx.play({"shotgun": "shotgun", "rifle": "rifle"}.get(Game.weapon, "gunshot"), -1.0, randf_range(0.97, 1.03))
 			fired.emit(muzzle(), facing(), _target)
 		elif not _start_reload():
 			_cooldown = 0.3
 			Sfx.play("empty")
 
 
-## Zaczyna cios: stojącego tnie albo wali rurą na przemian z prawej i z lewej, a leżącego i czołgającego się bije z góry.
+## Zaczyna cios: stojącego tnie albo wali rurą czy siekierą na przemian z prawej i z lewej, a leżącego i czołgającego się bije z góry.
 func _attack() -> void:
 	var low := _target != null and (not _target.upright() or _target.getting_up())
 	if Game.weapon == "knife":
 		_begin("stab" if low else "slash")
-	elif low:
-		_begin("smash")
+		return
+	var blows: Array = SETS[Game.weapon]
+	if low:
+		_begin(blows[3])
 	else:
-		_begin("swing_back" if anim.current_animation == "pipe_swing" else "swing")
+		_begin(blows[1] if anim.current_animation == BLOWS[blows[0]]["clip"] else blows[0])
 		_charge = CHARGE
 
 
 ## Sam robi brakujący krok.
 func _begin(blow: String) -> void:
 	var b: Dictionary = BLOWS[blow]
-	var pace := 1.0 if b["effort"] == 0.0 else clampf(remap(_tired, 0.45, 1.0, 1.0, 0.7), 0.7, 1.0)  # bez tchu rura robi się ciężka
+	var pace := 1.0 if b["effort"] == 0.0 else clampf(remap(_tired, 0.45, 1.0, 1.0, 0.7), 0.7, 1.0)  # bez tchu każda broń robi się ciężka
 	_blow = blow
 	_cooldown = b["wait"] / pace
 	_strike = b["hits"] / pace
@@ -280,7 +309,7 @@ func _begin(blow: String) -> void:
 	if _target:
 		var gap := _target.near_point(global_position) - global_position
 		gap.y = 0.0
-		_step = gap.normalized() * clampf(gap.length() - b["near"], 0.0, 0.55) / _strike
+		_step = gap.normalized() * clampf(gap.length() - b["near"], 0.0, 0.35 if Game.weapon == "axe" else 0.55) / _strike
 	play(b["clip"], pace, 0.04 if Game.weapon == "knife" else 0.07, true)
 	if Game.weapon == "knife":
 		Sfx.play("swing", -5.0, randf_range(0.9, 1.1))
@@ -292,13 +321,15 @@ func _swing_weapon(delta: float) -> void:
 	if _charge > 0.0:
 		_charge = maxf(0.0, _charge - delta)
 		if _charge == 0.0 and Input.is_action_pressed("action"):
-			_begin("heavy")
+			_begin(SETS[Game.weapon][2])
 			return
 	velocity = _step
 	var before := _strike
 	_strike = maxf(0.0, _strike - delta)
 	if Game.weapon == "pipe" and before > 0.12 and _strike <= 0.12:  # świst wyprzedza uderzenie
 		Sfx.play("heave", -5.0, randf_range(0.92, 1.08) * (0.88 if _blow in ["heavy", "smash"] else 1.0))
+	elif Game.weapon == "axe" and before > 0.10 and _strike <= 0.10:
+		Sfx.play("swing", -3.0, randf_range(0.78, 0.9))
 	if _strike == 0.0:
 		struck.emit(_target, _blow)
 
@@ -360,7 +391,7 @@ func _tilt(delta: float) -> void:
 
 
 func muzzle() -> Vector3:
-	return bone_position("hand.R") + (facing() * cos(_pitch) + Vector3.DOWN * sin(_pitch)) * (0.66 if Game.weapon == "shotgun" else 0.42) + Vector3(0, 0.04, 0)
+	return bone_position("hand.R") + (facing() * cos(_pitch) + Vector3.DOWN * sin(_pitch)) * (MUZZLE.get(Game.weapon, 0.42) as float) + Vector3(0, 0.04, 0)
 
 
 func grab_start() -> void:

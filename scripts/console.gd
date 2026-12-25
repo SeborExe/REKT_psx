@@ -4,18 +4,18 @@ extends CanvasLayer
 
 const FONT_SIZE := 18
 const LINES := 400
-const KINDS := {"zombie": "zombie", "z": "zombie", "wieprz": "pig", "swinia": "pig", "pig": "pig", "scierwo": "meat", "mieso": "meat", "latajacy": "meat", "meat": "meat"}
+const KINDS := {"zombie": "zombie", "z": "zombie", "wieprz": "pig", "swinia": "pig", "pig": "pig", "rzeznik": "butcher", "butcher": "butcher", "scierwo": "meat", "mieso": "meat", "latajacy": "meat", "meat": "meat"}
 ## Nazwy rzeczy po polsku, żeby nie trzeba było znać tych z kodu.
-const THINGS := {"noz": "knife", "rura": "pipe", "rewolwer": "revolver", "strzelba": "shotgun", "dwururka": "shotgun", "naboje": "ammo", "srut": "shells", "bandaz": "bandage", "lom": "crowbar",
+const THINGS := {"noz": "knife", "rura": "pipe", "siekiera": "axe", "mysliwska": "rifle", "rewolwer": "revolver", "strzelba": "shotgun", "dwururka": "shotgun", "naboje": "ammo", "srut": "shells", "kule": "slugs", "bandaz": "bandage", "lom": "crowbar",
 	"klucz_sklep": "shop_key", "wskazowka": "clock_hand", "klucz_kosciol": "church_key"}
-const AMOUNTS := {"ammo": 24, "shells": 12, "bandage": 3}
+const AMOUNTS := {"ammo": 24, "shells": 12, "slugs": 9, "bandage": 3}
 ## Etapy demo: miejsce startu, co już załatwione i co jest w kieszeniach.
 const STAGES := {
 	"port": {"room": "", "at": Story.START, "yaw": PI / 2.0, "flags": [], "items": {}},
 	"dom": {"room": "", "at": Vector2(636, 688), "yaw": 0.0, "flags": ["awake"], "items": {"revolver": 1, "ammo": 14, "pipe": 1, "crowbar": 1}},
 	"sklep": {"room": "sklep", "flags": ["awake", "letter", "open_shop"], "items": {"revolver": 1, "ammo": 14, "pipe": 1, "crowbar": 1, "bandage": 1}},
-	"burmistrz": {"room": "burmistrz", "flags": ["awake", "letter", "open_shop", "shotgun", "hand", "shop_crate"], "items": {"revolver": 1, "ammo": 14, "pipe": 1, "crowbar": 1, "bandage": 2, "shotgun": 1, "shells": 10, "clock_hand": 1}},
-	"kosciol": {"room": "", "at": Vector2(564, 477), "yaw": PI / 2.0, "flags": ["awake", "letter", "open_shop", "shotgun", "hand", "shop_crate", "clock_hand_in", "clock_open", "church_key", "window"], "items": {"revolver": 1, "ammo": 14, "pipe": 1, "crowbar": 1, "bandage": 2, "shotgun": 1, "shells": 12, "church_key": 1}},
+	"burmistrz": {"room": "burmistrz", "flags": ["awake", "letter", "open_shop", "shotgun", "hand", "shop_crate", "axe"], "items": {"revolver": 1, "ammo": 14, "pipe": 1, "crowbar": 1, "bandage": 2, "shotgun": 1, "shells": 10, "axe": 1, "clock_hand": 1}},
+	"kosciol": {"room": "", "at": Vector2(564, 477), "yaw": PI / 2.0, "flags": ["awake", "letter", "open_shop", "shotgun", "hand", "shop_crate", "axe", "rifle", "clock_hand_in", "clock_open", "church_key", "window"], "items": {"revolver": 1, "ammo": 14, "pipe": 1, "crowbar": 1, "bandage": 2, "shotgun": 1, "shells": 12, "axe": 1, "rifle": 1, "slugs": 6, "church_key": 1}},
 }
 
 var is_open := false
@@ -268,7 +268,7 @@ func _complete() -> void:
 func _register() -> void:
 	var none := func() -> Array: return []
 	var places := func() -> Array: return range(1, 18).map(func(n: int) -> String: return str(n)) + Story.ROOMS.keys() + _spot_names()
-	var kinds := func() -> Array: return ["zombie", "wieprz", "scierwo"]
+	var kinds := func() -> Array: return ["zombie", "wieprz", "rzeznik", "scierwo"]
 	var things := func() -> Array: return ["wszystko", "bron"] + THINGS.keys()
 	_commands = {
 		"pomoc": [["help", "?"], "", "lista poleceń", _help, none],
@@ -279,13 +279,13 @@ func _register() -> void:
 		"zdrowie": [["hp", "health"], "<1-100>", "ustawia zdrowie", _health, none],
 		"daj": [["give"], "<rzecz|bron|wszystko> [ile]", "dokłada rzecz do ekwipunku", _give, things],
 		"zabierz": [["take"], "<rzecz|wszystko>", "zabiera rzecz z ekwipunku", _remove, things],
-		"dodaj": [["spawn"], "<zombie|wieprz|scierwo> [ile]", "stawia przeciwnika przed bohaterem", _spawn, kinds],
-		"zabij": [["kill"], "[zombie|wieprz|scierwo]", "zabija przeciwników w okolicy 25 m", _kill, kinds],
+		"dodaj": [["spawn"], "<zombie|wieprz|rzeznik|scierwo> [ile]", "stawia przeciwnika przed bohaterem", _spawn, kinds],
+		"zabij": [["kill"], "[zombie|wieprz|rzeznik|scierwo]", "zabija przeciwników w okolicy 25 m", _kill, kinds],
 		"czysto": [["clear"], "", "usuwa wszystkich przeciwników bez śladu", _clear, none],
 		"wrogowie": [["enemies", "ai"], "", "lista przeciwników w pobliżu i co robią", _enemies, none],
 		"idz": [["goto", "tp"], "<1-17|pokoj|miejsce>", "przenosi do miejsca z mapy, pokoju albo przedmiotu", _goto, places],
 		"etap": [["stage"], "<%s>" % "|".join(STAGES.keys()), "zaczyna demo od wybranego momentu", _stage, func() -> Array: return STAGES.keys()],
-		"scenka": [["scene"], "<wieprz|scierwo>", "powtarza pierwsze spotkanie z potworem", _meeting, func() -> Array: return ["wieprz", "scierwo"]],
+		"scenka": [["scene"], "<wieprz|rzeznik|scierwo|zaplecze>", "powtarza pierwsze spotkanie z potworem albo wejście rzeźnika do sklepu", _meeting, func() -> Array: return ["wieprz", "rzeznik", "scierwo", "zaplecze"]],
 		"flagi": [["flags"], "[fragment nazwy]", "pokazuje, co gra już zapamiętała", _flags, none],
 		"flaga": [["flag"], "<nazwa> [0|1]", "przełącza flagę; część zmian widać dopiero po: restart", _flag, func() -> Array: return Game.flags.keys()],
 		"mapa": [["map"], "", "odkrywa wszystkie miejsca na mapie", _map, none],
@@ -370,9 +370,9 @@ func _give(args: Array) -> void:
 		return
 	var list: Array = [_thing(args[0])]
 	if args[0] in ["wszystko", "all"]:
-		list = ["knife", "pipe", "revolver", "shotgun", "ammo", "shells", "bandage", "crowbar"]
+		list = Game.WEAPONS.keys() + ["ammo", "shells", "slugs", "bandage", "crowbar"]
 	elif args[0] in ["bron", "weapons"]:
-		list = Game.WEAPONS.keys() + ["ammo", "shells"]
+		list = Game.WEAPONS.keys() + ["ammo", "shells", "slugs"]
 	for item: String in list:
 		if not Ui.ITEMS.has(item):
 			bad("Nie ma takiej rzeczy. Do wyboru: " + ", ".join(THINGS.keys()))
@@ -565,9 +565,12 @@ func _checkpoint(_args: Array) -> void:
 
 func _meeting(args: Array) -> void:
 	var w := _world()
+	if w and args and args[0] == "zaplecze":
+		_backroom(w)
+		return
 	var kind: String = KINDS.get(args[0] if args else "", "")
-	if w == null or kind not in ["pig", "meat"]:
-		bad("Do wyboru: wieprz, scierwo")
+	if w == null or kind in ["", "zombie"]:
+		bad("Do wyboru: wieprz, rzeznik, scierwo, zaplecze")
 		return
 	Game.flags.erase("met_" + kind)
 	var at := _before(w, _roomiest(w) * 3.6)
@@ -575,6 +578,20 @@ func _meeting(args: Array) -> void:
 		bad("Za mało miejsca wokół bohatera.")
 		return
 	w.add_enemy(kind, "konsola_%d" % Time.get_ticks_usec(), Vector2(at.x, at.z), rad_to_deg(w.player.yaw) + 60.0, "feed").wakes = 0.0
+	if _panel.visible:
+		toggle()
+
+
+## Sklep w chwili, gdy bohater ma już wskazówkę zegara i rusza do drzwi.
+func _backroom(w: World) -> void:
+	for e in w.enemies.filter(func(o: Enemy) -> bool: return o.id == "rzeznik"):
+		w.enemies.erase(e)
+		e.queue_free()
+	for f: String in ["backroom", "dead_rzeznik"]:
+		Game.flags.erase(f)
+	Game.flags["hand"] = true
+	w.changed = {}
+	w.move_player(World.in_room("sklep", Vector2(-1.4, -0.2)), -PI / 2.0)
 	if _panel.visible:
 		toggle()
 
