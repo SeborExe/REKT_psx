@@ -23,15 +23,19 @@ KINDS = {"Uint32Array": "<u4", "Float32Array": "<f4", "Uint8Array": "u1", "Uint1
 AXES = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]], float) * .1  # decymetry, Y w górę -> metry, Z w górę
 
 
+def download(url, sha512):
+    raw = urllib.request.urlopen(url).read()
+    if base64.b64encode(hashlib.sha512(raw).digest()).decode() != sha512:
+        raise SystemExit("zła suma kontrolna: " + url)
+    return raw
+
+
 def fetch():
     """Rozpakowuje same dane (assets/), bez kodu z paczki."""
     root = os.path.join(CACHE, "ara3d-data-" + VERSION)
     if os.path.exists(os.path.join(root, "base.pack")):
         return root
-    raw = urllib.request.urlopen(URL).read()
-    if base64.b64encode(hashlib.sha512(raw).digest()).decode() != SHA512:
-        raise SystemExit("ara3d-data: zła suma kontrolna")
-    with tarfile.open(fileobj=io.BytesIO(raw)) as t:
+    with tarfile.open(fileobj=io.BytesIO(download(URL, SHA512))) as t:
         for m in t.getmembers():
             name = m.name.removeprefix("package/assets/")
             if m.isfile() and name != m.name and ".." not in name and not name.startswith("web/"):

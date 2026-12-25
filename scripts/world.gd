@@ -22,6 +22,7 @@ var camera_name := ""
 var camera_locked := false
 var player: Player
 var zombies: Array[Zombie] = []
+var gibs: Array[Gib] = []
 var spots: Array[Dictionary] = []
 
 var _bg: ShaderMaterial
@@ -233,7 +234,9 @@ func set_camera(cam_name: String) -> void:
 	for f: Dictionary in c["fill"]:
 		_lights.append({"pos": vec(f["pos"]), "color": vec(f["color"]), "power": f["power"], "flicker": false, "fill": true})
 	for a in actors():
-		a._light_timer = 0.0
+		a.lit.refresh = 0.0
+	for g in gibs:
+		g.lit.refresh = 0.0
 
 
 func actors() -> Array[Actor]:
@@ -268,7 +271,6 @@ func _physics_process(delta: float) -> void:
 	if player == null:
 		return
 	_choose_camera()
-	var d := data()
 	var shadows: Array[Vector4] = []
 	for l in _lights:
 		if l["flicker"]:
@@ -279,12 +281,13 @@ func _physics_process(delta: float) -> void:
 		return a.global_position.distance_squared_to(camera.global_position) < b.global_position.distance_squared_to(camera.global_position))
 	for a: Actor in near:
 		a.update_lights(delta)
-		var m := a.material
-		m.set_shader_parameter("moon_dir", vec(d["moon"]["dir"]))
-		m.set_shader_parameter("moon_col", vec(d["moon"]["color"]) * d["moon"]["energy"])
-		m.set_shader_parameter("ambient", vec(d["sky"]) * 1.7 + Vector3(0.9, 0.7, 0.4) * _flash * 0.25)
+		_moonlight(a.material)
 		var hips := a.bone_position("hips")
 		shadows.append(Vector4(hips.x, 0.0, hips.z, 0.62))
+	for g in gibs:
+		if g.global_position.distance_to(camera.global_position) < AWAKE_RANGE:
+			g.lit.update(self, g.global_position + Vector3(0, 0.15, 0), delta)
+			_moonlight(g.lit.material)
 	shadows.resize(SHADOWS)
 	_bg.set_shader_parameter("shadows", PackedVector4Array(shadows))
 	_bg.set_shader_parameter("flicker", _flicker)
@@ -299,6 +302,13 @@ func _physics_process(delta: float) -> void:
 		var spot := spot_in_reach()
 		if not spot.is_empty():
 			interacted.emit(spot)
+
+
+func _moonlight(m: ShaderMaterial) -> void:
+	var d := data()
+	m.set_shader_parameter("moon_dir", vec(d["moon"]["dir"]))
+	m.set_shader_parameter("moon_col", vec(d["moon"]["color"]) * d["moon"]["energy"])
+	m.set_shader_parameter("ambient", vec(d["sky"]) * 1.7 + Vector3(0.9, 0.7, 0.4) * _flash * 0.25)
 
 
 func _find_places() -> void:
@@ -335,7 +345,7 @@ func closest_enemy(from: Vector3, reach: float) -> Zombie:
 	var best: Zombie = null
 	for z in zombies:
 		var d := z.global_position.distance_to(from)
-		if z.standing() and d < reach and sees(from + Vector3.UP, z.global_position + Vector3.UP):
+		if not z.lying() and d < reach and sees(from + Vector3.UP, z.global_position + Vector3.UP):
 			best = z
 			reach = d
 	return best
@@ -386,14 +396,14 @@ func _on_fired(origin: Vector3, direction: Vector3, locked: Zombie) -> void:
 		to.y = 0.0
 		if to.length() < 14.0:
 			z.hear()
-		if locked or not z.standing():
+		if locked or z.lying():
 			continue
 		var off := absf(direction.signed_angle_to(to, Vector3.UP))
 		if to.length() < nearest and off < atan2(0.45, to.length()) + deg_to_rad(3.0) and sees(origin, z.global_position + Vector3.UP):
 			target = z
 			nearest = to.length()
 	if target:
-		target.shot(2 if randf() < 0.15 else 1)
+		target.shot(2 if randf() < 0.15 else 1, direction)
 
 
 func _muzzle_flash(at: Vector3) -> void:
@@ -418,10 +428,11 @@ func enemy_fell(z: Zombie) -> void:
 			pool_of_blood(z.bone_position("chest"), 0.9, true))
 
 
-func blood(at: Vector3, amount: int) -> void:
+## Krew tryska w stronę direction, a bez niej na wszystkie strony.
+func blood(at: Vector3, amount: int, direction := Vector3.ZERO) -> void:
 	var p := CPUParticles3D.new()
 	var quad := QuadMesh.new()
-	quad.size = Vector2(0.045, 0.045)
+	quad.size = Vector2(0.036, 0.036)
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.albedo_color = Color(0.36, 0.02, 0.02)
@@ -432,10 +443,12 @@ func blood(at: Vector3, amount: int) -> void:
 	p.one_shot = true
 	p.explosiveness = 0.95
 	p.lifetime = 0.65
-	p.direction = Vector3(0, 0.6, 0)
-	p.spread = 80.0
+	p.direction = Vector3(0, 0.6, 0) if direction == Vector3.ZERO else direction + Vector3(0, 0.35, 0)
+	p.scale_amount_min = 0.6
+	p.scale_amount_max = 1.5
+	p.spread = 80.0 if direction == Vector3.ZERO else 32.0
 	p.initial_velocity_min = 0.6
-	p.initial_velocity_max = 2.2
+	p.initial_velocity_max = 2.2 if direction == Vector3.ZERO else 3.4
 	p.gravity = Vector3(0, -7.5, 0)
 	p.position = at
 	add_child(p)

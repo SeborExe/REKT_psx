@@ -9,6 +9,8 @@ const RUN := 3.1
 const BACK := 0.85
 const TURN := 2.7
 const MOVE_TURN := 9.0
+const SPEED_UP := 9.0       # metry na sekundę kwadrat
+const SLOW_DOWN := 14.0
 const AIM_RANGE := 13.0
 const AUTO_RANGE := 7.0    # do tylu metrów broń sama trzyma się celu
 const BODY_RANGE := 2.2    # z tak bliska można celować w leżące ciało
@@ -29,7 +31,8 @@ var _last_input := Vector2.ZERO
 var _target: Zombie
 var _manual := 0.0         # gracz sam obraca bronią, więc celowanie na chwilę odpuszcza
 var _queued := 0.0         # strzał wciśnięty odrobinę za wcześnie
-var _low := false
+var _pitch := 0.0          # pochylenie broni ku leżącym i czołgającym się
+var _speed := 0.0
 var _wedged := 0.0
 
 
@@ -38,6 +41,8 @@ func _physics_process(delta: float) -> void:
 	_cooldown = maxf(0.0, _cooldown - delta)
 	grace = maxf(0.0, grace - delta)
 	velocity = Vector3.ZERO
+	if state != State.FREE:
+		_speed = 0.0
 	match state:
 		State.FREE: _free(delta)
 		State.AIM: _aim(delta)
@@ -58,6 +63,7 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	position.y = 0.0
 	_unwedge(before, delta)
+	_tilt(delta)
 	animate(delta)
 	_footsteps()
 
@@ -95,17 +101,18 @@ func _free(delta: float) -> void:
 		speed = _modern_input(delta, hurt)
 	else:
 		speed = _tank_input(delta, hurt)
-	velocity = facing() * speed
-	if speed > WALK * 1.1:
-		play("run" if not hurt else "limp", 1.0 if not hurt else speed / 0.75, 0.15)
-	elif speed > 0.0:
-		play("limp" if hurt else "walk", 1.0, 0.15)
-	elif speed < 0.0:
-		play("back", 1.0, 0.15)
+	_speed = move_toward(_speed, speed, (SPEED_UP if absf(speed) > absf(_speed) else SLOW_DOWN) * delta)
+	velocity = facing() * _speed
+	if _speed > WALK * 1.15 and not hurt:
+		play("run", clampf(_speed / RUN, 0.75, 1.0) * 0.9, 0.18)
+	elif _speed > 0.15:
+		play("limp" if hurt else "walk", _speed / 0.6 if hurt else maxf(_speed / WALK, 0.6), 0.18)
+	elif _speed < -0.1:
+		play("back", 1.0, 0.18)
 	elif not Game.modern_controls and Input.get_axis("left", "right") != 0.0 or _turn_left > 0.0:
-		play("walk", 0.75, 0.15)
+		play("turn", 1.0, 0.15)
 	else:
-		play("idle_hurt" if hurt else "idle", 1.0, 0.2)
+		play("idle_hurt" if hurt else "idle", 1.0, 0.25)
 
 
 func _tank_input(delta: float, hurt: bool) -> float:
@@ -171,7 +178,7 @@ func _aim(delta: float) -> void:
 	var ready_to_fire := _track(delta)
 	if _timer > 0.0 or _cooldown > 0.0:
 		return
-	play("aim_down" if _low else "aim_idle", 1.0, 0.1)
+	play("aim_idle", 1.0, 0.1)
 	if Input.is_action_just_pressed("reload"):
 		_start_reload()
 	elif _queued > 0.0 and ready_to_fire:
@@ -179,7 +186,9 @@ func _aim(delta: float) -> void:
 		if Game.loaded > 0:
 			Game.loaded -= 1
 			_cooldown = 0.55
-			play("shoot_down" if _low else "shoot", 1.0, 0.0, true)
+			play("shoot", 1.0, 0.0, true)
+			kick("chest", Vector3.UP, -facing() + global_basis.x * randf_range(-0.6, 0.6), 1.6)
+			kick("head", Vector3.UP, -facing(), -2.0)
 			Sfx.play("gunshot", -1.0, randf_range(0.97, 1.03))
 			fired.emit(muzzle(), facing(), _target)
 		elif not _start_reload():
@@ -192,20 +201,30 @@ func _aim(delta: float) -> void:
 ## Zwraca, czy lufa patrzy już mniej więcej na cel.
 func _track(delta: float) -> bool:
 	_target = null
-	_low = false
 	if _manual > 0.0:
 		return true
 	_target = world.closest_enemy(global_position, AIM_RANGE if _timer > 0.0 else AUTO_RANGE)
 	if _target == null:
 		_target = world.closest_body(global_position, facing(), BODY_RANGE)
-		_low = _target != null
 	if _target == null:
 		return true
 	return turn_towards(_target.aim_point(), delta * 12.0) < 0.3
 
 
+## Pochyla ręce i głowę ku celowi, który leży albo się czołga.
+func _tilt(delta: float) -> void:
+	var want := 0.0
+	if state == State.AIM and _target and not _target.upright():
+		want = clampf(atan2(1.2, _target.aim_point().distance_to(global_position)), 0.0, 0.8)
+	_pitch = move_toward(_pitch, want, delta * 4.0)
+	bend("arm.L", Vector3(_pitch * 0.85, 0, 0))
+	bend("arm.R", Vector3(_pitch * 0.9, 0, 0))
+	bend("chest", Vector3(_pitch * 0.12, 0, 0))
+	bend("head", Vector3(_pitch * 0.45, 0, 0))
+
+
 func muzzle() -> Vector3:
-	return bone_position("hand.R") + facing() * 0.42 + Vector3(0, 0.04, 0)
+	return bone_position("hand.R") + (facing() * cos(_pitch) + Vector3.DOWN * sin(_pitch)) * 0.42 + Vector3(0, 0.04, 0)
 
 
 func grab_start() -> void:

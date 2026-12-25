@@ -239,6 +239,25 @@ def bite():
     return x
 
 
+def impact():
+    """Kula wchodzi w ciało: głuche plaśnięcie."""
+    x = np.zeros(int(.3 * SR)); q = T(.12)
+    put(x, np.sin(2 * np.pi * (95 * q + 1.5 * (1 - np.exp(-q / .015)))) * np.exp(-q / .03), 0, 1.2)
+    put(x, filt(noise(.12), 250, 2600) * env(int(.12 * SR), .001, .018), 0, 1.1); put(x, filt(noise(.15), 400, 3200) * env(int(.15 * SR), .01, .03), .035, .5)
+    return x
+
+
+def rip():
+    """Trzask kości i darcie mięsa."""
+    x = np.zeros(int(.9 * SR))
+    for at, k in ((.0, 1.3), (.035, .9), (.06, 1.1)):
+        put(x, click(900 + 500 * k, .012), at, k); put(x, filt(noise(.05), 500, 5000) * env(int(.05 * SR), .001, .008), at, k)
+    for i in range(16):
+        put(x, filt(noise(.09), 350, 3000 - 90 * i) * env(int(.09 * SR), .003, .02), .07 + i * .026 + rng.uniform(0, .012), rng.uniform(.35, .9) * (1 - i / 24))
+    put(x, filt(noise(.3), 90, 700) * env(int(.3 * SR), .004, .07), .05, 1.0)
+    return x
+
+
 def thud():
     x = np.zeros(int(.6 * SR)); q = T(.4)
     put(x, np.sin(2 * np.pi * (58 * q + 1.2 * (1 - np.exp(-q / .03)))) * np.exp(-q / .07), 0, 1.4); put(x, filt(noise(.3), 80, 900) * env(int(.3 * SR), .002, .05), 0, 1.3); put(x, filt(noise(.3), 80, 1400) * env(int(.3 * SR), .002, .04), .12, .6)
@@ -254,7 +273,7 @@ def reload():
 
 SOUNDS = {
     **{"step_wood%d" % i: (lambda: step("wood"), .5) for i in (1, 2, 3)}, **{"step_stone%d" % i: (lambda: step("stone"), .5) for i in (1, 2, 3)},
-    "gunshot": (gunshot, .97), "empty": (lambda: click(2600), .4), "bite": (bite, .7), "thud": (thud, .8), "bell": (bell, .85), "sting": (sting, .8),
+    "gunshot": (gunshot, .97), "empty": (lambda: click(2600), .4), "bite": (bite, .7), "thud": (thud, .8), "impact": (impact, .7), "rip": (rip, .85), "bell": (bell, .85), "sting": (sting, .8),
     "reload": (reload, .5),
     "locked": (lambda: reverb(np.concatenate([metal_hit([(380, 1), (860, .6), (1900, .4)], .13, .04)] * 3 + [np.zeros(2000)]), .8, .3), .6),
     "ui_move": (lambda: tone(660, .06, .002, .05), .25), "ui_ok": (lambda: np.concatenate([tone(440, .07, .002, .03), tone(880, .16, .002, .14)]), .3), "ui_back": (lambda: np.concatenate([tone(520, .07, .002, .03), tone(300, .14, .002, .12)]), .3),

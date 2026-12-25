@@ -136,6 +136,18 @@ def shoot(s, path):
     return rgb, z
 
 
+def crowns_in_the_way(eye):
+    """Drzewa, w których koronie albo tuż przy niej stoi kamera. W tym ujęciu widać tylko ich cień."""
+    out = []
+    for o in bpy.data.objects:
+        if o.name.startswith("oak"):
+            k = o.scale[0]
+            d = (np.array(eye) - np.array(o.location)) / k - [0, 0, 3.9]
+            if np.linalg.norm(d / [2.2, 2.2, 2.3]) < 1.55:
+                out.append(o)
+    return out
+
+
 def develop(rgb, z, c, flick):
     """Mgła, poświata latarni i wywołanie obrazu, już w docelowej rozdzielczości."""
     hh, ww = z.shape
@@ -210,6 +222,9 @@ def main():
         cam.data.sensor_fit = "VERTICAL"
         cam.data.angle_y = math.radians(c["fov"])
         cam.data.clip_end = 400
+        near = crowns_in_the_way(cam.matrix_world.translation)
+        for o in near:
+            o.visible_camera = False
         fills = [kit.lamp(p, k, e, 1.2, export=False) for p, k, e in c["fill"]]
         for variant in ((True, False) if has_flicker(c) else (True,)):
             for o in flicker_lamps():
@@ -223,6 +238,8 @@ def main():
             o.hide_render = False
         for o in fills:
             bpy.data.objects.remove(o)
+        for o in near:
+            o.visible_camera = True
         d = np.clip(np.log2(1 + np.minimum(z, FAR)) / math.log2(1 + FAR), 0, 1) * 65535
         d = d.astype(np.uint16)
         Image.fromarray(np.stack([d >> 8, d & 255, d * 0], -1).astype(np.uint8)).save(os.path.join(a.out, name + "_depth.png"))

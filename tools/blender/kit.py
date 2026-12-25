@@ -8,6 +8,8 @@ import random
 import bpy
 from mathutils import Matrix, Vector
 
+import flora
+
 R = random.Random(1998)
 _mats = {}
 
@@ -208,6 +210,27 @@ def tiles(g, c=(0.13, 0.07, 0.055), axis="x"):
 
 
 @material
+def timber(g, c, axis="z"):
+    """Jeden kawał drewna: słoje wzdłuż osi, bez podziału na deski."""
+    k = {"x": (1.2, 16, 16), "y": (16, 1.2, 16), "z": (16, 16, 1.2)}[axis]
+    grain, big = g.noise(g.scaled(g.pos(), k), 2.0, 6.0, .7), g.noise(g.pos(), 1.3, 5.0, .7)
+    col = g.mix(g.step(grain, .3, .7), tuple(v * .5 for v in c), tuple(v * 1.35 for v in c))
+    v = g.step(big, .3, .7, .65, 1.15)
+    g.out(g.mix(1.0, col, g.n("CombineColor", {0: v, 1: v, 2: v}).outputs[0], "MULTIPLY"), .6, g.bump(grain, .4, .01))
+
+
+@material
+def shingle(g, c=(0.125, 0.075, 0.048)):
+    """Gont: każda deseczka ma inny odcień, w szparach i przy okapie siedzi mech."""
+    one, nz = g.n("NewGeometry").outputs["Random Per Island"], g.noise(g.pos(), 1.6, 6.0, .7)
+    grain = g.noise(g.scaled(g.pos(), (14.0, 14.0, 5.0)), 3.0, 4.0, .7)
+    k = g.math("ADD", g.math("MULTIPLY", one, .75), g.math("MULTIPLY", grain, .7))
+    col = g.mix(g.step(k, .25, 1.2), tuple(v * .45 for v in c), tuple(v * 1.6 for v in c))
+    col = g.mix(g.step(g.math("ADD", nz, g.math("MULTIPLY", one, .16)), .62, .74), col, (0.05, 0.062, 0.028))
+    g.out(col, .72, g.bump(grain, .5, .01))
+
+
+@material
 def metal(g, c=(0.09, 0.09, 0.1), rust=0.52, rough=0.45):
     nz = g.noise(g.pos(), 5.0, 8.0, 0.75)
     r = g.step(nz, rust, rust + 0.12)
@@ -298,7 +321,37 @@ def beam(a, b, w, mat, w2=None):
     q = d.to_track_quat("Z", "Y").to_matrix().to_4x4()
     h, k = w / 2, (w2 or w) / 2
     v = [(-h, -k, 0), (h, -k, 0), (h, k, 0), (-h, k, 0), (-h, -k, d.length), (h, -k, d.length), (h, k, d.length), (-h, k, d.length)]
-    return mesh(v, BOX_F, mat, "beam", matrix=Matrix.Translation(a) @ q)
+    ob = mesh(v, BOX_F, mat, "beam", matrix=Matrix.Translation(a) @ q)
+    if min(w, w2 or w) > .05:
+        soften(ob, min(.014, min(w, w2 or w) * .12))
+    return ob
+
+
+def soften(ob, width, segments=1):
+    """Lekko ścięte krawędzie łapią światło, bez nich drewno wygląda jak z papieru."""
+    b = ob.modifiers.new("bevel", "BEVEL")
+    b.width, b.segments = width, segments
+
+
+def sweep(pts, w, h, mat, up=(0, 0, 1), closed=False, cut=.25):
+    """Listwa o ściętych krawędziach poprowadzona po krzywej. up wskazuje jej wysokość h."""
+    pts, up = [Vector(p) for p in pts], Vector(up)
+    n, c = len(pts), min(w, h) * cut
+    ring = [(-w / 2 + c, -h / 2), (w / 2 - c, -h / 2), (w / 2, -h / 2 + c), (w / 2, h / 2 - c), (w / 2 - c, h / 2), (-w / 2 + c, h / 2), (-w / 2, h / 2 - c), (-w / 2, -h / 2 + c)]
+    v, f = [], []
+    for i, p in enumerate(pts):
+        d = pts[(i + 1) % n if closed else min(i + 1, n - 1)] - pts[i - 1 if closed or i else 0]
+        side = d.cross(up).normalized()
+        top = side.cross(d).normalized()
+        v.extend(p + side * a + top * b for a, b in ring)
+    for i in range(n if closed else n - 1):
+        j = (i + 1) % n
+        f.extend((i * 8 + k, i * 8 + (k + 1) % 8, j * 8 + (k + 1) % 8, j * 8 + k) for k in range(8))
+    if not closed:
+        f += [tuple(range(7, -1, -1)), tuple(range(n * 8 - 8, n * 8))]
+    ob = mesh(v, f, mat, "sweep", True)
+    ob.modifiers.new("split", "EDGE_SPLIT").split_angle = math.radians(35)
+    return ob
 
 
 def lathe(c, prof, mat, seg=16, axis=None, smooth=True):
@@ -576,16 +629,8 @@ def cart(x, y, rot):
 
 
 def dead_tree(x, y, h=5.0, seed=0):
-    rr, m = random.Random(seed), flat((0.045, 0.038, 0.032), 0.95, 0.9)
-
-    def grow(p, d, l, r, n):
-        q = p + d * l
-        lathe(p, [(r, 0), (r * .7, l)], m, 7, d)
-        if n:
-            for _ in range(3 if n > 2 else 2):
-                e = (d + Vector((rr.uniform(-.9, .9), rr.uniform(-.9, .9), rr.uniform(-.1, .6)))).normalized()
-                grow(q, e, l * rr.uniform(.55, .8), r * .62, n - 1)
-    grow(Vector((x, y, 0)), Vector((rr.uniform(-.1, .1), rr.uniform(-.1, .1), 1)).normalized(), h * .36, h * .034, 5)
+    m = flat((0.045, 0.038, 0.032), 0.95, 0.9)
+    put(shared("bare%d" % seed, lambda: (*flora.bare(seed), (m,))), x, y, 0, seed, h / 5.0)
 
 
 def fence(a, b, h=1.6, step=.16):
@@ -636,10 +681,15 @@ def terrain(g):
 
 
 @material
-def leaves(g, a=(0.035, 0.055, 0.018), b=(0.12, 0.085, 0.025)):
-    r = g.n("ObjectInfo").outputs["Random"]
+def leaves(g, a=(0.038, 0.062, 0.020), b=(0.115, 0.104, 0.034), dry=None):
+    """Każdy liść ma własny odcień, a dry to barwa nielicznych uschniętych."""
+    tree, leaf = g.n("ObjectInfo").outputs["Random"], g.n("NewGeometry").outputs["Random Per Island"]
     nz = g.noise(g.pos(), 2.5, 3.0)
-    g.out(g.mix(g.math("MULTIPLY", g.math("ADD", nz, r), .55), a, b), .8)
+    k = g.math("ADD", g.math("MULTIPLY", g.math("ADD", nz, tree), .38), g.math("MULTIPLY", leaf, .32))
+    col = g.mix(k, a, b)
+    if dry:
+        col = g.mix(g.step(g.math("ADD", leaf, g.math("MULTIPLY", tree, .10)), .97, 1.0), col, dry)
+    g.out(col, .62)
 
 
 @material
@@ -665,16 +715,22 @@ def flesh(g):
 _shared = {}
 
 
-def shared(key, make):
+ROUGH = {}  # uproszczone bryły drzew, na których zones.py liczy, co zasłania widok
+
+
+def shared(key, make, rough=None):
     """Jedna siatka, wiele kopii: las ma setki drzew, ale tylko kilka modeli."""
     if key not in _shared:
-        v, f, mats, idx = make()
+        v, f, idx, mats = make()
         me = bpy.data.meshes.new(key)
         me.from_pydata([tuple(q) for q in v], [], f)
         for m in mats:
             me.materials.append(m)
         me.polygons.foreach_set("material_index", idx)
+        me.polygons.foreach_set("use_smooth", [i == 0 and len(mats) > 1 or key.startswith("bare") for i in idx])
         me.update()
+        if rough:
+            ROUGH[key] = rough()
         _shared[key] = me
     return _shared[key]
 
@@ -698,53 +754,61 @@ def _tube(v, f, idx, p, q, r0, r1, n=6):
         f.append((b + i, b + k, b + n + k, b + n + i)); idx.append(0)
 
 
-def _oak(seed, h, leaf_n, spread):
-    def make():
-        rr, v, f, idx, tips = random.Random(seed), [], [], [], []
+def _rough_oak(seed, h=6.0, leaf_n=1500, spread=.75):
+    rr, v, f, idx, tips = random.Random(seed), [], [], [], []
 
-        def grow(p, d, l, r, n):
-            q = p + d * l
-            _tube(v, f, idx, p, q, r, r * .7)
-            if n <= 1:
-                tips.append(q)
-            if n:
-                for _ in range(3):
-                    e = (d * .8 + Vector((rr.uniform(-1, 1), rr.uniform(-1, 1), rr.uniform(-.1, .7))) * spread).normalized()
-                    grow(q, e, l * rr.uniform(.6, .82), r * .6, n - 1)
-        grow(Vector((0, 0, -.2)), Vector((rr.uniform(-.08, .08), rr.uniform(-.08, .08), 1)).normalized(), h * .34, h * .042, 4)
-        for _ in range(leaf_n):
-            c = rr.choice(tips) + Vector((rr.gauss(0, .34), rr.gauss(0, .34), rr.gauss(0, .26)))
-            a, b = [Vector((rr.uniform(-1, 1), rr.uniform(-1, 1), rr.uniform(-1, 1))).normalized() * rr.uniform(.09, .19) for _ in "ab"]
-            k = len(v)
-            v.extend((c - a - b, c + a - b, c + a + b, c - a + b)); f.append((k, k + 1, k + 2, k + 3)); idx.append(1)
-        return v, f, (bark(), leaves()), idx
-    return make
+    def grow(p, d, l, r, n):
+        q = p + d * l
+        _tube(v, f, idx, p, q, r, r * .7)
+        if n <= 1:
+            tips.append(q)
+        if n:
+            for _ in range(3):
+                e = (d * .8 + Vector((rr.uniform(-1, 1), rr.uniform(-1, 1), rr.uniform(-.1, .7))) * spread).normalized()
+                grow(q, e, l * rr.uniform(.6, .82), r * .6, n - 1)
+    grow(Vector((0, 0, -.2)), Vector((rr.uniform(-.08, .08), rr.uniform(-.08, .08), 1)).normalized(), h * .34, h * .042, 4)
+    for _ in range(leaf_n):
+        c = rr.choice(tips) + Vector((rr.gauss(0, .34), rr.gauss(0, .34), rr.gauss(0, .26)))
+        a, b = [Vector((rr.uniform(-1, 1), rr.uniform(-1, 1), rr.uniform(-1, 1))).normalized() * rr.uniform(.09, .19) for _ in "ab"]
+        k = len(v)
+        v.extend((c - a - b, c + a - b, c + a + b, c - a + b)); f.append((k, k + 1, k + 2, k + 3)); idx.append(1)
+    return v, f, idx
+
+
+def _rough_pine(seed):
+    rr, v, f, idx = random.Random(seed), [], [], []
+    _tube(v, f, idx, Vector((0, 0, -.5)), Vector((0, 0, 10)), .2, .03)
+    z0 = 1.1
+    while z0 < 10.2:
+        t = (z0 - 1.1) / 9.1
+        for i in range(11):
+            a, l = 2 * math.pi * (i + rr.random()) / 11, (2.3 * (1 - t) ** .85 + .16) * rr.uniform(.75, 1.15)
+            w = .22 * l + .07
+            d, s = Vector((math.cos(a), math.sin(a), 0)), Vector((-math.sin(a), math.cos(a), 0))
+            b, c = len(v), Vector((0, 0, z0 + rr.uniform(-.1, .1)))
+            v.extend((c + Vector((0, 0, .12)), c + d * l * .55 + s * w - Vector((0, 0, l * .14)), c + d * l - Vector((0, 0, l * .36)), c + d * l * .55 - s * w - Vector((0, 0, l * .14))))
+            f.append((b, b + 1, b + 2, b + 3)); idx.append(1)
+        z0 += .34 + .1 * (1 - t)
+    return v, f, idx
+
+
+def _rough_bush():
+    n, m = 8, 5
+    v = [(.42 * math.sin(math.pi * j / m) * math.cos(6.2832 * i / n), .42 * math.sin(math.pi * j / m) * math.sin(6.2832 * i / n), .45 - .45 * math.cos(math.pi * j / m)) for j in range(m + 1) for i in range(n)]
+    f = [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(m) for i in range(n)]
+    return v, f, [0] * len(f)
 
 
 def oak(x, y, h=6.0, seed=0, rot=0.0, z=0.0):
     k = seed % 4
-    put(shared("oak%d" % k, _oak(40 + k, 6.0, 1500, .75)), x, y, z, rot, h / 6.0)
+    make = lambda: (*flora.broadleaf(40 + k), (bark(), leaves(dry=(0.16, 0.088, 0.03))))
+    put(shared("oak%d" % k, make, lambda: _rough_oak(40 + k)), x, y, z, rot, h / 6.0)
 
 
 def pine(x, y, z=0.0, h=11.0, seed=0, rot=0.0):
     k = seed % 3
-
-    def make():
-        rr, v, f, idx = random.Random(70 + k), [], [], []
-        _tube(v, f, idx, Vector((0, 0, -.5)), Vector((0, 0, 10)), .2, .03)
-        z0 = 1.1
-        while z0 < 10.2:
-            t = (z0 - 1.1) / 9.1
-            for i in range(11):
-                a, l = 2 * math.pi * (i + rr.random()) / 11, (2.3 * (1 - t) ** .85 + .16) * rr.uniform(.75, 1.15)
-                w = .22 * l + .07
-                d, s = Vector((math.cos(a), math.sin(a), 0)), Vector((-math.sin(a), math.cos(a), 0))
-                b, c = len(v), Vector((0, 0, z0 + rr.uniform(-.1, .1)))
-                v.extend((c + Vector((0, 0, .12)), c + d * l * .55 + s * w - Vector((0, 0, l * .14)), c + d * l - Vector((0, 0, l * .36)), c + d * l * .55 - s * w - Vector((0, 0, l * .14))))
-                f.append((b, b + 1, b + 2, b + 3)); idx.append(1)
-            z0 += .34 + .1 * (1 - t)
-        return v, f, (bark(), leaves((0.012, 0.024, 0.014), (0.03, 0.046, 0.024))), idx
-    put(shared("pine%d" % k, make), x, y, z, rot, h / 10.0)
+    make = lambda: (*flora.conifer(70 + k), (bark(), leaves((0.018, 0.038, 0.021), (0.052, 0.080, 0.042))))
+    put(shared("pine%d" % k, make, lambda: _rough_pine(70 + k)), x, y, z, rot, h / 10.0)
 
 
 def tuft(x, y, z=0.0, s=1.0, kind="grass", seed=0):
@@ -752,24 +816,13 @@ def tuft(x, y, z=0.0, s=1.0, kind="grass", seed=0):
     k = seed % 3
 
     def make():
-        rr, v, f, idx = random.Random(90 + k), [], [], []
-        n, h, w, r = {"grass": (16, .26, .022, .16), "wheat": (34, .85, .016, .22), "bush": (330, 0, 0, 0)}[kind]
-        for _ in range(n):
-            b = len(v)
-            if kind == "bush":
-                a, u = rr.uniform(0, 6.28), rr.uniform(-1, 1)
-                c = Vector((math.sqrt(1 - u * u) * math.cos(a) * .42, math.sqrt(1 - u * u) * math.sin(a) * .42, .45 + u * .45)) * rr.uniform(.75, 1.05)
-                p, q = [Vector((rr.uniform(-1, 1), rr.uniform(-1, 1), rr.uniform(-1, 1))).normalized() * rr.uniform(.05, .10) for _ in "ab"]
-                v.extend((c - p - q, c + p - q, c + p + q, c - p + q)); f.append((b, b + 1, b + 2, b + 3))
-            else:
-                a, d = rr.uniform(0, 6.28), rr.uniform(0, r)
-                c, s2 = Vector((d * math.cos(a), d * math.sin(a), 0)), Vector((-math.sin(a), math.cos(a), 0)) * w
-                tip = c + Vector((rr.uniform(-.1, .1), rr.uniform(-.1, .1), h * rr.uniform(.6, 1.1)))
-                v.extend((c - s2, c + s2, tip + s2 * (2.2 if kind == "wheat" else .2), tip - s2 * (2.2 if kind == "wheat" else .2))); f.append((b, b + 1, b + 2, b + 3))
-            idx.append(0)
-        m = {"grass": leaves((0.03, 0.045, 0.015), (0.10, 0.095, 0.04)), "wheat": leaves((0.12, 0.10, 0.035), (0.30, 0.23, 0.09)), "bush": leaves((0.016, 0.030, 0.012), (0.045, 0.058, 0.022))}[kind]
-        return v, f, (m,), idx
-    put(shared(kind + str(k), make), x, y, z, seed * 1.7, s)
+        if kind == "bush":
+            return (*flora.bush(90 + k), (bark(), leaves((0.040, 0.072, 0.028), (0.115, 0.145, 0.055), (0.20, 0.12, 0.05))))
+        if kind == "grass":
+            return (*flora.grass(90 + k), (leaves((0.03, 0.045, 0.015), (0.10, 0.095, 0.04)),))
+        gold = leaves((0.12, 0.10, 0.035), (0.30, 0.23, 0.09))
+        return (*flora.wheat(90 + k), (gold, gold))
+    put(shared(kind + str(k), make, _rough_bush if kind == "bush" else None), x, y, z, seed * 1.7, s)
 
 
 def hedge(a, b, h=1.0):
@@ -837,15 +890,24 @@ def beamwork(f, a, b, z0, z1):
 
 
 def bench(x, y, rot):
-    wd = planks((0.12, 0.08, 0.045), .14, "x")
-    a = math.radians(rot)
+    """Ławka: wygięte żeliwne boki z podłokietnikami i zaokrąglone listwy."""
+    wd, ir, a = planks((0.12, 0.08, 0.045), .14, "x"), IRON(), math.radians(rot)
     P = lambda u, v, z: (x + u * math.cos(a) - v * math.sin(a), y + u * math.sin(a) + v * math.cos(a), z)
-    for v in (-.18, 0, .18):
-        box(P(0, v, .43), (1.6, .15, .04), wd, rot)
-    for z in (.6, .78):
-        box(P(0, -.27, z), (1.6, .04, .13), wd, rot)
-    for u in (-.7, .7):
-        box(P(u, 0, 0), (.06, .5, .43), IRON(), rot); box(P(u, -.27, .4), (.05, .05, .55), IRON(), rot)
+    ax = (math.cos(a), math.sin(a), 0)
+    for i in range(5):
+        v = -.19 + i * .1
+        z = .435 - .018 * math.sin(math.pi * i / 4)
+        sweep([P(-.8, v, z), P(.8, v, z)], .085, .032, wd)
+    for z in (.56, .68, .80):
+        v = -.235 - (z - .45) * .22
+        sweep([P(-.8, v, z), P(.8, v, z)], .03, .095, wd)
+    for u in (-.66, .66):
+        curve = lambda *q: sweep([P(u, v, z) for v, z in q], .035, .03, ir, ax)
+        curve((.25, 0), (.225, .08), (.19, .2), (.2, .32), (.235, .41))
+        curve((-.27, 0), (-.235, .1), (-.2, .24), (-.205, .41), (-.25, .6), (-.31, .86), (-.345, .9))
+        curve((.235, .41), (.1, .40), (-.05, .395), (-.205, .41))
+        curve((.2, .41), (.245, .5), (.235, .6), (.17, .645), (.0, .65), (-.15, .655), (-.265, .67))
+        curve((.19, .2), (.08, .27), (-.06, .28), (-.2, .24))
 
 
 def stall(x, y, rot, col):

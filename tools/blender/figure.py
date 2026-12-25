@@ -4,6 +4,7 @@ upraszcza siatkę do około 3500 trójkątów i maluje jedną teksturę 512x512 
 import math
 import os
 
+import bmesh
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector, noise
@@ -316,6 +317,69 @@ def finish(atlas, me, look, path):
     im = Image.fromarray(a).quantize(256, dither=Image.Dither.NONE).convert("RGB")
     im.putalpha(Image.fromarray(np.where(alpha > .42, 255, 0).astype(np.uint8)))
     im.save(path)
+
+
+# --------------------------------------------------------- odrywane ręce i nogi ---
+def stump(at, d, r, bone, bones):
+    """Kikut: poszarpane mięso z obu stron cięcia, kość w środku. Należy do kości gry trzymającej ranę."""
+    n = 40
+    y, x = np.mgrid[0:n, 0:n] / (n - 1) * 2 - 1
+    rad, rng = np.hypot(x, y), np.random.default_rng(4)
+    speck = rng.random((n, n))
+    im = np.array([92, 12, 12]) + (speck[..., None] - .5) * [70, 16, 14]
+    im[rad > .80] = [150, 104, 70]                                  # tłuszcz pod skórą
+    im[(rad > .72) & (speck > .5)] = [96, 10, 10]
+    im[rad < .30] = [196, 178, 140]
+    im[rad < .15] = [104, 30, 24]                                   # szpik
+    im[(np.abs(np.sin(np.arctan2(y, x) * 5)) < .16) & (rad > .3) & (rad < .8)] = [48, 4, 6]
+    im = Image.fromarray(np.clip(im, 0, 255).astype(np.uint8))
+    side = np.cross(d, (0, 1, 0))
+    side /= np.linalg.norm(side)
+    other, v, uv, faces, seg = np.cross(d, side), [], [], [], 10
+    rings = ((1.02, -.030), (.96, .012), (.62, .026), (.27, .016), (.22, .062))
+    jag = rng.uniform(-.014, .014, (len(rings), seg))
+    for j, (k, z) in enumerate(rings):
+        for i in range(seg):
+            a = 2 * math.pi * i / seg
+            v.append(np.array(at) + (side * math.cos(a) + other * math.sin(a)) * r * k + np.array(d) * (z + (jag[j, i] if j in (1, 2) else 0)))
+            uv.append((.5 + .48 * min(k, 1) * math.cos(a), .5 + .48 * min(k, 1) * math.sin(a)))
+    for j in range(len(rings) - 1):
+        for i in range(seg):
+            k = (i + 1) % seg
+            faces.append([j * seg + i, j * seg + k, (j + 1) * seg + k, (j + 1) * seg + i])
+    faces.append([(len(rings) - 1) * seg + i for i in range(seg)])
+    w = np.zeros((len(v), bones), np.float32)
+    w[:, bone] = 1
+    return human.Part(np.array(v), faces, faces, np.array(uv), w, im)
+
+
+def sever(body, at, d, bone):
+    """Przecina siatkę w poprzek kończyny i odkłada odciętą część do osobnego obiektu."""
+    side, chain = bone[-2:], ("arm", "fore", "hand") if bone.startswith("arm") else ("thigh", "shin", "foot")
+    ids = {body.vertex_groups[c + side].index for c in chain}
+    bm = bmesh.new()
+    bm.from_mesh(body.data)
+    lay = bm.verts.layers.deform.active
+    ours = lambda f: all(sum(w for g, w in v[lay].items() if g in ids) > .5 for v in f.verts)
+    faces = [f for f in bm.faces if ours(f)]
+    geom = list({v for f in faces for v in f.verts} | {e for f in faces for e in f.edges}) + faces
+    bmesh.ops.bisect_plane(bm, geom=geom, plane_co=at, plane_no=d)
+    cut = [f for f in bm.faces if (f.calc_center_median() - Vector(at)).dot(Vector(d)) > 0 and ours(f)]
+    part = body.copy()
+    part.data = body.data.copy()
+    part.name = "cut_" + bone.replace(".", "_")
+    bpy.context.scene.collection.objects.link(part)
+    bm.faces.index_update()
+    marks = {f.index for f in cut}
+    other = bm.copy()
+    other.faces.ensure_lookup_table()
+    bmesh.ops.delete(other, geom=[f for f in other.faces if f.index not in marks], context="FACES")
+    bmesh.ops.delete(bm, geom=cut, context="FACES")
+    for q, me in ((bm, body.data), (other, part.data)):
+        bmesh.ops.triangulate(q, faces=[f for f in q.faces if len(f.verts) > 3])
+        q.to_mesh(me)
+        q.free()
+    return part
 
 
 # ------------------------------------------------------------------ rewolwer ---

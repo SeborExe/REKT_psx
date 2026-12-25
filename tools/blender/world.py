@@ -290,30 +290,122 @@ def park():
         lamp_post(a, b, lit, WARM, 230, h=3.0); cc(a, b, .2)
 
 
+def turned(p, h, prof, mat, key):
+    """Toczony słupek: jeden model, wiele kopii. Profil podany dla wysokości 1."""
+    if key not in kit._shared:
+        ob = lathe((0, 0, 0), [(r, z * h) for r, z in prof], mat, 18)
+        kit._shared[key] = ob.data
+        bpy.data.objects.remove(ob)
+    ob = kit.put(kit._shared[key], *p)
+    ob.modifiers.new("split", "EDGE_SPLIT").split_angle = math.radians(40)
+
+
 def gazebo():
-    """Altanka z ławkami między ósemką a kościołem."""
+    """Altanka z ławkami między ósemką a kościołem: toczone słupy i łamany dach z gontu."""
     x0, y0, x1, y1 = rc(741, 511, 770, 559)
-    wd, pl = planks((0.16, 0.105, 0.06), .2, "z"), planks((0.20, 0.14, 0.085), .2, "x")
-    bx(x0, y0, -.2, x1, y1, .02, pl)
-    for px in (x0 + .15, x1 - .15):
-        for t in (0, 1 / 3, 2 / 3, 1):
-            y = y0 + .15 + (y1 - y0 - .3) * t
-            beam((px, y, 0), (px, y, 2.6), .15, wd); cc(px, y, .14)
-    m = (x0 + x1) / 2
-    for s, e in ((-1, x0 - .5), (1, x1 + .5)):
-        v = [(e, y0 - .5, 2.45), (e, y1 + .5, 2.45), (m, y1 + .5, 3.9), (m, y0 - .5, 3.9)]
-        mesh(v + [(a, b, c + .1) for a, b, c in v], [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (0, 3, 7, 4), (1, 5, 6, 2)], WOODROOF("y"), "roof")
-    for y in (y0 + .15, y1 - .15):
-        beam((x0, y, 2.55), (x1, y, 2.55), .14, wd); beam((m, y, 2.55), (m, y, 3.8), .1, wd)
-    for a in (x0 + .15, x1 - .15):
-        beam((a, y0, 2.55), (a, y1, 2.55), .14, wd)
-    railing((x0 + .15, y0 + .15, 0), (x0 + .15, y1 - .15, 0), .9); cr(x0, y0, x0 + .3, y1)
-    railing((x0 + .15, y1 - .15, 0), (x1 - .15, y1 - .15, 0), .9); cr(x0, y1 - .3, x1, y1)
+    m, eave, top, rr = (x0 + x1) / 2, 2.42, 4.15, random.Random(8)
+    wd, wx, wy, dark = *(kit.timber((0.19, 0.12, 0.068), a) for a in "zxy"), planks((0.10, 0.065, 0.04), .16, "y")
+    # podłoga z osobnych desek w kamiennej obwódce
+    y = y0
+    while y < y1 - .02:
+        w = min(rr.uniform(.17, .21), y1 - y)
+        box((m, y + w / 2, -.12), (x1 - x0, w - .012, .14 + rr.uniform(-.004, .004)), planks((0.19, 0.135, 0.085), .5, "x"))
+        y += w
+    for a, b in (((x0, y0), (x1, y0)), ((x1, y0), (x1, y1)), ((x1, y1), (x0, y1)), ((x0, y1), (x0, y0))):
+        a, b = Vector(a), Vector(b)
+        d, n = (b - a).normalized(), round((b - a).length / .42)
+        for i in range(n):
+            p = a + d * ((i + .5) * (b - a).length / n) + Vector((d.y, -d.x)) * .13
+            box((p.x, p.y, -.1), ((b - a).length / n - .02, .25, .125 + rr.uniform(-.008, .008)), stone((0.22, 0.215, 0.20), .8, False), math.degrees(math.atan2(d.y, d.x)) + rr.uniform(-1.5, 1.5))
+    # słupy, belka wieńcząca i łukowe zastrzały
+    post = [(.105, 0), (.105, .05), (.082, .062), (.092, .078), (.078, .095), (.066, .13), (.072, .30), (.074, .45), (.060, .84), (.060, .86), (.078, .872), (.064, .888), (.070, .91), (.098, .945), (.105, .96), (.105, 1)]
+    px, py = (x0 + .15, x1 - .15), [y0 + .15 + (y1 - y0 - .3) * t / 3 for t in range(4)]
+    for x in px:
+        for y in py:
+            turned((x, y, .02), 2.28, post, wd, "slup"); cc(x, y, .14)
+    frame = [((a, py[0]), (a, py[-1])) for a in px] + [((px[0], b), (px[1], b)) for b in (py[0], py[-1])]
+    for a, b in frame:
+        sweep([(*a, 2.37), (*b, 2.37)], .13, .15, wx if a[1] == b[1] else wy, cut=.15)
+    def brace(x, y, dx, dy, r=.62):
+        arc = [math.radians(t * 15) for t in range(7)]
+        sweep([(x + dx * (.04 + r * (1 - math.cos(t))), y + dy * (.04 + r * (1 - math.cos(t))), 2.30 - r * (1 - math.sin(t))) for t in arc], .055, .075, wd, (-dy, dx, 0))
+    for x in px:
+        for i, y in enumerate(py):
+            if i: brace(x, y, 0, -1)
+            if i < 3: brace(x, y, 0, 1)
+    for y in (py[0], py[-1]):
+        brace(px[0], y, 1, 0, .85); brace(px[1], y, -1, 0, .85)
+    # dach: obrys okapu o zaokrąglonych narożnikach zbiega się łukiem do krótkiej kalenicy
+    hx, hy, rad = (x1 - x0) / 2 + .45, (y1 - y0) / 2 + .45, 1.25
+    cy, ridge = (y0 + y1) / 2, hy - hx + .35
+    rim = []
+    for sx, sy, a0 in ((1, 1, 0), (-1, 1, 90), (-1, -1, 180), (1, -1, 270)):
+        for i in range(9):
+            t = math.radians(a0 + i * 11.25)
+            rim.append(Vector((m + sx * (hx - rad) + rad * math.cos(t), cy + sy * (hy - rad) + rad * math.sin(t))))
+    rim = [p for a, b in zip(rim, rim[1:] + rim[:1]) for p in [a.lerp(b, i / k) for k in [max(1, round((b - a).length / .28))] for i in range(k)]]
+    foot = [Vector((m, min(cy + ridge, max(cy - ridge, p.y)))) for p in rim]
+    def at(i, s, off=0.0):
+        """Punkt dachu: i to miejsce na obwodzie (ułamkowe), s idzie od okapu (0) do kalenicy (1)."""
+        k, n = int(i) % len(rim), len(rim)
+        p, q = rim[k].lerp(rim[(k + 1) % n], i % 1), foot[k].lerp(foot[(k + 1) % n], i % 1)
+        g = p.lerp(q, s)
+        return Vector((g.x, g.y, eave + (top - eave) * (.50 * s + .50 * max(0, s) ** 2.2) + off))
+    n, rows = len(rim), 12
+    shell = [at(i, j / rows * .985, -.035) for j in range(rows + 1) for i in range(n)]
+    mesh(shell, [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(rows) for i in range(n)], dark, "roof", True)
+    for i in range(0, n, 3):
+        sweep([at(i, s / 8 * .97, -.085) for s in range(9)], .06, .09, dark)
+    sweep([at(i, 0, -.05) for i in range(n)], .035, .15, kit.timber((0.12, 0.078, 0.046), "y"), closed=True)
+    v, f, rows = [], [], 21
+    for j in range(rows):
+        s = j / rows
+        ring = [at(i, s) for i in range(n)]
+        around = sum((b - a).length for a, b in zip(ring, ring[1:] + ring[:1]))
+        count, i = max(8, round(around / .165)), rr.random()
+        # krok po obwodzie według długości, a nie numeru punktu
+        length = [0]
+        for a, b in zip(ring, ring[1:] + ring[:1]):
+            length.append(length[-1] + (b - a).length)
+        for c in range(count):
+            want = (c + (j % 2) * .5 + rr.uniform(-.08, .08)) / count * around % around
+            k = next(q for q in range(n) if length[q + 1] > want)
+            u = k + (want - length[k]) / max(1e-6, length[k + 1] - length[k])
+            lo, hi = at(u, max(-.012, s - .012 + rr.uniform(-.004, .004))), at(u, min(.995, s + 1.9 / rows))
+            side = (at(u + .2, s) - at(u - .2, s)).normalized()
+            down = (lo - hi).normalized()
+            up = down.cross(side).normalized()
+            up = up if up.z > 0 else -up
+            w, l = around / count * rr.uniform(.44, .49), (lo - hi).length
+            shape = ((-1, 0), (1, 0), (1, .80), (.72, .94), (.25, 1), (-.25, 1), (-.72, .94), (-1, .80))
+            b, lift = len(v), rr.uniform(.018, .03)
+            for h in (.020, 0):
+                v.extend(hi + side * a * w + down * t * l + up * (h + lift * t) for a, t in shape)
+            f.append(tuple(range(b, b + 8)))
+            f.extend((b + q, b + 8 + q, b + 8 + (q + 1) % 8, b + (q + 1) % 8) for q in range(8))
+    mesh(v, f, kit.shingle(), "roof")
+    # gąsior na kalenicy i toczone pazdury na jego końcach
+    cap = metal((0.10, 0.085, 0.07), .4, .5)
+    sweep([(m, cy - ridge - .12, top + .02), (m, cy + ridge + .12, top + .02)], .20, .10, cap, cut=.45)
+    for y in (cy - ridge, cy + ridge):
+        lathe((m, y, top), [(.11, 0), (.11, .05), (.05, .09), (.035, .16), (.075, .22), (.085, .27), (.06, .33), (.022, .38), (.018, .52), (.002, .6)], cap, 16)
+    # balustrada z toczonych tralek
+    rail = [(.030, 0), (.030, .10), (.018, .14), (.026, .19), (.034, .30), (.026, .48), (.015, .66), (.024, .74), (.018, .80), (.030, .87), (.030, 1)]
+    for a, b in (((px[0], py[0]), (px[0], py[-1])), ((px[0], py[-1]), (px[1], py[-1]))):
+        a, b = Vector(a), Vector(b)
+        g = wx if a.y == b.y else wy
+        sweep([(*a, .90), (*b, .90)], .10, .055, g, cut=.4); sweep([(*a, .12), (*b, .12)], .06, .05, g)
+        k = round((b - a).length / .15)
+        for i in range(1, k):
+            p = a.lerp(b, i / k)
+            if all((p - Vector((x, y))).length > .12 for x in px for y in py):
+                turned((p.x, p.y, .14), .74, rail, wd, "tralka")
+    cr(x0, y0, x0 + .3, y1); cr(x0, y1 - .3, x1, y1)
     for t in (.2, .5, .8):
         y = y0 + (y1 - y0) * t
         bench(x0 + .62, y, 90 + 180); cr(x0 + .3, y - .85, x0 + .95, y + .85)
-    lamp_head((m, (y0 + y1) / 2, 2.0), True, WARM, 170, True)
-    rod((m, (y0 + y1) / 2, 2.55), (m, (y0 + y1) / 2, 3.8), .01, IRON())
+    lamp_head((m, cy, 2.0), True, WARM, 170, True)
+    rod((m, cy, 2.55), (m, cy, top - .1), .01, IRON())
 
 
 # ---------------------------------------------------------------- 17 lokacji ---
@@ -554,7 +646,7 @@ def villa():
         x, y = P2(px, 378)
         box((x, y, 0), (.7, .7, 2.6), tr); lathe((x, y, 2.6), [(.5, 0), (.5, .12), (.3, .2), (.32, .5), (.02, .75)], tr, 12, smooth=False); cr(x - .35, y - .35, x + .35, y + .35)
         fence((x, y, 0), (X(1050 if px < 1100 else 1166), y, 0), 2.1)
-    dead_tree(*P2(1070, 392), 8, 21); dead_tree(*P2(1150, 394), 7.5, 22)
+    dead_tree(*P2(1070, 392), 8, 21); dead_tree(*P2(1159, 405), 7.5, 22)
 
 
 # ------------------------------------------------------- pola, mostek i woda ---
@@ -830,7 +922,7 @@ SHOTS = {
     "pietnastka": ((715, 398, 4.6), (758, 366, 1.6), 54), "aleja_1": ((580, 392, 4.6), (625, 374, 1.0), 50), "stodola13": ((606, 392, 4.4), (636, 352, 1.6), 54), "aleja_2": ((710, 394, 4.6), (668, 376, .8), 50),
     "czternastka": ((703, 454, 3.8), (724, 410, 1.5), 54), "wschodnia_1": ((726, 508, 5.0), (708, 460, .8), 50), "wschodnia_2": ((698, 500, 4.8), (714, 550, .8), 50),
     "park_1": ((606, 394, 4.6), (640, 430, .8), 52), "park_2": ((700, 490, 4.8), (668, 455, .8), 52), "kapliczka": ((627, 491, 3.0), (645, 450, 1.5), 54), "studnia": ((676, 428, 3.2), (650, 402, 1.0), 54),
-    "osemka_1": ((584, 512, 4.4), (628, 497, 1.0), 50), "osemka_2": ((706, 512, 4.4), (660, 498, 1.0), 50), "altanka": ((776, 580, 4.6), (752, 532, 1.2), 54), "altanka_wejscie": ((728, 500, 2.6), (755, 535, 1.0), 56),
+    "osemka_1": ((584, 512, 4.4), (628, 497, 1.0), 50), "osemka_2": ((706, 512, 4.4), (660, 498, 1.0), 50), "altanka": ((778, 584, 3.5), (753, 533, 1.0), 54), "altanka_wejscie": ((728, 500, 2.6), (755, 535, 1.0), 56),
     "kosciol": ((768, 575, 3.2), (808, 522, 2.8), 60), "kosciol_droga": ((784, 606, 4.6), (794, 550, .9), 52), "cmentarz_1": ((800, 592, 4.2), (845, 630, .7), 52), "cmentarz_2": ((888, 668, 4.6), (850, 630, 1.2), 54), "cmentarz_3": ((836, 596, 4.4), (802, 620, .6), 54),
     "schody": ((778, 522, 4.8), (790, 460, 1.4), 55), "droga_1": ((816, 462, 4.0), (860, 444, .9), 50), "droga_2": ((950, 460, 4.4), (905, 443, .9), 50), "droga_3": ((946, 432, 4.2), (1000, 446, .9), 50), "droga_4": ((1130, 464, 4.6), (1084, 442, .9), 54),
     "willa_brama": ((1107, 432, 4.4), (1107, 352, 3.2), 58), "willa": ((1118, 389, 2.7), (1099, 354, 2.2), 60), "willa_podjazd": ((1166, 382, 4.4), (1120, 364, 1.0), 52),
@@ -838,7 +930,7 @@ SHOTS = {
     "aleja_wschod": ((775, 480, 4.2), (738, 500, .8), 54),
     "plac_poludnie_2": ((696, 701, 2.5), (650, 684, 1.0), 54),
     "podjazd": ((1128, 440, 4.8), (1107, 396, .8), 52),
-    "altanka_zblizenie": ((774.6, 538, .72), (762.4, 543.6, .95), 42),
+    "altanka_zblizenie": ((774.2, 535.2, .72), (762.4, 543.6, .95), 42),
     "tytul": ((452, 700, 2.2), (560, 640, 4.6), 46),
 }
 

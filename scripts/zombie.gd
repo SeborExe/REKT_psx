@@ -2,8 +2,9 @@ class_name Zombie
 extends Actor
 ## Zombie: żeruje albo krąży po okolicy, człapie w stronę gracza, chwyta i gryzie.
 ## Bywa nieobliczalny: przyspiesza, rzuca się z bliska, a po kilku strzałach pada, ale nie zawsze na dobre.
+## Kula szarpie tą częścią ciała, w którą trafiła, a czasem odrywa rękę albo nogę. Bez nogi zombie się czołga.
 
-enum State { FEEDING, RISING, WANDER, CHASE, LUNGE, BITE, HIT, COIL, LEAP, FALL, DOWN, DEAD }
+enum State { FEEDING, RISING, WANDER, CHASE, LUNGE, BITE, HIT, COIL, LEAP, FALL, DOWN, ROLL, CRAWL, DEAD }
 
 const MODELS := ["zombie", "zombie2", "zombie3"]
 const SPEED := 0.52
@@ -17,6 +18,11 @@ const NOTICE := 7.5   # z tylu metrów zauważa gracza
 const LOSE := 13.0    # powyżej tylu odpuszcza
 const ROAM := 1.8
 const SLUMP := 0.55   # o tyle ciało leży za miejscem, w którym zombie stał
+const CREEP := 0.42
+const REACH := 0.45   # czołgający się ma środek pod klatką piersiową, a leżący pod biodrami
+const TEAR := 0.12    # szansa, że trafiona ręka albo noga odpadnie; rośnie z każdym trafieniem
+const KNOCK := 0.12   # szansa, że zwykły strzał zwali go na chwilę z nóg
+const LIMBS := ["arm.L", "arm.R", "thigh.L", "thigh.R"]
 
 var id := ""
 var home := Vector3.ZERO
@@ -31,6 +37,8 @@ var _bite := 0.0
 var _moan := 3.0
 var _target := Vector3.ZERO
 var _blocked := 0.0
+var _detour := 0.0     # przez ile sekund obchodzi przeszkodę
+var _way := 1.0        # którą stroną
 var _mood := 1.0       # za ile sekund przyjdzie mu coś do głowy
 var _rush := 0.0
 var _halt := 0.0
@@ -39,6 +47,12 @@ var _on_back := true
 var _lurks := false    # leży i czeka, aż gracz podejdzie
 var _patience := 0.0
 var _snatched := false
+var _push := Vector3.ZERO  # pęd kuli
+var _wounds := {}          # kończyna: ile razy trafiona
+var _lost: Array[String] = []
+var _bleed := 0.0
+var _claw := 0.0           # przerwa między atakami z ziemi
+var _strike := 0.0
 
 
 func _physics_process(delta: float) -> void:
@@ -79,7 +93,12 @@ func _physics_process(delta: float) -> void:
 			velocity = facing() * (1.1 if dist > 0.62 else 0.0)
 			if _timer == 0.0:
 				if _can_grab(player, dist, GRAB_RANGE):
-					_grab(player)
+					if _armless():
+						Sfx.play("bite", -2.0)
+						player.damage(SNATCH_DAMAGE)
+						state = State.CHASE
+					else:
+						_grab(player)
 				else:
 					state = State.CHASE
 		State.COIL:
@@ -90,7 +109,7 @@ func _physics_process(delta: float) -> void:
 				play("leap", 1.0, 0.05, true)
 		State.LEAP:
 			velocity = facing() * LEAP_SPEED
-			if _can_grab(player, dist, 0.85):
+			if _can_grab(player, dist, 0.85) and not _armless():
 				_grab(player)
 			elif _timer == 0.0:
 				_trip()
@@ -107,10 +126,9 @@ func _physics_process(delta: float) -> void:
 				state = State.CHASE
 			elif _timer == 0.0 or player.struggle >= 9.0:
 				player.grab_end()
-				_stagger(1.0)
+				_push = -facing() * 2.0
+				_stagger("hit", 1.0)
 		State.HIT:
-			if _timer > length_of("hit") * 0.45:
-				velocity = -facing() * 0.8
 			if _timer == 0.0:
 				state = State.CHASE
 		State.FALL:
@@ -119,13 +137,25 @@ func _physics_process(delta: float) -> void:
 				_timer = _patience
 		State.DOWN:
 			_lie(player, dist)
+		State.ROLL:
+			if _timer == 0.0:
+				# po przewrocie głowa jest z drugiej strony, więc zombie odwraca się razem z układem
+				position -= facing() * SLUMP
+				yaw += PI
+				_start_crawl()
+		State.CRAWL:
+			_crawl(player, dist, delta)
+	velocity += _push
+	_push *= exp(-9.0 * delta)
+	if _bleed > 0.0:
+		_drip(delta)
 	var before := global_position
 	move_and_slide()
 	position.y = 0.0
 	# przy płocie w końcu rezygnuje, a po chwili znów zaczyna się rozglądać
 	if state == State.CHASE and velocity.length() > 0.1 and global_position.distance_to(before) < 0.25 * SPEED * delta:
 		_blocked += delta
-	else:
+	elif _detour == 0.0:
 		_blocked = maxf(0.0, _blocked - delta * (0.5 if state == State.WANDER else 2.0))
 	animate(delta)
 
@@ -135,7 +165,14 @@ func _chase(player: Player, dist: float, delta: float) -> void:
 	_rest = maxf(0.0, _rest - delta)
 	_rush = maxf(0.0, _rush - delta)
 	_halt = maxf(0.0, _halt - delta)
-	var off := turn_towards(player.global_position, TURN * (1.8 if _rush > 0.0 else 1.0) * delta)
+	_detour = maxf(0.0, _detour - delta)
+	if _detour == 0.0 and _blocked > 0.6:
+		_detour = randf_range(0.8, 1.6)
+		_way = [-1.0, 1.0].pick_random()
+	var goal := player.global_position
+	if _detour > 0.0:
+		goal = global_position + (goal - global_position).rotated(Vector3.UP, 1.2 * _way)
+	var off := turn_towards(goal, TURN * (1.8 if _rush > 0.0 else 1.0) * delta)
 	if _mood <= 0.0:
 		_mood = randf_range(0.6, 1.2)
 		_decide(player, dist, off)
@@ -149,7 +186,7 @@ func _chase(player: Player, dist: float, delta: float) -> void:
 	else:
 		play("walk", _pace, 0.3)
 		velocity = facing() * SPEED * _pace * _gait() * (1.0 if off < 1.2 else 0.3)
-	if dist < 1.25 and off < 0.5 and player.grace == 0.0 and player.state not in [Player.State.GRABBED, Player.State.PUSH]:
+	if dist < 1.25 and off < 0.5 and _detour == 0.0 and player.grace == 0.0 and player.state not in [Player.State.GRABBED, Player.State.PUSH]:
 		state = State.LUNGE
 		_halt = 0.0
 		_timer = length_of("lunge")
@@ -232,54 +269,248 @@ func _grab(player: Player) -> void:
 	player.grab_start()
 
 
-func _stagger(seconds: float) -> void:
+func _stagger(clip: String, seconds: float) -> void:
 	state = State.HIT
 	_timer = seconds
-	play("hit", length_of("hit") / seconds, 0.05, true)
+	play(clip, length_of(clip) / seconds, 0.04, true)
 
 
-# ------------------------------------------------------- upadek i wstawanie ---
-func shot(damage: int) -> void:
-	world.blood(aim_point() + Vector3(0, 0.15 if lying() else 1.3, 0) - facing() * 0.05, 12)
+# ---------------------------------------------------------------- trafienia ---
+## direction: kierunek lotu kuli.
+func shot(damage: int, direction: Vector3) -> void:
+	var part := _pick_part()
+	var at := _wound(part)
+	world.blood(at, 14, direction)
+	Sfx.play("impact", -5.0, randf_range(0.9, 1.15))
+	_jolt(part, at, direction, 1.0 + 0.4 * (damage - 1))
+	var torn := part in LIMBS and randf() < _tear_chance(part, damage)
+	if torn:
+		_tear(part, direction)
 	if state == State.DEAD:
 		return
+	_push = direction * (1.1 if lying() or crawling() else 2.0 + 0.9 * (damage - 1))
 	_life -= damage
 	_nerve -= damage
 	match state:
-		State.FALL, State.DOWN:
+		State.FALL, State.DOWN, State.ROLL:
 			Sfx.play("zombie_hit", -6.0, randf_range(0.8, 0.95))
 			if state == State.DOWN:
 				play("twitch_back" if _on_back else "twitch_front", 1.0, 0.0, true)
-			if _life <= 0 or randf() < 0.4:
+			if state != State.ROLL and (_life <= 0 or randf() < 0.4):
+				_die()
+		State.CRAWL:
+			Sfx.play("zombie_hit", -3.0, randf_range(0.85, 1.0))
+			if _life <= 0:
+				play("crawl_death", 1.0, 0.05, true)
+				Sfx.play("zombie_death", -3.0, randf_range(0.94, 1.05))
+				collision_layer = 0
+				world.enemy_fell(self)
 				_die()
 		State.FEEDING:
 			rise()
 		State.RISING:
-			pass
+			if _legless():
+				_topple(part, direction)
 		_:
-			if _nerve <= 0 or _life <= 0 or state in [State.COIL, State.LEAP] or randf() < 0.05:
-				if state == State.BITE:
-					world.player.grab_end()
-				_fall()
+			if state == State.BITE and (torn or _nerve <= 0 or _life <= 0):
+				world.player.grab_end()
+			if torn and _legless():
+				_topple(part, direction)
+			elif _nerve <= 0 or _life <= 0 or state in [State.COIL, State.LEAP]:
+				_fall(direction)
+			elif state != State.BITE and randf() < KNOCK * damage:
+				_fall(direction, true)
 			else:
 				Sfx.play("zombie_hit", -3.0, randf_range(0.92, 1.08))
 				# trafienie nie zawsze go zatrzymuje, a czasem tylko rozjusza
-				if state != State.BITE and randf() < 0.5:
-					_stagger(length_of("hit"))
+				if state != State.BITE and (torn or damage > 1 or randf() < 0.55):
+					_stagger(_hit_clip(part, direction), randf_range(0.62, 0.85))
 				elif state == State.CHASE and randf() < 0.35:
 					_rush = randf_range(0.8, 1.6)
 
 
+## W co trafiła kula. Leżący i czołgający się wystawiają inne części niż stojący.
+func _pick_part() -> String:
+	var odds := {"head": 10, "chest": 44, "arm.L": 15, "arm.R": 15, "thigh.L": 9, "thigh.R": 9}
+	if crawling():
+		odds = {"head": 26, "chest": 40, "arm.L": 13, "arm.R": 13, "thigh.L": 4, "thigh.R": 4}
+	elif lying():
+		odds = {"head": 12, "chest": 40, "arm.L": 10, "arm.R": 10, "thigh.L": 14, "thigh.R": 14}
+	for limb in _lost:
+		odds.erase(limb)
+	var total := 0
+	for o: int in odds.values():
+		total += o
+	var roll := randi() % total
+	for part: String in odds:
+		roll -= odds[part]
+		if roll < 0:
+			return part
+	return "chest"
+
+
+func _wound(part: String) -> Vector3:
+	match part:
+		"head":
+			return bone_position("head") + Vector3.UP * 0.1
+		"chest":
+			return bone_position("chest").lerp(bone_position("neck"), randf_range(0.2, 0.8)) + global_basis.x * randf_range(-0.14, 0.14)
+	return bone_position(part).lerp(bone_position(_next(part)), randf_range(0.5, 0.9))
+
+
+func _next(limb: String) -> String:
+	return limb.replace("arm", "fore").replace("thigh", "shin")
+
+
+## Szarpnięcie w stronę lotu kuli. Reszta ciała, której kula nie pchnęła, zostaje w tyle i leci w drugą stronę.
+func _jolt(part: String, at: Vector3, direction: Vector3, force: float) -> void:
+	var up := bone_position("neck") - bone_position("chest")
+	var wild := (direction + Vector3(randf_range(-0.25, 0.25), randf_range(-0.1, 0.2), randf_range(-0.25, 0.25))).normalized()
+	match part:
+		"head":
+			kick("head", up, wild, 17.0 * force)
+			kick("neck", up, wild, 8.0 * force)
+			kick("chest", up, wild, 3.0 * force)
+		"chest":
+			kick("chest", at - bone_position("spine"), wild, 9.0 * force)
+			kick("spine", up, wild, 5.0 * force)
+			kick("head", up, wild, -9.0 * force)
+			for s: String in [".L", ".R"]:
+				kick("arm" + s, bone_position("fore" + s) - bone_position("arm" + s), wild, -5.0 * force)
+				kick("fore" + s, bone_position("hand" + s) - bone_position("fore" + s), wild, -6.0 * force)
+		"arm.L", "arm.R":
+			var fore := _next(part)
+			kick(part, bone_position(fore) - bone_position(part), wild, 19.0 * force)
+			kick(fore, bone_position(fore.replace("fore", "hand")) - bone_position(fore), wild, -9.0 * force)
+			kick("chest", bone_position(part) - bone_position("chest"), wild, 10.0 * force)
+			kick("spine", bone_position(part) - bone_position("chest"), wild, 5.0 * force)
+			kick("head", bone_position(part) - bone_position("chest"), wild, -6.0 * force)
+		_:
+			var shin := _next(part)
+			kick(part, bone_position(shin) - bone_position(part), wild, 9.0 * force)
+			kick(shin, bone_position(shin.replace("shin", "foot")) - bone_position(shin), wild, 12.0 * force)
+			kick("spine", up, wild, -5.0 * force)
+
+
+func _hit_clip(part: String, direction: Vector3) -> String:
+	if part.begins_with("thigh"):
+		return "hit_leg_left" if part.ends_with("L") else "hit_leg_right"
+	if direction.dot(facing()) > 0.3:
+		return "hit_back"
+	match part:
+		"head": return "hit_head"
+		"arm.L": return "hit_left"
+		"arm.R": return "hit_right"
+	return ["hit", "hit_left", "hit_right"].pick_random()
+
+
+# ------------------------------------------------------- utrata ręki lub nogi ---
+func _tear_chance(limb: String, damage: int) -> float:
+	_wounds[limb] = _wounds.get(limb, 0) + damage
+	return TEAR * (_wounds[limb] * 2 - 1) if limb not in _lost else 0.0
+
+
+func _tear(limb: String, direction: Vector3) -> void:
+	_lost.append(limb)
+	_bleed = 2.6
+	var side := global_basis.x * (1.0 if limb.ends_with("L") else -1.0)
+	sever(limb, direction * randf_range(1.4, 2.6) + side * randf_range(0.3, 1.0) + Vector3.UP * randf_range(1.2, 2.4))
+	world.blood(_stump(limb), 22, direction)
+	Sfx.play("rip", 0.0, randf_range(0.9, 1.1))
+
+
+func _stump(limb: String) -> Vector3:
+	return bone_position(limb).lerp(bone_position(_next(limb)), 0.6)
+
+
+## Z kikuta przez chwilę jeszcze tryska.
+func _drip(delta: float) -> void:
+	var before := _bleed
+	_bleed = maxf(0.0, _bleed - delta)
+	if ceilf(before / 0.16) != ceilf(_bleed / 0.16):
+		var limb: String = _lost.back()
+		world.blood(_stump(limb), 3, (bone_position(_next(limb)) - bone_position(limb)).normalized())
+
+
+func _legless() -> bool:
+	return "thigh.L" in _lost or "thigh.R" in _lost
+
+
+func _armless() -> bool:
+	return "arm.L" in _lost and "arm.R" in _lost
+
+
+## Traci nogę i wali się na ziemię, ale to jeszcze nie koniec.
+func _topple(limb: String, direction: Vector3) -> void:
+	_go_down(false)
+	var left := limb == "thigh.L" if limb.begins_with("thigh") else "thigh.L" in _lost
+	play("fall_leg_left" if left else "fall_leg_right", 1.0, 0.04, true)
+	_push = direction * 1.2
+	_timer = 1.0
+	if _life <= 0 and randf() < 0.5:
+		_die()
+		return
+	_life = maxi(_life, 2)
+	_patience = randf_range(0.1, 1.2)
+
+
+func _start_crawl() -> void:
+	state = State.CRAWL
+	if not test_move(global_transform, facing() * REACH):
+		position += facing() * REACH
+	collision_layer = 4
+	collision_mask = 5
+	_timer = length_of("crawl_start")
+	_claw = 0.5
+	_strike = 0.0
+	play("crawl_start", 1.0, 0.0, true)
+	Sfx.play_any("zombie_idle", 2)
+
+
+func _crawl(player: Player, dist: float, delta: float) -> void:
+	_moans(delta)
+	_claw = maxf(0.0, _claw - delta)
+	if _timer > 0.0:
+		if _strike > 0.0:
+			turn_towards(player.global_position, 1.2 * delta)
+			_strike = maxf(0.0, _strike - delta)
+			if _strike == 0.0 and dist < 1.35 and player.grace == 0.0 and player.state in [Player.State.FREE, Player.State.AIM, Player.State.RELOAD]:
+				Sfx.play("zombie_attack", 0.0, 1.15)
+				player.damage(SNATCH_DAMAGE)
+		return
+	if dist > LOSE or player.state == Player.State.DEAD:
+		play("crawl_idle", 1.0, 0.3)
+		return
+	var off := turn_towards(player.global_position, 0.8 * delta)
+	if dist < 1.2 and off < 0.6 and _claw == 0.0:
+		_timer = length_of("crawl_bite")
+		_strike = 0.36
+		_claw = _timer + randf_range(0.5, 1.4)
+		play("crawl_bite", 1.0, 0.1, true)
+	elif dist < 0.8:
+		play("crawl_idle", 1.0, 0.25)
+	else:
+		# rusza się tylko wtedy, gdy ręka akurat ciągnie
+		var pull := absf(sin(anim.current_animation_position / anim.current_animation_length * TAU))
+		play("crawl", _pace * (0.55 if "arm.L" in _lost or "arm.R" in _lost else 1.0), 0.25)
+		velocity = facing() * CREEP * anim.speed_scale * (0.35 + pull) * (0.25 if _armless() else 1.0) * (1.0 if off < 1.0 else 0.4)
+
+
+# ------------------------------------------------------- upadek i wstawanie ---
 ## Pada tak samo, czy to już koniec, czy tylko chwila przerwy. Gracz nie ma po czym poznać.
-func _fall() -> void:
+## brief: strzał tylko zwalił go z nóg, zaraz się pozbiera.
+func _fall(direction: Vector3, brief := false) -> void:
+	var from_front := direction.dot(facing()) < 0.2
+	var on_back := state != State.LEAP and randf() < (0.8 if from_front else 0.1)
+	_go_down(on_back)
+	play("death" if _on_back else "fall_front", 1.25 if brief else 1.0, 0.05, true)
+	_push = direction * 1.6
+	if brief:
+		state = State.FALL
+		_timer = 1.15
+		_patience = randf_range(0.2, 0.9)
+		return
 	_falls += 1
-	_on_back = state != State.LEAP and randf() < 0.6
-	_snatched = false
-	collision_layer = 0
-	collision_mask = 1
-	play("death" if _on_back else "fall_front", 1.0, 0.05, true)
-	Sfx.play("zombie_death", -1.0, randf_range(0.94, 1.05))
-	get_tree().create_timer(0.85).timeout.connect(func() -> void: Sfx.play("thud", -3.0))
 	world.enemy_fell(self)
 	# pierwszy powalony w grze zawsze jeszcze wstaje
 	var returns: bool = not Game.flags.get("riser", false) or randf() < [0.65, 0.4, 0.0][mini(_falls, 3) - 1]
@@ -287,12 +518,22 @@ func _fall() -> void:
 		_die()
 		return
 	Game.flags["riser"] = true
-	state = State.FALL
 	_timer = length_of(anim.current_animation)
 	_life = maxi(_life, 2)
 	_nerve = randi_range(2, 3)
 	_lurks = randf() < 0.4
 	_patience = randf_range(9.0, 20.0) if _lurks else (randf_range(0.6, 2.5) if randf() < 0.5 else randf_range(4.0, 9.0))
+
+
+func _go_down(on_back: bool) -> void:
+	state = State.FALL
+	_on_back = on_back
+	_snatched = false
+	_lurks = false
+	collision_layer = 0
+	collision_mask = 1
+	Sfx.play("zombie_death", -1.0, randf_range(0.94, 1.05))
+	get_tree().create_timer(0.85).timeout.connect(func() -> void: Sfx.play("thud", -3.0))
 
 
 ## Chybiony skok kończy się na twarzy, ale zombie szybko się zbiera.
@@ -333,6 +574,14 @@ func _lie(player: Player, dist: float) -> void:
 
 
 func _get_up() -> void:
+	if _legless():
+		if _on_back:
+			state = State.ROLL
+			_timer = length_of("roll_over")
+			play("roll_over", 1.0, 0.0, true)
+		else:
+			_start_crawl()
+		return
 	if _on_back:
 		move_and_collide(-facing() * SLUMP)
 	collision_mask = 5
@@ -353,13 +602,18 @@ func aim_point() -> Vector3:
 	return global_position - facing() * (SLUMP + 0.35) if lying() and _on_back else (global_position + facing() * 0.35 if lying() else global_position)
 
 
-func standing() -> bool:
-	return state not in [State.FALL, State.DOWN, State.DEAD]
-
-
 func lying() -> bool:
-	return not standing()
+	return state in [State.FALL, State.DOWN, State.ROLL, State.DEAD]
+
+
+func crawling() -> bool:
+	return state == State.CRAWL
+
+
+## Stoi na nogach, choćby chwiejnie.
+func upright() -> bool:
+	return not lying() and not crawling()
 
 
 func dangerous() -> bool:
-	return state not in [State.DEAD, State.FALL, State.DOWN, State.FEEDING, State.WANDER]
+	return not lying() and state not in [State.FEEDING, State.WANDER]

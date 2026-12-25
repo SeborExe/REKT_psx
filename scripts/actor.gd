@@ -1,11 +1,12 @@
 class_name Actor
 extends CharacterBody3D
-## Postać low-poly: model, materiał w stylu PS1, animacje krokowe i kolizja.
+## Postać low-poly: model, materiał w stylu PS1, animacje z domieszką fizyki i kolizja.
 
-const ANIM_FPS := 20.0
-const LOOPS := ["idle", "idle_hurt", "walk", "run", "back", "limp", "aim_idle", "grabbed", "bite", "feed", "rush", "aim_down"]
+const ANIM_FPS := 30.0
+const LOOPS := ["idle", "idle_hurt", "walk", "run", "back", "turn", "limp", "aim_idle", "grabbed", "bite", "feed", "rush", "crawl", "crawl_idle"]
 const SHADER := preload("res://shaders/character.gdshader")
-const LIGHTS := 6
+const STIFFNESS := 190.0  # sprężyna, która cofa szarpniętą kość
+const DAMPING := 12.0
 
 var material: ShaderMaterial
 var anim: AnimationPlayer
@@ -13,10 +14,13 @@ var skeleton: Skeleton3D
 var gun: MeshInstance3D
 var radius := 0.28
 var world: World
+var lit: Lit
 
 var _anim_time := 0.0
-var _light_timer := 0.0
-var _visible_lights := {}
+var _parts := {}   # nazwa siatki: MeshInstance3D
+var _pose := {}    # kość: jej obrót z samej animacji
+var _jolts := {}   # kość: [wychylenie, prędkość] jako osie razy kąt w układzie szkieletu
+var _bends := {}   # kość: stałe wychylenie, tak samo zapisane
 
 
 ## Kierunek patrzenia: yaw 0 to +Z.
@@ -35,9 +39,11 @@ func setup(model: String, owner_world: World, solid := true) -> void:
 	for m: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
 		m.material_override = material
 		m.extra_cull_margin = 2.0
+		_parts[String(m.name)] = m
 		if m.name == "gun":
 			gun = m
-			gun.visible = false
+		m.visible = m.name != "gun" and not m.name.begins_with("stump")
+	lit = Lit.new(material)
 	skeleton = scene.find_children("*", "Skeleton3D", true, false)[0]
 	anim = scene.find_children("*", "AnimationPlayer", true, false)[0]
 	anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
@@ -80,49 +86,128 @@ func length_of(animation: String) -> float:
 	return anim.get_animation(animation).length
 
 
-## Animacja przeskakuje co 1/20 sekundy, jak w grach z tamtych lat.
+## Animacja przeskakuje co 1/30 sekundy, jak w grach z tamtych lat.
 func animate(delta: float) -> void:
 	_anim_time += delta
 	var step := 1.0 / ANIM_FPS
-	if _anim_time >= step:
-		var n := floorf(_anim_time / step)
-		_anim_time -= n * step
-		anim.advance(n * step)
+	if _anim_time < step - 0.0001:
+		return
+	var n := maxf(1.0, floorf(_anim_time / step))
+	_anim_time = maxf(0.0, _anim_time - n * step)
+	for i: int in _pose:
+		skeleton.set_bone_pose_rotation(i, _pose[i])
+	_pose.clear()
+	anim.advance(n * step)
+	_swing(minf(n * step, 0.1))
+
+
+## Dokłada do animacji wychylenia: stałe (_bends) i gasnące drgania po trafieniu (_jolts).
+func _swing(delta: float) -> void:
+	for i: int in _jolts.keys():
+		var j: Array = _jolts[i]
+		j[1] += (-STIFFNESS * j[0] - DAMPING * j[1]) * delta
+		j[0] = (j[0] + j[1] * delta).limit_length(1.5)
+		if j[0].length() < 0.004 and j[1].length() < 0.05:
+			_jolts.erase(i)
+	var bones := _jolts.keys()
+	for i: int in _bends:
+		if i not in bones:
+			bones.append(i)
+	bones.sort()  # rodzic ma zawsze mniejszy numer niż dziecko
+	for i: int in bones:
+		var turn: Vector3 = _bends.get(i, Vector3.ZERO) + (_jolts[i][0] if i in _jolts else Vector3.ZERO)
+		if turn.length() < 0.001:
+			continue
+		var up := skeleton.get_bone_parent(i)
+		var p := skeleton.get_bone_global_pose(up).basis.get_rotation_quaternion() if up >= 0 else Quaternion.IDENTITY
+		var base := skeleton.get_bone_pose_rotation(i)
+		_pose[i] = base
+		skeleton.set_bone_pose_rotation(i, (p.inverse() * Quaternion(turn.normalized(), turn.length()) * p * base).normalized())
+
+
+## Uderza w kość: arm to ramię siły od stawu do miejsca trafienia, push kierunek, speed prędkość kątowa.
+func kick(bone: String, arm: Vector3, push: Vector3, speed: float) -> void:
+	var i := bone_index(bone)
+	var axis := arm.normalized().cross(push)
+	if i < 0 or axis.length() < 0.05:
+		return
+	axis = skeleton.global_basis.orthonormalized().inverse() * axis
+	var j: Array = _jolts.get_or_add(i, [Vector3.ZERO, Vector3.ZERO])
+	j[1] += axis * speed
+
+
+## Wychyla kość na stałe o wektor (oś razy kąt) w układzie postaci: +X w lewo, +Y w górę, +Z przed siebie.
+func bend(bone: String, turn: Vector3) -> void:
+	_bends[bone_index(bone)] = turn
+
+
+func bone_index(bone: String) -> int:
+	var i := skeleton.find_bone(bone)
+	return i if i >= 0 else skeleton.find_bone(bone.replace(".", "_"))
 
 
 func bone_position(bone: String) -> Vector3:
-	var i := skeleton.find_bone(bone)
-	if i < 0:
-		i = skeleton.find_bone(bone.replace(".", "_"))
-	return skeleton.global_transform * skeleton.get_bone_global_pose(i).origin
+	return skeleton.global_transform * skeleton.get_bone_global_pose(bone_index(bone)).origin
 
 
-## Wybiera najsilniejsze lampy, które naprawdę widać z miejsca postaci.
 func update_lights(delta: float) -> void:
-	_light_timer -= delta
-	var here := global_position + Vector3.UP
-	var refresh := _light_timer <= 0.0
-	if refresh:
-		_light_timer = 0.12
-	var found: Array[Dictionary] = []
-	for l: Dictionary in world.active_lights():
-		var p: Vector3 = l["pos"]
-		var d2 := maxf(here.distance_squared_to(p), 0.4)
-		if l["power"] / d2 < 0.12:
-			continue
-		if refresh:
-			_visible_lights[p] = 1.0 if l.get("fill", false) or world.sees(here, p) else 0.0
-		var target: float = _visible_lights.get(p, 0.0)
-		var shown: float = l.get_or_add("shown%d" % get_instance_id(), target)
-		shown = move_toward(shown, target, delta * 5.0)
-		l["shown%d" % get_instance_id()] = shown
-		if shown > 0.01:
-			found.append({"p": p, "c": (l["color"] as Vector3) * l["power"] * shown, "s": l["power"] * shown / d2})
-	found.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["s"] > b["s"])
-	var pos := PackedVector3Array()
-	var col := PackedVector3Array()
-	for i in LIGHTS:
-		pos.append(found[i]["p"] if i < found.size() else Vector3.ZERO)
-		col.append(found[i]["c"] if i < found.size() else Vector3.ZERO)
-	material.set_shader_parameter("light_pos", pos)
-	material.set_shader_parameter("light_col", col)
+	lit.update(world, bone_position("chest"), delta)
+
+
+## Odrywa kończynę ("arm.L", "thigh.R"...): chowa ją, odsłania kikut i wyrzuca jej kopię w obecnej pozie.
+func sever(limb: String, push: Vector3) -> Gib:
+	var tag := limb.replace(".", "_")
+	var part: MeshInstance3D = _parts["cut_" + tag]
+	var stump: MeshInstance3D = _parts["stump_" + tag]
+	part.visible = false
+	stump.visible = true
+	var points := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	_bake(part, points, normals, uvs)
+	var from := points.size()
+	_bake(stump, points, normals, uvs)
+	# ta sama rana, odwrócona, zamyka oderwaną część
+	var next := bone_position(limb.replace("arm", "fore").replace("thigh", "shin"))
+	var along := (next - bone_position(limb)).normalized()
+	var middle := Vector3.ZERO
+	for i in range(from, points.size()):
+		middle += points[i] / (points.size() - from)
+	for i in range(from, points.size()):
+		points[i] -= along * 2.0 * along.dot(points[i] - middle)
+		normals[i] -= along * 2.0 * along.dot(normals[i])
+	var gib := Gib.new()
+	world.add_child(gib)
+	gib.setup(world, material.duplicate(), points, normals, uvs, bone_position(limb.replace("arm", "hand").replace("thigh", "foot")) - next, push)
+	world.gibs.append(gib)
+	return gib
+
+
+## Liczy położenie skóry w obecnej pozie, trójkąt po trójkącie.
+func _bake(part: MeshInstance3D, points: PackedVector3Array, normals: PackedVector3Array, uvs: PackedVector2Array) -> void:
+	var skin := part.skin
+	var pose: Array[Transform3D] = []
+	for b in skin.get_bind_count():
+		var i := skin.get_bind_bone(b)
+		if i < 0:
+			i = skeleton.find_bone(skin.get_bind_name(b))
+		pose.append(skeleton.global_transform * skeleton.get_bone_global_pose(i) * skin.get_bind_pose(b))
+	var a := part.mesh.surface_get_arrays(0)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+	var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+	var bones: PackedInt32Array = a[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+	var per := bones.size() / v.size()
+	for i: int in a[Mesh.ARRAY_INDEX]:
+		var p := Vector3.ZERO
+		var q := Vector3.ZERO
+		for k in per:
+			var w := weights[i * per + k]
+			if w > 0.0:
+				var t := pose[bones[i * per + k]]
+				p += t * v[i] * w
+				q += t.basis * n[i] * w
+		points.append(p)
+		normals.append(q.normalized())
+		uvs.append(uv[i])

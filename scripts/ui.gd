@@ -399,13 +399,16 @@ func inventory() -> String:
 
 ## Małe menu przy wybranym przedmiocie. Zwraca 0 (użyj), 1 (obejrzyj) albo -1.
 func _item_menu(cell: Panel) -> int:
-	var x := cell.position.x - 74 if cell.position.x > 200 else cell.position.x + cell.size.x + 2
-	var box := panel(Rect2(x, clampf(cell.position.y, 26, 140), 72, 36), Color(0.06, 0.02, 0.02, 0.97), RED)
-	var rows: Array[Label] = [label(box, "", Rect2(6, 2, 64, 16)), label(box, "", Rect2(6, 17, 64, 16))]
+	var x := cell.position.x - 80 if cell.position.x > 200 else cell.position.x + cell.size.x + 2
+	var box := panel(Rect2(x, clampf(cell.position.y, 26, 140), 78, 36), Color(0.06, 0.02, 0.02, 0.97), RED)
+	var arrow := label(box, ">", Rect2(6, 2, 10, 16))  # osobno, żeby napisy stały w miejscu
+	var rows: Array[Label] = [label(box, "Użyj", Rect2(16, 2, 60, 16)), label(box, "Obejrzyj", Rect2(16, 17, 60, 16))]
+	for row in rows:
+		row.autowrap_mode = TextServer.AUTOWRAP_OFF
 	var at := 0
 	while true:
+		arrow.position.y = 2 + at * 15
 		for k in 2:
-			rows[k].text = ("> " if k == at else "  ") + ["Użyj", "Obejrzyj"][k]
 			rows[k].modulate = Color.WHITE if k == at else Color(0.6, 0.6, 0.6)
 		_ecg.queue_redraw()
 		await frame()

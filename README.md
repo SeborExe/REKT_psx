@@ -4,7 +4,7 @@ Survival horror w stylu Resident Evil 2 (1998) i Silent Hill (1999). Gracz przyp
 
 Gra obejmuje całe Salt Town z zewnątrz, odtworzone z mapy oryginalnego REKT z Minecrafta: 17 lokacji, plac z fontanną, park, altanka, pola, mostek i wyspa, na którą pływa się łódką. Wnętrza budynków powstaną w następnym etapie.
 
-Wersja 0.3 poprawia rozgrywkę: realistyczne postacie, broń, która sama trzyma się bliskiego celu, zombie, które wstają po upadku i rzucają się na gracza, oraz ekwipunek z wyborem „Użyj” i „Obejrzyj”.
+Wersja 0.4 poprawia wygląd i walkę: nowe drzewa i altanka, chód i bieg z nagrań ruchu prawdziwych ludzi, strzały, które szarpią trafioną częścią ciała, oraz zombie, którym można odstrzelić rękę albo nogę. Bez nogi zombie się czołga.
 
 <img src="docs/port.png" width="32%" alt="Molo i chata rybacka"> <img src="docs/altanka.png" width="32%" alt="Zombie w altance"> <img src="docs/wyspa.png" width="32%" alt="Krzyż na wyspie">
 
@@ -42,7 +42,7 @@ Godot jest darmowy i nie ma instalatora.
 
 Działa też pad. Gdy zombie chwyci, szybko naciskaj klawisze ruchu, żeby się wyrwać. W **Opcjach** można włączyć sterowanie nowoczesne (ruch względem kamery), wyłączyć filtr CRT i zmienić ostrość postaci.
 
-Zombie po kilku strzałach pada, ale nie zawsze umiera. Leżące ciało można dobić: podejdź na dwa metry i celuj.
+Zombie po kilku strzałach pada, ale nie zawsze umiera. Leżące ciało można dobić: podejdź na dwa metry i celuj. Kula trafia w losową część ciała. Kilka trafień w tę samą rękę albo nogę zwykle ją odrywa, a zombie bez nogi dalej sunie po ziemi i łapie za kostki.
 
 <details>
 <summary>Podpowiedź: co gdzie leży</summary>
@@ -73,7 +73,7 @@ To propozycje. Każdą można zmienić.
 | Postacie | Około 4000 trójkątów, jedna tekstura 512x512, trzy odmiany zombie | Bliżej Resident Evil 3 niż Alone in the Dark, a nadal w stylu epoki. |
 | Śmierć | Powrót do ostatnio odkrytego miejsca | Zastępuje zapis, dopóki nie powstanie save room w domu nr 14. |
 
-Tła, przedmioty, dźwięk i muzyka powstały na potrzeby tej gry ze skryptów w `tools/`. Zasoby z zewnątrz są dwa. Ciała, twarze i ubrania postaci pochodzą z danych [MakeHuman](http://www.makehumancommunity.org) (domena publiczna, CC0), przerobionych i pomalowanych skryptami. Czcionka to [Jersey 10](https://fonts.google.com/specimen/Jersey+10) na licencji SIL OFL (`assets/fonts/Jersey10-OFL.txt`).
+Tła, przedmioty, dźwięk i muzyka powstały na potrzeby tej gry ze skryptów w `tools/`. Zasoby z zewnątrz są trzy. Ciała, twarze i ubrania postaci pochodzą z danych [MakeHuman](http://www.makehumancommunity.org) (domena publiczna, CC0), przerobionych i pomalowanych skryptami. Chód i bieg to nagrania z mocap.cs.cmu.edu, bazy Carnegie Mellon University (The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217). Można ich używać także w grach płatnych. Czcionka to [Jersey 10](https://fonts.google.com/specimen/Jersey+10) na licencji SIL OFL (`assets/fonts/Jersey10-OFL.txt`).
 
 ## Co jest w środku
 
@@ -102,14 +102,14 @@ python tools/blender/render.py                               # wszystkie ujęcia
 python tools/check_cameras.py                                # czy gracz jest wszędzie widoczny
 ```
 
-Ulice, budynki i kamery opisuje `tools/blender/world.py`, a klocki, z których powstają (ściany, okna, drzewa, płoty), `kit.py`. Położenia podaje się w pikselach mapy. `zones.py` sam dzieli teren między kamery. Postacie i animacje: `characters.py` (dane MakeHuman, 31 MB, pobierają się same przy pierwszym uruchomieniu). Ikony i obracane przedmioty: `items.py`. Mapa na pergaminie: `tools/ui/mapa.py`. Dźwięk: `tools/audio/synth.py` (wymaga `ffmpeg`). Logo: `tools/ui/logo.py`.
+Ulice, budynki i kamery opisuje `tools/blender/world.py`, a klocki, z których powstają (ściany, okna, ławki, płoty), `kit.py`. Drzewa i krzewy: `flora.py`. Położenia podaje się w pikselach mapy. `zones.py` sam dzieli teren między kamery. Postacie i animacje: `characters.py` (dane MakeHuman i nagrania ruchu, razem około 35 MB, pobierają się same przy pierwszym uruchomieniu). Ikony i obracane przedmioty: `items.py`. Mapa na pergaminie: `tools/ui/mapa.py`. Dźwięk: `tools/audio/synth.py` (wymaga `ffmpeg`). Logo: `tools/ui/logo.py`.
 
 ### Test
 
 ```
 godot --path . --fixed-fps 30 res://tests/playthrough.tscn -- --shots=zrzuty
 godot --path . --fixed-fps 30 res://tests/playthrough.tscn -- --shots=zrzuty --menus
-godot --headless --path . --fixed-fps 30 res://tests/combat.tscn     # 30 walk: trafienia, upadki, powroty, skoki
+godot --headless --path . --fixed-fps 30 res://tests/combat.tscn     # 30 walk: trafienia, upadki, powroty, skoki, oderwane kończyny
 godot --headless --path . --fixed-fps 30 res://tests/monkey.tscn     # 260 wędrowców szuka miejsc, w których można utknąć
 ```
 

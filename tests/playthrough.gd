@@ -411,6 +411,8 @@ func _menus() -> void:
 	for id in ["dziennik", "bandaz", "rewolwer", "naboje"]:
 		await tap("action")
 		await tap("back")
+		if id == "dziennik":
+			await shot("menu_obejrzyj")
 		await tap("action")
 		await wait(1.4)
 		await shot("ogladanie_" + id)

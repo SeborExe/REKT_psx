@@ -1,7 +1,7 @@
 extends Node
 ## Odtwarzanie dźwięków, tła dźwiękowego i muzyki.
 
-const VOICES := 10
+const VOICES := 14
 
 var _pool: Array[AudioStreamPlayer] = []
 var _next := 0

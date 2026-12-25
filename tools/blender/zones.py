@@ -4,6 +4,7 @@ import math
 import numpy as np
 from mathutils import Vector
 
+import kit
 import world
 
 STEP = 0.5
@@ -33,13 +34,17 @@ def trees():
     for ob in bpy.data.objects:
         if ob.type != "MESH" or ob.name.startswith(("grass", "wheat", "land")):
             continue
-        me, leafy = ob.data, ob.name.startswith(("oak", "pine"))
-        v = np.empty(len(me.vertices) * 3, np.float32)
-        me.vertices.foreach_get("co", v)
+        me = ob.data
+        if me.name in kit.ROUGH:
+            v, faces, idx = kit.ROUGH[me.name]
+            v = np.array([tuple(q) for q in v])
+        else:
+            v, faces, idx = np.empty(len(me.vertices) * 3, np.float32), [tuple(p.vertices) for p in me.polygons], None
+            me.vertices.foreach_get("co", v)
         M = np.array(ob.matrix_world)
         v = v.reshape(-1, 3) @ M[:3, :3].T + M[:3, 3]
         for kind in (0, 1):
-            polys = [tuple(p.vertices) for p in me.polygons if (leafy and p.material_index == 1) == bool(kind)]
+            polys = [f for i, f in enumerate(faces) if (idx is not None and idx[i] == 1) == bool(kind)]
             if polys:
                 vs, ps, n = parts[kind]
                 vs.append(v)

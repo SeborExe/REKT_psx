@@ -9,7 +9,7 @@ const PLACE := Vector2(692, 661)
 var world: World
 var rounds := 30
 var shots := ""
-var stats := {"strzały": 0, "trafione": 0, "upadki": 0, "powroty": 0, "skoki": 0, "chwyty": 0, "obrażenia": 0}
+var stats := {"strzały": 0, "trafione": 0, "upadki": 0, "podcięcia": 0, "kończyny": 0, "czołganie": 0, "powroty": 0, "skoki": 0, "chwyty": 0, "obrażenia": 0}
 var _snapped := {}
 
 
@@ -35,7 +35,8 @@ func _ready() -> void:
 	for i in rounds:
 		await _round(i)
 	print("rund: ", rounds, "  ", stats)
-	var ok: bool = stats["trafione"] >= stats["strzały"] * 0.85 and stats["powroty"] > rounds * 0.25 and stats["skoki"] > rounds * 0.15
+	var ok: bool = stats["trafione"] >= stats["strzały"] * 0.85 and stats["powroty"] > rounds * 0.25 and stats["skoki"] > rounds * 0.15 \
+		and stats["kończyny"] > rounds * 0.1 and stats["kończyny"] < rounds * 0.8
 	print("OK, walka" if ok else "BŁĄD: walka poza założeniami")
 	get_tree().quit(0 if ok else 1)
 
@@ -52,6 +53,7 @@ func _round(i: int) -> void:
 		from = pl.position + Vector3(4.6, 0, 0).rotated(Vector3.UP, randf() * TAU)
 	var z := world.add_zombie(str(i), Vector2(from.x, from.z), randf_range(-180, 180), false)
 	var last := z.state
+	var falls := 0
 	var t := 0.0
 	var hit_once := false
 	Input.action_press("aim")
@@ -64,11 +66,13 @@ func _round(i: int) -> void:
 		t += 1.0 / 30.0
 		if z.state != last:
 			match z.state:
-				Zombie.State.FALL, Zombie.State.DEAD: stats["upadki"] += 1
+				Zombie.State.FALL, Zombie.State.DEAD: stats["upadki" if z._falls > falls or z.state == Zombie.State.DEAD else "podcięcia"] += 1
+				Zombie.State.CRAWL: stats["czołganie"] += 1
 				Zombie.State.RISING: stats["powroty"] += 1
 				Zombie.State.LEAP: stats["skoki"] += 1
 				Zombie.State.BITE: stats["chwyty"] += 1
 			last = z.state
+			falls = z._falls
 			_snap(Zombie.State.keys()[z.state])
 		if z.state == Zombie.State.DEAD:
 			break
@@ -81,12 +85,13 @@ func _round(i: int) -> void:
 			if i % 3 == 2 and not hit_once and Game.hp == 100 and t < 30.0:
 				continue
 			hit_once = true
-			if tick == 0 and z.standing() and z.global_position.distance_to(pl.position) < (Player.AUTO_RANGE if i % 2 == 0 and shots == "" else 3.2) and randf() < 0.6:
+			if tick == 0 and not z.lying() and z.global_position.distance_to(pl.position) < (Player.AUTO_RANGE if i % 2 == 0 and shots == "" else 3.2) and randf() < 0.6:
 				Input.action_press("action")
 				_snap("STRZAL")
 			elif tick == 3:
 				Input.action_release("action")
 	stats["obrażenia"] += 100 - Game.hp
+	stats["kończyny"] += z._lost.size()
 	Input.action_release("aim")
 	if t >= 90.0:
 		print("runda %d: zombie wciąż żyje, stan %s, odległość %.1f" % [i, Zombie.State.keys()[z.state], z.global_position.distance_to(pl.position)])
