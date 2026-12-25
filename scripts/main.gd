@@ -251,7 +251,7 @@ func _play() -> void:
 func _atmosphere() -> void:
 	if not World.room_at(world.player.position).is_empty():
 		Sfx.ambience("amb_room", -6.0)
-		Sfx.music("music_safe", -9.0)
+		Sfx.music("music_safe", -11.0)
 		return
 	var x := World.map_px(world.player.position).x
 	Sfx.ambience("amb_port" if x < 585.0 else "amb_town", -5.0 if x < 585.0 else -3.0)

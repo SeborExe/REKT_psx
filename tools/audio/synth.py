@@ -210,28 +210,6 @@ def music_title():
     return loop(x[:int((d + 3) * SR)], 3)
 
 
-def music_safe():
-    """Bezpieczny pokój: powolne pianino i ciepłe akordy, F-dur zawieszone na kwarcie, które nigdy do końca nie wraca do domu."""
-    bar = 4.8
-    x = np.zeros(int((bar * 12 + 6) * SR)); p = np.zeros_like(x)
-    chords = [(41, 53, 57, 60, 67), (38, 53, 57, 62, 64), (34, 53, 58, 62, 69), (36, 52, 58, 60, 65), (41, 53, 57, 60, 67), (45, 52, 57, 60, 64), (34, 50, 58, 61, 65), (36, 53, 58, 60, 67),
-              (38, 50, 57, 60, 65), (43, 50, 58, 62, 65), (34, 53, 58, 60, 62), (36, 52, 55, 58, 65)]
-    lead = [((0, 81), (2.4, 79), (3.6, 77)), ((0, 76), (1.2, 77), (2.4, 72)), ((0, 74), (2.4, 77), (3.6, 81)), ((0, 79),), ((0, 84), (2.4, 81), (3.6, 79)), ((0, 76), (2.4, 72)), ((0, 73), (1.2, 77), (2.4, 82)), ((0, 79), (3.0, 77)),
-            ((0, 77), (2.4, 76), (3.6, 72)), ((0, 74), (2.4, 70)), ((0, 69), (1.2, 72), (2.4, 74)), ((0, 72), (2.4, 70), (3.6, 67))]
-    for i, (ch, notes) in enumerate(zip(chords, lead)):
-        at = i * bar
-        for m in ch[:4]:
-            put(x, tone(N(m), bar + 2.2, 1.5, 2.0), at, .085 if m > 45 else .12)
-        for k, m in enumerate((ch[1], ch[2], ch[3], ch[4], ch[3], ch[2], ch[3], ch[4])):  # rozłożony akord w lewej ręce
-            put(p, tone(N(m), 2.6, 0, 0, "piano"), at + k * bar / 8 + rng.uniform(0, .015), .10 + .03 * (k == 0))
-        put(p, tone(N(ch[0]), 4.5, 0, 0, "piano"), at, .20)
-        for t_, m in notes:
-            put(p, tone(N(m), 3.8, 0, 0, "piano"), at + t_ + .01, .26)
-    p = filt(p, 0, 2300) * (1 + .04 * np.sin(2 * np.pi * .6 * np.arange(len(p)) / SR))
-    x = filt(x, 0, 900) + reverb(p, 2.8, .5, 2000)[:len(x)] + filt(noise(len(x) / SR), 1500, 4500)[:len(x)] * .004
-    return loop(x[:int((bar * 12 + 3) * SR)], 3)
-
-
 def amb_room():
     """Ogień w piecyku, tykanie zegara i wiatr za ścianą."""
     d = 24.0
@@ -360,7 +338,7 @@ SOUNDS = {
     "hero_hurt": (lambda: voice(.42, [175, 205, 130], [A_, E_, A_], .3, .25), .75), "hero_death": (lambda: reverb(voice(1.5, [200, 170, 120, 84], [A_, A_, O_, U_], .4, .4), .8, .2), .8),
     "row": (row, .6),
     "amb_port": (amb_port, .5), "amb_town": (amb_town, .5), "music_title": (music_title, .7), "music_danger": (music_danger, .6),
-    "amb_room": (amb_room, .4), "music_safe": (music_safe, .7), "door_open": (door_open, .6), "door_shut": (door_shut, .75),
+    "amb_room": (amb_room, .4), "door_open": (door_open, .6), "door_shut": (door_shut, .75),
     "trunk_open": (trunk_open, .55), "trunk_shut": (trunk_shut, .6), "bed": (bed_creak, .5), "saved": (saved, .4),
 }
 

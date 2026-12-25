@@ -78,7 +78,7 @@ To propozycje. Każdą można zmienić.
 | Zapis | Cztery miejsca, zapis nie leczy i nic nie kosztuje | Tak jak w Resident Evil 2, tylko bez taśm do maszyny. |
 | Skrzynia | Bez dna, przekłada całą kupkę przedmiotów | Kolejne save roomy pokażą tę samą zawartość. |
 
-Tła, przedmioty, dźwięk i muzyka powstały na potrzeby tej gry ze skryptów w `tools/`. Zasoby z zewnątrz są trzy. Ciała, twarze i ubrania postaci pochodzą z danych [MakeHuman](http://www.makehumancommunity.org) (domena publiczna, CC0), przerobionych i pomalowanych skryptami. Chód i bieg to nagrania z mocap.cs.cmu.edu, bazy Carnegie Mellon University (The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217). Można ich używać także w grach płatnych. Czcionka to [Jersey 10](https://fonts.google.com/specimen/Jersey+10) na licencji SIL OFL (`assets/fonts/Jersey10-OFL.txt`).
+Tła, przedmioty, dźwięk i muzyka powstały na potrzeby tej gry ze skryptów w `tools/`. Zasoby z zewnątrz są cztery. Ciała, twarze i ubrania postaci pochodzą z danych [MakeHuman](http://www.makehumancommunity.org) (domena publiczna, CC0), przerobionych i pomalowanych skryptami. Chód i bieg to nagrania z mocap.cs.cmu.edu, bazy Carnegie Mellon University (The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217). Można ich używać także w grach płatnych. Instrumenty w muzyce save roomu to próbki FluidR3 GM (Frank Wen, licencja MIT), sam utwór jest własny. Czcionka to [Jersey 10](https://fonts.google.com/specimen/Jersey+10) na licencji SIL OFL (`assets/fonts/Jersey10-OFL.txt`).
 
 ## Co jest w środku
 
@@ -107,7 +107,7 @@ python tools/blender/render.py                               # wszystkie ujęcia
 python tools/check_cameras.py                                # czy gracz jest wszędzie widoczny
 ```
 
-Ulice, budynki i kamery opisuje `tools/blender/world.py`, a klocki, z których powstają (ściany, okna, ławki, płoty), `kit.py`. Drzewa i krzewy: `flora.py`. Położenia podaje się w pikselach mapy. `zones.py` sam dzieli teren między kamery. Postacie i animacje: `characters.py` (dane MakeHuman i nagrania ruchu, razem około 35 MB, pobierają się same przy pierwszym uruchomieniu). Ikony i obracane przedmioty: `items.py`. Mapa na pergaminie: `tools/ui/mapa.py`. Dźwięk: `tools/audio/synth.py` (wymaga `ffmpeg`). Logo: `tools/ui/logo.py`.
+Ulice, budynki i kamery opisuje `tools/blender/world.py`, a klocki, z których powstają (ściany, okna, ławki, płoty), `kit.py`. Drzewa i krzewy: `flora.py`. Położenia podaje się w pikselach mapy. `zones.py` sam dzieli teren między kamery. Postacie i animacje: `characters.py` (dane MakeHuman i nagrania ruchu, razem około 35 MB, pobierają się same przy pierwszym uruchomieniu). Ikony i obracane przedmioty: `items.py`. Mapa na pergaminie: `tools/ui/mapa.py`. Dźwięk: `tools/audio/synth.py` (wymaga `ffmpeg`), a muzyka save roomu: `tools/audio/saferoom.py` (wymaga też `fluidsynth` i próbek FluidR3 GM). Logo: `tools/ui/logo.py`.
 
 Wnętrza buduje `tools/blender/rooms.py`, każde osobno, więc zmiana pokoju trwa kilka minut. Scenę otwierania drzwi renderuje `door.py`.
 
