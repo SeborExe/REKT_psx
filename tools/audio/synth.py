@@ -114,6 +114,31 @@ def gunshot():
     return y
 
 
+def thunder():
+    """Grzmot nad zatoką: suchy trzask, a po nim długie toczenie się po niebie."""
+    x = np.zeros(int(6.5 * SR))
+    for at, g in ((0, 1.0), (.07, .6), (.16, .8), (.31, .45)):
+        put(x, filt(noise(.5), 200, 3800) * env(int(.5 * SR), .003, .07), at, g * 1.3)
+    roll = filt(noise(6.5), 22, 170) * slow(6.5, 3.2, .15, 1) * env(int(6.5 * SR), .12, 1.7)
+    return np.tanh(reverb(x, 3.0, .6, 1400)[:len(x)] * .8 + roll * 7)
+
+
+def menu_tick(k=1.0, low=0.0):
+    """Ruch w menu: stuknięcie metalu o metal, przy wyborze z głuchym uderzeniem."""
+    x = np.zeros(int(.34 * SR)); t = T(.3)
+    put(x, metal_hit([(1450 * k, .5), (2310 * k, .35), (3870 * k, .2)], .2, .016), 0, .7)
+    put(x, filt(noise(.05), 900, 5200) * env(int(.05 * SR), .0008, .008), 0, .6)
+    put(x, np.sin(2 * np.pi * 92 * k * t) * np.exp(-t / .055), .004, low)
+    return x
+
+
+def page():
+    """Przewrócona kartka."""
+    x = filt(noise(.42), 1400, 7000) * slow(.42, 38, .15, 1) * env(int(.42 * SR), .09, .10)
+    put(x, filt(noise(.08), 700, 4200) * env(int(.08 * SR), .001, .014), .24, .8)
+    return x
+
+
 def metal_hit(fs, d, dec):
     t = T(d)
     return sum(g * np.sin(2 * np.pi * f * t + i) * np.exp(-t / (dec * g ** .3)) for i, (f, g) in enumerate(fs))
@@ -786,7 +811,7 @@ SOUNDS = {
     "spider_die": (lambda: reverb(chitter(1.9, [150, 120, 80, 38, 16, 9], 2000, 6800, .7), 1.0, .28), .9), **{"spider_tap%d" % (i + 1): (lambda k=k: spider_tap(k), .5) for i, k in enumerate((1.0, .86, 1.12))}, "spit": (spit, .85), "acid": (acid, .7),
     "flutter": (flutter, .4), "meat_screech": (meat_screech, .9), "meat_hurt": (lambda: reverb(voice(.4, [380, 520, 260], [E_, A_, O_], .9, 1.0), .6, .2), .8), "snap": (snap, .85), "splat": (splat, .9),
     "locked": (lambda: reverb(np.concatenate([metal_hit([(380, 1), (860, .6), (1900, .4)], .13, .04)] * 3 + [np.zeros(2000)]), .8, .3), .6),
-    "ui_move": (lambda: tone(660, .06, .002, .05), .25), "ui_ok": (lambda: np.concatenate([tone(440, .07, .002, .03), tone(880, .16, .002, .14)]), .3), "ui_back": (lambda: np.concatenate([tone(520, .07, .002, .03), tone(300, .14, .002, .12)]), .3),
+    "ui_move": (lambda: menu_tick(1.15), .22), "ui_ok": (lambda: reverb(menu_tick(.72, 1.6), .5, .2), .5), "ui_back": (lambda: reverb(menu_tick(.55, .9), .4, .15), .38), "thunder": (thunder, .8), "page": (page, .4),
     "text": (lambda: click(1400, .004), .12), "pickup": (lambda: reverb(np.concatenate([tone(587, .09, .003, .05), tone(880, .3, .003, .26)]), .8, .3), .4),
     "zombie_idle1": (lambda: reverb(voice(1.9, [92, 118, 104, 74], [U_, O_, A_, U_], .35, .5), .7, .2), .6), "zombie_idle2": (lambda: reverb(voice(2.3, [80, 88, 126, 70], [O_, U_, O_, U_], .5, .6), .7, .2), .6),
     "zombie_attack": (lambda: reverb(voice(1.2, [120, 185, 150, 96], [O_, A_, E_, A_], .5, .8), .7, .2), .85), "zombie_scream": (lambda: reverb(voice(1.05, [210, 420, 455, 300, 170], [E_, A_, A_, E_, O_], .7, .95), .8, .28), .95), "zombie_hit": (lambda: voice(.55, [170, 140, 90], [E_, A_, O_], .5, .8), .8), "zombie_death": (lambda: reverb(voice(2.1, [165, 150, 96, 58], [A_, A_, O_, U_], .6, .9), .8, .25), .85),

@@ -6,7 +6,13 @@ const SIZE := Vector2(320, 240)
 const TEXT_SPEED := 42.0
 const CREAM := Color(0.86, 0.84, 0.76)
 const DIM := Color(0.52, 0.52, 0.50)
-const RED := Color(0.75, 0.12, 0.10)
+const RED := Color(0.78, 0.13, 0.10)
+const GOLD := Color(0.86, 0.72, 0.47)
+const FAINT := Color(0.60, 0.61, 0.63)  # mnożnik koloru wierszy, które nie są wybrane
+const STATE := [Color(0.36, 0.86, 0.44), Color(0.92, 0.70, 0.22), Color(0.95, 0.22, 0.16)]  # dobry, uwaga, zagrożenie
+const HEAD := preload("res://assets/fonts/rekt_naglowek.ttf")
+const TEXT := preload("res://assets/fonts/rekt_tekst.ttf")
+const TYPE := preload("res://assets/fonts/rekt_maszyna.ttf")
 ## about: krótki opis w ekwipunku, look: strony tekstu przy oglądaniu z bliska.
 const ITEMS := {
 	"revolver": {"name": "Rewolwer", "about": "Sześciostrzałowy. Pachnie solą i prochem.",
@@ -15,11 +21,11 @@ const ITEMS := {
 		"look": ["Tekturowe pudełko. Wieczko nasiąkło wilgocią, ale naboje w środku są suche."]},
 	"knife": {"name": "Nóż", "about": "Do ryb. Słaby, ale nie potrzebuje nabojów.",
 		"look": ["Stary nóż rybacki. Brat dostał taki sam od ojca.", "Na stojącego nie wystarczy. Ale jak już któryś leży..."]},
-	"pipe": {"name": "Metalowa rura", "about": "Szeroki zamach. Przytrzymaj cios, aby uderzyć znad głowy.",
+	"pipe": {"name": "Metalowa rura", "short": "Rura", "about": "Szeroki zamach. Przytrzymaj cios, aby uderzyć znad głowy.",
 		"look": ["Kawał stalowej rury ze złączką na końcu. Leży w rękach lepiej, niż powinna.", "Sięga dalej niż nóż i zatrzyma nawet dwóch naraz. Ale po kilku zamachach brakuje tchu."]},
 	"axe": {"name": "Siekiera", "about": "Szybsza i mocniejsza od rury, ale krótsza.",
 		"look": ["Siekiera na jesionowym trzonku. Ostrze ktoś naostrzył do gołej stali.", "Trzeba podejść bliżej niż z rurą. Za to drugiego ciosu zwykle już nie trzeba."]},
-	"rifle": {"name": "Strzelba myśliwska", "about": "Jeden cel, wielka siła. Mieści trzy naboje.",
+	"rifle": {"name": "Strzelba myśliwska", "short": "Myśliwska", "about": "Jeden cel, wielka siła. Mieści trzy naboje.",
 		"look": ["Długa stalowa lufa, orzechowe łoże i mosiężne okucia. Na blasze zamka wyryto liście dębu.", "Ładuje się ją po jednym naboju. Po każdym strzale trzeba odciągnąć kurek."]},
 	"slugs": {"name": "Naboje myśliwskie", "about": "Pasują do strzelby myśliwskiej.",
 		"look": ["Ciężkie mosiężne naboje z ołowianą kulą. Na grubego zwierza.", "Na pudełku ktoś dopisał ołówkiem: „celować w łeb”."]},
@@ -49,7 +55,6 @@ var console: Console  # gdy jest otwarta, klawisze należą do niej
 var modal := false
 var puzzle := false  # zagadka na ekranie czeka na ruch gracza
 
-var _font: Font = preload("res://assets/fonts/rekt_ui.ttf")
 var _ecg: Control
 var _ecg_box := Rect2()
 
@@ -71,34 +76,127 @@ func wait(seconds: float) -> void:
 	await get_tree().create_timer(seconds).timeout
 
 
-func label(parent: Node, text: String, rect: Rect2, color := CREAM, align := HORIZONTAL_ALIGNMENT_LEFT) -> Label:
+## Zwykły tekst. Do nagłówków, nazw i menu służy title().
+func label(parent: Node, text: String, rect: Rect2, color := CREAM, align := HORIZONTAL_ALIGNMENT_LEFT, height := 12) -> Label:
+	var l := _write(parent, text, rect, TEXT, height, color, align)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_constant_override("line_spacing", -2)
+	return l
+
+
+func title(parent: Node, text: String, rect: Rect2, height := 14, color := CREAM, align := HORIZONTAL_ALIGNMENT_LEFT) -> Label:
+	return _write(parent, text, rect, HEAD, height, color, align)
+
+
+func _write(parent: Node, text: String, rect: Rect2, font: Font, height: int, color: Color, align: HorizontalAlignment) -> Label:
 	var l := Label.new()
-	l.add_theme_font_override("font", _font)
-	l.add_theme_font_size_override("font_size", 16)
+	l.add_theme_font_override("font", font)
+	l.add_theme_font_size_override("font_size", height)
 	l.add_theme_color_override("font_color", color)
 	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
-	l.add_theme_constant_override("line_spacing", -2)
 	l.text = text
 	l.horizontal_alignment = align
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.position = rect.position
 	l.size = rect.size
 	parent.add_child(l)
 	return l
 
 
-func panel(rect: Rect2, color := Color(0.015, 0.02, 0.03, 0.86), border := Color(0.36, 0.38, 0.38)) -> Panel:
-	var p := Panel.new()
-	var s := StyleBoxFlat.new()
-	s.bg_color = color
-	s.border_color = border
-	s.set_border_width_all(1)
-	s.anti_aliasing = false
-	p.add_theme_stylebox_override("panel", s)
+## Okno w żelaznej ramce.
+func panel(rect: Rect2, parent: Node = self) -> Control:
+	var p := Control.new()
 	p.position = rect.position
 	p.size = rect.size
-	add_child(p)
+	parent.add_child(p)
+	_nine(p, "res://assets/ui/ramka.png", rect.size, 16)
 	return p
+
+
+## Grafika rozciągana jak dziewięć pól, narysowana w dwukrotnej rozdzielczości.
+func _nine(parent: Node, path: String, area: Vector2, margin: int) -> NinePatchRect:
+	var n := NinePatchRect.new()
+	n.texture = load(path)
+	n.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	n.patch_margin_left = margin
+	n.patch_margin_right = margin
+	n.patch_margin_top = margin
+	n.patch_margin_bottom = margin
+	n.scale = Vector2(0.5, 0.5)
+	n.size = area * 2.0
+	parent.add_child(n)
+	return n
+
+
+## Gładki ciemny pasek, na przykład na mapie.
+func strip(rect: Rect2, color := Color(0.05, 0.035, 0.025, 0.92)) -> ColorRect:
+	var r := ColorRect.new()
+	r.color = color
+	r.position = rect.position
+	r.size = rect.size
+	add_child(r)
+	return r
+
+
+## Obrazek na zadanym polu, wygładzony. Bez pola zajmuje cały ekran.
+func art(parent: Node, path: String, rect := Rect2(Vector2.ZERO, SIZE)) -> TextureRect:
+	var t := TextureRect.new()
+	t.texture = load(path)
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	t.position = rect.position
+	t.size = rect.size
+	parent.add_child(t)
+	return t
+
+
+## Przyciemniony ekran z oknem i nagłówkiem. Zwalnia się go w całości.
+func window(heading: String, rect: Rect2, shade := 0.62) -> ColorRect:
+	var root := black()
+	root.color = Color(0, 0, 0, shade)
+	panel(rect, root)
+	title(root, heading, Rect2(rect.position + Vector2(0, 7), Vector2(rect.size.x, 22)), 17, RED, HORIZONTAL_ALIGNMENT_CENTER)
+	_rule(root, Vector2(rect.get_center().x, rect.position.y + 31), rect.size.x - 60)
+	return root
+
+
+## Cienka linia pod nagłówkiem, zanikająca na końcach.
+func _rule(parent: Node, middle: Vector2, width: float) -> void:
+	var line := Control.new()
+	parent.add_child(line)
+	line.draw.connect(func() -> void:
+		for side: float in [-1.0, 1.0]:
+			line.draw_polyline_colors(PackedVector2Array([middle, middle + Vector2(side * width / 2.0, 0)]), PackedColorArray([Color(0.62, 0.55, 0.42, 0.7), Color(0.62, 0.55, 0.42, 0.0)]), 0.7)
+		line.draw_colored_polygon(PackedVector2Array([middle + Vector2(-2.5, 0), middle + Vector2(0, -2.5), middle + Vector2(2.5, 0), middle + Vector2(0, 2.5)]), Color(0.55, 0.10, 0.08)))
+
+
+## Mały trójkąt: dalszy ciąg tekstu albo listy.
+func _tip(parent: Node, at: Vector2, way := Vector2.DOWN, color := RED) -> Control:
+	var tip := Control.new()
+	tip.position = at
+	parent.add_child(tip)
+	var side := way.orthogonal() * 3.5
+	tip.draw.connect(func() -> void: tip.draw_colored_polygon(PackedVector2Array([side - way * 2.0, way * 3.0, -side - way * 2.0]), color))
+	return tip
+
+
+## Czerwona obwódka, która płynnie przechodzi na wybrane pole.
+func _marker(parent: Node, rect: Rect2) -> Control:
+	var m := Control.new()
+	m.position = rect.position
+	m.size = rect.size
+	parent.add_child(m)
+	_nine(m, "res://assets/ui/wybor.png", rect.size + Vector2(8, 8), 24).position = Vector2(-4, -4)
+	return m
+
+
+func _aim(marker: Control, rect: Rect2) -> void:
+	var k := 1.0 - exp(-get_process_delta_time() * 32.0)
+	marker.position = marker.position.lerp(rect.position, k)
+	marker.size = marker.size.lerp(rect.size, k)
+	(marker.get_child(0) as Control).size = (marker.size + Vector2(8, 8)) * 2.0
+	marker.modulate = Color(1.0, 0.16, 0.11) * (0.86 + 0.14 * sin(Time.get_ticks_msec() / 170.0))
+	marker.modulate.a = 1.0
 
 
 func picture(parent: Node, path: String, at: Vector2) -> TextureRect:
@@ -138,9 +236,9 @@ func _type(l: Label) -> void:
 func say(pages: Array) -> void:
 	modal = true
 	await frame()
-	var p := panel(Rect2(10, 176, 300, 56))
-	var l := label(p, "", Rect2(8, 3, 284, 50))
-	var arrow := label(p, "▼", Rect2(284, 38, 12, 14), RED)
+	var p := panel(Rect2(10, 178, 300, 56))
+	var l := label(p, "", Rect2(12, 5, 276, 46))
+	var arrow := _tip(p, Vector2(286, 45))
 	for page: String in pages:
 		l.text = page
 		arrow.visible = false
@@ -160,17 +258,17 @@ func say(pages: Array) -> void:
 func ask(question: String) -> bool:
 	modal = true
 	await frame()
-	var p := panel(Rect2(10, 176, 300, 56))
-	var l := label(p, question, Rect2(8, 3, 284, 34))
+	var p := panel(Rect2(10, 178, 300, 56))
+	var l := label(p, question, Rect2(12, 5, 276, 32))
 	await _type(l)
 	var yes := true
-	var a := label(p, "", Rect2(70, 35, 70, 16))
-	var b := label(p, "", Rect2(170, 35, 70, 16))
+	var a := title(p, "TAK", Rect2(66, 34, 70, 16), 13, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+	var b := title(p, "NIE", Rect2(164, 34, 70, 16), 13, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+	var arrow := _tip(p, Vector2(76, 44), Vector2.RIGHT)
 	while true:
-		a.text = ("> " if yes else "  ") + "TAK"
-		b.text = ("  " if yes else "> ") + "NIE"
-		a.modulate = Color.WHITE if yes else Color(0.5, 0.5, 0.5)
-		b.modulate = Color(0.5, 0.5, 0.5) if yes else Color.WHITE
+		arrow.position.x = 76 if yes else 174
+		a.modulate = Color.WHITE if yes else FAINT
+		b.modulate = FAINT if yes else Color.WHITE
 		await frame()
 		if pressed("left") or pressed("right"):
 			yes = not yes
@@ -188,71 +286,142 @@ func ask(question: String) -> bool:
 
 
 ## Dokument na papierze, strzałki przewracają strony.
-func read(title: String, pages: Array) -> void:
+func read(heading: String, pages: Array) -> void:
 	modal = true
 	await frame()
 	var shade := black()
 	shade.color = Color(0, 0, 0, 0.8)
-	var p := panel(Rect2(48, 14, 224, 212), Color(0.60, 0.55, 0.42), Color(0.30, 0.25, 0.16))
-	var ink := Color(0.13, 0.09, 0.06)
-	var t := label(p, title, Rect2(8, 6, 208, 16), Color(0.36, 0.06, 0.05), HORIZONTAL_ALIGNMENT_CENTER)
-	var l := label(p, "", Rect2(14, 28, 198, 164), ink)
-	var n := label(p, "", Rect2(8, 192, 208, 16), Color(0.32, 0.26, 0.17), HORIZONTAL_ALIGNMENT_CENTER)
-	for q: Label in [t, l, n]:
-		q.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
+	var sheet := art(shade, "res://assets/ui/papier.png", Rect2(26, 2, 268, 236))
+	sheet.stretch_mode = TextureRect.STRETCH_SCALE
+	sheet.pivot_offset = sheet.size / 2.0
+	sheet.rotation = 0.03
+	sheet.modulate.a = 0.0
+	var slide := sheet.create_tween().set_parallel().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	slide.tween_property(sheet, "modulate:a", 1.0, 0.18)
+	slide.tween_property(sheet, "rotation", 0.0, 0.25)
+	_on_paper(title(sheet, heading, Rect2(16, 15, 226, 18), 13, Color(0.42, 0.05, 0.03), HORIZONTAL_ALIGNMENT_CENTER))
+	var l := typed(sheet, "", Rect2(24, 38, 214, 164))
+	var n := _on_paper(title(sheet, "", Rect2(16, 204, 226, 16), 11, Color(0.32, 0.22, 0.12), HORIZONTAL_ALIGNMENT_CENTER))
 	var i := 0
 	while true:
 		l.text = pages[i]
-		n.text = "< %d / %d >" % [i + 1, pages.size()]
+		n.text = "‹  %d / %d  ›" % [i + 1, pages.size()] if pages.size() > 1 else ""
 		await frame()
 		if pressed("cancel") or pressed("inventory"):
 			break
 		if pressed("left") and i > 0:
 			i -= 1
-			Sfx.play("ui_move")
+			Sfx.play("page")
 		elif pressed("right") or pressed("action"):
 			if i + 1 < pages.size():
 				i += 1
-				Sfx.play("ui_move")
+				Sfx.play("page")
 			elif pressed("action"):
 				break
 	Sfx.play("ui_back")
 	shade.queue_free()
-	p.queue_free()
 	await frame()
 	modal = false
 
 
-## Podniesienie przedmiotu: ikona i pytanie jak w Resident Evil.
+## Zmniejsza napis, aż zmieści się w podanej szerokości.
+func _shrink(l: Label, height: int, width: float) -> void:
+	while height > 6 and l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, height).x > width:
+		height -= 1
+	l.add_theme_font_size_override("font_size", height)
+
+
+## Pismo maszynowe na papierze.
+func typed(parent: Node, text: String, rect: Rect2, height := 10) -> Label:
+	var l := _on_paper(_write(parent, text, rect, TYPE, height, Color(0.11, 0.075, 0.05), HORIZONTAL_ALIGNMENT_LEFT))
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_constant_override("line_spacing", 0)
+	return l
+
+
+func _on_paper(l: Label) -> Label:
+	l.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
+	return l
+
+
+## Podniesienie przedmiotu: obraca się w ramce, a pod nim pytanie jak w Resident Evil.
 func offer(item: String, amount: int) -> bool:
 	if not Game.fits(item):
 		await say(["%s. Nie mam gdzie tego schować." % ITEMS[item]["name"]])
 		return false
-	var frame_box := panel(Rect2(112, 74, 96, 72), Color(0.02, 0.03, 0.04, 0.92))
-	picture(frame_box, "res://assets/items/%s.png" % item, Vector2(16, 12))
+	var box := panel(Rect2(84, 48, 152, 116))
+	var glow := art(box, "res://assets/ui/poswiata.png", Rect2(4, 4, 144, 108))
+	glow.modulate = Color(0.55, 0.62, 0.70, 0.5)
+	_turntable(box, item, Rect2(8, 7, 136, 102))
+	box.modulate.a = 0.0
+	box.create_tween().tween_property(box, "modulate:a", 1.0, 0.2)
 	var what: String = ITEMS[item]["name"] + (" x%d" % amount if amount > 1 else "")
 	var yes := await ask("%s.\nWziąć?" % what)
-	frame_box.queue_free()
+	box.queue_free()
 	if yes:
 		Sfx.play("pickup")
 	return yes
 
 
-## Pionowe menu. Zwraca indeks albo -1 po anulowaniu. entries może być funkcją zwracającą aktualne napisy.
-func menu(entries: Callable, at: Vector2, start := 0, cancellable := true, on_side := Callable()) -> int:
+## Przedmiot, który sam się obraca. turn["at"] to numer klatki, turn["speed"] ile klatek na sekundę.
+func _turntable(parent: Node, item: String, rect: Rect2) -> Dictionary:
+	const TURNS := 24
+	const FRAME := Vector2(320, 240)
+	var turn := {"at": 0.0, "speed": 9.0}
+	var sheet := AtlasTexture.new()
+	sheet.atlas = load("res://assets/items/%s_obrot.png" % item)
+	sheet.region = Rect2(Vector2.ZERO, FRAME)
+	var view := art(parent, "res://assets/ui/poswiata.png", rect)
+	view.texture = sheet
+	var step := func() -> void:
+		turn["at"] += view.get_process_delta_time() * turn["speed"]
+		var k := posmod(int(turn["at"]), TURNS)
+		sheet.region = Rect2(Vector2(k % 6, k / 6) * FRAME, FRAME)
+	get_tree().process_frame.connect(step)
+	view.tree_exiting.connect(func() -> void: get_tree().process_frame.disconnect(step))
+	return turn
+
+
+## Pionowe menu na podanym polu. Zwraca indeks albo -1 po anulowaniu. entries zwraca aktualne napisy:
+## "NAZWA" albo "NAZWA|wartość", a przy "NAZWA|=7" wartość rysuje się jako pasek od 0 do 10.
+func menu(entries: Callable, area: Rect2, start := 0, cancellable := true, on_side := Callable(), centered := true, height := 15) -> int:
 	modal = true
 	var box := Control.new()
 	add_child(box)
-	var labels: Array[Label] = []
+	var smear := art(box, "res://assets/ui/smuga.png", Rect2(area.position, Vector2(area.size.x, height * 1.35)))
+	smear.stretch_mode = TextureRect.STRETCH_SCALE
+	var rows: Array[Dictionary] = []
 	var i := start
+	var pitch := height + 4.0
+	var side_by := HORIZONTAL_ALIGNMENT_CENTER if centered else HORIZONTAL_ALIGNMENT_LEFT
 	await frame()
+	var first := true
 	while true:
 		var names: Array = entries.call()
-		while labels.size() < names.size():
-			labels.append(label(box, "", Rect2(at.x, at.y + labels.size() * 15, 320 - at.x * 2, 16), CREAM, HORIZONTAL_ALIGNMENT_CENTER))
+		while rows.size() < names.size():
+			var at := Rect2(area.position.x + (0.0 if centered else 12.0), area.position.y + rows.size() * pitch, area.size.x - (0.0 if centered else 12.0), pitch)
+			var gauge := Control.new()
+			gauge.position = Vector2(area.end.x - 92.0, at.position.y + pitch * 0.32)
+			box.add_child(gauge)
+			var row := {"name": title(box, "", at, height, CREAM, side_by), "value": title(box, "", Rect2(at.position, at.size - Vector2(8, 0)), height, GOLD, HORIZONTAL_ALIGNMENT_RIGHT), "gauge": gauge, "level": 0}
+			gauge.draw.connect(func() -> void:
+				for k in 10:
+					gauge.draw_rect(Rect2(k * 8.5, 0, 6.5, pitch * 0.42), GOLD if k < row["level"] else Color(0.25, 0.24, 0.22)))
+			rows.append(row)
+		var target := area.position.y + i * pitch + height * 0.10
+		smear.position.y = target if first else lerpf(smear.position.y, target, 1.0 - exp(-get_process_delta_time() * 30.0))
+		smear.modulate.a = 0.88 + 0.12 * sin(Time.get_ticks_msec() / 260.0)
 		for k in names.size():
-			labels[k].text = names[k]
-			labels[k].modulate = Color.WHITE if k == i else Color(0.60, 0.61, 0.63)
+			var parts: PackedStringArray = String(names[k]).split("|")
+			var value := parts[1] if parts.size() > 1 else ""
+			rows[k]["name"].text = parts[0]
+			rows[k]["value"].text = "" if value.begins_with("=") or value == "" else "‹ %s ›" % value
+			rows[k]["gauge"].visible = value.begins_with("=")
+			rows[k]["level"] = value.trim_prefix("=").to_int()
+			rows[k]["gauge"].queue_redraw()
+			for part: String in ["name", "value", "gauge"]:
+				rows[k][part].modulate = Color(1.12, 1.10, 1.04) if k == i else FAINT
+		first = false
 		await frame()
 		var step := int(pressed("back")) - int(pressed("forward"))
 		var side := int(pressed("right")) - int(pressed("left"))
@@ -279,14 +448,20 @@ func menu(entries: Callable, at: Vector2, start := 0, cancellable := true, on_si
 func toast(text: String) -> void:
 	for old in get_tree().get_nodes_in_group("toast"):
 		old.queue_free()
-	var l := label(self, text, Rect2(10, 10, 300, 32), CREAM, HORIZONTAL_ALIGNMENT_CENTER)
-	l.add_to_group("toast")
-	l.modulate.a = 0.0
-	var t := l.create_tween()
-	t.tween_property(l, "modulate:a", 1.0, 0.4)
+	var lines := text.split("\n")
+	var band := art(self, "res://assets/ui/poswiata.png", Rect2(30, 2, 260, 20 + lines.size() * 13))
+	band.stretch_mode = TextureRect.STRETCH_SCALE
+	band.add_to_group("toast")
+	band.self_modulate = Color(0, 0, 0, 0.75)
+	title(band, lines[0], Rect2(0, 6, 260, 18), 14, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+	if lines.size() > 1:
+		label(band, lines[1], Rect2(0, 22, 260, 16), DIM, HORIZONTAL_ALIGNMENT_CENTER)
+	band.modulate.a = 0.0
+	var t := band.create_tween()
+	t.tween_property(band, "modulate:a", 1.0, 0.4)
 	t.tween_interval(2.8)
-	t.tween_property(l, "modulate:a", 0.0, 0.8)
-	t.tween_callback(l.queue_free)
+	t.tween_property(band, "modulate:a", 0.0, 0.8)
+	t.tween_callback(band.queue_free)
 
 
 ## Mapa miasteczka. Nazwy pojawiają się dopiero po odkryciu miejsca.
@@ -300,7 +475,7 @@ func town_map(player_at: Vector2, player_yaw: float) -> void:
 	var tags := {}
 	for n: int in Story.PLACES:
 		var at: Vector2 = (Story.PLACES[n]["map"] - MAP_VIEW.position) * k
-		var l := label(sheet, str(n) if n in known else "?", Rect2(at.x - 12, at.y - 9, 24, 16), Color(0.55, 0.05, 0.03) if n in known else Color(ink, 0.55), HORIZONTAL_ALIGNMENT_CENTER)
+		var l := title(sheet, str(n) if n in known else "?", Rect2(at.x - 12, at.y - 10, 24, 18), 13, Color(0.55, 0.05, 0.03) if n in known else Color(ink, 0.55), HORIZONTAL_ALIGNMENT_CENTER)
 		l.add_theme_color_override("font_shadow_color", Color(0.86, 0.78, 0.60, 0.9))
 		tags[n] = l
 	_draw_marks(sheet, k)
@@ -314,12 +489,12 @@ func town_map(player_at: Vector2, player_yaw: float) -> void:
 	sheet.add_child(me)
 	var goal := Story.goal()
 	if not goal.is_empty():
-		var top := panel(Rect2(0, 0, 320, 18), Color(0.05, 0.035, 0.025, 0.92), Color(0.05, 0.035, 0.025))
+		var top := strip(Rect2(0, 0, 320, 18))
 		label(top, goal[2], Rect2(6, 0, 308, 16), CREAM, HORIZONTAL_ALIGNMENT_CENTER)
 		tags[goal[1]].text = str(goal[1])
 		tags[goal[1]].add_theme_color_override("font_color", Color(0.75, 0.02, 0.01))
 		top.reparent(sheet)
-	var bar := panel(Rect2(0, 220, 320, 20), Color(0.05, 0.035, 0.025, 0.92), Color(0.05, 0.035, 0.025))
+	var bar := strip(Rect2(0, 220, 320, 20))
 	var text := label(bar, "", Rect2(6, 1, 230, 16))
 	label(bar, "%d/%d" % [known.size(), Story.PLACES.size()], Rect2(240, 1, 74, 16), DIM, HORIZONTAL_ALIGNMENT_RIGHT)
 	var at := -1
@@ -435,86 +610,99 @@ func _pictogram(what: String, at: Vector2) -> Array:
 
 
 # --------------------------------------------------------------- ekwipunek ---
-## Zwraca "docs", gdy gracz otworzył teczkę z dokumentami, albo "".
+## Zwraca "docs" albo "map", gdy gracz wybrał zakładkę u góry, albo "". Pola zgadzają się z tools/ui/panels.py.
 func inventory() -> String:
+	const COLS := 3
 	modal = true
 	Sfx.play("ui_ok")
 	await frame()
-	var bg := black()
-	bg.color = Color(0.022, 0.028, 0.036)
-	var left := panel(Rect2(10, 26, 112, 150), Color(0.03, 0.04, 0.05), Color(0.25, 0.28, 0.30))
-	label(self, "EKWIPUNEK", Rect2(10, 6, 110, 16), RED)
-	var folder := panel(Rect2(130, 5, 180, 18), Color(0.03, 0.04, 0.05), Color(0.2, 0.22, 0.24))
-	label(folder, "DOKUMENTY: %d" % Game.docs.size(), Rect2(8, 0, 100, 16), CREAM if Game.docs else DIM)
+	var root := art(self, "res://assets/ui/ekwipunek.png")
+	root.modulate = Color(0.0, 0.0, 0.0)
+	root.create_tween().tween_property(root, "modulate", Color.WHITE, 0.16)
+	title(root, "EKWIPUNEK", Rect2(8, 4, 102, 18), 14, RED, HORIZONTAL_ALIGNMENT_CENTER)
+	var tab := func(k: int) -> Rect2: return Rect2(116 + k * 67, 6, 63, 16)
+	var spot := func(k: int) -> Rect2: return Rect2(116 + k % COLS * 67, 27 + floorf(k / float(COLS)) * 40, 63, 37)
 	var pens: int = Game.counts.get("pen", 0)
-	label(folder, "PIÓRA: %d" % pens, Rect2(100, 0, 72, 16), CREAM if pens else DIM, HORIZONTAL_ALIGNMENT_RIGHT)
-	label(left, "STAN", Rect2(8, 4, 60, 16), DIM)
-	var names := ["DOBRY", "UWAGA", "ZAGROŻENIE"]
-	var colors := [Color(0.35, 0.75, 0.40), Color(0.85, 0.65, 0.20), Color(0.85, 0.18, 0.14)]
-	var state := label(left, "", Rect2(8, 62, 98, 16))
+	for t: Array in [[0, "Papiery", str(Game.docs.size()), not Game.docs.is_empty()], [1, "Mapa", "", true], [2, "Pióra", str(pens), pens > 0]]:
+		var r: Rect2 = tab.call(t[0])
+		title(root, t[1], Rect2(r.position + Vector2(5, -1), r.size), 11, CREAM if t[3] else DIM)
+		title(root, t[2], Rect2(r.position + Vector2(0, -1), r.size - Vector2(5, 0)), 11, GOLD if t[3] else DIM, HORIZONTAL_ALIGNMENT_RIGHT)
+	root.add_child(Portrait.new(Rect2(10, 29, 98, 94)))
 	_ecg = Control.new()
-	_ecg_box = Rect2(8, 24, 96, 34)
+	_ecg_box = Rect2(10, 132, 98, 26)
 	_ecg.draw.connect(_draw_ecg)
-	left.add_child(_ecg)
-	label(left, "BROŃ", Rect2(8, 86, 60, 16), DIM)
-	var held := picture(left, "res://assets/items/knife.png", Vector2(8, 98))
-	var ammo := label(left, "", Rect2(70, 118, 40, 16))
-	var info := panel(Rect2(10, 182, 300, 50), Color(0.03, 0.04, 0.05), Color(0.25, 0.28, 0.30))
-	var text := label(info, "", Rect2(8, 2, 284, 46))
+	root.add_child(_ecg)
+	var state := title(root, "", Rect2(12, 130, 94, 14), 10, CREAM, HORIZONTAL_ALIGNMENT_RIGHT)
+	var held := title(root, "", Rect2(14, 166, 92, 16), 11)
+	var ammo := title(root, "", Rect2(14, 166, 91, 16), 11, GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
+	var heading := title(root, "", Rect2(16, 192, 220, 18), 14, GOLD)
+	var hint := label(root, "", Rect2(150, 194, 155, 14), DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
+	var text := label(root, "", Rect2(16, 207, 290, 28))
 	var grid := Control.new()
-	add_child(grid)
+	root.add_child(grid)
 	var selected := 0
+	var marker := _marker(root, spot.call(0))
 	var result := ""
 	var rebuild := true
-	var nodes: Array[Panel] = []
 	while true:
 		if rebuild:
 			rebuild = false
-			for n in nodes:
+			for n in grid.get_children():
 				n.queue_free()
-			nodes = []
-			for k in Game.POCKETS:
-				var item: String = Game.items[k] if k < Game.items.size() else ""
-				nodes.append(_cell(Rect2(130 + (k % 2) * 92, 26 + floorf(k / 2.0) * 26, 88, 25), item, Game.counts.get(item, 0)))
-		for k in nodes.size():
-			(nodes[k].get_theme_stylebox("panel") as StyleBoxFlat).border_color = RED if k == selected else Color(0.2, 0.22, 0.24)
-		(folder.get_theme_stylebox("panel") as StyleBoxFlat).border_color = RED if selected < 0 else Color(0.2, 0.22, 0.24)
+			for k in Game.items.size():
+				_cell(grid, spot.call(k), Game.items[k], Game.counts.get(Game.items[k], 0))
+		_aim(marker, tab.call(-1 - selected) if selected < 0 else spot.call(selected))
 		var c := Game.condition()
-		state.text = names[c]
-		state.add_theme_color_override("font_color", colors[c])
-		held.visible = Game.weapon != ""
-		if held.visible:
-			held.texture = load("res://assets/items/%s.png" % Game.weapon)
+		state.text = ["DOBRY", "UWAGA", "ZAGROŻENIE"][c]
+		state.add_theme_color_override("font_color", STATE[c])
+		held.text = ITEMS[Game.weapon].get("short", ITEMS[Game.weapon]["name"]) if Game.weapon != "" else "Gołe ręce"
 		ammo.text = _load_text(Game.weapon)
 		var current: String = Game.items[selected] if selected >= 0 and selected < Game.items.size() else ""
-		text.text = ("Listy i notatki z miasteczka." if Game.docs else "Teczka jest pusta.") if selected < 0 else "%s\n%s" % [ITEMS[current]["name"], ITEMS[current]["about"]] if current != "" else ""
+		var about: Array = ["", ""]
+		if selected >= 0:
+			about = [ITEMS[current]["name"], ITEMS[current]["about"]] if current != "" else about
+		else:
+			about = [["Papiery", "Listy i notatki z miasteczka." if Game.docs else "Teczka jest pusta."], ["Mapa", "Salt Town i wszystko, co na niej zaznaczyłem."],
+				["Pióra", ITEMS["pen"]["about"] if pens else "Nie mam czym pisać. Bez pióra nie zapiszę gry."]][-1 - selected]
+		heading.text = about[0]
+		text.text = about[1]
+		hint.text = "" if about[0] == "" or selected == -3 and pens == 0 else ("Akcja: wybierz" if selected >= 0 else ("Akcja: obejrzyj" if selected == -3 else "Akcja: otwórz"))
 		_ecg.queue_redraw()
 		await frame()
 		if pressed("cancel") or pressed("inventory"):
 			break
 		var move := Vector2i(int(pressed("right")) - int(pressed("left")), int(pressed("back")) - int(pressed("forward")))
 		if move != Vector2i.ZERO:
-			if selected < 0:  # z teczki w dół do pierwszego rzędu, w górę do ostatniego
-				selected = 0 if move.y > 0 else (Game.POCKETS - 2 if move.y < 0 else -1)
-			elif move.y != 0 and (selected + move.y * 2 < 0 or selected + move.y * 2 >= Game.POCKETS):
-				selected = -1
+			if selected < 0:  # z zakładki w dół do pierwszego rzędu, w górę do ostatniego
+				var col := -1 - selected
+				if move.y != 0:
+					selected = col if move.y > 0 else Game.POCKETS - COLS + col
+				else:
+					selected = -1 - posmod(col + move.x, COLS)
+			elif move.y != 0 and (selected + move.y * COLS < 0 or selected + move.y * COLS >= Game.POCKETS):
+				selected = -1 - selected % COLS
 			else:
-				selected = posmod(selected + move.x + move.y * 2, Game.POCKETS)
+				selected = posmod(selected + move.x + move.y * COLS, Game.POCKETS)
 			Sfx.play("ui_move")
 		elif pressed("action") and selected < 0:
-			if Game.docs:
+			if selected == -3 and pens > 0:
 				Sfx.play("ui_ok")
-				result = "docs"
+				await examine("pen")
+			elif selected == -2 or selected == -1 and Game.docs:
+				Sfx.play("ui_ok")
+				result = "map" if selected == -2 else "docs"
 				break
-			Sfx.play("ui_back")
+			else:
+				Sfx.play("ui_back")
 		elif pressed("action") and current != "":
 			Sfx.play("ui_ok")
-			var choice := await _item_menu(nodes[selected])
+			var choice := await _item_menu(current, spot.call(selected))
 			if choice == 0:
 				var answer := _use(current)
 				rebuild = true
 				if answer != "":
 					text.text = answer
+					hint.text = ""
 					Sfx.play("ui_back")
 					await frame()
 					while not (pressed("action") or pressed("cancel")):
@@ -531,36 +719,74 @@ func inventory() -> String:
 	return result
 
 
-## Teczka: lista znalezionych dokumentów, każdy można przeczytać jeszcze raz.
+## Teczka: po lewej lista znalezionych dokumentów, po prawej początek wybranego.
 func documents() -> void:
-	var bg := black()
-	bg.color = Color(0.022, 0.028, 0.036)
-	label(bg, "DOKUMENTY", Rect2(0, 14, 320, 16), RED, HORIZONTAL_ALIGNMENT_CENTER)
-	picture(bg, "res://assets/items/book.png", Vector2(128, 34))
+	modal = true
+	var bg := art(self, "res://assets/ui/blacha.png")
+	title(bg, "DOKUMENTY", Rect2(20, 4, 200, 20), 14, RED)
+	title(bg, "%d z %d" % [Game.docs.size(), Story.DOCS.size()], Rect2(194, 5, 106, 16), 11, DIM, HORIZONTAL_ALIGNMENT_RIGHT)
+	var pitch := minf(20.0, 192.0 / Game.docs.size())
+	var rows: Array[Label] = []
+	for k in Game.docs.size():
+		rows.append(title(bg, _named(Game.docs[k]), Rect2(22, 33 + k * pitch, 134, 18), 11))
+		_shrink(rows[k], 11, 128.0)
+	var sheet := art(bg, "res://assets/ui/papier.png", Rect2(160, 38, 146, 180))
+	sheet.stretch_mode = TextureRect.STRETCH_SCALE
+	sheet.pivot_offset = sheet.size / 2.0
+	sheet.rotation = 0.035
+	var top := _on_paper(title(sheet, "", Rect2(12, 13, 118, 14), 10, Color(0.42, 0.05, 0.03), HORIZONTAL_ALIGNMENT_CENTER))
+	var start := typed(sheet, "", Rect2(15, 30, 114, 132), 8)
+	start.clip_text = true
+	var marker := _marker(bg, Rect2(18, 33, 136, 17))
 	var at := 0
 	while true:
-		at = await menu(func() -> Array: return Game.docs.map(func(id: String) -> String: return Story.DOCS[id]["title"]), Vector2(0, 94), at)
-		if at < 0:
+		await frame()
+		_aim(marker, Rect2(18, 33 + at * pitch, 136, 17))
+		var doc: Dictionary = Story.DOCS[Game.docs[at]]
+		top.text = doc["title"]
+		_shrink(top, 10, 116.0)
+		start.text = doc["pages"][0]
+		for k in rows.size():
+			rows[k].modulate = Color.WHITE if k == at else FAINT
+		var step := int(pressed("back")) - int(pressed("forward"))
+		if step != 0:
+			at = posmod(at + step, rows.size())
+			Sfx.play("page")
+		elif pressed("cancel") or pressed("inventory"):
+			Sfx.play("ui_back")
 			break
-		await read(Story.DOCS[Game.docs[at]]["title"], Story.DOCS[Game.docs[at]]["pages"])
+		elif pressed("action"):
+			Sfx.play("ui_ok")
+			await read(doc["title"], doc["pages"])
+			modal = true
 	bg.queue_free()
+	await frame()
+	modal = false
 
 
-## Kratka z ikoną przedmiotu i liczbą sztuk.
-func _cell(rect: Rect2, item: String, count: int) -> Panel:
-	var cell := panel(rect, Color(0.03, 0.04, 0.05), Color(0.2, 0.22, 0.24))
-	if item == "":
-		return cell
-	var icon := picture(cell, "res://assets/items/%s.png" % item, Vector2((rect.size.x - 32.0) / 2.0 - 2.0, 0))
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.size = Vector2(32, 24)
-	if item == Game.weapon:
-		(cell.get_theme_stylebox("panel") as StyleBoxFlat).bg_color = Color(0.13, 0.03, 0.03)
+## Tytuł dokumentu na liście: tylko pierwsza litera jest wielka.
+func _named(doc: String) -> String:
+	var t: String = Story.DOCS[doc]["title"]
+	return t.left(1) + t.substr(1).to_lower()
+
+
+## Zawartość kratki: ikona i liczba sztuk. Sama kratka jest już na obrazie w tle.
+func _cell(parent: Node, rect: Rect2, item: String, count: int) -> void:
+	var cell := Control.new()
+	cell.position = rect.position
+	cell.size = rect.size
+	parent.add_child(cell)
+	if item == Game.weapon:  # broń w ręku leży na podświetlonym polu
+		var glow := art(cell, "res://assets/ui/poswiata.png", Rect2(Vector2.ZERO, rect.size))
+		glow.stretch_mode = TextureRect.STRETCH_SCALE
+		glow.modulate = Color(0.75, 0.07, 0.04, 0.55)
+	art(cell, "res://assets/items/%s.png" % item, Rect2(Vector2(2, 1), rect.size - Vector2(4, 2)))
 	if _load_text(item) != "":
 		count = Game.rounds(item)
 	if _load_text(item) != "" or AMMO.has(item) or count > 1:
-		label(cell, str(count), Rect2(rect.size.x - 28, 9, 24, 14), CREAM, HORIZONTAL_ALIGNMENT_RIGHT)
-	return cell
+		var n := title(cell, str(count), Rect2(0, rect.size.y - 16, rect.size.x - 4, 16), 12, Color(0.75, 0.22, 0.15) if count == 0 else CREAM, HORIZONTAL_ALIGNMENT_RIGHT)
+		n.add_theme_constant_override("outline_size", 4)
+		n.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 
 
 ## "3/6" dla broni palnej, a dla noża i zwykłych rzeczy nic.
@@ -571,48 +797,53 @@ func _load_text(item: String) -> String:
 
 ## Skrzynia jak w Resident Evil: po lewej kieszenie, po prawej skrzynia, akcja przekłada całą kupkę.
 func trunk() -> void:
-	const ROWS := 6
+	const ROWS := 4
+	const COLS := 3
 	modal = true
 	Sfx.play("trunk_open", -4.0)
 	await frame()
-	var bg := black()
-	bg.color = Color(0.030, 0.024, 0.020)
-	var heads: Array[Label] = [label(self, "EKWIPUNEK", Rect2(10, 5, 142, 16)), label(self, "SKRZYNIA", Rect2(168, 5, 142, 16))]
-	var info := panel(Rect2(10, 182, 300, 50), Color(0.03, 0.04, 0.05), Color(0.25, 0.28, 0.30))
-	var text := label(info, "", Rect2(8, 2, 284, 46))
-	var up := label(self, "▲", Rect2(228, 14, 16, 12), RED)
-	var down := label(self, "▼", Rect2(228, 170, 16, 12), RED)
-	var at := Vector2i.ZERO  # kolumny 0 i 1 to kieszenie, 2 i 3 to skrzynia
+	var root := art(self, "res://assets/ui/skrzynia.png")
+	var heads: Array[Label] = [title(root, "KIESZENIE", Rect2(16, 4, 100, 18), 14), title(root, "SKRZYNIA", Rect2(172, 4, 100, 18), 14)]
+	var full := title(root, "", Rect2(84, 5, 64, 16), 11, DIM, HORIZONTAL_ALIGNMENT_RIGHT)
+	var heading := title(root, "", Rect2(16, 192, 200, 18), 14, GOLD)
+	var hint := label(root, "", Rect2(150, 194, 155, 14), DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
+	var text := label(root, "", Rect2(16, 207, 290, 28))
+	var grid := Control.new()
+	root.add_child(grid)
+	var up := _tip(root, Vector2(302, 14), Vector2.UP)
+	var down := _tip(root, Vector2(290, 14))
+	var spot := func(c: Vector2i) -> Rect2: return Rect2((10 if c.x < COLS else 166) + c.x % COLS * 49, 27 + c.y * 39, 46, 36)
+	var at := Vector2i.ZERO  # kolumny od 0 do 2 to kieszenie, dalsze to skrzynia
+	var marker := _marker(root, spot.call(at))
 	var top := 0
 	var note := ""
-	var cells := {}
 	var rebuild := true
 	while true:
 		var stored: Array = Game.box.keys()
-		var rows := maxi(ROWS, ceili((stored.size() + 1) / 2.0))
+		var rows := maxi(ROWS, ceili((stored.size() + 1) / float(COLS)))
 		if rebuild:
 			rebuild = false
-			for c: Panel in cells.values():
+			for c in grid.get_children():
 				c.queue_free()
-			cells = {}
 			for y in ROWS:
-				for x in 4:
-					var k := y * 2 + x if x < 2 else (y + top) * 2 + x - 2
-					var list: Array = Game.items if x < 2 else stored
-					var item: String = list[k] if k < list.size() else ""
-					var count: int = Game.counts.get(item, 0) if x < 2 else Game.box.get(item, 0)
-					cells[Vector2i(x, y)] = _cell(Rect2((10 if x < 2 else 24) + x * 72, 26 + y * 26, 70, 25), item, count)
-		var inside := at.x >= 2
-		for c: Vector2i in cells:
-			(cells[c].get_theme_stylebox("panel") as StyleBoxFlat).border_color = RED if c == at else Color(0.2, 0.22, 0.24)
+				for x in COLS * 2:
+					var k := y * COLS + x if x < COLS else (y + top) * COLS + x - COLS
+					var list: Array = Game.items if x < COLS else stored
+					if k < list.size():
+						_cell(grid, spot.call(Vector2i(x, y)), list[k], Game.counts.get(list[k], 0) if x < COLS else Game.box[list[k]])
+		_aim(marker, spot.call(at))
+		var inside := at.x >= COLS
 		for i in 2:
-			heads[i].modulate = Color(0.95, 0.25, 0.2) if inside == (i == 1) else Color(0.55, 0.55, 0.55)
+			heads[i].modulate = Color(1.0, 0.32, 0.24) if inside == (i == 1) else FAINT
+		full.text = "%d / %d" % [Game.items.size(), Game.POCKETS]
 		up.visible = top > 0
 		down.visible = top + ROWS < rows
-		var index := (at.y + top) * 2 + at.x - 2 if inside else at.y * 2 + at.x
+		var index := (at.y + top) * COLS + at.x - COLS if inside else at.y * COLS + at.x
 		var from: Array = stored if inside else Game.items
 		var current: String = from[index] if index < from.size() else ""
-		text.text = note if note != "" else ("%s\n%s" % [ITEMS[current]["name"], "Akcja: zabierz ze skrzyni" if inside else "Akcja: schowaj do skrzyni"] if current != "" else "")
+		heading.text = ITEMS[current]["name"] if current != "" else ""
+		hint.text = ("Akcja: zabierz" if inside else "Akcja: schowaj") if current != "" else ""
+		text.text = note if note != "" else (ITEMS[current]["about"] if current != "" else "")
 		await frame()
 		var move := Vector2i(int(pressed("right")) - int(pressed("left")), int(pressed("back")) - int(pressed("forward")))
 		if pressed("cancel") or pressed("inventory"):
@@ -620,9 +851,9 @@ func trunk() -> void:
 		elif move != Vector2i.ZERO:
 			note = ""
 			Sfx.play("ui_move")
-			at.x = posmod(at.x + move.x, 4)
+			at.x = posmod(at.x + move.x, COLS * 2)
 			at.y += move.y
-			if at.x >= 2 and at.y in [-1, ROWS]:  # skrzynia nie ma dna, więc jej lista się przewija
+			if at.x >= COLS and at.y in [-1, ROWS]:  # skrzynia nie ma dna, więc jej lista się przewija
 				top = clampi(top + move.y, 0, rows - ROWS)
 				at.y = clampi(at.y, 0, ROWS - 1)
 				rebuild = true
@@ -633,7 +864,7 @@ func trunk() -> void:
 			elif not Game.retrieve(current):
 				note = "Mam pełne kieszenie."
 			Sfx.play("ui_ok" if note == "" else "ui_back")
-			top = clampi(top, 0, maxi(0, ceili((Game.box.size() + 1) / 2.0) - ROWS))
+			top = clampi(top, 0, maxi(0, ceili((Game.box.size() + 1) / float(COLS)) - ROWS))
 			rebuild = true
 	Sfx.play("trunk_shut", -4.0)
 	for n: Node in get_children():
@@ -643,38 +874,37 @@ func trunk() -> void:
 
 
 ## Lista zapisów. Przy zapisie można wybrać każde miejsce, przy wczytywaniu tylko zajęte. Zwraca numer albo 0.
-func slots(title: String, saving: bool) -> int:
+func slots(heading: String, saving: bool) -> int:
 	modal = true
 	await frame()
-	var bg := black()
-	bg.color = Color(0.022, 0.028, 0.036)
-	label(bg, title, Rect2(10, 8, 300, 16), RED, HORIZONTAL_ALIGNMENT_CENTER)
+	var bg := art(self, "res://assets/ui/blacha.png")
+	title(bg, heading, Rect2(20, 4, 200, 20), 14, RED)
 	var saves: Array[Dictionary] = []
-	var boxes: Array[Panel] = []
+	var spot := func(i: int) -> Rect2: return Rect2(18, 31 + i * 48.5, 284, 46)
 	for i in Game.SLOTS:
 		var d := Game.read_save(i + 1)
 		saves.append(d)
-		var p := panel(Rect2(20, 32 + i * 46, 280, 42), Color(0.03, 0.04, 0.05))
-		p.reparent(bg)
-		boxes.append(p)
-		label(p, str(i + 1), Rect2(8, 11, 16, 16), DIM)
+		var p := panel(spot.call(i), bg)
+		title(p, str(i + 1), Rect2(8, 11, 16, 24), 17, DIM, HORIZONTAL_ALIGNMENT_CENTER)
 		if d.is_empty():
-			label(p, "Pusty", Rect2(30, 11, 200, 16), DIM)
+			title(p, "Pusty", Rect2(94, 14, 150, 18), 13, DIM)
 			continue
+		var photo := art(p, "res://assets/backgrounds/%s.png" % d.get("camera", "schron_zeszyt"), Rect2(30, 6, 45.3, 34))
+		photo.modulate = Color(1.15, 1.1, 1.0)
 		var t := int(d["state"]["played"])
-		label(p, d["place"], Rect2(30, 3, 180, 16))
-		label(p, d["date"], Rect2(30, 20, 180, 16), DIM)
-		label(p, "%d:%02d:%02d" % [t / 3600, t / 60 % 60, t % 60], Rect2(200, 3, 72, 16), CREAM, HORIZONTAL_ALIGNMENT_RIGHT)
-		label(p, "%d/%d miejsc" % [d["found"], Story.PLACES.size()], Rect2(180, 20, 92, 16), DIM, HORIZONTAL_ALIGNMENT_RIGHT)
+		title(p, d["place"], Rect2(86, 4, 186, 18), 13)
+		label(p, d["date"], Rect2(86, 23, 120, 16), DIM, HORIZONTAL_ALIGNMENT_LEFT, 11)
+		title(p, "%d:%02d:%02d" % [t / 3600, t / 60 % 60, t % 60], Rect2(200, 4, 73, 18), 13, GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
+		label(p, "%d/%d miejsc" % [d["found"], Story.PLACES.size()], Rect2(180, 23, 93, 16), DIM, HORIZONTAL_ALIGNMENT_RIGHT, 11)
 	var at := 0
 	if not saving:  # od razu najnowszy zapis
 		for i in saves.size():
 			if not saves[i].is_empty() and (saves[at].is_empty() or saves[i]["date"] > saves[at]["date"]):
 				at = i
+	var marker := _marker(bg, spot.call(at))
 	var result := 0
 	while true:
-		for i in boxes.size():
-			(boxes[i].get_theme_stylebox("panel") as StyleBoxFlat).border_color = RED if i == at else Color(0.2, 0.22, 0.24)
+		_aim(marker, spot.call(at))
 		await frame()
 		var step := int(pressed("back")) - int(pressed("forward"))
 		if step != 0:
@@ -810,7 +1040,7 @@ func bars() -> Control:
 
 ## Podpis w scenkach. Znika sam albo po wciśnięciu akcji. Zwraca true, gdy gracz przerwał całą scenkę.
 func caption(text: String, seconds: float) -> bool:
-	var l := label(self, text, Rect2(10, 208, 300, 30), CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+	var l := label(self, text, Rect2(10, 208, 300, 30), CREAM, HORIZONTAL_ALIGNMENT_CENTER, 13)
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	var t := 0.0
 	var skipped := false
@@ -830,15 +1060,17 @@ func caption(text: String, seconds: float) -> bool:
 ## Podsumowanie po zakończeniu dema.
 func ending() -> void:
 	modal = true
-	black()
-	picture(self, "res://assets/ui/logo.png", Vector2(32, 22))
-	label(self, "KONIEC DEMA", Rect2(0, 104, 320, 16), RED, HORIZONTAL_ALIGNMENT_CENTER)
-	label(self, Story.THE_END, Rect2(0, 120, 320, 16), CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+	var bg := art(self, "res://assets/ui/menu.png")
+	bg.modulate = Color(0.34, 0.34, 0.36)
+	art(self, "res://assets/ui/logo.png", Rect2(70, 2, 180, 81))
+	title(self, "KONIEC DEMA", Rect2(0, 84, 320, 24), 20, RED, HORIZONTAL_ALIGNMENT_CENTER)
+	label(self, Story.THE_END, Rect2(0, 109, 320, 16), CREAM, HORIZONTAL_ALIGNMENT_CENTER, 13)
+	var box := panel(Rect2(62, 132, 196, 88))
 	var t := int(Game.played)
 	for row: Array in [[0, "Czas", "%d:%02d:%02d" % [t / 3600, t / 60 % 60, t % 60]], [1, "Odkryte miejsca", "%d z %d" % [Game.places_found(), Story.PLACES.size()]],
 			[2, "Pokonane zombie", str(Game.kills())], [3, "Dokumenty", "%d z %d" % [Game.docs.size(), Story.DOCS.size()]]]:
-		label(self, row[1], Rect2(70, 148 + row[0] * 15, 140, 16), DIM)
-		label(self, row[2], Rect2(190, 148 + row[0] * 15, 60, 16), CREAM, HORIZONTAL_ALIGNMENT_RIGHT)
+		title(box, row[1], Rect2(16, 8 + row[0] * 17, 120, 18), 13, CREAM)
+		title(box, row[2], Rect2(80, 8 + row[0] * 17, 100, 18), 13, GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
 	await wait(1.5)
 	while not (pressed("action") or pressed("cancel")):
 		await frame()
@@ -846,18 +1078,22 @@ func ending() -> void:
 
 
 ## Małe menu przy wybranym przedmiocie. Zwraca 0 (użyj), 1 (obejrzyj) albo -1.
-func _item_menu(cell: Panel) -> int:
-	var x := cell.position.x - 80 if cell.position.x > 200 else cell.position.x + cell.size.x + 2
-	var box := panel(Rect2(x, clampf(cell.position.y, 26, 140), 78, 36), Color(0.06, 0.02, 0.02, 0.97), RED)
-	var arrow := label(box, ">", Rect2(6, 2, 10, 16))  # osobno, żeby napisy stały w miejscu
-	var rows: Array[Label] = [label(box, "Użyj", Rect2(16, 2, 60, 16)), label(box, "Obejrzyj", Rect2(16, 17, 60, 16))]
-	for row in rows:
-		row.autowrap_mode = TextServer.AUTOWRAP_OFF
+func _item_menu(item: String, cell: Rect2) -> int:
+	var verb := "Użyj"
+	if Game.WEAPONS.has(item):
+		verb = "Załaduj" if Game.weapon == item and not Game.melee() else "Do ręki"
+	elif AMMO.has(item):
+		verb = "Załaduj"
+	var x := cell.position.x - 78 if cell.position.x > 220 else cell.end.x + 3
+	var box := panel(Rect2(x, clampf(cell.position.y - 2, 27, 140), 76, 44))
+	var smear := art(box, "res://assets/ui/smuga.png", Rect2(6, 6, 66, 17))
+	smear.stretch_mode = TextureRect.STRETCH_SCALE
+	var rows: Array[Label] = [title(box, verb, Rect2(13, 5, 60, 16), 13), title(box, "Obejrzyj", Rect2(13, 21, 60, 16), 13)]
 	var at := 0
 	while true:
-		arrow.position.y = 2 + at * 15
+		smear.position.y = 7 + at * 16
 		for k in 2:
-			rows[k].modulate = Color.WHITE if k == at else Color(0.6, 0.6, 0.6)
+			rows[k].modulate = Color.WHITE if k == at else FAINT
 		_ecg.queue_redraw()
 		await frame()
 		if pressed("forward") or pressed("back"):
@@ -908,36 +1144,29 @@ func _load(gun: String) -> String:
 	return ""
 
 
-## Oglądanie z bliska: przedmiot obraca się na czarnym tle, strzałki obracają go ręcznie.
+## Oglądanie z bliska: przedmiot obraca się w świetle lampy, strzałki obracają go ręcznie.
 func examine(item: String) -> void:
-	const TURNS := 24
 	var shade := black()
-	var sheet := AtlasTexture.new()
-	sheet.atlas = load("res://assets/items/%s_obrot.png" % item)
-	var view := TextureRect.new()
-	view.texture = sheet
-	view.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	view.position = Vector2(80, 32)
-	shade.add_child(view)
-	label(shade, ITEMS[item]["name"], Rect2(0, 8, 320, 16), RED, HORIZONTAL_ALIGNMENT_CENTER)
-	var box := panel(Rect2(10, 176, 300, 56))
-	var l := label(box, "", Rect2(8, 3, 284, 50))
+	var glow := art(shade, "res://assets/ui/poswiata.png", Rect2(10, 8, 300, 180))
+	glow.stretch_mode = TextureRect.STRETCH_SCALE
+	glow.modulate = Color(0.34, 0.38, 0.44, 0.75)
+	var turn := _turntable(shade, item, Rect2(52, 20, 216, 162))
+	title(shade, ITEMS[item]["name"], Rect2(0, 6, 320, 22), 17, RED, HORIZONTAL_ALIGNMENT_CENTER)
+	label(shade, "‹ › obrót", Rect2(230, 160, 78, 14), DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
+	var box := panel(Rect2(10, 178, 300, 56), shade)
+	var l := label(box, "", Rect2(12, 5, 276, 46))
 	var pages: Array = ITEMS[item]["look"].duplicate()
 	if _load_text(item) != "":
 		pages.append("Załadowane naboje: %s." % _load_text(item).replace("/", " z "))
 	var page := 0
 	var shown := 0.0
-	var turn := 0.0
 	l.text = pages[0]
 	l.visible_characters = 0
 	await frame()
 	while true:
-		var dt := get_process_delta_time()
 		var side := Input.get_axis("left", "right")
-		turn += dt * (14.0 * side if side != 0.0 else 4.0)
-		var k := posmod(int(turn), TURNS)
-		sheet.region = Rect2(k % 6 * 160, floorf(k / 6.0) * 120, 160, 120)
-		shown += dt * TEXT_SPEED
+		turn["speed"] = 16.0 * side if side != 0.0 else 5.0
+		shown += get_process_delta_time() * TEXT_SPEED
 		l.visible_characters = mini(int(shown), l.text.length())
 		await frame()
 		if pressed("cancel") or pressed("inventory"):
@@ -954,21 +1183,25 @@ func examine(item: String) -> void:
 				break
 	Sfx.play("ui_back")
 	shade.queue_free()
-	box.queue_free()
 	await frame()
 
 
+## Kardiomonitor: siatka, gasnący ślad i kropka na jego początku.
 func _draw_ecg() -> void:
 	var c := Game.condition()
-	var color: Color = [Color(0.35, 0.85, 0.42), Color(0.9, 0.7, 0.2), Color(0.95, 0.2, 0.15)][c]
-	var amp: float = [13.0, 9.0, 5.0][c]
+	var color: Color = STATE[c]
+	var amp: float = [9.0, 7.0, 4.5][c]
 	var rate: float = [1.0, 1.35, 1.9][c]
-	_ecg.draw_rect(_ecg_box, Color(0.0, 0.015, 0.01))
+	for x in range(1, 10):
+		_ecg.draw_line(_ecg_box.position + Vector2(x * 9.8, 0), _ecg_box.position + Vector2(x * 9.8, _ecg_box.size.y), Color(color, 0.07), 0.5)
+	for y in range(1, 3):
+		_ecg.draw_line(_ecg_box.position + Vector2(0, y * 8.7), _ecg_box.position + Vector2(_ecg_box.size.x, y * 8.7), Color(color, 0.07), 0.5)
 	var t := Time.get_ticks_msec() / 1000.0
-	var w := int(_ecg_box.size.x)
+	var w := _ecg_box.size.x
 	var head := fposmod(t * 60.0, w)
 	var last := Vector2.ZERO
-	for x in w:
+	for i in int(w) * 2:
+		var x := i * 0.5
 		var age := fposmod(head - x, w)
 		var beat := fposmod((t * 60.0 - age) / 60.0 * rate, 1.0)
 		var y := 0.0
@@ -977,7 +1210,9 @@ func _draw_ecg() -> void:
 		elif beat < 0.17: y = lerpf(1.0, -0.6, (beat - 0.11) / 0.06)
 		elif beat < 0.21: y = lerpf(-0.6, 0.0, (beat - 0.17) / 0.04)
 		elif beat < 0.42 and beat > 0.30: y = 0.25 * sin((beat - 0.30) / 0.12 * PI)
-		var p := _ecg_box.position + Vector2(x, _ecg_box.size.y * 0.55 - y * amp)
-		if x > 0 and age < w - 6:
-			_ecg.draw_line(last, p, Color(color, clampf(1.0 - age / w, 0.0, 1.0)), 1.0)
+		var p := _ecg_box.position + Vector2(x, _ecg_box.size.y * 0.66 - y * amp)
+		if i > 0 and age < w - 6.0:
+			var k := clampf(1.0 - age / w, 0.0, 1.0)
+			_ecg.draw_line(last, p, Color(color, k * 0.22), 2.6)
+			_ecg.draw_line(last, p, Color(color.lightened(0.25 * k), k), 1.0)
 		last = p

@@ -437,8 +437,10 @@ const LOOK := {
 const ALL_FOUND := ["Obszedłem całe Salt Town. Siedemnaście miejsc.", "Większość drzwi wciąż jest zamknięta. Na razie."]
 const THE_END := "Ciąg dalszy nastąpi."
 
-const CONTROLS_TANK := "W/S  do przodu / do tyłu\nA/D  obrót\nShift  bieg     Q  zwrot w tył\nE lub Spacja  akcja / strzał\nCtrl lub prawy przycisk myszy  celowanie\nR  przeładowanie     F lub 1-6  broń\nM  mapa     Tab  ekwipunek     Esc  pauza"
-const CONTROLS_MODERN := "WSAD  ruch względem kamery\nShift  bieg     Q  zwrot w tył\nE lub Spacja  akcja / strzał\nCtrl lub prawy przycisk myszy  celowanie\nR  przeładowanie     F lub 1-6  broń\nM  mapa     Tab  ekwipunek     Esc  pauza"
+const CONTROLS_TANK := [["W / S", "do przodu i do tyłu"], ["A / D", "obrót"], ["Shift", "bieg"], ["Q", "zwrot w tył"], ["E, Spacja", "akcja, strzał, cios"], ["Ctrl, prawy przycisk", "celowanie"],
+	["R", "przeładowanie"], ["F, 1-6", "wybór broni"], ["M", "mapa"], ["Tab", "ekwipunek"], ["Esc", "pauza, wstecz"]]
+const CONTROLS_MODERN := [["WSAD", "ruch względem kamery"], ["Shift", "bieg"], ["Q", "zwrot w tył"], ["E, Spacja", "akcja, strzał, cios"], ["Ctrl, prawy przycisk", "celowanie"],
+	["R", "przeładowanie"], ["F, 1-6", "wybór broni"], ["M", "mapa"], ["Tab", "ekwipunek"], ["Esc", "pauza, wstecz"]]
 
 
 ## Pierwszy niezałatwiony cel z GOALS albo pusta tablica.

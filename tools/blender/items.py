@@ -1,6 +1,6 @@
-"""Przedmioty do ekwipunku: ikony 64x48 i arkusze obrotu do oglądania (24 klatki po 160x120, 6 w rzędzie).
+"""Przedmioty do ekwipunku: ikony 120x72 i arkusze obrotu do oglądania (24 klatki po 320x240, 6 w rzędzie).
 
-    python items.py [revolver ammo knife pipe axe shotgun shells rifle slugs book bandage crowbar shop_key church_key clock_hand]
+    python items.py [revolver ammo knife pipe axe shotgun shells rifle slugs book bandage crowbar shop_key church_key clock_hand] [--ikony]
 """
 import math
 import os
@@ -12,7 +12,7 @@ sys.path.insert(0, HERE)
 
 import bpy
 from mathutils import Matrix, Vector
-from PIL import Image
+from PIL import Image, ImageFilter
 
 import kit
 from kit import bx, flat, lathe, metal, planks, rod, sweep, text
@@ -208,6 +208,33 @@ def clock_hand():
 
 ITEMS = {"crowbar": (crowbar, 12, 2.5), "shop_key": (shop_key, 16, 2.5), "church_key": (church_key, 16, 2.4), "clock_hand": (clock_hand, 14, 2.5), "revolver": (revolver, 14, 2.75), "shotgun": (shotgun, 14, 3.1), "shells": (shells, 24, 2.4), "rifle": (rifle, 14, 3.35), "slugs": (slugs, 24, 2.4), "axe": (axe, 14, 3.0), "knife": (knife, 14, 2.6), "pipe": (pipe, 14, 3.75), "ammo": (ammo, 28, 2.5), "book": (book, 22, 2.35), "pen": (pen, 10, 2.5), "bandage": (bandage, 24, 2.2)}
 TURNS, COLS = 24, 6
+ICON, ROOM = (120, 72), (110, 62)  # rozmiar ikony i miejsce, które ma w niej zająć przedmiot
+VIEW = (320, 240)
+SLANT = 21
+
+
+def frame_up(s, cam, path):
+    """Kadruje ikonę tak, żeby przedmiot wypełnił ją od brzegu do brzegu. Długą broń kładzie na ukos."""
+    seen = lambda: bpy.ops.render.render(write_still=True) and Image.open(path).getchannel("A").point(lambda v: 255 if v > 40 else 0).getbbox()
+    x0, y0, x1, y1 = seen()
+    if x1 - x0 > 2.4 * (y1 - y0):
+        cam.matrix_world = cam.matrix_world @ Matrix.Rotation(math.radians(-SLANT), 4, "Z")
+        x0, y0, x1, y1 = seen()
+    cam.data.shift_x += ((x0 + x1) / 2 - ICON[0] / 2) / ICON[0]
+    cam.data.shift_y -= ((y0 + y1) / 2 - ICON[1] / 2) / ICON[0]
+    k = max((x1 - x0) / ROOM[0], (y1 - y0) / ROOM[1])
+    cam.data.ortho_scale *= k
+    cam.data.shift_x /= k
+    cam.data.shift_y /= k
+
+
+def shadow(path):
+    """Cień rzucony na dno przegródki."""
+    im = Image.open(path).convert("RGBA")
+    dark = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    dark.putalpha(im.getchannel("A").transform(im.size, Image.AFFINE, (1, 0, -2, 0, 1, -4)).filter(ImageFilter.GaussianBlur(2.2)).point(lambda v: int(v * .8)))
+    Image.alpha_composite(dark, im).save(path)
+
 
 
 def main(only):
@@ -237,25 +264,33 @@ def main(only):
         s.render.film_transparent = True
         s.render.use_persistent_data = True
         s.view_settings.view_transform = "AgX"
-        s.render.resolution_x, s.render.resolution_y, s.render.resolution_percentage = 64, 48, 100
+        s.render.resolution_x, s.render.resolution_y, s.render.resolution_percentage = *ICON, 100
         s.render.image_settings.file_format, s.render.image_settings.color_mode = "PNG", "RGBA"
         s.render.filepath = os.path.join(OUT, name + ".png")
+        c.data.ortho_scale = size * 1.7
+        s.cycles.samples = 8
+        frame_up(s, c, s.render.filepath)
+        s.cycles.samples = 96
         bpy.ops.render.render(write_still=True)
+        shadow(s.render.filepath)
+        if ICONS_ONLY:
+            continue
         # arkusz obrotu
         s.cycles.samples = 24
-        s.render.resolution_x, s.render.resolution_y = 160, 120
-        c.data.ortho_scale = 3.1
-        sheet = Image.new("RGBA", (160 * COLS, 120 * (TURNS // COLS)))
+        s.render.resolution_x, s.render.resolution_y = VIEW
+        c.data.ortho_scale, c.data.shift_x, c.data.shift_y = 3.1, 0, 0
+        sheet = Image.new("RGBA", (VIEW[0] * COLS, VIEW[1] * (TURNS // COLS)))
         with tempfile.TemporaryDirectory() as tmp:
             for i in range(TURNS):
                 pivot.rotation_euler = (0, 0, 2 * math.pi * i / TURNS)
                 s.render.filepath = os.path.join(tmp, "%02d.png" % i)
                 bpy.ops.render.render(write_still=True)
-                sheet.paste(Image.open(s.render.filepath), (i % COLS * 160, i // COLS * 120))
-        alpha = sheet.getchannel("A").point(lambda v: 255 if v > 110 else 0)
-        sheet = sheet.convert("RGB").quantize(160, dither=Image.Dither.NONE).convert("RGB")
+                sheet.paste(Image.open(s.render.filepath), (i % COLS * VIEW[0], i // COLS * VIEW[1]))
+        alpha = sheet.getchannel("A")
+        sheet = sheet.convert("RGB").quantize(256, dither=Image.Dither.NONE).convert("RGB")
         sheet.putalpha(alpha)
         sheet.save(os.path.join(OUT, name + "_obrot.png"))
 
 
-main(sys.argv[1:])
+ICONS_ONLY = "--ikony" in sys.argv
+main([a for a in sys.argv[1:] if not a.startswith("--")])

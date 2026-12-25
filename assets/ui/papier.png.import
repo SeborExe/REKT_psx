@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://mxksenjw4nf6"
-path="res://.godot/imported/tytul_depth.png-f05eb92a4bc68947453f4cb0800f405b.ctex"
+uid="uid://dscd1ocj2qg3f"
+path="res://.godot/imported/papier.png-59bb85f6203285b1f766e4d218f2e7d5.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/backgrounds/tytul_depth.png"
-dest_files=["res://.godot/imported/tytul_depth.png-f05eb92a4bc68947453f4cb0800f405b.ctex"]
+source_file="res://assets/ui/papier.png"
+dest_files=["res://.godot/imported/papier.png-59bb85f6203285b1f766e4d218f2e7d5.ctex"]
 
 [params]
 

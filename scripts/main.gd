@@ -25,6 +25,8 @@ var _leave := ""  # "dead", "title", "end" albo "jump", gdy konsola zaczyna od i
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color.BLACK)
 	_view = SubViewport.new()
+	_view.size = Vector2i(640, 480)
+	_view.scaling_3d_mode = Viewport.SCALING_3D_MODE_NEAREST
 	_view.size_2d_override = Vector2i(320, 240)
 	_view.size_2d_override_stretch = true
 	_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -39,6 +41,7 @@ func _ready() -> void:
 	_shader = ShaderMaterial.new()
 	_shader.shader = preload("res://shaders/screen.gdshader")
 	_shader.set_shader_parameter("source", _view.get_texture())
+	_shader.set_shader_parameter("resolution", Vector2(_view.size))
 	_screen.material = _shader
 	add_child(_screen)
 	var layer := CanvasLayer.new()
@@ -63,10 +66,7 @@ func _fit() -> void:
 func _process(delta: float) -> void:
 	_shader.set_shader_parameter("fade", _fade)
 	_shader.set_shader_parameter("crt", Game.crt)
-	var pixels := Vector2i(640, 480) if Game.sharp else Vector2i(320, 240)
-	if _view.size != pixels:
-		_view.size = pixels
-		_shader.set_shader_parameter("resolution", Vector2(pixels))
+	_view.scaling_3d_scale = 1.0 if Game.sharp else 0.5  # napisy i ekwipunek zawsze są w 640x480
 	if world and _leave == "":
 		Game.played += delta
 	if world == null or world.player == null or _busy:
@@ -112,32 +112,37 @@ func _title() -> bool:
 	_fade = 0.0
 	Sfx.ambience("amb_port", -12.0)
 	Sfx.music("music_title", -3.0)
-	ui.picture(ui, "res://assets/backgrounds/tytul.png", Vector2.ZERO).modulate = Color(0.58, 0.58, 0.62)
-	ui.picture(ui, "res://assets/ui/logo.png", Vector2(32, 24))
-	ui.label(ui, "SALT TOWN", Rect2(0, 112, 320, 16), Ui.CREAM, HORIZONTAL_ALIGNMENT_CENTER)
-	ui.label(ui, "demo 1.4", Rect2(200, 222, 114, 16), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT)
+	var harbour := Harbour.new()
+	ui.add_child(harbour)
+	ui.art(ui, "res://assets/ui/logo.png", Rect2(2, 4, 240, 108))
+	var place := ui.title(ui, "S A L T   T O W N", Rect2(22, 104, 200, 18), 13, Ui.GOLD)
+	place.modulate.a = 0.9
+	ui.label(ui, "demo 1.5", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
+	ui.label(ui, "Strzałki: wybór     Enter: zatwierdź", Rect2(16, 224, 200, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_LEFT, 10)
 	fade(1.0, 1.5)
 	var fresh := true
-	var entries := ["NOWA GRA", "WCZYTAJ GRĘ", "OPCJE", "STEROWANIE", "WYJŚCIE"]
+	var entries := ["Nowa gra", "Wczytaj grę", "Opcje", "Sterowanie", "Wyjście"]
 	if not Game.any_save():
-		entries.erase("WCZYTAJ GRĘ")
+		entries.erase("Wczytaj grę")
 	var at := entries.size() - 4  # gdy jest zapis, od razu wskazuje wczytanie
 	while true:
-		at = await ui.menu(func() -> Array: return entries, Vector2(0, 144), at, false)
+		at = await ui.menu(func() -> Array: return entries, Rect2(14, 219 - entries.size() * 20, 128, 100), at, false, Callable(), false, 16)
 		match entries[at]:
-			"NOWA GRA": break
-			"WCZYTAJ GRĘ":
+			"Nowa gra": break
+			"Wczytaj grę":
 				if await _load_menu():
 					fresh = false
 					break
-			"OPCJE": await _options()
-			"STEROWANIE": await _controls()
-			"WYJŚCIE":
+			"Opcje": await _options()
+			"Sterowanie": await _controls()
+			"Wyjście":
 				await fade(0.0, 0.5)
 				get_tree().quit()
 	Sfx.play("gunshot", -8.0, 0.7)
 	Sfx.music("")
-	await fade(0.0, 1.4)
+	harbour.strike(-4.0, 1.8)
+	await ui.wait(0.35)
+	await fade(0.0, 1.5)
 	_clear_ui()
 	return fresh
 
@@ -148,16 +153,15 @@ func _load_menu() -> bool:
 
 
 func _options() -> void:
-	var shade := ui.black()
-	shade.color = Color(0, 0, 0, 0.82)
+	var shade := ui.window("OPCJE", Rect2(30, 34, 260, 164))
 	var names := func() -> Array:
 		return [
-			"STEROWANIE: < %s >" % ("NOWOCZESNE" if Game.modern_controls else "KLASYCZNE"),
-			"POSTACIE: < %s >" % ("OSTRE" if Game.sharp else "PIKSELOWE"),
-			"FILTR CRT: < %s >" % ("TAK" if Game.crt else "NIE"),
-			"PEŁNY EKRAN: < %s >" % ("TAK" if Game.fullscreen else "NIE"),
-			"GŁOŚNOŚĆ: < %d >" % Game.volume,
-			"WRÓĆ",
+			"Sterowanie|%s" % ("nowoczesne" if Game.modern_controls else "klasyczne"),
+			"Postacie|%s" % ("ostre" if Game.sharp else "pikselowe"),
+			"Filtr CRT|%s" % ("tak" if Game.crt else "nie"),
+			"Pełny ekran|%s" % ("tak" if Game.fullscreen else "nie"),
+			"Głośność|=%d" % Game.volume,
+			"Wróć",
 		]
 	var change := func(i: int, side: int) -> void:
 		match i:
@@ -169,7 +173,7 @@ func _options() -> void:
 		Game.apply_settings()
 	var at := 0
 	while true:
-		at = await ui.menu(names, Vector2(0, 70), maxi(at, 0), true, change)
+		at = await ui.menu(names, Rect2(46, 74, 228, 120), maxi(at, 0), true, change, false)
 		if at in [-1, 5]:
 			break
 		change.call(at, 1)
@@ -178,21 +182,23 @@ func _options() -> void:
 
 
 func _controls() -> void:
-	var shade := ui.black()
-	shade.color = Color(0, 0, 0, 0.82)
-	var l := ui.label(ui, Story.CONTROLS_MODERN if Game.modern_controls else Story.CONTROLS_TANK, Rect2(24, 50, 280, 150))
+	var shade := ui.window("STEROWANIE", Rect2(26, 12, 268, 216))
+	var rows: Array = Story.CONTROLS_MODERN if Game.modern_controls else Story.CONTROLS_TANK
+	for i in rows.size():
+		var y := 51.0 + i * 170.0 / rows.size()
+		ui.title(shade, rows[i][0], Rect2(34, y, 122, 16), 12, Ui.GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
+		ui.label(shade, rows[i][1], Rect2(166, y + 1.0, 124, 16))
 	await ui.frame()
 	while not (ui.pressed("action") or ui.pressed("cancel")):
 		await ui.frame()
 	Sfx.play("ui_back")
-	l.queue_free()
 	shade.queue_free()
 	await ui.frame()
 
 
 func _intro() -> void:
 	ui.black()
-	var l := ui.label(ui, "", Rect2(30, 88, 260, 80), Ui.CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+	var l := ui.label(ui, "", Rect2(30, 86, 260, 80), Ui.CREAM, HORIZONTAL_ALIGNMENT_CENTER, 14)
 	Sfx.ambience("amb_port", -8.0)
 	for page: String in Story.INTRO:
 		l.text = page
@@ -696,8 +702,14 @@ func _map() -> void:
 func _inventory() -> void:
 	_busy = true
 	_freeze()
-	while await ui.inventory() == "docs":
-		await ui.documents()
+	while true:
+		var tab := await ui.inventory()
+		if tab == "docs":
+			await ui.documents()
+		elif tab == "map":
+			await ui.town_map(World.map_px(world.player.position), world.player.yaw)
+		else:
+			break
 	await _thaw()
 	_busy = false
 
@@ -705,11 +717,10 @@ func _inventory() -> void:
 func _pause() -> void:
 	_busy = true
 	_freeze()
-	var shade := ui.black()
-	shade.color = Color(0, 0, 0, 0.7)
+	var shade := ui.window("PAUZA", Rect2(80, 54, 160, 126), 0.55)
 	var at := 0
 	while true:
-		at = await ui.menu(func() -> Array: return ["WRÓĆ DO GRY", "OPCJE", "STEROWANIE", "EKRAN TYTUŁOWY"], Vector2(0, 86), maxi(at, 0))
+		at = await ui.menu(func() -> Array: return ["Wróć do gry", "Opcje", "Sterowanie", "Ekran tytułowy"], Rect2(90, 93, 140, 80), maxi(at, 0))
 		if at == 1:
 			await _options()
 		elif at == 2:
@@ -983,7 +994,7 @@ func _notebook(spot: Dictionary) -> void:
 	Sfx.play("quill", -2.0)
 	await ui.wait(2.1)
 	Game.take("pen")
-	var ok := Game.save_game(slot, Story.ROOMS[spot["room"]]["name"], p.position, p.yaw)
+	var ok := Game.save_game(slot, Story.ROOMS[spot["room"]]["name"], p.position, p.yaw, spot["camera"])
 	if ok:
 		Sfx.play("saved", -3.0)
 		ui.toast("Gra zapisana. Pióra: %d" % (pens - 1))
@@ -1046,19 +1057,25 @@ func _done(id: String) -> void:
 ## Zwraca true, gdy gra ma ruszyć dalej: z ostatniego punktu albo z zapisu.
 func _game_over() -> bool:
 	ui.black()
-	ui.label(ui, "NIE ŻYJESZ", Rect2(0, 100, 320, 16), Ui.RED, HORIZONTAL_ALIGNMENT_CENTER)
+	var glow := ui.art(ui, "res://assets/ui/poswiata.png", Rect2(-60, -40, 440, 240))
+	glow.stretch_mode = TextureRect.STRETCH_SCALE
+	glow.modulate = Color(0.30, 0.02, 0.02, 0.8)
+	var words := ui.art(ui, "res://assets/ui/smierc.png", Rect2(15, 40, 290, 95))
+	words.pivot_offset = Vector2(145, 40)
+	words.scale = Vector2(0.92, 0.92)
+	words.create_tween().tween_property(words, "scale", Vector2(1.04, 1.04), 14.0)
 	Sfx.ambience("")
 	await fade(1.0, 1.2)
-	var entries := ["OSTATNI PUNKT", "WCZYTAJ GRĘ", "EKRAN TYTUŁOWY"]
+	var entries := ["Ostatni punkt", "Wczytaj grę", "Ekran tytułowy"]
 	if not Game.any_save():
-		entries.erase("WCZYTAJ GRĘ")
+		entries.erase("Wczytaj grę")
 	var at := 0
 	while true:
-		at = await ui.menu(func() -> Array: return entries, Vector2(0, 150), at, false)
-		if entries[at] != "WCZYTAJ GRĘ" or await _load_menu():
+		at = await ui.menu(func() -> Array: return entries, Rect2(90, 152, 140, 60), at, false)
+		if entries[at] != "Wczytaj grę" or await _load_menu():
 			break
-	if entries[at] == "OSTATNI PUNKT":
+	if entries[at] == "Ostatni punkt":
 		Game.restore_checkpoint()
 	await fade(0.0, 0.8)
 	_clear_ui()
-	return entries[at] != "EKRAN TYTUŁOWY"
+	return entries[at] != "Ekran tytułowy"

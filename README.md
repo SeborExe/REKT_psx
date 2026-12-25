@@ -4,7 +4,9 @@ Survival horror w stylu Resident Evil 2 (1998) i Silent Hill (1999). Gracz przyp
 
 Gra obejmuje całe Salt Town z zewnątrz, odtworzone z mapy oryginalnego REKT z Minecrafta: 17 lokacji, plac z fontanną, park, altanka, pola, mostek i wyspa, na którą pływa się łódką. Do kilku budynków można wejść, reszta otworzy się w następnych etapach.
 
-Wersja 1.4 zmienia zapis gry. Zapisuje się w zeszycie na stole w save roomie, a każdy wpis zużywa jedno pióro. Dwa pióra leżą na stoliku obok, pięć innych czeka w miasteczku i domach. Pióra trafiają do teczki, więc nie zajmują miejsca w ekwipunku. Broń biała zadaje około 15% mniej obrażeń, a przytrzymany cios od razu idzie znad głowy, bez kawałka zamachu w bok.
+Wersja 1.5 daje grze nowe menu i ekwipunek. Ekran tytułowy to nocne molo: bohater patrzy na solny krzyż na wyspie, po wodzie płynie mgła, latarnia przygasa, a gdy uderza błyskawica, widać, kto stoi wokół krzyża i w wodzie. Logo jest z zardzewiałego żelaza, soli i krwi. Ekwipunek leży w starej stalowej płycie, ma większe ikony, zakładki z papierami, mapą i piórami oraz bohatera w 3D, który trzyma aktualną broń i słania się, gdy jest ranny. Podnoszone przedmioty obracają się w ramce. Skrzynia, zapisy, dokumenty, opcje, pauza, ekran śmierci i zakończenie wyglądają tak samo. Napisy i ekwipunek są zawsze w 640x480, także przy pikselowych postaciach.
+
+Wersja 1.4 zmieniła zapis gry. Zapisuje się w zeszycie na stole w save roomie, a każdy wpis zużywa jedno pióro. Dwa pióra leżą na stoliku obok, pięć innych czeka w miasteczku i domach. Pióra trafiają do teczki, więc nie zajmują miejsca w ekwipunku. Broń biała zadaje około 15% mniej obrażeń, a przytrzymany cios od razu idzie znad głowy, bez kawałka zamachu w bok.
 
 Wersja 1.3 poprawiła trzymanie dwururki i strzelby myśliwskiej: w spoczynku broń leży skośnie przed ciałem, a lewa dłoń obejmuje ją od spodu, przy celowaniu kolba opiera się o prawy bark. Krew zostaje teraz na otoczeniu. Po każdym trafieniu tryska z rany na to, co stoi za przeciwnikiem: na ściany, podłogę i meble, a ze ścian spływa zaciekami. Im mocniejsza broń, tym większy ślad. Pająki brudzą na zielono. Plamy nie znikają, dopóki nie wczyta się gry od nowa (świat pamięta 240 ostatnich).
 
@@ -32,7 +34,7 @@ Wersja 0.4 poprawiła wygląd i walkę: nowe drzewa i altanka, chód i bieg z na
 
 ### Najprościej: gotowy plik, bez Godota
 
-1. Weź plik `REKT-demo-1.4-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`.
+1. Weź plik `REKT-demo-1.5-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`.
 2. Windows może pokazać niebieskie okno „System Windows ochronił ten komputer”, bo plik nie jest podpisany cyfrowo. Kliknij **Więcej informacji**, a potem **Uruchom mimo to**.
 
 ### Z kodu źródłowego, w Godocie
@@ -126,7 +128,7 @@ To propozycje. Każdą można zmienić.
 | Temat | Co wybrałem | Dlaczego |
 | --- | --- | --- |
 | Tła | Obrazy renderowane w Blenderze, postacie 3D | Tak działał Resident Evil 2. Pozwala na dużo więcej szczegółów niż pełne 3D z Silent Hill. |
-| Obraz | Tła 320x240, postacie 640x480 (jak w pecetowym Resident Evil 2) albo 320x240, proporcje 4:3, 15-bitowy kolor z ditheringiem, drgające wierzchołki | Parametry PlayStation 1. |
+| Obraz | Tła 320x240, postacie 640x480 (jak w pecetowym Resident Evil 2) albo 320x240, menu i ekwipunek 640x480, proporcje 4:3, 15-bitowy kolor z ditheringiem, drgające wierzchołki | Parametry PlayStation 1. |
 | Sterowanie | Domyślnie „czołgowe” | Tak jak w obu oryginałach. Przy stałych kamerach nie gubi kierunku po cięciu. |
 | Skala | Jeden piksel zdjęcia z lotu ptaka to 16 cm | Ulice mają szerokość do walki i ucieczki, a przejście całości nie nuży. |
 | Teren | Miasteczko jest płaskie, wzgórza zaczynają się za płotami | Przy stałych kamerach schody terenu z Minecrafta utrudniałyby chodzenie. |
@@ -144,7 +146,7 @@ To propozycje. Każdą można zmienić.
 | Wieprz | Szarżuje prosto, bez chwytania | Ma być groźny i szybki, ale uczciwy: parsknięcie zawsze zapowiada szarżę. |
 | Skrzynia | Bez dna, przekłada całą kupkę przedmiotów | Kolejne save roomy pokażą tę samą zawartość. |
 
-Tła, przedmioty, dźwięk i muzyka powstały na potrzeby tej gry ze skryptów w `tools/`. Zasoby z zewnątrz są cztery. Modele postaci wygenerowano w [Meshy](https://www.meshy.ai) na płatnym planie autora gry, a skrypty uprościły je, przemalowały i podłączyły do szkieletu gry. Chód i bieg to nagrania z mocap.cs.cmu.edu, bazy Carnegie Mellon University (The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217). Można ich używać także w grach płatnych. Instrumenty w muzyce save roomu to próbki FluidR3 GM (Frank Wen, licencja MIT), sam utwór jest własny. Czcionka to [Jersey 10](https://fonts.google.com/specimen/Jersey+10) na licencji SIL OFL (`assets/fonts/Jersey10-OFL.txt`).
+Tła, przedmioty, dźwięk i muzyka powstały na potrzeby tej gry ze skryptów w `tools/`. Zasoby z zewnątrz są cztery. Modele postaci wygenerowano w [Meshy](https://www.meshy.ai) na płatnym planie autora gry, a skrypty uprościły je, przemalowały i podłączyły do szkieletu gry. Chód i bieg to nagrania z mocap.cs.cmu.edu, bazy Carnegie Mellon University (The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217). Można ich używać także w grach płatnych. Instrumenty w muzyce save roomu to próbki FluidR3 GM (Frank Wen, licencja MIT), sam utwór jest własny. Czcionki to [Alegreya SC](https://fonts.google.com/specimen/Alegreya+SC), [Crimson Text](https://fonts.google.com/specimen/Crimson+Text) i [Courier Prime](https://fonts.google.com/specimen/Courier+Prime) na licencji SIL OFL (`assets/fonts/*-OFL.txt`).
 
 ## Co jest w środku
 
@@ -175,7 +177,9 @@ python tools/check_cameras.py                                # czy gracz jest ws
 
 Ulice, budynki i kamery opisuje `tools/blender/world.py`, a klocki, z których powstają (ściany, okna, ławki, płoty), `kit.py`. Drzewa i krzewy: `flora.py`. Położenia podaje się w pikselach mapy. `zones.py` sam dzieli teren między kamery. Postacie i animacje: `characters.py` (nagrania ruchu pobierają się same przy pierwszym uruchomieniu). Modele z Meshy zleca i pobiera `tools/meshy/meshy.py`, a `scan.py` upraszcza je do gry. Pliki źródłowe są za duże na repozytorium, więc przed przebudową trzeba je włożyć do `tools/cache/meshy/` jako `hero.glb`, `zombie.glb` i tak dalej. Wieprza, rzeźnika i ścierwo rzeźbi od zera `monsters.py` przy pomocy `sculpt.py`, a pająka `spider.py`: tam obroty nóg wynikają z tego, gdzie mają stać stopy. Po których ścianach pająk może chodzić, mówi `walls` przy każdym pokoju w `scripts/story.gd`. Ikony i obracane przedmioty: `items.py`. Mapa na pergaminie: `tools/ui/mapa.py`. Dźwięk: `tools/audio/synth.py` (wymaga `ffmpeg`), a muzyka save roomu: `tools/audio/saferoom.py` (wymaga też `fluidsynth` i próbek FluidR3 GM). Logo: `tools/ui/logo.py`.
 
-Wnętrza buduje `tools/blender/rooms.py`, każde osobno, więc zmiana pokoju trwa kilka minut. Save room jest w tym samym pliku, pozostałe pokoje w `houses.py`. Tarczę zegara z zagadki rysuje `clock.py`. Scenę otwierania drzwi renderuje `door.py`.
+Wnętrza buduje `tools/blender/rooms.py`, każde osobno, więc zmiana pokoju trwa kilka minut. Save room jest w tym samym pliku, pozostałe pokoje w `houses.py`. Tarczę zegara z zagadki rysuje `clock.py`. Scenę otwierania drzwi renderuje `door.py`. Obraz ekranu tytułowego (noc, przygaszona latarnia, błyskawica i maska wody) renderuje `title.py`, a porusza nim `shaders/harbour.gdshader`.
+
+Tła ekwipunku i skrzyni, ramki, papier i smugę krwi rysuje `tools/ui/panels.py`, logo, napis po śmierci i ikonę gry `tools/ui/logo.py`, a czcionki składa `tools/ui/font.py`. Przegródki w `panels.py` muszą się zgadzać z prostokątami w `scripts/ui.gd`.
 
 ### Test
 

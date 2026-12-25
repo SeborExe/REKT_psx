@@ -695,7 +695,7 @@ func _refuge(room: String) -> void:
 	while Game.flags.get("trunk", false) and not main.ui.modal:
 		await wait(0.05)
 	for i in 6:
-		if main.ui.get_child_count() > 4:
+		if main.ui.get_children().any(func(n: Node) -> bool: return n is TextureRect and n.texture.resource_path.ends_with("skrzynia.png")):
 			break
 		await tap("action")
 		await wait(0.1)
@@ -704,8 +704,8 @@ func _refuge(room: String) -> void:
 	var amount: int = Game.counts[first]
 	await tap("action")
 	await check(Game.box.get(first, 0) == amount and not Game.has(first), "schowano do skrzyni: " + first)
-	await tap("right")
-	await tap("right")
+	for i in 3:
+		await tap("right")
 	await wait(0.2)
 	await shot("skrzynia_otwarta")
 	await tap("action")
@@ -974,12 +974,12 @@ func _menus() -> void:
 	await tap("action")
 	await shot("pelny_beben")
 	await tap("action")
-	await tap("back")
+	await tap("right")
+	await tap("right")
 	await tap("action")
 	await tap("action")
 	await check(Game.weapon == "shotgun", "użycie dwururki bierze ją do ręki")
-	await tap("left")
-	await tap("back")
+	await tap("right")
 	await tap("action")
 	await tap("action")
 	await check(Game.rounds("shotgun") == 2 and Game.counts["shells"] == 2, "naboje do strzelby trafiają do obu luf")

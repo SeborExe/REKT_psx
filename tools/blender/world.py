@@ -932,7 +932,6 @@ SHOTS = {
     "siano": ((622, 381, 3.4), (585, 374, .8), 54),
     "podjazd": ((1128, 440, 4.8), (1107, 396, .8), 52),
     "altanka_zblizenie": ((774.2, 535.2, .72), (762.4, 543.6, .95), 42),
-    "tytul": ((452, 700, 2.2), (560, 640, 4.6), 46),
 }
 
 
@@ -942,6 +941,5 @@ def shot(name):
 
 
 CAMERAS = {k: shot(k) for k in SHOTS}
-CAMERAS["tytul"]["room"] = "tytul"
 CAMERAS["altanka_zblizenie"]["fill"] = [((20.6, 14.2, 2.6), COLD, 60)]
-CUTS = ("altanka_zblizenie", "wyspa_krzyz", "tytul")  # ujęcia tylko do scenek, bez stref
+CUTS = ("altanka_zblizenie", "wyspa_krzyz")  # ujęcia tylko do scenek, bez stref

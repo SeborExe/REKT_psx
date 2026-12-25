@@ -114,13 +114,13 @@ func restore_checkpoint() -> void:
 
 
 ## Zapisuje bieżący stan w podanym miejscu. Zwraca, czy się udało.
-func save_game(slot: int, place: String, at: Vector3, yaw: float) -> bool:
+func save_game(slot: int, place: String, at: Vector3, yaw: float, camera := "schron_zeszyt") -> bool:
 	save_checkpoint(at, yaw, 1)
 	var path := save_path % slot
 	var f := FileAccess.open(path + ".tmp", FileAccess.WRITE)
 	if f == null:
 		return false
-	f.store_var({"version": SAVE_VERSION, "place": place, "date": Time.get_datetime_string_from_system(false, true).left(16), "found": places_found(), "state": checkpoint})
+	f.store_var({"version": SAVE_VERSION, "place": place, "camera": camera, "date": Time.get_datetime_string_from_system(false, true).left(16), "found": places_found(), "state": checkpoint})
 	var ok := f.get_error() == OK
 	f.close()  # dopiero cały plik zastępuje poprzedni zapis
 	return ok and DirAccess.rename_absolute(path + ".tmp", path) == OK
