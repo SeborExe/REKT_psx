@@ -754,25 +754,17 @@ def _tube(v, f, idx, p, q, r0, r1, n=6):
         f.append((b + i, b + k, b + n + k, b + n + i)); idx.append(0)
 
 
-def _rough_oak(seed, h=6.0, leaf_n=1500, spread=.75):
-    rr, v, f, idx, tips = random.Random(seed), [], [], [], []
-
-    def grow(p, d, l, r, n):
-        q = p + d * l
-        _tube(v, f, idx, p, q, r, r * .7)
-        if n <= 1:
-            tips.append(q)
-        if n:
-            for _ in range(3):
-                e = (d * .8 + Vector((rr.uniform(-1, 1), rr.uniform(-1, 1), rr.uniform(-.1, .7))) * spread).normalized()
-                grow(q, e, l * rr.uniform(.6, .82), r * .6, n - 1)
-    grow(Vector((0, 0, -.2)), Vector((rr.uniform(-.08, .08), rr.uniform(-.08, .08), 1)).normalized(), h * .34, h * .042, 4)
-    for _ in range(leaf_n):
-        c = rr.choice(tips) + Vector((rr.gauss(0, .34), rr.gauss(0, .34), rr.gauss(0, .26)))
-        a, b = [Vector((rr.uniform(-1, 1), rr.uniform(-1, 1), rr.uniform(-1, 1))).normalized() * rr.uniform(.09, .19) for _ in "ab"]
-        k = len(v)
-        v.extend((c - a - b, c + a - b, c + a + b, c - a + b)); f.append((k, k + 1, k + 2, k + 3)); idx.append(1)
-    return v, f, idx
+def _rough_oak(seed):
+    """Pień i co szósty liść prawdziwego drzewa, powiększony tak, żeby zasłaniał tyle samo."""
+    v, f, idx = flora.broadleaf(seed)
+    leaf = [q for q, i in zip(f, idx) if i == 1][::12]
+    w, faces, kind = [], [], []
+    _tube(w, faces, kind, Vector((0, 0, -.2)), Vector((0, 0, 4)), .2, .08)
+    for q in leaf:
+        c = sum((Vector(v[i]) for i in q), Vector()) / 3
+        faces.append(tuple(range(len(w), len(w) + 3))); kind.append(1)
+        w.extend(c + (Vector(v[i]) - c) * 3.4 for i in q)
+    return w, faces, kind
 
 
 def _rough_pine(seed):
