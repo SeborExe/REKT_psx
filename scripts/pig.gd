@@ -13,11 +13,11 @@ const CHARGE_TURN := 0.38  # radiany na sekundę
 const CHARGE_TIME := 1.5
 const NOTICE := 9.0
 const LOSE := 17.0
-const CUT := 0.6
-const CLUB := 0.9
-const HEAVY := 2.0
-const CHOP := 1.3          # siekiera: zwykłe rąbnięcie i to znad głowy
-const HEW := 2.8
+const CUT := 0.5
+const CLUB := 0.75
+const HEAVY := 1.7
+const CHOP := 1.1          # siekiera: zwykłe rąbnięcie i to znad głowy
+const HEW := 2.4
 const BONES := {"head": 14, "chest": 46, "arm.L": 12, "arm.R": 12, "thigh.L": 8, "thigh.R": 8}
 
 # czym odmiany wieprza różnią się między sobą

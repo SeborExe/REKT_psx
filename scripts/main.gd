@@ -4,7 +4,11 @@ extends Control
 ## Na końcu wszystko przechodzi przez shaders/screen.gdshader.
 
 const BACKROOM := Vector2(3.15, -2.35)  # tu staje rzeźnik, gdy wyjdzie z zaplecza sklepu
-const OPEN_BACKROOM := {"sklep_srodek": "sklep_srodek_po", "sklep_zaplecze": "sklep_zaplecze_po"}
+## Zdarzenie: ujęcia, które po nim wyglądają inaczej.
+const CHANGES := {
+	"backroom": {"sklep_srodek": "sklep_srodek_po", "sklep_zaplecze": "sklep_zaplecze_po"},
+	"refuge_pens": {"schron_lozko": "schron_lozko_po", "schron_piec": "schron_piec_po"},
+}
 
 var world: World
 var ui: Ui
@@ -111,7 +115,7 @@ func _title() -> bool:
 	ui.picture(ui, "res://assets/backgrounds/tytul.png", Vector2.ZERO).modulate = Color(0.58, 0.58, 0.62)
 	ui.picture(ui, "res://assets/ui/logo.png", Vector2(32, 24))
 	ui.label(ui, "SALT TOWN", Rect2(0, 112, 320, 16), Ui.CREAM, HORIZONTAL_ALIGNMENT_CENTER)
-	ui.label(ui, "demo 1.3", Rect2(200, 222, 114, 16), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT)
+	ui.label(ui, "demo 1.4", Rect2(200, 222, 114, 16), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT)
 	fade(1.0, 1.5)
 	var fresh := true
 	var entries := ["NOWA GRA", "WCZYTAJ GRĘ", "OPCJE", "STEROWANIE", "WYJŚCIE"]
@@ -226,8 +230,8 @@ func _play() -> void:
 	if not Game.flags.get("church_key", false):  # potem wstają i idą do kościoła
 		world.add_corpse("dockworker", "sit", World.px(Vector2(566, 648.6)), 0.0)
 		world.add_corpse("townsman", "lie", World.px(Vector2(757.75, 538)), 180.0)
+	_repaint()
 	if Game.flags.get("backroom", false):
-		world.changed = OPEN_BACKROOM
 		_add_enemy("butcher", "rzeznik", World.in_room("sklep", BACKROOM), 90.0, "still")
 	if Game.flags.get("window", false):
 		_add_enemy("zombie", "burmistrz_9", World.in_room("burmistrz", Vector2(2.7, -2.75)), 180.0, "wander", 2)
@@ -284,6 +288,14 @@ func _add_spot(spot: Dictionary, at: Vector2, room := "") -> void:
 	if s.has("prop") and not Game.flags.get(s["id"], false):
 		var p: Array = s["prop"]  # wysokość, obrót w poziomie i pochylenie
 		world.add_prop(s["id"], s["item"], Transform3D(Basis.from_euler(Vector3(deg_to_rad(p[2]), deg_to_rad(p[1]), deg_to_rad(p[3]))), Vector3(at.x, p[0], at.y)))
+
+
+## Tła miejsc, w których coś się już zmieniło.
+func _repaint() -> void:
+	world.changed = {}
+	for f: String in CHANGES:
+		if Game.flags.get(f, false):
+			world.changed.merge(CHANGES[f])
 
 
 ## Pokonani nie wracają, więc zamiast nich wynikiem jest null.
@@ -505,7 +517,7 @@ func _butcher_breaks_in() -> void:
 	await ui.wait(0.75)
 	Game.flags["backroom"] = true
 	Game.flags["met_butcher"] = true
-	world.changed = OPEN_BACKROOM
+	_repaint()
 	world.set_camera("sklep_zaplecze")
 	Sfx.play("boards", 1.0)
 	var door := World.in_room("sklep", Vector2(3.9, -2.4))
@@ -734,9 +746,8 @@ func _on_interact(spot: Dictionary) -> void:
 			await ui.say(Story.LOOK[id])
 		await ui.trunk()
 		world.player.hold(Game.weapon)
-	elif id == "bed":
-		if await ui.ask("Położyć się i zapisać grę?"):
-			await _sleep(Story.ROOMS[spot["room"]])
+	elif spot.has("notebook"):
+		await _notebook(spot)
 	elif spot.has("doc"):
 		await _document(id, id if spot["doc"] is bool else spot["doc"])
 	elif spot.has("clock"):
@@ -815,6 +826,11 @@ func _document(id: String, doc: String) -> void:
 	_done(id)
 	Sfx.play("pickup", -6.0)
 	ui.toast("Dokument trafia do teczki.")
+	if Story.PENS.has(id):
+		await ui.say(Story.LOOK[id + "_take"])
+		Game.give("pen")
+		Sfx.play("pickup")
+		ui.toast(Ui.ITEMS["pen"]["name"])
 	if id == "letter":
 		_add_late("letter")
 		await ui.say(Story.LOOK["letter_take"])
@@ -859,6 +875,9 @@ func _item(spot: Dictionary) -> void:
 		await ui.say(Story.LINES["axe"])
 	elif id == "hand":
 		await _bell_tolls()
+	elif id == "refuge_pens":
+		_repaint()
+		world.set_camera(world.camera_name)
 
 
 ## Zagadka w salonie burmistrza. Pierwsza wizyta bez wskazówki tylko podpowiada, czego brakuje.
@@ -940,46 +959,43 @@ func _through_door(to: Vector2, yaw: float, stairs := false) -> void:
 		Game.save_checkpoint(world.player.position, world.player.yaw)
 
 
-## Sen przy świecy i zapis gry.
-func _sleep(home: Dictionary) -> void:
+## Zeszyt na stole: jeden wpis to jeden zapis gry i jedno zużyte pióro.
+func _notebook(spot: Dictionary) -> void:
+	var id: String = spot["id"]
+	if not Game.flags.get(id, false):
+		Game.flags[id] = true
+		await ui.say(Story.LOOK[id])
+	var pens: int = Game.counts.get("pen", 0)
+	if pens == 0:
+		await ui.say(Story.LINES["no_pen"])
+		return
+	if not await ui.ask("Zapisać grę?\nZużyję jedno pióro. Mam %d." % pens):
+		return
 	var slot := await ui.slots("ZAPISZ GRĘ", true)
 	if slot == 0:
 		return
-	await fade(0.0, 0.6)
 	var p := world.player
-	var beside := p.position
-	var facing := p.yaw
-	var room: Vector3 = p.position  # łóżko leży względem środka pokoju
-	for r: Dictionary in World.data()["rooms"].values():
-		if World.vec(r["offset"]).distance_to(p.position) < World.ROOM_SIZE:
-			room = World.vec(r["offset"])
-	var bed: Vector3 = home["pillow"]
-	p.process_mode = Node.PROCESS_MODE_DISABLED
-	p.position = room + bed
-	p.yaw = home["pillow_yaw"]
-	p.hold("")
-	p.play("sleep", 1.0, 0.0, true)
-	p.animate(1.0)
+	await fade(0.0, 0.35)
+	p.visible = false
 	world.camera_locked = true
-	world.set_camera(home["bed_camera"])
-	await _thaw()
-	Sfx.play("bed", -4.0)
-	await fade(1.0, 1.0)
-	await ui.wait(1.2)
-	var ok := Game.save_game(slot, home["name"], beside, facing)
+	world.set_camera(spot["camera"])
+	await fade(1.0, 0.45)
+	Sfx.play("quill", -2.0)
+	await ui.wait(2.1)
+	Game.take("pen")
+	var ok := Game.save_game(slot, Story.ROOMS[spot["room"]]["name"], p.position, p.yaw)
 	if ok:
 		Sfx.play("saved", -3.0)
-	ui.toast("Gra zapisana." if ok else "Nie udało się zapisać gry.")
-	await ui.wait(2.2)
-	await fade(0.0, 0.9)
-	p.position = beside
-	p.yaw = facing
-	p.hold(Game.weapon)
-	p.play("idle", 1.0, 0.0, true)
-	p.process_mode = Node.PROCESS_MODE_INHERIT
+		ui.toast("Gra zapisana. Pióra: %d" % (pens - 1))
+	else:
+		Game.give("pen")
+		ui.toast("Nie udało się zapisać gry.")
+	await ui.wait(1.7)
+	await fade(0.0, 0.4)
+	p.visible = true
 	_free_camera()
 	await _thaw()
-	await fade(1.0, 0.7)
+	await fade(1.0, 0.45)
 
 
 ## Przeprawa łódką. Za pierwszym razem kamera pokazuje krzyż.

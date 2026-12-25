@@ -147,6 +147,11 @@ def book():
     text("DZIENNIK", (.06, -.13, .28), .17, metal((0.5, 0.36, 0.12), .9, .3), "S"); bx(-.25, -.13, .1, .38, -.12, .12, metal((0.5, 0.36, 0.12), .9, .3))
 
 
+def pen():
+    """Gęsie pióro, takie samo jak na stoliku w bezpiecznym pokoju."""
+    kit.quill((-1.02, 0, -.62), (.86, 0, .52), (0, -1, 0), 2.35)
+
+
 def bandage():
     w, r = flat((0.62, 0.58, 0.50), .95, .5, .3), flat((0.35, 0.02, 0.02), .9, .3, .2)
     lathe((-.15, .28, 0), [(.1, -.34), (.46, -.34), (.46, .34), (.1, .34)], w, 24, (0, 0, 1))
@@ -201,7 +206,7 @@ def clock_hand():
     lathe((-.72, -.05, 0), [(.13, 0), (.15, .03), (.15, .07), (.13, .10)], metal((0.42, 0.29, 0.09), .72, .3), 20, (0, 1, 0)); lathe((-.72, -.056, 0), [(.05, 0), (.05, .01)], flat((0.01, 0.01, 0.01)), 12, (0, 1, 0))
 
 
-ITEMS = {"crowbar": (crowbar, 12, 2.5), "shop_key": (shop_key, 16, 2.5), "church_key": (church_key, 16, 2.4), "clock_hand": (clock_hand, 14, 2.5), "revolver": (revolver, 14, 2.75), "shotgun": (shotgun, 14, 3.1), "shells": (shells, 24, 2.4), "rifle": (rifle, 14, 3.35), "slugs": (slugs, 24, 2.4), "axe": (axe, 14, 3.0), "knife": (knife, 14, 2.6), "pipe": (pipe, 14, 3.75), "ammo": (ammo, 28, 2.5), "book": (book, 22, 2.35), "bandage": (bandage, 24, 2.2)}
+ITEMS = {"crowbar": (crowbar, 12, 2.5), "shop_key": (shop_key, 16, 2.5), "church_key": (church_key, 16, 2.4), "clock_hand": (clock_hand, 14, 2.5), "revolver": (revolver, 14, 2.75), "shotgun": (shotgun, 14, 3.1), "shells": (shells, 24, 2.4), "rifle": (rifle, 14, 3.35), "slugs": (slugs, 24, 2.4), "axe": (axe, 14, 3.0), "knife": (knife, 14, 2.6), "pipe": (pipe, 14, 3.75), "ammo": (ammo, 28, 2.5), "book": (book, 22, 2.35), "pen": (pen, 10, 2.5), "bandage": (bandage, 24, 2.2)}
 TURNS, COLS = 24, 6
 
 

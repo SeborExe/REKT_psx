@@ -19,7 +19,7 @@ const SLASH_REACH := 1.3
 const STAB_REACH := 1.35
 const SWING_REACH := 1.75
 const CHOP_REACH := 1.35   # siekiera jest krótsza od rury
-const CHARGE := 0.17       # kto po tylu sekundach zamachu nadal trzyma akcję, ten uderza znad głowy
+const CHARGE := 0.17       # kto trzyma akcję przez tyle sekund, ten uderza znad głowy, a kto puści wcześniej, macha w bok
 ## Ciosy: animacja, po ilu sekundach dochodzi, do jakiej odległości bohater sam podchodzi, po ilu sekundach może przyjść następny i ile kosztuje tchu.
 const BLOWS := {
 	"slash": {"clip": "knife_slash", "hits": 0.20, "near": 0.95, "wait": 0.62, "effort": 0.0},
@@ -68,7 +68,8 @@ var _speed := 0.0
 var _wedged := 0.0
 var _strike := 0.0         # za ile sekund dojdzie cios
 var _blow := ""
-var _charge := 0.0         # za ile sekund okaże się, czy to zwykły zamach, czy cios znad głowy
+var _charge := 0.0         # za ile sekund okaże się, czy to zwykły zamach, czy cios znad głowy; do tego czasu broń się nie rusza
+var _sideways := ""        # zwykły zamach, na który wtedy czeka
 var _shove := Vector3.ZERO # pęd po uderzeniu czegoś ciężkiego
 var _step := Vector3.ZERO  # krok ku celowi podczas ciosu
 var _tired := 0.0          # 0: wypoczęty, 1: bez tchu
@@ -243,7 +244,7 @@ func _start_reload() -> bool:
 
 
 func _aim(delta: float) -> void:
-	if not Input.is_action_pressed("aim") and _cooldown == 0.0:
+	if not Input.is_action_pressed("aim") and _cooldown == 0.0 and _charge == 0.0:
 		state = State.FREE
 		_target = null
 		_queued = 0.0
@@ -255,12 +256,12 @@ func _aim(delta: float) -> void:
 	_manual = 0.35 if turn != 0.0 else maxf(0.0, _manual - delta)
 	if turn != 0.0:
 		yaw -= turn * TURN * 0.6 * delta
-	if _cooldown == 0.0 and _choose_weapon():
+	if _cooldown == 0.0 and _charge == 0.0 and _choose_weapon():
 		_start_aim()
 		return
 	var ready_to_fire := _track(delta)
 	_swing_weapon(delta)
-	if _timer > 0.0 or _cooldown > 0.0:
+	if _timer > 0.0 or _cooldown > 0.0 or _charge > 0.0:
 		return
 	if not (Game.melee() and anim.current_animation in ["pipe_swing", "pipe_back", "axe_chop", "axe_back"]):  # po zamachu broń sama wraca do gardy
 		play(_clip("idle" if Game.melee() else "aim_idle"), 1.0, 0.1)
@@ -293,17 +294,27 @@ func _attack() -> void:
 	if low:
 		_begin(blows[3])
 	else:
-		_begin(blows[1] if anim.current_animation == BLOWS[blows[0]]["clip"] else blows[0])
+		_sideways = blows[1] if anim.current_animation == BLOWS[blows[0]]["clip"] else blows[0]
 		_charge = CHARGE
 
 
-## Sam robi brakujący krok.
-func _begin(blow: String) -> void:
+## Dopóki nie wiadomo, czy gracz przytrzyma cios, bohater czeka w gardzie, żeby nie zaczynać zamachu w złą stronę.
+func _decide(delta: float) -> void:
+	if not Input.is_action_pressed("action"):
+		_begin(_sideways, minf(CHARGE - _charge, 0.07))  # to, co stracił na czekaniu, nadrabia na początku zamachu
+		return
+	_charge = maxf(0.0, _charge - delta)
+	if _charge == 0.0:
+		_begin(SETS[Game.weapon][2])
+
+
+## Sam robi brakujący krok. skip: ile sekund z początku animacji pominąć.
+func _begin(blow: String, skip := 0.0) -> void:
 	var b: Dictionary = BLOWS[blow]
 	var pace := 1.0 if b["effort"] == 0.0 else clampf(remap(_tired, 0.45, 1.0, 1.0, 0.7), 0.7, 1.0)  # bez tchu każda broń robi się ciężka
 	_blow = blow
-	_cooldown = b["wait"] / pace
-	_strike = b["hits"] / pace
+	_cooldown = (b["wait"] - skip) / pace
+	_strike = (b["hits"] - skip) / pace
 	_charge = 0.0
 	_tired = minf(1.0, _tired + b["effort"])
 	_step = Vector3.ZERO
@@ -312,18 +323,18 @@ func _begin(blow: String) -> void:
 		gap.y = 0.0
 		_step = gap.normalized() * clampf(gap.length() - b["near"], 0.0, 0.35 if Game.weapon == "axe" else 0.55) / _strike
 	play(b["clip"], pace, 0.04 if Game.weapon == "knife" else 0.07, true)
+	if skip > 0.0:
+		anim.seek(skip)
 	if Game.weapon == "knife":
 		Sfx.play("swing", -5.0, randf_range(0.9, 1.1))
 
 
 func _swing_weapon(delta: float) -> void:
+	if _charge > 0.0:
+		_decide(delta)
+		return
 	if _strike == 0.0:
 		return
-	if _charge > 0.0:
-		_charge = maxf(0.0, _charge - delta)
-		if _charge == 0.0 and Input.is_action_pressed("action"):
-			_begin(SETS[Game.weapon][2])
-			return
 	velocity = _step
 	var before := _strike
 	_strike = maxf(0.0, _strike - delta)
@@ -427,6 +438,7 @@ func damage(amount: int, stagger := true, push := Vector3.ZERO) -> void:
 	_breath = 1.2
 	if stagger:
 		_strike = 0.0
+		_charge = 0.0
 		state = State.HURT
 		_timer = length_of("hurt")
 		play("hurt", 1.0, 0.05, true)

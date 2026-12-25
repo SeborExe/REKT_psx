@@ -382,6 +382,26 @@ def rod(a, b, r, mat, seg=8):
     return lathe(a, [(r, 0), (r, (b - a).length)], mat, seg, b - a)
 
 
+def quill(at, to, up, size, bend=.10):
+    """Gęsie pióro do pisania: stalówka w at, chorągiewka w stronę to, wierzch zwrócony ku up. Zwraca bryły."""
+    x = Vector(to).normalized(); y = Vector(up).cross(x).normalized(); z = x.cross(y)
+    p = lambda a, b, c: Vector(at) + (x * a + y * b + z * c) * size
+    lift = lambda a: bend * a * (1 - a) * 2.2
+    white, stem, ink = flat((0.60, 0.56, 0.46), .9, .2, .35), flat((0.42, 0.33, 0.19), .5, .2, .3), flat((0.012, 0.012, 0.022), .35, .1, .2)
+    out = [sweep([p(a, 0, lift(a)) for a in (.05, .2, .4, .6, .8, .97)], .020 * size, .020 * size, stem, z), sweep([p(a, 0, lift(a)) for a in (-.005, .03, .075)], .012 * size, .012 * size, ink, z)]
+    n = 26
+    for s, wide in ((1, .105), (-1, .070)):
+        v = []
+        for i in range(n + 1):
+            t = i / n
+            a = .24 + .76 * t
+            w = wide * min(1, t * 5) ** .7 * (1 - max(0, t - .55) / .45 * .85) ** .8
+            notch = .55 if i in (7, 8, 16, 21) and s > 0 or i in (11, 18) and s < 0 else 1.0
+            v += [p(a, 0, lift(a) + .004), p(min(a + .10 * w / wide, 1.03), s * w * notch, lift(a) + .018 * notch)]
+        out.append(mesh(v, [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(n)], white, "choragiewka"))
+    return out
+
+
 def rope(a, b, r, mat, sag=0.4, n=10):
     a, b = Vector(a), Vector(b)
     pts = [a.lerp(b, i / n) - Vector((0, 0, sag * 4 * (i / n) * (1 - i / n))) for i in range(n + 1)]

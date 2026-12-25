@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d1ptqt8dca1sg"
-path="res://.godot/imported/schron_sen.png-046124454e52625d7577d497387144ce.ctex"
+uid="uid://d04aagv4hencg"
+path="res://.godot/imported/schron_piec_po_off.png-76984a09a69bfe4ae8d257433be2a6b3.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/backgrounds/schron_sen.png"
-dest_files=["res://.godot/imported/schron_sen.png-046124454e52625d7577d497387144ce.ctex"]
+source_file="res://assets/backgrounds/schron_piec_po_off.png"
+dest_files=["res://.godot/imported/schron_piec_po_off.png-76984a09a69bfe4ae8d257433be2a6b3.ctex"]
 
 [params]
 

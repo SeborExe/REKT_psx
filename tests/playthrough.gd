@@ -684,7 +684,7 @@ func _refuge(room: String) -> void:
 	_build_nav(room)
 	await shot("pokoj")
 	await check(not World.room_at(main.world.player.position).is_empty(), "wejście do pokoju")
-	for id: String in [] if quick else ["suitcases", "books", "stove", "armchair", "radio", "desk"]:
+	for id: String in [] if quick or not tour.is_empty() else ["suitcases", "books", "stove", "armchair", "radio", "bed"]:
 		await visit(id)
 	# skrzynia: przekłada pierwszą rzecz tam i z powrotem
 	Game.give("bandage", 1)
@@ -717,21 +717,34 @@ func _refuge(room: String) -> void:
 	await _settle()
 	var stored := Game.box.duplicate()
 	await check(stored.size() == 1, "jedna rzecz zostaje w skrzyni: %s" % stored)
-	# łóżko: zapis
-	await travel(spot("bed")["at"])
-	await shot("lozko")
-	await use(spot("bed")["at"])
+	# bez pióra zeszyt nie zapisuje, a oba pióra leżą na stoliku obok
+	var had: int = Game.counts.get("pen", 0)
+	Game.counts.erase("pen")
+	await travel(spot("desk")["at"])
+	await use(spot("desk")["at"])
+	await wait(0.3)
+	while main._busy:
+		await tap("action")
+		await wait(0.1)
+	await _settle()
+	await check(Game.read_save(1).is_empty(), "bez pióra nie ma zapisu")
+	await visit("refuge_pens")
+	await check(Game.counts.get("pen", 0) == 2 and "pen" not in Game.items, "dwa pióra ze stolika, bez zajmowania miejsca")
+	await travel(spot("desk")["at"])
+	await shot("zeszyt")
+	await use(spot("desk")["at"])
 	await wait(1.2)
-	await shot("lozko_pytanie")
+	await shot("zeszyt_pytanie")
 	await tap("action")
 	await wait(0.4)
 	await shot("zapis")
 	await tap("action")
-	while main.world.camera_name != "schron_sen" or main._fade < 0.99:
+	while main.world.camera_name != "schron_zeszyt" or main._fade < 0.99:
 		await wait(0.05)
-	await wait(2.0)
-	await shot("sen")
+	await wait(1.0)
+	await shot("pisanie")
 	await _settle()
+	await check(Game.counts["pen"] == 1, "zapis zużywa jedno pióro")
 	var d := Game.read_save(1)
 	await check(not d.is_empty() and d["state"]["box"] == stored and d["state"]["hp"] == Game.hp, "zapis na dysku")
 	var before := [Game.hp, Game.weapon, Game.loaded.duplicate(), Game.items.duplicate(), Game.counts.duplicate(), Game.docs.duplicate(), Game.flags.duplicate()]
@@ -739,6 +752,8 @@ func _refuge(room: String) -> void:
 	await check(Game.load_game(1) and [Game.hp, Game.weapon, Game.loaded, Game.items, Game.counts, Game.docs, Game.flags] == before and Game.box == stored, "wczytanie oddaje ten sam stan")
 	for item: String in stored:
 		Game.retrieve(item)
+	if had:
+		Game.give("pen", had)
 	# wyjście
 	await travel(spot("room_door")["at"])
 	await use(spot("room_door")["at"])

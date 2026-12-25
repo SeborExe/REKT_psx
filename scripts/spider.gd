@@ -560,19 +560,19 @@ func shot(damage: int, direction: Vector3) -> void:
 func cut(direction: Vector3) -> void:
 	_burst(10, direction)
 	Sfx.play("stab", -1.0, randf_range(1.0, 1.2))
-	_suffer(1.0, direction)
+	_suffer(0.85, direction)
 
 
 func club(direction: Vector3, heavy: bool, share := 1.0) -> void:
 	_burst(18 if heavy else 12, direction)
 	Sfx.play_any("club", 3, 1.0)
-	_suffer((2.8 if heavy else 1.5) * share, direction * (3.5 if heavy else 2.5) * share)
+	_suffer((2.4 if heavy else 1.25) * share, direction * (3.5 if heavy else 2.5) * share)
 
 
 func chop(direction: Vector3, heavy: bool) -> void:
 	_burst(24 if heavy else 16, direction)
 	Sfx.play_any("chop", 2, 1.0)
-	_suffer(3.6 if heavy else 2.0, direction * 2.5)
+	_suffer(3.0 if heavy else 1.7, direction * 2.5)
 
 
 ## Z góry: na stojącego tak samo jak zwykły cios, a w odsłonięty brzuch dwa razy mocniej.
@@ -585,7 +585,7 @@ func stab(direction: Vector3, blunt := false) -> void:
 		if anim.current_animation != "flip":
 			play("twitch", 1.0, 0.0, true)
 		return
-	_suffer((2.4 if blunt else 1.3) * (2.0 if state == State.DOWN else 1.0), direction * 1.5)
+	_suffer((2.0 if blunt else 1.1) * (2.0 if state == State.DOWN else 1.0), direction * 1.5)
 
 
 func blast(damage: float, direction: Vector3, force: float) -> void:

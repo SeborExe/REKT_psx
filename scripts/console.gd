@@ -6,9 +6,9 @@ const FONT_SIZE := 18
 const LINES := 400
 const KINDS := {"zombie": "zombie", "z": "zombie", "wieprz": "pig", "swinia": "pig", "pig": "pig", "rzeznik": "butcher", "butcher": "butcher", "scierwo": "meat", "mieso": "meat", "latajacy": "meat", "meat": "meat", "pajak": "spider", "spider": "spider"}
 ## Nazwy rzeczy po polsku, żeby nie trzeba było znać tych z kodu.
-const THINGS := {"noz": "knife", "rura": "pipe", "siekiera": "axe", "mysliwska": "rifle", "rewolwer": "revolver", "strzelba": "shotgun", "dwururka": "shotgun", "naboje": "ammo", "srut": "shells", "kule": "slugs", "bandaz": "bandage", "lom": "crowbar",
+const THINGS := {"noz": "knife", "rura": "pipe", "siekiera": "axe", "mysliwska": "rifle", "rewolwer": "revolver", "strzelba": "shotgun", "dwururka": "shotgun", "naboje": "ammo", "srut": "shells", "kule": "slugs", "bandaz": "bandage", "pioro": "pen", "lom": "crowbar",
 	"klucz_sklep": "shop_key", "wskazowka": "clock_hand", "klucz_kosciol": "church_key"}
-const AMOUNTS := {"ammo": 24, "shells": 12, "slugs": 9, "bandage": 3}
+const AMOUNTS := {"ammo": 24, "shells": 12, "slugs": 9, "bandage": 3, "pen": 3}
 ## Etapy demo: miejsce startu, co już załatwione i co jest w kieszeniach.
 const STAGES := {
 	"port": {"room": "", "at": Story.START, "yaw": PI / 2.0, "flags": [], "items": {}},
@@ -370,14 +370,14 @@ func _give(args: Array) -> void:
 		return
 	var list: Array = [_thing(args[0])]
 	if args[0] in ["wszystko", "all"]:
-		list = Game.WEAPONS.keys() + ["ammo", "shells", "slugs", "bandage", "crowbar"]
+		list = Game.WEAPONS.keys() + ["ammo", "shells", "slugs", "bandage", "crowbar", "pen"]
 	elif args[0] in ["bron", "weapons"]:
 		list = Game.WEAPONS.keys() + ["ammo", "shells", "slugs"]
 	for item: String in list:
 		if not Ui.ITEMS.has(item):
 			bad("Nie ma takiej rzeczy. Do wyboru: " + ", ".join(THINGS.keys()))
 			return
-		if not Game.has(item) and Game.full():
+		if not Game.fits(item):
 			bad("Ekwipunek jest pełny, nie mieści się: " + Ui.ITEMS[item]["name"])
 			continue
 		var stacks: bool = AMOUNTS.has(item)
@@ -602,7 +602,7 @@ func _backroom(w: World) -> void:
 	for f: String in ["backroom", "dead_rzeznik"]:
 		Game.flags.erase(f)
 	Game.flags["hand"] = true
-	w.changed = {}
+	_main._repaint()
 	w.move_player(World.in_room("sklep", Vector2(-1.4, -0.2)), -PI / 2.0)
 	if _panel.visible:
 		toggle()

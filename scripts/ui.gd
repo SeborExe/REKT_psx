@@ -29,6 +29,8 @@ const ITEMS := {
 		"look": ["Tekturowe łuski z mosiężną spłonką. Suche, mimo że wszystko dookoła chłonie wilgoć."]},
 	"bandage": {"name": "Bandaż", "about": "Czysty opatrunek. Przywraca siły.",
 		"look": ["Zwinięty opatrunek z czerwonym krzyżem. Taki sam widziałem na kocach przy kopalni."]},
+	"pen": {"name": "Pióro", "about": "Zapis w zeszycie zużywa jedno pióro.",
+		"look": ["Gęsie pióro z zaostrzoną stalówką. Wystarczy na jeden wpis."]},
 	"crowbar": {"name": "Łom", "about": "Otworzy to, czego nie otworzy klucz.",
 		"look": ["Stary łom z odpryskami czerwonej farby.", "Na zagiętym końcu zaschło coś ciemnego. To nie rdza."]},
 	"shop_key": {"name": "Klucz do sklepu", "about": "Na sznurku wisi kartonik z napisem.",
@@ -223,7 +225,7 @@ func read(title: String, pages: Array) -> void:
 
 ## Podniesienie przedmiotu: ikona i pytanie jak w Resident Evil.
 func offer(item: String, amount: int) -> bool:
-	if Game.full() and not Game.has(item):
+	if not Game.fits(item):
 		await say(["%s. Nie mam gdzie tego schować." % ITEMS[item]["name"]])
 		return false
 	var frame_box := panel(Rect2(112, 74, 96, 72), Color(0.02, 0.03, 0.04, 0.92))
@@ -443,7 +445,9 @@ func inventory() -> String:
 	var left := panel(Rect2(10, 26, 112, 150), Color(0.03, 0.04, 0.05), Color(0.25, 0.28, 0.30))
 	label(self, "EKWIPUNEK", Rect2(10, 6, 110, 16), RED)
 	var folder := panel(Rect2(130, 5, 180, 18), Color(0.03, 0.04, 0.05), Color(0.2, 0.22, 0.24))
-	label(folder, "DOKUMENTY: %d" % Game.docs.size(), Rect2(0, 0, 180, 16), CREAM if Game.docs else DIM, HORIZONTAL_ALIGNMENT_CENTER)
+	label(folder, "DOKUMENTY: %d" % Game.docs.size(), Rect2(8, 0, 100, 16), CREAM if Game.docs else DIM)
+	var pens: int = Game.counts.get("pen", 0)
+	label(folder, "PIÓRA: %d" % pens, Rect2(100, 0, 72, 16), CREAM if pens else DIM, HORIZONTAL_ALIGNMENT_RIGHT)
 	label(left, "STAN", Rect2(8, 4, 60, 16), DIM)
 	var names := ["DOBRY", "UWAGA", "ZAGROŻENIE"]
 	var colors := [Color(0.35, 0.75, 0.40), Color(0.85, 0.65, 0.20), Color(0.85, 0.18, 0.14)]

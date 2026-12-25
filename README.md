@@ -4,7 +4,9 @@ Survival horror w stylu Resident Evil 2 (1998) i Silent Hill (1999). Gracz przyp
 
 Gra obejmuje całe Salt Town z zewnątrz, odtworzone z mapy oryginalnego REKT z Minecrafta: 17 lokacji, plac z fontanną, park, altanka, pola, mostek i wyspa, na którą pływa się łódką. Do kilku budynków można wejść, reszta otworzy się w następnych etapach.
 
-Wersja 1.3 poprawia trzymanie dwururki i strzelby myśliwskiej: w spoczynku broń leży skośnie przed ciałem, a lewa dłoń obejmuje ją od spodu, przy celowaniu kolba opiera się o prawy bark. Krew zostaje teraz na otoczeniu. Po każdym trafieniu tryska z rany na to, co stoi za przeciwnikiem: na ściany, podłogę i meble, a ze ścian spływa zaciekami. Im mocniejsza broń, tym większy ślad. Pająki brudzą na zielono. Plamy nie znikają, dopóki nie wczyta się gry od nowa (świat pamięta 240 ostatnich).
+Wersja 1.4 zmienia zapis gry. Zapisuje się w zeszycie na stole w save roomie, a każdy wpis zużywa jedno pióro. Dwa pióra leżą na stoliku obok, pięć innych czeka w miasteczku i domach. Pióra trafiają do teczki, więc nie zajmują miejsca w ekwipunku. Broń biała zadaje około 15% mniej obrażeń, a przytrzymany cios od razu idzie znad głowy, bez kawałka zamachu w bok.
+
+Wersja 1.3 poprawiła trzymanie dwururki i strzelby myśliwskiej: w spoczynku broń leży skośnie przed ciałem, a lewa dłoń obejmuje ją od spodu, przy celowaniu kolba opiera się o prawy bark. Krew zostaje teraz na otoczeniu. Po każdym trafieniu tryska z rany na to, co stoi za przeciwnikiem: na ściany, podłogę i meble, a ze ścian spływa zaciekami. Im mocniejsza broń, tym większy ślad. Pająki brudzą na zielono. Plamy nie znikają, dopóki nie wczyta się gry od nowa (świat pamięta 240 ostatnich).
 
 Wersja 1.2 dodała wielkie pająki, takie jak w Resident Evil 2. We wnętrzach chodzą po ścianach, z bliska plują kwasem, zeskakują na gracza i wracają na górę. Trafiony na ścianie pająk spada na grzbiet i przez chwilę jest bezbronny. Krew ma zieloną, a kwas zostawia na podłodze kałużę, która parzy przez trzy sekundy. Bohater nosi teraz siekierę ostrzem od siebie, a przy obu strzelbach prawy łokieć odstaje na bok, zamiast wchodzić w tułów. Dźwięk sapania jest wyłączony, ale zmęczenie działa jak dotąd. Krew wszystkich przeciwników rozbryzguje się na boki, bo wcześniej przez błąd wszystkie krople leciały w jednym punkcie.
 
@@ -30,7 +32,7 @@ Wersja 0.4 poprawiła wygląd i walkę: nowe drzewa i altanka, chód i bieg z na
 
 ### Najprościej: gotowy plik, bez Godota
 
-1. Weź plik `REKT-demo-1.3-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`.
+1. Weź plik `REKT-demo-1.4-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`.
 2. Windows może pokazać niebieskie okno „System Windows ochronił ten komputer”, bo plik nie jest podpisany cyfrowo. Kliknij **Więcej informacji**, a potem **Uruchom mimo to**.
 
 ### Z kodu źródłowego, w Godocie
@@ -132,9 +134,9 @@ To propozycje. Każdą można zmienić.
 | Bohater | Bezimienny mężczyzna, szuka brata, który pracował w kopalni | Potrzebny był powód, żeby wejść do pustego miasta. |
 | Motyw soli | Ludzie sypali sól pod drzwi, „coś było pod solą” | Rozwija pomysł z kopalnią. |
 | Postacie | Około 5000 trójkątów, jedna tekstura 512x512, trzy odmiany zombie | Bliżej Resident Evil 3 niż Alone in the Dark, a nadal w stylu epoki. |
-| Śmierć | Do wyboru: ostatnio odkryte miejsce albo zapis z łóżka | Łóżko jest na razie jedno, więc sam zapis cofałby bardzo daleko. |
+| Śmierć | Do wyboru: ostatnio odkryte miejsce albo zapis z zeszytu | Zeszyt jest na razie jeden, więc sam zapis cofałby bardzo daleko. |
 | Zagadka i trasa | Klucz do sklepu, wskazówka, zegar, klucz do kościoła | Każdy krok prowadzi do innego budynku, a podpowiedź widać na miasteczku. |
-| Zapis | Cztery miejsca, zapis nie leczy i nic nie kosztuje | Tak jak w Resident Evil 2, tylko bez taśm do maszyny. |
+| Zapis | Cztery miejsca, zapis nie leczy i zużywa jedno pióro | Tak jak taśmy do maszyny w Resident Evil 2. Pióra nie zajmują kieszeni, żeby nie blokowały kluczy. |
 | Dwururka | Wzorowana na strzelbie z kurkami ze zdjęcia. Trafia najwyżej trzech naraz, a lecący zombie przewraca tych, których potrąci | Jedna mocna broń, na którą szkoda nabojów, gdy zombie jest sam i daleko. |
 | Nóż | Dwa rodzaje ciosu: cięcie na stojącego i pchnięcie w dół na leżącego | Gra sama wybiera właściwy, więc wystarczy jeden przycisk. |
 | Rzeźnik | Wychodzi, gdy gracz ma już wskazówkę, a do drzwi jest krótka droga | Pierwsze spotkanie jest wyborem: uciec albo walczyć w ciasnym sklepie. |

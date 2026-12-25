@@ -14,6 +14,7 @@ const WEAPONS := {
 	"rifle": {"holds": 3, "ammo": "slugs", "uses": 1, "clips": "long_", "shoot": "rifle_shoot", "reload": "rifle_reload"},
 }
 const POCKETS := 12       # miejsca w ekwipunku
+const LOOSE := ["pen"]    # drobiazgi, które leżą w teczce i nie zajmują miejsca
 const SLOTS := 4          # miejsca na zapis gry
 const SAVE_VERSION := 3
 
@@ -150,15 +151,20 @@ func any_save() -> bool:
 
 
 func has(item: String) -> bool:
-	return item in items
+	return item in items or item in LOOSE and counts.get(item, 0) > 0
 
 
 func full() -> bool:
 	return items.size() >= POCKETS
 
 
+## Czy jest gdzie schować: nowa rzecz potrzebuje wolnego miejsca, chyba że trafia do teczki.
+func fits(item: String) -> bool:
+	return has(item) or item in LOOSE or not full()
+
+
 func give(item: String, amount := 1) -> void:
-	if not has(item):
+	if not has(item) and item not in LOOSE:
 		items.append(item)
 	counts[item] = counts.get(item, 0) + amount
 
@@ -179,7 +185,7 @@ func store(item: String) -> void:
 
 
 func retrieve(item: String) -> bool:
-	if not has(item) and full():
+	if not fits(item):
 		return false
 	give(item, box[item])
 	box.erase(item)

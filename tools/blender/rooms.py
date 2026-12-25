@@ -388,7 +388,29 @@ def schronienie():
     box((.30, Y1 - .36, .77), (.17, .24, .022), pg, 6, roll=4); box((.475, Y1 - .345, .77), (.17, .24, .022), pg, 6, roll=-4); box((.387, Y1 - .352, .766), (.37, .26, .008), flat((0.07, 0.03, 0.02)), 6)
     for k, (c, r_) in enumerate((((0.05, 0.06, 0.09), 14), ((0.13, 0.03, 0.025), -6), ((0.16, 0.10, 0.045), 9))):
         box((-.04, Y1 - .25, .77 + k * .042), (.25, .18, .04), flat(c, .7), r_)
-    lathe((.60, Y1 - .20, .77), [(.03, 0), (.032, .035), (.014, .045), (.016, .06)], kit.glass(), 10); rod((.60, Y1 - .20, .81), (.655, Y1 - .17, .99), .003, flat((0.5, 0.48, 0.42)))
+    lathe((.60, Y1 - .20, .77), [(.03, 0), (.032, .035), (.014, .045), (.016, .06)], kit.glass(), 10)
+    # w zeszycie ktoś liczył dni, a ostatni wpis to kreska przez całą stronę
+    ink = flat((0.03, 0.03, 0.05), .8, .1, .3)
+    def line(page, u0, u1, v, w=.0022, slope=0.0):
+        c, r_ = ((.30, Y1 - .36), 4) if page == 0 else ((.475, Y1 - .345), -4)
+        m = Matrix.Translation((*c, .7922)) @ Matrix.Rotation(math.radians(r_), 4, "Z")
+        q = [m @ Vector((u0, v - w, 0)), m @ Vector((u1, v - w + slope, 0)), m @ Vector((u1, v + w + slope, 0)), m @ Vector((u0, v + w, 0))]
+        mesh(q, [(0, 1, 2, 3)], ink, "wpis")
+    rr = random.Random(11)
+    for i in range(21):
+        page, k = divmod(i, 11)
+        u = -.068
+        line(page, u, u + .010, .100 - k * .0185); u += .020
+        while u < .035 + rr.random() * .03:
+            w = rr.uniform(.008, .026)
+            line(page, u, min(u + w, .07), .100 - k * .0185 + rr.uniform(-.0008, .0008)); u += w + .006
+    line(1, -.066, .070, -.100, .0030, .150)
+    # pióra: dwa na stoliku do zabrania i jedno, którym bohater pisze na zbliżeniu
+    for k, (at, to) in enumerate((((-.97, Y1 - .36, .604), (.96, .26, .02)), ((-.96, Y1 - .30, .606), (.98, -.10, .05)))):
+        for ob in kit.quill(at, to, (0, 0, 1), .30):
+            ob["stan"] = 0
+    for ob in kit.quill((.452, Y1 - .40, .794), (.62, -.22, .72), (-.3, -.6, .75), .25):
+        ob["stan"] = 2
     chair(.36, Y1 - .86, 172)
     frame(N, .38, 1.28, 1.0, .75, picture(os.path.join(ROOT, "assets", "ui", "mapa.png")))
     N.box(-.93, -.63, 0, .008, 1.36, 1.78, flat((0.52, 0.49, 0.40), .9, .1, .2)); N.box(-.93, -.63, .008, .012, 1.66, 1.78, flat((0.24, 0.03, 0.025), .8))
@@ -466,7 +488,9 @@ def schronienie():
             "schron_drzwi": dict(pos=(1.25, 2.12, 2.48), at=(-1.25, -1.35, .55), fov=60, zone=[(X0, Y0, 1.25, .45)], hold=[(X0, Y0, 1.55, .75)]),
             "schron_lozko": dict(pos=(-.05, -2.25, 2.30), at=(-1.25, 1.75, .62), fov=58, zone=[(X0, .45, .85, Y1)], hold=[(X0, .15, 1.15, Y1)]),
             "schron_piec": dict(pos=(-2.75, -2.10, 2.36), at=(1.45, .75, .85), fov=54, zone=[(.85, .45, X1, Y1), (1.25, Y0, X1, .45)], hold=[(.55, .2, X1, Y1), (.95, Y0, X1, .45)]),
-            "schron_sen": dict(pos=(-.35, .55, 1.12), at=(-2.45, 2.15, .62), fov=46, zone=[], hold=[]),
+            "schron_lozko_po": dict(pos=(-.05, -2.25, 2.30), at=(-1.25, 1.75, .62), fov=58, zone=[], hold=[], stan=1),
+            "schron_piec_po": dict(pos=(-2.75, -2.10, 2.36), at=(1.45, .75, .85), fov=54, zone=[], hold=[], stan=1),
+            "schron_zeszyt": dict(pos=(.30, 1.70, 1.36), at=(.40, Y1 - .33, .77), fov=44, zone=[], hold=[], stan=2),
         })
 
 

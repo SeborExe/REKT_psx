@@ -296,19 +296,19 @@ func shot(damage: int, direction: Vector3) -> void:
 func cut(direction: Vector3) -> void:
 	_burst(10, direction)
 	Sfx.play("stab", -1.0, randf_range(1.0, 1.2))
-	_suffer(1.0, direction * 2.5, 0.3)
+	_suffer(0.85, direction * 2.5, 0.3)
 
 
 func club(direction: Vector3, heavy: bool, share := 1.0) -> void:
 	_burst(18 if heavy else 13, direction)
 	Sfx.play_any("club", 3, 1.0)
-	_suffer((3.0 if heavy else 1.6) * share, direction * (3.0 if heavy else 6.5) * share, 0.9 if heavy else 0.6)
+	_suffer((2.5 if heavy else 1.35) * share, direction * (3.0 if heavy else 6.5) * share, 0.9 if heavy else 0.6)
 
 
 func chop(direction: Vector3, heavy: bool) -> void:
 	_burst(22 if heavy else 16, direction)
 	Sfx.play_any("chop", 2, 1.0)
-	_suffer(4.0 if heavy else 2.0, direction * (3.0 if heavy else 5.0), 0.9 if heavy else 0.6)
+	_suffer(3.4 if heavy else 1.7, direction * (3.0 if heavy else 5.0), 0.9 if heavy else 0.6)
 
 
 func stab(direction: Vector3, blunt := false) -> void:
@@ -319,7 +319,7 @@ func stab(direction: Vector3, blunt := false) -> void:
 	if dead():
 		play("twitch", 1.0, 0.0, true)
 		return
-	_life -= 4.0 if blunt else 2.0
+	_life -= 3.4 if blunt else 1.7
 	if _life <= 0.0:
 		_expire()
 	else:

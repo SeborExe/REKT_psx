@@ -21,11 +21,11 @@ const CREEP := 0.42
 const REACH := 0.45   # czołgający się ma środek pod klatką piersiową, a leżący pod biodrami
 const TEAR := 0.12    # szansa, że trafiona ręka albo noga odpadnie; rośnie z każdym trafieniem
 const KNOCK := 0.12   # szansa, że zwykły strzał zwali go na chwilę z nóg
-const CUT := 0.6      # tyle strzałów warte jest cięcie nożem, a pchnięcie w leżącego dwa razy tyle
-const CLUB := 0.9     # zamach rurą
-const HEAVY := 2.0    # cios rurą znad głowy
-const CHOP := 1.4     # siekiera
-const HEW := 3.2      # siekiera znad głowy
+const CUT := 0.5      # tyle strzałów warte jest cięcie nożem, a pchnięcie w leżącego dwa razy tyle
+const CLUB := 0.75    # zamach rurą
+const HEAVY := 1.7    # cios rurą znad głowy
+const CHOP := 1.2     # siekiera
+const HEW := 2.7      # siekiera znad głowy
 const LIMBS := ["arm.L", "arm.R", "thigh.L", "thigh.R"]
 
 var state := State.FEEDING
@@ -393,7 +393,7 @@ func chop(direction: Vector3, heavy: bool) -> void:
 	world.wound(at, 24 if heavy else 15, direction)
 	Sfx.play_any("chop", 2)
 	_jolt(part, at, direction, 1.4 if heavy else 1.0)
-	if part in LIMBS and randf() < (0.6 if heavy else 0.22):
+	if part in LIMBS and randf() < (0.5 if heavy else 0.18):
 		_tear(part, direction)
 	if state == State.DEAD:
 		return

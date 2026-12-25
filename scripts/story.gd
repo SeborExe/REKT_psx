@@ -121,7 +121,7 @@ const SPOTS := [
 	{"id": "grave", "px": Vector2(860, 636), "r": 1.3, "spark": true, "height": 0.7, "item": "ammo", "amount": 8},
 
 	{"id": "fountain", "px": Vector2(644, 639), "r": 6.6},
-	{"id": "well", "px": Vector2(655, 409), "r": 1.8},
+	{"id": "well", "px": Vector2(655, 409), "r": 1.8, "spark": true, "height": 1.0, "item": "pen"},
 	{"id": "gazebo", "px": Vector2(744, 519), "r": 1.6},
 	{"id": "bridge", "px": Vector2(750.5, 238), "r": 1.7},
 	{"id": "field", "px": Vector2(634, 236), "r": 1.6, "spark": true, "height": 0.3, "item": "slugs", "amount": 5},
@@ -131,15 +131,15 @@ const SPOTS := [
 ## spots: jak wyżej, ale "at" to metry od środka pokoju (wschód, północ), zombies: tak samo, mode opisuje World.add_zombie().
 ## door i enter: przejście do innego pokoju, w to samo miejsce co z dworu albo w podane. stairs: schody zamiast drzwi.
 ## walls: po których kawałkach ścian chodzi pająk: skąd, dokąd i jak wysoko, jeśli nie 1,7 m.
-## pillow: gdzie leży śpiący bohater, już w układzie gry.
+## notebook: zeszyt do zapisu gry, a camera to jego zbliżenie.
 const ROOMS := {
-	"schronienie": {"name": "Dom przy zboczu", "back": Vector2(778, 483), "back_yaw": 0.0, "yaw": PI, "ambience": "amb_room", "music": "music_safe",
-		"bed_camera": "schron_sen", "pillow": Vector3(-2.40, 0.45, -2.05), "pillow_yaw": PI / 2.0, "spots": [
+	"schronienie": {"name": "Dom przy zboczu", "back": Vector2(778, 483), "back_yaw": 0.0, "yaw": PI, "ambience": "amb_room", "music": "music_safe", "spots": [
 		{"id": "room_door", "at": Vector2(0.6, -2.6), "r": 1.3, "exit": true},
 		{"id": "trunk", "at": Vector2(-2.9, -0.62), "r": 1.7},
 		{"id": "bed", "at": Vector2(-2.1, 1.9), "r": 1.7},
 		{"id": "books", "at": Vector2(2.15, 2.4), "r": 1.4},
-		{"id": "desk", "at": Vector2(0.3, 2.3), "r": 1.6},
+		{"id": "desk", "at": Vector2(0.38, 2.25), "r": 1.6, "notebook": true, "camera": "schron_zeszyt"},
+		{"id": "refuge_pens", "at": Vector2(-0.82, 2.28), "r": 1.35, "spark": true, "height": 0.72, "item": "pen", "amount": 2},
 		{"id": "stove", "at": Vector2(2.75, 0.62), "r": 1.5},
 		{"id": "armchair", "at": Vector2(2.4, -1.5), "r": 1.65},
 		{"id": "radio", "at": Vector2(1.55, -2.35), "r": 1.4},
@@ -173,7 +173,7 @@ const ROOMS := {
 		{"id": "attic_plan", "at": Vector2(-0.75, 1.95), "r": 1.4},
 		{"id": "attic_bed", "at": Vector2(1.45, 1.5), "r": 1.6, "spark": true, "height": 0.65, "item": "bandage"},
 		{"id": "attic_helmet", "at": Vector2(1.05, -1.75), "r": 1.2},
-		{"id": "attic_wardrobe", "at": Vector2(-0.35, -1.7), "r": 1.45},
+		{"id": "attic_wardrobe", "at": Vector2(-0.35, -1.7), "r": 1.45, "spark": true, "height": 1.2, "item": "pen"},
 	]},
 	"sklep": {"name": "Sklep", "back": Vector2(702, 785), "back_yaw": -PI / 2.0, "yaw": PI / 2.0,
 		"walls": [[Vector2(-3.98, -1.7), Vector2(-3.98, 2.6)], [Vector2(-3.6, -2.96), Vector2(0.5, -2.96)]], "spots": [
@@ -266,6 +266,7 @@ static var marks: Array = PUZZLES.keys() + SPOTS.filter(func(s: Dictionary) -> b
 
 ## Pojedyncze kwestie w scenkach.
 const LINES := {
+	"no_pen": ["Nie mam czym pisać. Kałamarz jest pełny, ale potrzebuję pióra."],
 	"bell": ["Dzwon w kościele. A przecież wrota są zamknięte."],
 	"unlocked": ["Klucz pasuje. Zamek puścił.", "Już mi się nie przyda, więc zostawiam go w drzwiach."],
 	"too_close": ["Nie teraz. Są za blisko!"],
@@ -287,6 +288,9 @@ const LINES := {
 	"brother_3": ["Chodź. Łódka czeka przy pomoście."],
 	"brother_4": ["Po co? Ono zna drogę do domu.", "Powiedziałem mu, gdzie mieszkasz."],
 }
+
+## Dokumenty, przy których leży pióro.
+const PENS := ["note", "mayor_letter", "prayer"]
 
 const LOOK := {
 	"hut": ["Chata rybacka. Drzwi są uchylone."],
@@ -310,7 +314,10 @@ const LOOK := {
 	"stairs": ["Schody od strony zbocza. Na górze pali się ciepłe światło.", "Drzwi nie są zamknięte."],
 	"trunk": ["Stary kufer. Zmieści się w nim wszystko, czego nie chcę nosić."],
 	"books": ["Książki o górnictwie, modlitewniki, kilka powieści.", "Połowa ma kartki sztywne od soli."],
-	"desk": ["Otwarty zeszyt. Ktoś liczył w nim dni i worki soli.", "Przy jedenastym października nie ma już liczby. Tylko kreska przez całą stronę."],
+	"desk": ["Otwarty zeszyt. Ktoś liczył w nim dni i worki soli.", "Ostatni wpis to kreska przez całą stronę. Dalej kartki są puste.", "Mógłbym zapisać tu, co mnie spotkało."],
+	"bed": ["Czysta pościel. Dawno nie widziałem niczego równie kuszącego.", "Ale nie zasnę, dopóki nie znajdę brata."],
+	"refuge_pens": ["Stolik nocny. Świeca wypaliła się dopiero do połowy."],
+	"refuge_pens_take": ["Leżą na nim dwa gęsie pióra. Zaostrzone."],
 	"stove": ["Piecyk jest gorący. Ktoś dołożył do ognia niedawno.", "Dziwne. Na schodach nie było żadnych śladów."],
 	"armchair": ["Wytarty fotel. Aż kusi, żeby usiąść.", "Zegar nad nim stanął na 3:07."],
 	"radio": ["Radio. Na każdej stacji ten sam szum.", "Kiedy podkręcam głośność, szum zaczyna oddychać."],
@@ -353,6 +360,7 @@ const LOOK := {
 	"crowbar_take": ["Łom. Ciężki, ale może się przydać."],
 	"crowbar_empty": ["Młotek, hak i kłębek liny. Nic więcej mi się nie przyda."],
 	"note": ["Na biurku leży kartka zapisana w pośpiechu."],
+	"note_take": ["Obok leży pióro, którym ją pisano. Atrament na końcu jeszcze nie wysechł."],
 	"note_empty": ["Butelki, kartki i mapa miasteczka."],
 	"hut_ammo": ["Skrzynki po rybach."],
 	"hut_ammo_take": ["Na wierzchu ktoś zostawił garść nabojów."],
@@ -372,6 +380,7 @@ const LOOK := {
 	"attic_bed_empty": ["Niepościelone łóżko. Pod poduszką nic już nie ma."],
 	"attic_helmet": ["Zapasowy kask. Lampka nie działa.", "Swój musiał zabrać ze sobą."],
 	"attic_wardrobe": ["Robocze ubrania i jedna odprasowana koszula. Na powrót do domu."],
+	"attic_wardrobe_take": ["Z kieszeni koszuli wystaje pióro. Obiecał, że będzie pisał."],
 	"shop_crate": ["Skrzynia z napisem „SÓL”. Coś w niej grzechocze, ale to nie sól.", "Wieko zabito gwoździami. Bez łomu nie dam rady."],
 	"shop_crate_take": ["Pod warstwą soli leżą naboje do dwururki."],
 	"shop_crate_empty": ["Pusta skrzynia. Na dnie została tylko sól."],
@@ -391,6 +400,7 @@ const LOOK := {
 	"rifle_take": ["Burmistrz trzymał ją pod ręką. Kurek jest odciągnięty, ale nie zdążył wystrzelić."],
 	"rifle_empty": ["Kominek grzeje. Na ścianie został jaśniejszy ślad po strzelbie."],
 	"mayor_letter": ["Na biurku leży list bez znaczka."],
+	"mayor_letter_take": ["Przy kałamarzu zostało pióro. Burmistrzowi już się nie przyda."],
 	"mayor_letter_empty": ["Biurko burmistrza. Atrament dawno zasechł."],
 	"mayor_ammo": ["Barek burmistrza."],
 	"mayor_ammo_take": ["Za butelkami stoi pudełko nabojów."],
@@ -401,6 +411,7 @@ const LOOK := {
 	"mayor_books_take": ["Za kronikami ktoś schował pudełko naboi myśliwskich."],
 	"mayor_books_empty": ["Prawo górnicze, kroniki miasta i trzy półki książek o snach."],
 	"prayer": ["Otwarta księga. Świece wokół niej ktoś zapalił niedawno."],
+	"prayer_take": ["Zamiast zakładki między kartami tkwi pióro."],
 	"prayer_empty": ["Księga parafialna. Dalsze strony są puste."],
 	"church_ammo": ["Przesunięta ławka. Pod nią dogasają świece."],
 	"church_ammo_take": ["Między świecami stoją naboje do dwururki, ustawione równo jak ofiara."],
@@ -415,6 +426,7 @@ const LOOK := {
 	"mine_helmet": ["Kask górnika. Pasek przegryziono."],
 	"fountain": ["Pomnik górnika. Tabliczka: „Sól nas karmi, sól nas chroni”.", "Słowo „chroni” ktoś zadrapał do gołego kamienia."],
 	"well": ["Studnia. Wiadro wisi suche.", "Z dołu słychać powolne kapanie."],
+	"well_take": ["Na cembrowinie leży gęsie pióro. Suche, jakby ktoś odłożył je przed chwilą."],
 	"gazebo": ["Ławki w altance. Deski są lepkie od krwi."],
 	"bridge": ["Mostek nad strumieniem. Woda smakuje solą."],
 	"field": ["Pszenica stoi nieskoszona. Coś wydeptało w niej ścieżkę."],

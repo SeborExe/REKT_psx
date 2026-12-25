@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://wis3wya0nlfo"
-path="res://.godot/imported/schron_sen_depth.png-229c19d1db9055677fade124dd44e9cb.ctex"
+uid="uid://cbiy7e8ap7xi4"
+path="res://.godot/imported/schron_zeszyt_depth.png-dc96137059f99f3ed4d94eeeed4a48e1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/backgrounds/schron_sen_depth.png"
-dest_files=["res://.godot/imported/schron_sen_depth.png-229c19d1db9055677fade124dd44e9cb.ctex"]
+source_file="res://assets/backgrounds/schron_zeszyt_depth.png"
+dest_files=["res://.godot/imported/schron_zeszyt_depth.png-dc96137059f99f3ed4d94eeeed4a48e1.ctex"]
 
 [params]
 

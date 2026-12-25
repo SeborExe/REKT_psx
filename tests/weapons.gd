@@ -36,6 +36,7 @@ func _ready() -> void:
 	await _knife()
 	await _pipe()
 	await _axe()
+	await _held()
 	await _rifle()
 	await _breath()
 	print("OK, broń" if failed == 0 else "BŁĄD: broń, niespełnione: %d" % failed)
@@ -234,6 +235,26 @@ func _pipe() -> void:
 		await _tap()
 		await wait(0.5)
 	check(world.player._tired > 0.45, "od machania rurą brakuje tchu")
+
+
+## Przytrzymany cios idzie prosto znad głowy, a krótki tylko w bok: żadnego kawałka drugiej animacji.
+func _held() -> void:
+	for weapon: String in ["pipe", "axe"]:
+		var set_: Array = Player.SETS[weapon].map(func(b: String) -> String: return Player.BLOWS[b]["clip"])
+		for held: bool in [true, false]:
+			var z := (await _face(weapon, [Vector2(1.3, 0)]))[0]
+			z.process_mode = Node.PROCESS_MODE_DISABLED
+			var seen := {}
+			Input.action_press("action")
+			for i in 24:
+				await get_tree().physics_frame
+				if i == 2 and not held:
+					Input.action_release("action")
+				seen[world.player.anim.current_animation] = true
+			Input.action_release("action")
+			var side: bool = seen.has(set_[0]) or seen.has(set_[1])
+			check(side != held and seen.has(set_[2]) == held, "%s, cios %s: %s" % [weapon, "przytrzymany" if held else "krótki", seen.keys()])
+			await wait(1.0)
 
 
 func _axe() -> void:
