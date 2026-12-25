@@ -43,6 +43,7 @@ func _ready() -> void:
 	await _chops()
 	await _dodge()
 	await _wall()
+	await _stains()
 	print("OK, potwory" if failed == 0 else "BŁĄD: potwory, niespełnione: %d" % failed)
 	get_tree().quit(mini(failed, 1))
 
@@ -368,3 +369,43 @@ func _wall() -> void:
 	world.player.collision_layer = 4
 	world.player.state = Player.State.FREE
 	world.unseen = false
+
+
+## Krew zostaje na otoczeniu: za trafionym, na zielono po pająku, a budynek ją zatrzymuje.
+func _stains() -> void:
+	await _clean("shotgun")
+	world.stains.clear()
+	var forward := world.player.facing()
+	var z := _add("zombie", 1.6)
+	await wait(0.1)
+	z.blast(8.0, forward, 0.8)
+	await wait(0.2)
+	var made := world.stains.all.duplicate()
+	check(made.size() > 0 and made.any(func(s: Dictionary) -> bool: return s["way"].dot(forward) > 0.6 and not s["green"]), "strzał w zombie zostawia czerwony ślad za nim (%d)" % made.size())
+	check(world.stains.shown.size() == made.size(), "ślady widać z tej kamery")
+	await wait(4.0)
+	check(world.stains.all.size() >= made.size(), "ślady nie znikają")
+	await _clean("shotgun")
+	world.stains.clear()
+	var s := _add("spider", 1.6)
+	await wait(0.1)
+	s.shot(1, forward)
+	check(world.stains.all.size() == 1 and world.stains.all[0]["green"], "krew pająka jest zielona")
+	# lotem prosto w ratusz: ślad kończy się na ścianie
+	var hall := world.player.position + Vector3.UP
+	var q := PhysicsRayQueryParameters3D.new()
+	q.collision_mask = 2
+	for i in 32:
+		var way := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 32.0)
+		q.from = hall
+		q.to = hall + way * 40.0
+		var hit := world.get_world_3d().direct_space_state.intersect_ray(q)
+		if hit:
+			world.stain(hit["position"] - way, 18, way)
+			var last: Dictionary = world.stains.all[-1]
+			check(last["reach"] < 2.0, "budynek zatrzymuje krew (%.1f m)" % last["reach"])
+			break
+	for i in Stains.KEPT + 40:
+		world.stain(hall, 18, forward)
+	check(world.stains.all.size() == Stains.KEPT and world.stains.shown.size() == Stains.SHOWN, "najstarsze ślady ustępują miejsca nowym")
+	world.stains.clear()

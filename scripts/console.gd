@@ -281,7 +281,7 @@ func _register() -> void:
 		"zabierz": [["take"], "<rzecz|wszystko>", "zabiera rzecz z ekwipunku", _remove, things],
 		"dodaj": [["spawn"], "<zombie|wieprz|rzeznik|scierwo|pajak> [ile]", "stawia przeciwnika przed bohaterem", _spawn, kinds],
 		"zabij": [["kill"], "[zombie|wieprz|rzeznik|scierwo|pajak]", "zabija przeciwników w okolicy 25 m", _kill, kinds],
-		"czysto": [["clear"], "", "usuwa wszystkich przeciwników bez śladu", _clear, none],
+		"czysto": [["clear"], "", "usuwa wszystkich przeciwników i ślady krwi", _clear, none],
 		"wrogowie": [["enemies", "ai"], "", "lista przeciwników w pobliżu i co robią", _enemies, none],
 		"idz": [["goto", "tp"], "<1-17|pokoj|miejsce>", "przenosi do miejsca z mapy, pokoju albo przedmiotu", _goto, places],
 		"etap": [["stage"], "<%s>" % "|".join(STAGES.keys()), "zaczyna demo od wybranego momentu", _stage, func() -> Array: return STAGES.keys()],
@@ -470,6 +470,8 @@ func _clear(_args: Array) -> void:
 		for e in w.enemies:
 			e.queue_free()
 		w.enemies.clear()
+		w.stains.clear()
+		w.stains.paint(w._bg)
 
 
 func _enemies(_args: Array) -> void:

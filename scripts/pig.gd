@@ -236,7 +236,7 @@ func _charge(player: Player, dist: float, delta: float) -> void:
 		var side := signf(facing().cross(player.global_position - global_position).y)
 		player.damage(charge_damage, true, facing() * 5.0 + facing().rotated(Vector3.UP, PI / 2.0) * side * 1.6)
 		player.grace = 1.6
-		world.blood(player.global_position + Vector3.UP, 12, facing())
+		world.wound(player.global_position + Vector3.UP, 12, facing())
 		Sfx.play_any("club", 3)
 		_grunt(2.0)
 		play("gore", 1.0, 0.05, true)
@@ -318,7 +318,7 @@ func _whoosh() -> void:
 
 
 func _landed(player: Player) -> void:
-	world.blood(player.global_position + Vector3(0, 1.25, 0), 9, facing())
+	world.wound(player.global_position + Vector3(0, 1.25, 0), 9, facing())
 	Sfx.play("stab", 0.0, 0.8)
 
 
@@ -377,7 +377,7 @@ func _pick_part() -> String:
 func shot(damage: int, direction: Vector3) -> void:
 	var part := _pick_part()
 	var at := _wound(part)
-	world.blood(at, 14, direction)
+	world.wound(at, 14, direction)
 	Sfx.play("impact", -5.0, randf_range(0.8, 1.0))
 	_jolt(part, at, direction, 0.7 + 0.3 * (damage - 1))
 	_suffer(damage, direction, 0.0, 0.1 * damage)
@@ -386,7 +386,7 @@ func shot(damage: int, direction: Vector3) -> void:
 func cut(direction: Vector3) -> void:
 	var part: String = ["head", "chest", "chest", "arm.L", "arm.R"].pick_random()
 	var at := _wound(part)
-	world.blood(at, 8, direction)
+	world.wound(at, 8, direction)
 	Sfx.play("stab", -3.0, randf_range(0.95, 1.1))
 	_jolt(part, at, direction, 0.35)
 	_suffer(CUT, direction, 0.0, 0.05)
@@ -395,7 +395,7 @@ func cut(direction: Vector3) -> void:
 func club(direction: Vector3, heavy: bool, share := 1.0) -> void:
 	var part: String = "head" if heavy else ["head", "chest", "arm.L", "arm.R"].pick_random()
 	var at := _wound(part)
-	world.blood(at, int((16 if heavy else 9) * share), direction)
+	world.wound(at, int((16 if heavy else 9) * share), direction)
 	Sfx.play_any("club", 3, 0.0 if heavy else -3.0)
 	_jolt(part, at, direction, (1.0 if heavy else 0.7) * share)
 	_suffer((HEAVY if heavy else CLUB) * share, direction, 0.12 if heavy else 0.0, 0.6 if heavy else 0.25 * share)
@@ -404,7 +404,7 @@ func club(direction: Vector3, heavy: bool, share := 1.0) -> void:
 func chop(direction: Vector3, heavy: bool) -> void:
 	var part: String = "head" if heavy else ["head", "chest", "chest", "arm.L", "arm.R"].pick_random()
 	var at := _wound(part)
-	world.blood(at, 20 if heavy else 13, direction)
+	world.wound(at, 20 if heavy else 13, direction)
 	Sfx.play_any("chop", 2)
 	_jolt(part, at, direction, 1.0 if heavy else 0.7)
 	_suffer(HEW if heavy else CHOP, direction, 0.15 if heavy else 0.0, 0.65 if heavy else 0.25)
@@ -412,7 +412,7 @@ func chop(direction: Vector3, heavy: bool) -> void:
 
 func stab(direction: Vector3, blunt := false) -> void:
 	var at := _wound("chest")
-	world.blood(at, 16, Vector3.UP * 0.4 - direction * 0.4)
+	world.wound(at, 16, Vector3.UP * 0.4 - direction * 0.4)
 	if blunt:
 		Sfx.play_any("club", 3)
 	else:
@@ -427,7 +427,7 @@ func stab(direction: Vector3, blunt := false) -> void:
 func blast(damage: float, direction: Vector3, force: float) -> void:
 	for part: String in ["chest", _pick_part()]:
 		var at := _wound(part)
-		world.blood(at, 16 + int(20.0 * force), direction, 0.036 + 0.02 * force)
+		world.wound(at, 16 + int(20.0 * force), direction, 0.036 + 0.02 * force)
 		_jolt(part, at, direction, 0.7 + 0.8 * force)
 	Sfx.play("impact", -1.0, randf_range(0.65, 0.8))
 	if dead():

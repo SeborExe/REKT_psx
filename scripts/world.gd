@@ -34,6 +34,7 @@ var player: Player
 var enemies: Array[Enemy] = []
 var unseen := false     # konsola: przeciwnicy nie widzą gracza
 var gibs: Array[Gib] = []
+var stains := Stains.new()  # krew na ścianach, podłodze i meblach
 var spots: Array[Dictionary] = []
 
 var _bg: ShaderMaterial
@@ -414,6 +415,8 @@ func set_camera(cam_name: String) -> void:
 	_lights = _lights.filter(func(l: Dictionary) -> bool: return not l.get("fill", false))
 	for f: Dictionary in c["fill"]:
 		_lights.append({"pos": vec(f["pos"]), "color": vec(f["color"]), "power": f["power"], "flicker": false, "fill": true})
+	stains.choose(camera)
+	stains.paint(_bg)
 	for a in actors():
 		a.lit.refresh = 0.0
 	for g in gibs:
@@ -480,6 +483,9 @@ func _physics_process(delta: float) -> void:
 	shadows.resize(SHADOWS)
 	_bg.set_shader_parameter("shadows", PackedVector4Array(shadows))
 	_bg.set_shader_parameter("flicker", _flicker)
+	if stains.wet():
+		stains.paint(_bg)
+	stains.grow(delta)
 	_bg.set_shader_parameter("flash", Vector4(_flash_pos.x, _flash_pos.y, _flash_pos.z, _flash))
 	var beat := fposmod(Time.get_ticks_msec() / 1000.0, 1.7)
 	for s: Sprite3D in _sparks.values():
@@ -846,6 +852,36 @@ func blood(at: Vector3, amount: int, direction := Vector3.ZERO, size := 0.036, c
 
 
 ## Zabiera ciało, gdy gracz nie patrzy. Zostaje tylko krew.
+## Trafienie: krew tryska z rany, a potem zostaje na wszystkim, co stoi za trafionym.
+func wound(at: Vector3, amount: int, direction: Vector3, size := 0.036, color := Color(0.36, 0.02, 0.02)) -> void:
+	blood(at, amount, direction, size, color)
+	stain(at, amount, direction, color == Spider.ICHOR)
+
+
+func stain(at: Vector3, amount: int, direction: Vector3, green := false) -> void:
+	var way := Vector3(direction.x, clampf(direction.y, -0.6, 0.15), direction.z)
+	if Vector2(way.x, way.z).length() < 0.05:
+		way = Vector3.DOWN
+	var power := clampf(amount / 18.0, 0.35, 2.0)
+	var reach := Stains.REACH * sqrt(power)
+	way = way.normalized()
+	var wall := _ray(at, at + way * reach, 3)
+	if wall > Stains.NEAR:  # przed sobą ma pusto, więc wszystko spada na ziemię
+		way.y -= 0.42
+	way = (way + Vector3(0.0, -0.06, 0.02)).normalized()  # nigdy dokładnie w pionie, bo shader liczy z tego boki
+	reach = minf(maxf(reach, minf(wall, Stains.NEAR) + 2.0), _ray(at, at + way * reach, 2) + Stains.BEHIND)
+	stains.add(at, way, power, green, reach)
+	stains.choose(camera)
+
+
+## Jak daleko od punktu coś zasłania drogę: 2 to budynki, 3 to także ściany pokoi i meble.
+func _ray(from: Vector3, to: Vector3, mask: int) -> float:
+	var q := PhysicsRayQueryParameters3D.create(from, to, mask)
+	q.hit_from_inside = false
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	return from.distance_to(hit["position"]) if hit else INF
+
+
 func remove_figure(model: String) -> void:
 	var a := figure(model)
 	if a:

@@ -529,7 +529,7 @@ func _wound_player(player: Player, amount: int) -> void:
 	player.damage(amount, true, facing() * 2.2)
 	player.grace = 1.1
 	Sfx.play("bite", -1.0, 1.15)
-	world.blood(player.global_position + Vector3(0, 1.1, 0), 10, -facing())
+	world.wound(player.global_position + Vector3(0, 1.1, 0), 10, -facing())
 
 
 func _after(_player: Player) -> void:
@@ -604,6 +604,7 @@ func _burst(amount: int, direction: Vector3) -> void:
 	var out: Vector3 = _wall["normal"] if perched() else Vector3.UP
 	world.blood(at + out * 0.18, amount, direction * 0.35 + out * 0.9, 0.05, ICHOR)
 	world.blood(at + out * 0.22, int(amount * 0.5), Vector3.ZERO, 0.03, ICHOR.lightened(0.15))
+	world.stain(at + out * 0.1, amount, direction - out * 0.5 if perched() else direction, true)
 
 
 func _suffer(worth: float, push: Vector3) -> void:

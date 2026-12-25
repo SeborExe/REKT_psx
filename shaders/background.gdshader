@@ -5,6 +5,7 @@ render_mode unshaded, cull_disabled, depth_draw_always, fog_disabled, shadows_di
 #include "ps1_common.gdshaderinc"
 
 const int SHADOWS = 6;
+const int STAINS = 64;
 
 uniform sampler2D image_on : filter_nearest, repeat_disable;
 uniform sampler2D image_off : filter_nearest, repeat_disable;
@@ -15,6 +16,10 @@ uniform vec4 shadows[SHADOWS]; // xyz: stopy postaci, w: promień
 uniform vec4 flash;            // xyz: wylot lufy, w: siła błysku
 uniform float mist = 0.35;
 uniform float water_level = -0.9;
+uniform int stain_count = 0;
+uniform vec4 stain_at[STAINS];   // xyz: rana, w: jak daleko poleciała krew
+uniform vec4 stain_way[STAINS];  // xyz: kierunek, w: siła
+uniform vec4 stain_more[STAINS]; // x: ziarno, y: wiek w sekundach, z: 1, gdy krew jest zielona
 
 varying vec2 screen;
 
@@ -45,6 +50,65 @@ vec3 world_at(vec2 uv, float z, mat4 proj, mat4 inv_view) {
 	return (inv_view * vec4(ndc.x / proj[0][0] * z, ndc.y / abs(proj[1][1]) * z, -z, 1.0)).xyz;
 }
 
+// Ściana albo podłoga w tym pikselu: z sąsiednich punktów bierzemy bliższe, żeby nie liczyć przez krawędź mebla.
+vec3 surface(vec2 uv, float z, vec3 wp, mat4 proj, mat4 inv_view) {
+	vec2 e = vec2(1.0 / 320.0, 1.0 / 240.0);
+	float l = read_depth(uv - vec2(e.x, 0.0)), r = read_depth(uv + vec2(e.x, 0.0));
+	float t = read_depth(uv - vec2(0.0, e.y)), b = read_depth(uv + vec2(0.0, e.y));
+	vec3 dx = abs(l - z) < abs(r - z) ? wp - world_at(uv - vec2(e.x, 0.0), l, proj, inv_view) : world_at(uv + vec2(e.x, 0.0), r, proj, inv_view) - wp;
+	vec3 dy = abs(t - z) < abs(b - z) ? wp - world_at(uv - vec2(0.0, e.y), t, proj, inv_view) : world_at(uv + vec2(0.0, e.y), b, proj, inv_view) - wp;
+	vec3 n = normalize(cross(dy, dx));
+	return dot(n, inv_view[3].xyz - wp) < 0.0 ? -n : n;
+}
+
+// Pojedyncze krople: w każdym oczku siatki najwyżej jedna, za każdym razem innej wielkości.
+float drops(vec2 p, float cell, float chance, float seed) {
+	vec2 i = floor(p / cell) + floor(seed * 7.0), f = fract(p / cell) - 0.5;
+	if (hash(i) > chance) {
+		return 0.0;
+	}
+	vec2 off = (vec2(hash(i + 31.7), hash(i + 57.3)) - 0.5) * 0.4;
+	float r = 0.14 + 0.24 * hash(i + 11.9);
+	return smoothstep(r, r * 0.55, length(f - off));
+}
+
+// Ile krwi z rozbryzgu i siadło w tym miejscu. Krew leci stożkiem i opada, a na ścianie spływa zaciekami.
+float stain(int i, vec3 wp, vec3 n) {
+	vec3 d = wp - stain_at[i].xyz, way = stain_way[i].xyz;
+	float reach = stain_at[i].w, power = stain_way[i].w, seed = stain_more[i].x, age = stain_more[i].y;
+	bool ground = n.y > 0.6;
+	float out_ = 0.0;
+	float under = length(d.xz) / (0.45 + 0.25 * power);
+	if (ground && under < 1.0 && d.y < 0.0) { // pod raną kapie prosto na ziemię
+		out_ = drops(d.xz, 0.085, 0.55 * (1.0 - under), seed + 5.0) * step(0.25, age);
+	}
+	float s = dot(d, way);
+	if (s < -0.1 || s > min(reach, age * 14.0) || dot(n, way - vec3(0.0, 0.27 * max(s, 0.0), 0.0)) > 0.12) {
+		return out_;
+	}
+	vec3 side = normalize(cross(vec3(0.0, 1.0, 0.0), way)), up = cross(way, side);
+	float h = dot(d, side), v = dot(d, up) + 0.136 * s * s;
+	float r = (0.20 + 0.17 * max(s, 0.0)) * sqrt(power);
+	float t = length(vec2(h, v)) / r;
+	float thin = 1.0 - smoothstep(0.65, 1.0, s / reach);
+	vec2 p = ground ? vec2(h, s * 0.45) : vec2(h, v);
+	if (t < 2.0) {
+		float rag = value_noise(p / 0.075 + seed) * 0.6 + value_noise(p / 0.03 + seed) * 0.4;
+		float a = smoothstep(0.08, -0.08, t - 0.15 - rag * 0.75 * thin) * thin;
+		a = max(a, drops(p, 0.13, 0.85 * (1.0 - t * 0.5) * thin, seed));
+		a = max(a, drops(p, 0.065, 0.60 * (1.0 - t * 0.5) * thin, seed + 9.0));
+		out_ = max(out_, a);
+	}
+	if (abs(n.y) < 0.5 && v < 0.0 && abs(h) < r * 0.55) {
+		float column = floor(h / 0.05), pick = hash(vec2(column, floor(seed * 7.0)));
+		float run = (0.12 + 0.75 * hash(vec2(column + 17.0, seed))) * sqrt(power) * thin * sqrt(min(age / 7.0, 1.0)) + r * 0.3;
+		if (pick < 0.6 && -v < run) {
+			out_ = max(out_, smoothstep(0.5, 0.2, abs(fract(h / 0.05) - 0.5)) * (1.0 - 0.4 * -v / run));
+		}
+	}
+	return out_;
+}
+
 void fragment() {
 	vec2 uv = vec2(screen.x * 0.5 + 0.5, 0.5 - screen.y * 0.5);
 	float z = read_depth(uv);
@@ -62,6 +126,25 @@ void fragment() {
 	}
 	vec3 c = mix(texture(image_off, uv).rgb, texture(image_on, uv).rgb, flicker);
 
+	if (!sky && wp.y > water_level && stain_count > 0) {
+		vec3 n = surface(uv, z, wp, PROJECTION_MATRIX, INV_VIEW_MATRIX);
+		float red = 0.0, green = 0.0;
+		for (int i = 0; i < min(stain_count, STAINS); i++) {
+			vec3 d = wp - stain_at[i].xyz;
+			if (dot(d, d) < (stain_at[i].w + 1.0) * (stain_at[i].w + 1.0)) {
+				float a = stain(i, wp, n);
+				if (stain_more[i].z > 0.5) {
+					green = max(green, a);
+				} else {
+					red = max(red, a);
+				}
+			}
+		}
+		// krew bierze światło z miejsca, na którym leży
+		float light = dot(c, vec3(0.3, 0.55, 0.15));
+		c = mix(c, vec3(0.62, 0.03, 0.02) * (0.16 + light * 1.3), red * 0.92);
+		c = mix(c, vec3(0.42, 0.80, 0.08) * (0.16 + light * 1.3), green * 0.90);
+	}
 	if (!sky) {
 		for (int i = 0; i < SHADOWS; i++) {
 			vec3 d = wp - shadows[i].xyz;

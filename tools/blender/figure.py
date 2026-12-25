@@ -321,6 +321,13 @@ PALM = np.array([0, .004, -.062])  # środek pięści względem nadgarstka
 HINGE = .088                       # od pięści do zawiasu, wzdłuż lufy
 LEVEL = (np.array([0, 0, -1.]), np.array([0, -1., 0]))  # rewolwer leży w dłoni prosto: lufa przedłuża przedramię
 HEFT = (np.array([0, -.94, -.342]), np.array([0, .342, -.94]))  # siekiera: trzonek w poprzek pięści, ostrze od strony kostek, czyli przy opuszczonej ręce w dół
+def stock(tilt, roll):
+    """Szyjka kolby w prawej pięści: im mniejszy tilt, tym prostszy nadgarstek, a roll obraca dłoń na szyjce, żeby łokieć mógł odejść w bok."""
+    (c, s), (cr, sr) = ((math.cos(math.radians(a)), math.sin(math.radians(a))) for a in (tilt, roll))
+    return np.array([0, -s, -c]), np.array([0, -c, s]) * cr + np.array([sr, 0, 0])
+
+
+STOCK = stock(26, 18)
 PINCH = np.array([-.044, -.008, -.150])  # między palcami lewej dłoni, licząc od nadgarstka: stąd wystaje trzymany nabój
 CRANE, DRUM = (.060, .036, .012), (.060, .063, 0)  # zawias i oś bębna w rewolwerze: do przodu, w górę, w lewo
 
@@ -331,10 +338,12 @@ class Lathe:
     def __init__(self, hand, im, axes=None, origin=PALM):
         self.o, self.im = np.array(hand) + origin, im
         self.f, self.u = axes or (AHEAD, OVER)
+        self.s = np.cross(self.u, self.f)
+        self.s *= math.copysign(1, self.s[0])
         self.v, self.faces, self.uv = [], [], []
 
     def at(self, f, u, s):
-        return self.o + self.f * f + self.u * u + np.array([s, 0, 0])
+        return self.o + self.f * f + self.u * u + self.s * s
 
     def loft(self, rings, n, box, phase=.5):
         """rings: [(do przodu, w górę, w bok, pół wysokości, pół szerokości)], box: kawałek tekstury (u0, v0, u1, v1) w pikselach od góry."""
@@ -436,7 +445,7 @@ def gun_paint():
 def shotgun(hand, w):
     """Dwururka z kurkami na wierzchu. Zwraca kolbę z baskilą i osobno lufy, które łamią się na zawiasie."""
     im = gun_paint()
-    body, tubes = Lathe(hand, im), Lathe(hand, im)
+    body, tubes = Lathe(hand, im, STOCK), Lathe(hand, im, STOCK)
     BLACK, STEEL, WOOD = (0, 0, 64, 12), (0, 12, 64, 26), (0, 26, 64, 64)
     # kolba: szyjka w pięści, dalej coraz wyższa aż do stopki
     body.loft([(.050, .012, 0, .024, .019), (.0, .002, 0, .021, .018), (-.055, -.014, 0, .023, .018), (-.11, -.024, 0, .032, .020), (-.20, -.036, 0, .045, .022), (-.315, -.052, 0, .060, .023)], 8, WOOD)
@@ -503,7 +512,7 @@ def rifle(hand, left, w):
     im[32:] = (np.array([70, 36, 20]) * (.66 + .55 * grain)[..., None] * (1.35 - (y - 32) / 32 * .6)[..., None])[32:]
     im = Image.fromarray(np.clip(im + rng.normal(0, 3, (64, 64, 1)), 0, 255).astype(np.uint8))
     IRON, PLATE, BRASS, WOOD = (0, 0, 64, 14), (0, 14, 64, 26), (0, 26, 64, 32), (0, 32, 64, 64)
-    b = Lathe(hand, im)
+    b = Lathe(hand, im, STOCK)
     b.loft([(.070, .010, 0, .025, .021), (.030, .008, 0, .024, .019), (.0, .002, 0, .021, .018), (-.055, -.016, 0, .022, .018), (-.12, -.030, 0, .033, .020), (-.22, -.044, 0, .048, .022), (-.335, -.060, 0, .062, .023)], 8, WOOD)
     b.loft([(-.333, -.060, 0, .063, .024), (-.345, -.061, 0, .060, .022)], 8, BRASS)                                      # stopka
     b.plate([(-.17, -.030, .0225), (-.20, -.018, .0232), (-.255, -.026, .0240), (-.275, -.046, .0240), (-.25, -.062, .0236), (-.19, -.052, .0228)], IRON)  # ciemna wstawka na kolbie

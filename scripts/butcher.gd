@@ -66,7 +66,7 @@ func _whoosh() -> void:
 
 
 func _landed(player: Player) -> void:
-	world.blood(player.global_position + Vector3(0, 1.25, 0), 18, facing())
+	world.wound(player.global_position + Vector3(0, 1.25, 0), 18, facing())
 	Sfx.play_any("chop", 2, 1.0)
 	_chain = 0
 	_gloat = 0.5

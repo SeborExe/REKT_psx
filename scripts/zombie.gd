@@ -325,7 +325,7 @@ func _stagger(clip: String, seconds: float) -> void:
 func shot(damage: int, direction: Vector3) -> void:
 	var part := _pick_part()
 	var at := _wound(part)
-	world.blood(at, 14, direction)
+	world.wound(at, 14, direction)
 	Sfx.play("impact", -5.0, randf_range(0.9, 1.15))
 	_jolt(part, at, direction, 1.0 + 0.4 * (damage - 1))
 	var torn := part in LIMBS and randf() < _tear_chance(part, damage)
@@ -376,7 +376,7 @@ func club(direction: Vector3, heavy: bool, share := 1.0) -> void:
 	if part in _lost:
 		part = "chest"
 	var at := _wound(part)
-	world.blood(at, int((18 if heavy else 11) * share), direction)
+	world.wound(at, int((18 if heavy else 11) * share), direction)
 	Sfx.play_any("club", 3, 0.0 if heavy else -3.0)
 	_jolt(part, at, direction, (1.35 if heavy else 0.95) * share)
 	_push = direction * (2.6 if heavy else 1.9) * share
@@ -390,7 +390,7 @@ func chop(direction: Vector3, heavy: bool) -> void:
 	if arms and randf() < 0.6:
 		part = arms.pick_random()
 	var at := _wound(part)
-	world.blood(at, 24 if heavy else 15, direction)
+	world.wound(at, 24 if heavy else 15, direction)
 	Sfx.play_any("chop", 2)
 	_jolt(part, at, direction, 1.4 if heavy else 1.0)
 	if part in LIMBS and randf() < (0.6 if heavy else 0.22):
@@ -407,7 +407,7 @@ func cut(direction: Vector3) -> void:
 	if part in _lost:
 		part = "chest"
 	var at := _wound(part)
-	world.blood(at, 8, direction)
+	world.wound(at, 8, direction)
 	Sfx.play("stab", -3.0, randf_range(1.0, 1.2))
 	_jolt(part, at, direction, 0.45)
 	_push = direction * 0.7
@@ -444,7 +444,7 @@ func _suffer(part: String, direction: Vector3, worth: float, fells: float, stops
 ## Pchnięcie nożem albo cios rurą z góry. Najtańszy sposób, żeby leżący już nie wstał.
 func stab(direction: Vector3, blunt := false) -> void:
 	var at := _wound("chest")
-	world.blood(at, 16, Vector3.UP * 0.4 - direction * 0.4)
+	world.wound(at, 16, Vector3.UP * 0.4 - direction * 0.4)
 	if blunt:
 		Sfx.play_any("club", 3)
 	else:
@@ -473,7 +473,7 @@ func stab(direction: Vector3, blunt := false) -> void:
 func blast(damage: float, direction: Vector3, force: float) -> void:
 	for part: String in ["chest", _pick_part()]:
 		var at := _wound(part)
-		world.blood(at, 16 + int(20.0 * force), direction, 0.036 + 0.02 * force)
+		world.wound(at, 16 + int(20.0 * force), direction, 0.036 + 0.02 * force)
 		_jolt(part, at, direction, 1.0 + force)
 	Sfx.play("impact", -1.0, randf_range(0.7, 0.85))
 	var limbs := LIMBS.filter(func(l: String) -> bool: return l not in _lost)
@@ -591,7 +591,7 @@ func _tear(limb: String, direction: Vector3) -> void:
 	_bleed = 2.6
 	var side := global_basis.x * (1.0 if limb.ends_with("L") else -1.0)
 	sever(limb, direction * randf_range(1.4, 2.6) + side * randf_range(0.3, 1.0) + Vector3.UP * randf_range(1.2, 2.4))
-	world.blood(_stump(limb), 22, direction)
+	world.wound(_stump(limb), 22, direction)
 	Sfx.play("rip", 0.0, randf_range(0.9, 1.1))
 
 

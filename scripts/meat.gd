@@ -246,7 +246,7 @@ func _bite(player: Player) -> void:
 	Sfx.play("snap", 1.0, randf_range(0.92, 1.08))
 	player.damage(BITE_DAMAGE, true, facing() * 1.6)
 	player.grace = 1.0
-	world.blood(player.global_position + Vector3(0, 1.45, 0), 10, -facing())
+	world.wound(player.global_position + Vector3(0, 1.45, 0), 10, -facing())
 
 
 func _retreat() -> void:
@@ -339,7 +339,7 @@ func knock_over(direction: Vector3) -> void:
 
 
 func _burst(amount: int, direction: Vector3) -> void:
-	world.blood(bone_position("hips"), amount, direction)
+	world.wound(bone_position("hips"), amount, direction)
 
 
 ## drops: szansa, że spadnie na ziemię, choć jeszcze żyje.
