@@ -148,11 +148,12 @@ def both_hands(pose):
     return merge(pose, {b: tuple(float(v) for v in x[3 * i:3 * i + 3]) for i, b in enumerate(left)})
 
 
-def hold(pose, grip, ahead, over=(0, 0, 1), left=None, guess=None, frame=None):
-    """Układa ręce na dwururce albo nożu: grip to środek prawej pięści, ahead kierunek lufy lub klingi, over jej góra.
+def hold(pose, grip, ahead, over=(0, 0, 1), left=None, guess=None, frame=None, fist=False):
+    """Układa ręce na dwururce, rurze albo nożu: grip to środek prawej pięści, ahead kierunek lufy lub klingi, over jej góra.
 
     left: gdzie na broni leży lewa dłoń: (do przodu, w górę, w bok, o ile stopni złamana lufa) albo None.
     frame: gdy podane, cel jest liczony względem klatki piersiowej w tamtej pozie i porusza się razem z nią.
+    fist: lewa dłoń zaciska się na broni tak samo jak prawa, zamiast podpierać ją od dołu.
     guess: poprzednie rozwiązanie, żeby kolejne klatki nie skakały.
     """
     from scipy.optimize import least_squares
@@ -187,7 +188,7 @@ def hold(pose, grip, ahead, over=(0, 0, 1), left=None, guess=None, frame=None):
     f, u = figure.HINGE + (f - figure.HINGE) * c + u * d, -(f - figure.HINGE) * d + u * c
     F2, U2 = F * c - U * d, U * c + F * d
     # dłoń pod łożem: kciuk do przodu, wnętrze do góry, palce zachodzą na prawą stronę
-    turn = own(F2, U2) @ own(np.array([0, -1., 0]), unit([-1, 0, -.35])).T
+    turn = own(F2, U2) @ (own(figure.AHEAD, figure.OVER) if fist else own(np.array([0, -1., 0]), unit([-1, 0, -.35]))).T
     return merge(out, arm(".L", P + F * f + U * u + np.cross(U, F) * s - turn @ figure.PALM, turn, cp + cr @ np.array([.27, -.12, -.24]), 1.2))
 
 
@@ -286,6 +287,7 @@ def hero_anims(A):
     A.make("pickup", [(0, STAND), (.35, cr), (.8, cr), (1.15, STAND)])
     shotgun_anims(A)
     knife_anims(A)
+    pipe_anims(A)
 
 
 FORE = (.215, -.022, 0, 0)  # lewa dłoń pod łożem dwururki
@@ -358,6 +360,45 @@ def knife_anims(A):
     raised = hold(add(squat, {"spine": (-14, 0, -4), "chest": (-14, 0, -8), "head": (10, 0, 8)}), low(-.24, -.34, 1.18), (.05, -.45, -.88), (0, -1, 0))
     hit = hold(add(squat, {"spine": (12, 0, 4), "chest": (14, 0, 4)}), low(-.08, -.66, .30), (.03, -.30, -.95), (0, -1, 0))
     A.make("knife_stab", [(0, G), (.20, raised), (.27, raised), (.36, hit), (.44, add(hit, {"chest": (2, 0, 3)})), (.60, hold(add(squat, {"spine": (-6, 0, 0)}), low(-.16, -.50, .62), (.05, -.6, -.78), (0, -1, 0))), (.90, G)])
+
+
+def pipe_anims(A):
+    """Metalowa rura oburącz: szeroki zamach z prawej, powrotny z lewej, cios znad głowy i ten sam cios w leżącego."""
+    guard = merge(AIM, {"spine": (6, 0, -5), "chest": (5, 0, -10), "head": (-2, 0, 13), "arm.L": (-46, -4, -14), "fore.L": (-64, 0, -30), "hand.L": (0, 0, 0), "arm.R": (-34, 6, 0), "fore.R": (-76, 0, 14), "hand.R": (0, 0, 0),
+                        "thigh.L": (-22, -5, 0), "shin.L": (26, 0, 0), "foot.L": (-4, 0, 4), "thigh.R": (9, 8, -10), "shin.R": (18, 0, 0), "foot.R": (-27, 0, -14)})
+    last = [guard]
+
+    def grip(pose, at, ahead, over):
+        last[0] = hold(pose, at, ahead, over, left=(-.088, 0, 0, 0), guess=last[0], fist=True)
+        return last[0]
+    G = grip(guard, (-.13, -.33, 1.14), (-.22, -.42, .88), (-.2, .85, .4))
+    A.make("pipe_aim", [(0, STAND), (.14, grip(add(guard, {"chest": (4, 0, 2), "arm.R": (12, 0, 0), "arm.L": (10, 0, 0)}), (-.15, -.30, 1.00), (-.10, -.86, .34), (-.1, .3, .9))), (.30, G)])
+    A.make("pipe_idle", alive(G, 3.6, {"hips": (.6, 1.4, 1), "spine": (.8, .8, .8), "chest": (1.3, .6, .8), "head": (1, .8, 1)}, 17))
+    twist = lambda z, lean=0, knee=0: add(guard, {"hips": (0, 0, z * .22), "spine": (lean, 0, z * .30), "chest": (lean, 0, z * .48), "head": (-lean, 0, -z * .80), "thigh.L": (-knee, 0, 0), "shin.L": (knee * 1.4, 0, 0), "thigh.R": (knee * .3, 0, 0), "shin.R": (knee * .5, 0, 0)})
+    # z prawej w lewo: biodra ruszają pierwsze, rura dogania i ciągnie ciało za sobą
+    last[0] = G
+    right = grip(twist(-52, -3), (-.33, -.02, 1.36), (-.45, .72, .52), (.3, .6, -.6))
+    A.make("pipe_swing", [(0, G), (.15, right), (.20, grip(twist(-24, 1, 4), (-.34, -.26, 1.36), (-.93, .22, .28), (.1, .7, .7))), (.25, grip(twist(8, 5, 8), (-.14, -.50, 1.30), (-.62, -.78, .08), (-.55, .45, .7))),
+                          (.29, grip(twist(34, 6, 9), (.06, -.52, 1.25), (.30, -.95, .00), (-.9, -.25, .35))), (.35, grip(twist(56, 5, 8), (.24, -.36, 1.20), (.95, -.25, .05), (0, -.8, .6))),
+                          (.45, grip(twist(66, 3, 5), (.29, -.18, 1.21), (.78, .55, .30), (.3, -.7, .6))), (.56, grip(twist(62, 2, 3), (.28, -.18, 1.22), (.74, .52, .42), (.2, -.6, .75))), (.72, grip(twist(22, 2, 2), (.08, -.34, 1.17), (.20, -.30, .93), (-.1, .7, .6))), (.90, G)])
+    # powrotny: zaczyna tam, gdzie skończył się pierwszy
+    last[0] = G
+    left = grip(twist(64, 0, 3), (.27, -.17, 1.27), (.70, .58, .42), (.2, -.5, .8))
+    A.make("pipe_back", [(0, G), (.13, left), (.19, grip(twist(34, 3, 6), (.24, -.38, 1.28), (.92, -.28, .20), (-.1, .1, 1))), (.24, grip(twist(4, 5, 8), (.05, -.52, 1.27), (.38, -.92, .08), (.3, .1, 1))),
+                         (.28, grip(twist(-22, 5, 8), (-.16, -.49, 1.26), (-.45, -.89, .04), (.2, 0, 1))), (.34, grip(twist(-44, 3, 6), (-.32, -.28, 1.24), (-.96, -.12, .10), (.1, .2, 1))),
+                         (.44, grip(twist(-54, 1, 3), (-.35, -.10, 1.24), (-.78, .56, .28), (.2, .3, .9))), (.56, grip(twist(-48, 0, 2), (-.33, -.10, 1.26), (-.66, .50, .56), (.3, .5, .7))), (.90, G)])
+    last[0] = G
+    lift = add(guard, {"spine": (-12, 0, 2), "chest": (-14, 0, 6), "head": (6, 0, -6), "thigh.L": (6, 0, 0), "shin.L": (-8, 0, 0)})
+    up = grip(lift, (-.07, -.16, 1.74), (-.10, .72, .62), (0, .6, -.75))
+    drive = lambda lean, knee: add(guard, {"hips": (lean * .25, 0, 2), "spine": (lean * .8, 0, 4), "chest": (lean * .9, 0, 8), "head": (-lean * .9, 0, -9), "thigh.L": (-knee, 0, 0), "shin.L": (knee * 1.2, 0, 0), "shin.R": (knee * .5, 0, 0)})
+    A.make("pipe_heavy", [(0, G), (.18, up), (.30, grip(lift, (-.06, -.12, 1.76), (-.08, .86, .42), (0, .4, -.9))), (.37, grip(drive(4, 6), (-.05, -.38, 1.66), (-.02, -.10, .99), (0, .99, .1))), (.42, grip(drive(16, 14), (-.03, -.57, 1.30), (.02, -.96, .20), (0, .2, .97))),
+                          (.47, grip(drive(24, 18), (-.02, -.55, 1.02), (.05, -.80, -.58), (0, -.58, .8))), (.62, grip(drive(24, 18), (-.02, -.53, 1.00), (.05, -.78, -.60), (0, -.6, .78))), (.80, grip(drive(8, 6), (-.08, -.40, 1.08), (-.08, -.90, .30), (0, .3, .95))), (1.05, G)])
+    last[0] = G
+    squat = merge(guard, {"hips": (18, 0, 2), "spine": (22, 0, 4), "chest": (18, 0, 8), "neck": (0, 0, 0), "head": (-10, 0, -10), "thigh.L": (-72, -7, 0), "shin.L": (72, 0, 0), "foot.L": (-16, 0, 4), "thigh.R": (-22, 9, 0), "shin.R": (62, 0, 0), "foot.R": (-22, 0, -10)})
+    drop = Vector((0, 0, -A.solve(squat)))
+    low = lambda x, y, z: tuple(Vector((x, y, z)) - drop)
+    A.make("pipe_smash", [(0, G), (.18, up), (.28, grip(lift, (-.06, -.12, 1.76), (-.08, .86, .42), (0, .4, -.9))), (.35, grip(drive(16, 14), (-.03, -.56, 1.42), (.0, -.70, .70), (0, .7, .7))),
+                          (.42, grip(squat, low(-.02, -.62, .50), (.03, -.93, -.36), (0, -.36, .93))), (.54, grip(add(squat, {"chest": (2, 0, 1)}), low(-.02, -.61, .52), (.03, -.94, -.33), (0, -.33, .94))), (.72, grip(drive(18, 16), (-.06, -.46, .98), (-.04, -.88, .10), (0, .1, 1))), (1.0, G)])
 
 
 def zombie_anims(A, style="reach"):
@@ -585,9 +626,9 @@ def dress(o, h):
     if o.get("armed"):
         at = SKELETON["hand.R"][1]
         stock, tubes = figure.shotgun(at, h.bones)
-        arms = {"revolver": figure.revolver(at, h.bones), "shotgun": stock, "shotgun_barrel": tubes, "knife": figure.knife(at, h.bones)}
+        arms = {"revolver": figure.revolver(at, h.bones), "shotgun": stock, "shotgun_barrel": tubes, "pipe": figure.pipe(at, h.bones), "knife": figure.knife(at, h.bones)}
         for n, part in arms.items():
-            atlas.add(part, {"revolver": 30, "knife": 24}.get(n, 56))
+            atlas.add(part, {"revolver": 30, "knife": 24, "pipe": 40}.get(n, 56))
     stumps = {}
     if o.get("limbs"):
         for s in (".L", ".R"):
@@ -613,8 +654,8 @@ def body_radius(skin, at, d):
     return float(np.quantile(near, .5))
 
 
-def lying(*parts):
-    """Zapisuje dwururkę osobno, żeby mogła leżeć na ladzie: pięść w środku układu, lufy w +Z gry, góra w +Y."""
+def lying(name, *parts):
+    """Zapisuje broń osobno, żeby mogła gdzieś leżeć, zanim bohater ją weźmie: pięść w środku układu, lufy w +Z gry, góra w +Y."""
     at = Vector(np.array(SKELETON["hand.R"][1]) + figure.PALM)
     turn = Matrix([(1, 0, 0), -figure.AHEAD, figure.OVER])
     bpy.ops.object.select_all(action="DESELECT")
@@ -626,7 +667,7 @@ def lying(*parts):
         for v in ob.data.vertices:
             v.co = turn @ (v.co - at)
         ob.select_set(True)
-    bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, "shotgun.glb"), export_format="GLB", use_selection=True, export_image_format="NONE", export_yup=True, export_animations=False)
+    bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, name + ".glb"), export_format="GLB", use_selection=True, export_image_format="NONE", export_yup=True, export_animations=False)
 
 
 def main(only):
@@ -677,7 +718,8 @@ def main(only):
         bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, name + ".glb"), export_format="GLB", export_animation_mode="NLA_TRACKS",
                                   export_image_format="NONE", export_yup=True, export_force_sampling=True, export_optimize_animation_size=True)
         if arms:
-            lying(arms["shotgun"], arms["shotgun_barrel"])
+            lying("shotgun", arms["shotgun"], arms["shotgun_barrel"])
+            lying("pipe", arms["pipe"])
         print(name, "trójkąty:", len(body.data.polygons), "animacje:", len(arm.animation_data.nla_tracks), flush=True)
 
 

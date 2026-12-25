@@ -1,5 +1,5 @@
 extends Node
-## Próba noża i dwururki: ustawia zombie w znanych miejscach i sprawdza, co robi z nimi jeden cios albo strzał.
+## Próba noża, rury i dwururki: ustawia zombie w znanych miejscach i sprawdza, co robi z nimi jeden cios albo strzał.
 ##   godot --headless --path . --fixed-fps 30 res://tests/weapons.tscn
 ##   z --shots=KATALOG robi zrzuty kolejnych klatek (bez --headless)
 
@@ -22,6 +22,7 @@ func _ready() -> void:
 	Game.reset()
 	Game.give("shotgun")
 	Game.give("shells", 200)
+	Game.give("pipe")
 	world = World.new()
 	add_child(world)
 	world.build()
@@ -30,6 +31,7 @@ func _ready() -> void:
 	await wait(0.4)
 	await _shotgun()
 	await _knife()
+	await _pipe()
 	await _breath()
 	print("OK, broń" if failed == 0 else "BŁĄD: broń, niespełnione: %d" % failed)
 	get_tree().quit(mini(failed, 1))
@@ -58,6 +60,7 @@ func _face(weapon: String, places: Array) -> Array[Zombie]:
 	var at := World.px(PLACE)
 	pl.position = Vector3(at.x, 0, at.y)
 	pl.yaw = YAW
+	pl._tired = 0.0
 	await wait(0.2)
 	var out: Array[Zombie] = []
 	for p: Vector2 in places:
@@ -166,6 +169,67 @@ func _knife() -> void:
 	check(Game.counts["shells"] == 198, "nóż nie zużywa nabojów")
 
 
+func _pipe() -> void:
+	var blows := 0
+	var bites := 0
+	for i in TRIES:
+		var z := (await _face("pipe", [Vector2(1.6, 0)]))[0]
+		if i == 0:
+			_film("zamach", 16)
+		var n := 0
+		while z.upright() and n < 30:
+			await _tap()
+			await wait(0.5)
+			n += 1
+			bites += int(world.player.state == Player.State.GRABBED)
+			Game.hp = 100
+		blows += n
+	print("rura: powalenie zajmuje średnio %.1f zamachów, uściski %d" % [float(blows) / TRIES, bites])
+	check(blows > 2 * TRIES and blows < 5 * TRIES, "rura powala szybciej niż nóż")
+	var felled := 0
+	for i in TRIES:
+		var z := (await _face("pipe", [Vector2(1.5, 0)]))[0]
+		if i == 0:
+			_film("znad_glowy", 14)
+		Input.action_press("action")
+		await wait(0.9)
+		Input.action_release("action")
+		felled += int(z.lying())
+	print("rura: cios znad głowy powala %d z %d" % [felled, TRIES])
+	check(felled >= TRIES / 2, "przytrzymany cios zwykle zwala z nóg")
+	var both := 0
+	for i in TRIES:
+		var two := await _face("pipe", [Vector2(1.3, 0.4), Vector2(1.3, -0.4)])
+		await _tap()
+		await wait(0.5)
+		both += int(two[0]._life < 7.0 and two[1]._life < 7.0)
+	print("rura: jeden zamach trafia dwóch %d z %d" % [both, TRIES])
+	check(both >= TRIES - 2, "zamach trafia dwóch obok siebie")
+	var smashes := 0
+	for i in TRIES:
+		var z := (await _face("pipe", [Vector2(1.5, 0)]))[0]
+		z._fall(world.player.facing(), true)
+		z._timer = 1.2
+		z._patience = 60.0
+		await wait(1.4)
+		if i == 0:
+			_film("dobijanie_rura", 14)
+		var n := 0
+		while z.state != Zombie.State.DEAD and n < 20:
+			await _tap()
+			await wait(1.0)
+			n += 1
+		smashes += n
+	print("rura: leżącego dobija średnio %.1f ciosów" % (float(smashes) / TRIES))
+	check(smashes <= 2 * TRIES, "rura szybko dobija leżącego")
+	await _face("pipe", [])
+	world.player._tired = 0.0
+	for i in 14:
+		await _tap()
+		await wait(0.5)
+	check(world.player._tired > 0.45 and _heard("pant"), "od machania rurą brakuje tchu")
+
+
 func _heard(sound: String) -> bool:
 	return Sfx._pool.any(func(p: AudioStreamPlayer) -> bool: return p.stream and p.stream.resource_path.contains(sound))
 
@@ -174,6 +238,7 @@ func _heard(sound: String) -> bool:
 func _breath() -> void:
 	await _face("shotgun", [])
 	Input.action_release("aim")
+	world.player._tired = 0.0
 	for p in Sfx._pool:
 		p.stream = null
 	Input.action_press("forward")

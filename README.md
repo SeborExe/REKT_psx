@@ -4,7 +4,9 @@ Survival horror w stylu Resident Evil 2 (1998) i Silent Hill (1999). Gracz przyp
 
 Gra obejmuje całe Salt Town z zewnątrz, odtworzone z mapy oryginalnego REKT z Minecrafta: 17 lokacji, plac z fontanną, park, altanka, pola, mostek i wyspa, na którą pływa się łódką. Do kilku budynków można wejść, reszta otworzy się w następnych etapach.
 
-Wersja 0.8 poprawia odczucia z gry. Bohater dyszy po długim biegu, a ranny oddycha chrapliwie. Od początku ma nóż: na stojącego jest słaby, ale leżącego dobija bez marnowania nabojów. W sklepie na ladzie leży dwururka. Każdy strzał zużywa oba naboje, z bliska zombie odlatuje do tyłu, a gdy kilku stoi obok siebie, obrażenia i odrzut dzielą się między nich. Na mapie bohater sam zaznacza ołówkiem, co znalazł: czerwona kreska to zamknięte drzwi, strzałka to dom, do którego wszedł, a rysunek to zagadka. Rozwiązaną zagadkę skreśla. Zapisy z wersji 0.7 nie działają.
+Wersja 0.9 dodaje metalową rurę. Stoi oparta o ścianę chaty w porcie. Zwykły cios to szeroki zamach, raz z prawej, raz z lewej, który trafia nawet dwóch zombie obok siebie. Przytrzymany cios idzie znad głowy i zwykle zwala z nóg. Od machania brakuje tchu, a zmęczony bohater bije wolniej. Rura odbija się z brzękiem od ścian. Oddech po biegu i przy ranach powstał od nowa: dźwięk przechodzi teraz przez policzony kształt gardła i ust, a na początku wydechu słychać trochę głosu. W ekwipunku jest dziesięć miejsc zamiast ośmiu.
+
+Wersja 0.8 poprawiła odczucia z gry. Bohater dyszy po długim biegu, a ranny oddycha chrapliwie. Od początku ma nóż: na stojącego jest słaby, ale leżącego dobija bez marnowania nabojów. W sklepie na ladzie leży dwururka. Każdy strzał zużywa oba naboje, z bliska zombie odlatuje do tyłu, a gdy kilku stoi obok siebie, obrażenia i odrzut dzielą się między nich. Na mapie bohater sam zaznacza ołówkiem, co znalazł: czerwona kreska to zamknięte drzwi, strzałka to dom, do którego wszedł, a rysunek to zagadka. Rozwiązaną zagadkę skreśla. Zapisy z wersji 0.7 nie działają.
 
 Wersja 0.7 to pierwsze demo z początkiem i końcem, na około kwadrans. Gracz idzie śladem brata: przez chatę rybacką, dom przy placu, zamknięty sklep i dom burmistrza aż pod kościół. Po drodze są klucze, zagadka z zegarem, dokumenty do czytania, scenki na silniku gry i zombie w środku budynków. Naboi i bandaży jest mniej niż dotąd. Fabuła jest robocza.
 
@@ -14,13 +16,13 @@ Wersja 0.5 dodała save room: łóżko do zapisu gry, skrzynię na przedmioty i 
 
 Wersja 0.4 poprawiła wygląd i walkę: nowe drzewa i altanka, chód i bieg z nagrań ruchu prawdziwych ludzi, strzały, które szarpią trafioną częścią ciała, oraz zombie, którym można odstrzelić rękę albo nogę. Bez nogi zombie się czołga.
 
-<img src="docs/port.png" width="24%" alt="Molo i chata rybacka"> <img src="docs/altanka.png" width="24%" alt="Altanka przy kościele"> <img src="docs/wyspa.png" width="24%" alt="Krzyż na wyspie"> <img src="docs/saveroom.png" width="24%" alt="Save room przy zboczu"> <img src="docs/sklep.png" width="24%" alt="Za ladą sklepu"> <img src="docs/kosciol.png" width="24%" alt="Walka w kościele"> <img src="docs/dwururka.png" width="24%" alt="Strzał z dwururki"> <img src="docs/mapa.png" width="24%" alt="Znaki na mapie">
+<img src="docs/port.png" width="24%" alt="Molo i chata rybacka"> <img src="docs/altanka.png" width="24%" alt="Altanka przy kościele"> <img src="docs/wyspa.png" width="24%" alt="Krzyż na wyspie"> <img src="docs/saveroom.png" width="24%" alt="Save room przy zboczu"> <img src="docs/sklep.png" width="24%" alt="Za ladą sklepu"> <img src="docs/kosciol.png" width="24%" alt="Walka w kościele"> <img src="docs/dwururka.png" width="24%" alt="Strzał z dwururki"> <img src="docs/mapa.png" width="24%" alt="Znaki na mapie"> <img src="docs/rura.png" width="24%" alt="Cios rurą znad głowy">
 
 ## Jak zagrać (Windows 11)
 
 ### Najprościej: gotowy plik, bez Godota
 
-1. Weź plik `REKT-demo-0.8-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`.
+1. Weź plik `REKT-demo-0.9-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`.
 2. Windows może pokazać niebieskie okno „System Windows ochronił ten komputer”, bo plik nie jest podpisany cyfrowo. Kliknij **Więcej informacji**, a potem **Uruchom mimo to**.
 
 ### Z kodu źródłowego, w Godocie
@@ -41,24 +43,25 @@ Godot jest darmowy i nie ma instalatora.
 | A / D | obrót |
 | Shift | bieg |
 | Q | szybki zwrot w tył |
-| E, Spacja, Enter | akcja, a podczas celowania strzał albo cios nożem |
+| E, Spacja, Enter | akcja, a podczas celowania strzał albo cios (przytrzymana z rurą w rękach: cios znad głowy) |
 | Ctrl lub prawy przycisk myszy | celowanie (do 7 metrów broń sama trzyma się wroga, dalej trzeba celować strzałkami) |
 | R | przeładowanie |
 | F | następna broń |
-| 1, 2, 3 | nóż, rewolwer, dwururka |
+| 1, 2, 3, 4 | nóż, rewolwer, dwururka, metalowa rura |
 | M | mapa miasteczka |
 | Tab | ekwipunek |
 | Esc | pauza |
 
 Działa też pad. Gdy zombie chwyci, szybko naciskaj klawisze ruchu, żeby się wyrwać. W **Opcjach** można włączyć sterowanie nowoczesne (ruch względem kamery), wyłączyć filtr CRT i zmienić ostrość postaci.
 
-Zombie po kilku strzałach pada, ale nie zawsze umiera. Leżące ciało można dobić nożem: podejdź, przytrzymaj celowanie i wciśnij akcję. Kto pada z długim jękiem, ten już nie wstanie. Rewolwer też to potrafi, tylko szkoda nabojów. Kula trafia w losową część ciała. Kilka trafień w tę samą rękę albo nogę zwykle ją odrywa, a zombie bez nogi dalej sunie po ziemi i łapie za kostki.
+Zombie po kilku strzałach pada, ale nie zawsze umiera. Leżące ciało można dobić nożem albo rurą: podejdź, przytrzymaj celowanie i wciśnij akcję. Kto pada z długim jękiem, ten już nie wstanie. Rewolwer też to potrafi, tylko szkoda nabojów. Kula trafia w losową część ciała. Kilka trafień w tę samą rękę albo nogę zwykle ją odrywa, a zombie bez nogi dalej sunie po ziemi i łapie za kostki.
 
 <details>
 <summary>Podpowiedź: co gdzie leży</summary>
 
 Droga do końca dema:
 
+- Metalowa rura stoi przy drabinie, pod ścianą chaty rybackiej.
 - Rewolwer ma doker pod chatą rybacką. W chacie, nad warsztatem, wisi łom. Bez niego nie otworzysz skrzyni z nabojami do dwururki w sklepie ani płyty w kościele.
 - W domu przy placu wejdź po schodach. Na biurku brata leży list i klucz do sklepu.
 - Na ladzie sklepu leży dwururka, a w kasie obok wskazówka zegara. Człowiek, który leży za ladą, wcale nie jest martwy.

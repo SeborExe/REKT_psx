@@ -326,18 +326,69 @@ def reload():
     return x
 
 
-def breath(inhale, exhale, gap, tone=0.0, pitch=112):
-    """Jeden oddech: szelest wdechu, potem cieplejszy wydech. tone: ile w wydechu słychać głosu, jak u rannego."""
-    x = np.zeros(int((inhale + gap + exhale + .08) * SR)); v = rng.uniform(.92, 1.08)
-    hump = lambda d, peak: np.interp(np.linspace(0, 1, int(d * SR)), [0, peak * .5, peak, .5 + peak * .5, 1], [0, .6, 1, .45, 0]) ** 1.3
-    n = noise(inhale)
-    put(x, (filt(n, 1300 * v, 2300 * v, .4) + .5 * filt(n, 2600 * v, 4600 * v, .4)) * hump(inhale, .6), 0, .55)
-    n = noise(exhale)
-    out = 1.5 * filt(n, 420 * v, 900 * v, .3) + filt(n, 1000 * v, 1700 * v, .3) + .35 * filt(n, 2300 * v, 3600 * v, .4)
-    if tone:
-        out = out + tone * voice(exhale, [pitch * v, pitch * 1.12 * v, pitch * .8 * v], [O_, A_, O_], .5, .5)[:len(out)]
-    put(x, out * hump(exhale, .22), inhale + gap)
-    return reverb(x, .35, .10)
+# pole przekroju gardła i ust od krtani do warg, w cm2: szeroko otwarte "ha", rozluźnione "he" i wdech przez usta
+HA = (.9, .7, 1.0, 1.6, 1.5, 1.3, 1.3, 1.5, 1.9, 2.6, 3.4, 4.4, 5.4, 6.4, 7.2, 7.6, 7.8, 7.6, 7.0, 6.4, 5.8, 5.4)
+HE = (.9, .8, 1.2, 2.2, 2.6, 2.7, 2.7, 2.7, 2.8, 2.9, 3.0, 3.2, 3.4, 3.6, 3.8, 3.8, 3.7, 3.5, 3.2, 2.9, 2.6, 2.4)
+IN = (1.2, 1.3, 1.9, 3.0, 3.6, 3.7, 3.5, 3.1, 2.7, 2.3, 2.0, 1.9, 2.0, 2.3, 2.8, 3.3, 3.8, 4.2, 4.3, 4.2, 4.0, 3.8)
+
+
+def hiss(n):
+    """Szum przepływu w krtani: im wyżej, tym ciszej, inaczej oddech syczy."""
+    F = np.fft.rfft(rng.normal(0, 1, n)); q = np.fft.rfftfreq(n, .5 / SR)
+    x = np.fft.irfft(F / (1 + (q / 750) ** 2) ** .85, n)
+    return x / x.std()
+
+
+def tract(air, buzz, shapes, open_=.45):
+    """Powietrze płynące przez gardło i usta, policzone odcinek po odcinku (rura o zmiennym przekroju, 44,1 kHz).
+
+    air: siła szumu w krtani, buzz: drgania strun głosowych, shapes: kolejne kształty ust, open_: ile fali odbija się od krtani.
+    To rezonans gardła sprawia, że szum brzmi jak człowiek, a nie jak miotła.
+    """
+    n, m = len(air), len(HA)
+    A = np.array(shapes, float); src = air * hiss(n) + buzz
+    R, L, out, lip, k = np.zeros(m), np.zeros(m), np.zeros(n), 0.0, None
+    for i in range(n):
+        if i % 128 == 0:
+            p = i / n * (len(A) - 1); j = int(p); p -= j
+            a = A[j] * (1 - p) + A[min(j + 1, len(A) - 1)] * p
+            k = (a[:-1] - a[1:]) / (a[:-1] + a[1:])
+        w = k * (R[:-1] + L[1:])
+        r, l = np.empty(m), np.empty(m)
+        r[1:] = R[:-1] - w; l[:-1] = L[1:] + w
+        lip += .55 * (R[-1] - lip)                    # wysokie tony uciekają z ust, niskie się odbijają
+        r[0] = L[0] * open_ + src[i]; l[-1] = -.88 * lip
+        R, L = r * .996, l * .996
+        out[i] = R[-1] - .88 * lip * .5
+    return np.diff(out, prepend=0) + .10 * out
+
+
+def breath(inhale, exhale, gap, strain=0.0, pitch=112, shake=0.0):
+    """Zdyszany mężczyzna: krótki wdech przez usta i mocniejsze, ciepłe "hah". strain: ile w wydechu głosu, shake: drżenie rannego."""
+    F = 2 * SR; v = rng.uniform(.95, 1.05)
+    ramp = lambda d, t, g: np.interp(np.linspace(0, 1, int(d * F)), t, g)
+    wobble = lambda d: 1 + (.35 + shake) * (np.repeat(slow(d, 22), 2)[:int(d * F)] - .5) + .25 * (np.repeat(slow(d, 70), 2)[:int(d * F)] - .5)
+    fit = lambda x, d: np.pad(x, (0, max(0, int(d * F) - len(x))), "edge")
+    a = ramp(inhale, [0, .25, .7, .9, 1], [0, .35, .8, 1, 0]) * fit(wobble(inhale), inhale)
+    up = tract(a, np.zeros(len(a)), (HE, IN, IN), .45)
+    a = ramp(exhale, [0, .06, .16, .4, .75, 1], [0, .8, 1, .55, .18, 0]) * fit(wobble(exhale), exhale)
+    # struny głosowe tylko się muskają na początku wydechu i zaraz rozchodzą
+    f = ramp(exhale, [0, .12, .5, 1], [pitch * 1.05 * v, pitch * 1.18 * v, pitch * .92 * v, pitch * .75 * v]) * (1 + .03 * rng.normal(0, 1, len(a)).cumsum() / np.sqrt(np.arange(len(a)) + 400))
+    ph = np.cumsum(f) / F % 1
+    flow = np.where(ph < .5, .5 - .5 * np.cos(np.pi * ph / .5), np.where(ph < .66, np.cos(np.pi * (ph - .5) / .32), 0))
+    pulse = np.diff(flow, prepend=0) * F / f / 6
+    pulse = np.convolve(pulse, np.hanning(60) / 30, "same")  # głos przydechowy, bez brzęczenia
+    touch = ramp(exhale, [0, .04, .15, .4, .65, 1], [0, .8, 1, .5, .08, 0])
+    down = tract(a * (1 - .6 * strain * (flow == 0)), pulse * touch * strain * 9, (HE, HA, HA, HE, HE), .62)
+    x = np.zeros(int((inhale + gap + exhale + .05) * F))
+    up, down = up / np.sqrt((up ** 2).mean()), down / np.sqrt((down ** 2).mean())
+    x[:len(up)] += .42 * up
+    i = int((inhale + gap) * F); x[i:i + len(down)] += down
+    # taśma i konsola: bez basowego dudnienia i bez szelestu na górze, potem 22 kHz
+    X = np.fft.rfft(x); q = np.fft.rfftfreq(len(x), 1 / F) + 1e-6
+    X *= 1 / (1 + (110 / q) ** 4) / (1 + (q / 3600) ** 4)
+    x = np.fft.irfft(X, len(x))[::2]
+    return reverb(np.tanh(x / (np.abs(x).max() + 1e-9) * 1.6), .3, .08)
 
 
 def swing():
@@ -355,6 +406,35 @@ def stab():
     for i in range(5):
         put(x, filt(noise(.06), 500, 3000) * env(int(.06 * SR), .004, .014), .12 + i * .028, rng.uniform(.25, .6))
     return x
+
+
+def heave():
+    """Ciężka rura idzie szerokim łukiem: niżej i dłużej niż nóż."""
+    n = int(.40 * SR); k = np.linspace(0, 1, n); w = noise(.40)
+    e = np.exp(-((k - .55) / .19) ** 2)
+    return (filt(w, 180, 620) * (1 - .5 * k) * 1.5 + filt(w, 500, 1700, .4) * k) * e
+
+
+RING = [(412, 1), (1118, .75), (2160, .5), (3490, .3), (5080, .18)]  # tak dzwoni swobodna rura tej długości
+
+
+def club(k):
+    """Rura trafia w ciało: głuche uderzenie, chrupnięcie i krótki, przyduszony dźwięk metalu."""
+    x = np.zeros(int(.6 * SR)); t = T(.3)
+    put(x, np.sin(2 * np.pi * (74 * k * t + 46 * .02 * (1 - np.exp(-t / .02)))) * np.exp(-t / .045), 0, .75)
+    put(x, filt(noise(.16), 260, 2200) * env(int(.16 * SR), .001, .022), 0, 3.2)
+    for i in range(4):
+        put(x, click(rng.uniform(900, 1900), .005), .008 + i * rng.uniform(.007, .013), rng.uniform(.25, .6))
+    put(x, metal_hit([(f * k, g) for f, g in RING], .4, .06), .001, .45)
+    return reverb(np.tanh(x * 1.3), .5, .12)
+
+
+def clang():
+    """Rura odbija się od muru i dzwoni."""
+    x = np.zeros(int(1.3 * SR))
+    put(x, filt(noise(.05), 900, 6000) * env(int(.05 * SR), .0005, .008), 0, 1.0); put(x, metal_hit(RING, 1.2, .30), 0, .55); put(x, metal_hit([(f * 1.007, g) for f, g in RING], 1.0, .22), .002, .35)
+    put(x, metal_hit(RING, .5, .06), .115, .22)
+    return reverb(x, 1.3, .3)
 
 
 def shotgun():
@@ -512,9 +592,9 @@ SOUNDS = {
     **{"step_wood%d" % i: (lambda: step("wood"), .5) for i in (1, 2, 3)}, **{"step_stone%d" % i: (lambda: step("stone"), .5) for i in (1, 2, 3)},
     "gunshot": (gunshot, .97), "empty": (lambda: click(2600), .4), "bite": (bite, .7), "thud": (thud, .8), "impact": (impact, .7), "rip": (rip, .85), "bell": (bell, .85), "sting": (sting, .8),
     "reload": (reload, .5), "long_reload": (break_reload, .6), "shells_in": (lambda: np.concatenate([latch(.9)[:int(.25 * SR)], shell_in(), shell_in(), latch(.72)]), .5), "shotgun": (shotgun, .98),
-    "swing": (swing, .5), "stab": (stab, .75), "draw": (draw, .45), "pencil": (pencil, .4),
-    **{"pant%d" % (i + 1): (lambda q=q: breath(*q), .5) for i, q in enumerate(((.30, .36, .03), (.27, .40, .02), (.33, .33, .04)))},
-    **{"wheeze%d" % (i + 1): (lambda q=q: breath(*q), .5) for i, q in enumerate(((.62, .80, .10, .30, 108), (.55, .95, .08, .42, 98), (.70, .70, .14, .24, 118)))},
+    "swing": (swing, .5), "stab": (stab, .75), "heave": (heave, .55), "clang": (clang, .7), **{"club%d" % (i + 1): (lambda k=k: club(k), .85) for i, k in enumerate((1.0, .93, 1.08))}, "draw": (draw, .45), "pencil": (pencil, .4),
+    **{"pant%d" % (i + 1): (lambda q=q: breath(*q), .55) for i, q in enumerate(((.36, .50, .04, .55, 118), (.32, .56, .03, .75, 112), (.40, .46, .05, .40, 124), (.34, .60, .04, .65, 108)))},
+    **{"wheeze%d" % (i + 1): (lambda q=q: breath(*q), .55) for i, q in enumerate(((.70, .95, .10, .80, 104, .5), (.60, 1.10, .08, .90, 98, .7), (.80, .85, .14, .70, 110, .6)))},
     "locked": (lambda: reverb(np.concatenate([metal_hit([(380, 1), (860, .6), (1900, .4)], .13, .04)] * 3 + [np.zeros(2000)]), .8, .3), .6),
     "ui_move": (lambda: tone(660, .06, .002, .05), .25), "ui_ok": (lambda: np.concatenate([tone(440, .07, .002, .03), tone(880, .16, .002, .14)]), .3), "ui_back": (lambda: np.concatenate([tone(520, .07, .002, .03), tone(300, .14, .002, .12)]), .3),
     "text": (lambda: click(1400, .004), .12), "pickup": (lambda: reverb(np.concatenate([tone(587, .09, .003, .05), tone(880, .3, .003, .26)]), .8, .3), .4),
@@ -545,4 +625,5 @@ def main():
         os.remove(tmp)
 
 
-main()
+if __name__ == "__main__":
+    main()

@@ -1,6 +1,6 @@
 """Przedmioty do ekwipunku: ikony 64x48 i arkusze obrotu do oglądania (24 klatki po 160x120, 6 w rzędzie).
 
-    python items.py [revolver ammo knife shotgun shells book bandage crowbar shop_key church_key clock_hand]
+    python items.py [revolver ammo knife pipe shotgun shells book bandage crowbar shop_key church_key clock_hand]
 """
 import math
 import os
@@ -86,6 +86,18 @@ def knife():
         lathe((x, -.066, 0), [(.035, 0), (.03, .012), (0, .014)], metal((0.5, 0.36, 0.12), .9, .3), 10, (0, -1, 0))
 
 
+def pipe():
+    """Kawałek rury z gwintem i złączką, taki sam jak w rękach bohatera."""
+    s, r = metal((0.20, 0.205, 0.215), .85, .42), flat((0.17, 0.07, 0.03), .9, .5, .5)
+    rod((-1.42, 0, 0), (1.22, 0, 0), .085, s, 20); rod((-1.60, 0, 0), (-1.41, 0, 0), .076, r, 20)
+    for i in range(6):
+        rod((-1.59 + i * .032, 0, 0), (-1.577 + i * .032, 0, 0), .083, s, 20)
+    rod((1.18, 0, 0), (1.50, 0, 0), .125, r, 20); rod((1.215, 0, 0), (1.465, 0, 0), .130, s, 20)
+    rod((1.495, 0, 0), (1.505, 0, 0), .080, flat((0.002, 0.002, 0.002)), 16); rod((-1.605, 0, 0), (-1.595, 0, 0), .055, flat((0.002, 0.002, 0.002)), 16)
+    for x, d in ((-.35, .10), (.42, .17), (.80, .07)):
+        rod((x, 0, 0), (x + d, 0, 0), .0865, r, 20)
+
+
 def book():
     c = flat((0.06, 0.035, 0.03), .6, .4, .4)
     bx(-.55, -.12, -.72, .55, .12, .72, c); bx(-.5, -.09, -.76, .58, .09, .69, flat((0.5, 0.45, 0.33), .9, .1, .2)); bx(-.55, -.13, -.72, -.42, .13, .72, flat((0.12, 0.03, 0.02)))
@@ -146,7 +158,7 @@ def clock_hand():
     lathe((-.72, -.05, 0), [(.13, 0), (.15, .03), (.15, .07), (.13, .10)], metal((0.42, 0.29, 0.09), .72, .3), 20, (0, 1, 0)); lathe((-.72, -.056, 0), [(.05, 0), (.05, .01)], flat((0.01, 0.01, 0.01)), 12, (0, 1, 0))
 
 
-ITEMS = {"crowbar": (crowbar, 12, 2.5), "shop_key": (shop_key, 16, 2.5), "church_key": (church_key, 16, 2.4), "clock_hand": (clock_hand, 14, 2.5), "revolver": (revolver, 14, 2.75), "shotgun": (shotgun, 14, 3.1), "shells": (shells, 24, 2.4), "knife": (knife, 14, 2.6), "ammo": (ammo, 28, 2.5), "book": (book, 22, 2.35), "bandage": (bandage, 24, 2.2)}
+ITEMS = {"crowbar": (crowbar, 12, 2.5), "shop_key": (shop_key, 16, 2.5), "church_key": (church_key, 16, 2.4), "clock_hand": (clock_hand, 14, 2.5), "revolver": (revolver, 14, 2.75), "shotgun": (shotgun, 14, 3.1), "shells": (shells, 24, 2.4), "knife": (knife, 14, 2.6), "pipe": (pipe, 14, 3.75), "ammo": (ammo, 28, 2.5), "book": (book, 22, 2.35), "bandage": (bandage, 24, 2.2)}
 TURNS, COLS = 24, 6
 
 

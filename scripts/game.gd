@@ -6,10 +6,11 @@ const MAX_HP := 100
 ## Broń: ile strzałów mieści, czym się ją ładuje, ile sztuk idzie na raz i początek nazw jej animacji.
 const WEAPONS := {
 	"knife": {"holds": 0, "clips": "knife_"},
+	"pipe": {"holds": 0, "clips": "pipe_"},
 	"revolver": {"holds": 6, "ammo": "ammo", "uses": 1, "clips": ""},
 	"shotgun": {"holds": 2, "ammo": "shells", "uses": 2, "clips": "long_"},
 }
-const POCKETS := 8        # miejsca w ekwipunku
+const POCKETS := 10       # miejsca w ekwipunku
 const SLOTS := 4          # miejsca na zapis gry
 const SAVE_VERSION := 3
 
@@ -17,7 +18,7 @@ const KEYS := {
 	"forward": [KEY_W, KEY_UP], "back": [KEY_S, KEY_DOWN], "left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT],
 	"run": [KEY_SHIFT], "aim": [KEY_CTRL, KEY_K], "action": [KEY_E, KEY_SPACE, KEY_ENTER], "reload": [KEY_R],
 	"turn_around": [KEY_Q], "inventory": [KEY_TAB, KEY_I], "map": [KEY_M], "cancel": [KEY_ESCAPE, KEY_BACKSPACE],
-	"next_weapon": [KEY_F], "knife": [KEY_1], "revolver": [KEY_2], "shotgun": [KEY_3],
+	"next_weapon": [KEY_F], "knife": [KEY_1], "revolver": [KEY_2], "shotgun": [KEY_3], "pipe": [KEY_4],
 }
 const PAD := {
 	"forward": [JOY_BUTTON_DPAD_UP], "back": [JOY_BUTTON_DPAD_DOWN], "left": [JOY_BUTTON_DPAD_LEFT], "right": [JOY_BUTTON_DPAD_RIGHT],
@@ -194,6 +195,11 @@ func kills() -> int:
 func next_weapon() -> void:
 	var owned := WEAPONS.keys().filter(has)
 	weapon = owned[(owned.find(weapon) + 1) % owned.size()] if owned else ""
+
+
+## Nóż i rura: bez nabojów, za to trzeba podejść.
+func melee() -> bool:
+	return weapon != "" and WEAPONS[weapon]["holds"] == 0
 
 
 func rounds(of := weapon) -> int:

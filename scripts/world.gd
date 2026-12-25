@@ -537,18 +537,54 @@ func _buckshot(origin: Vector3, direction: Vector3, locked: Zombie) -> void:
 		z.blast(clampf(remap(d, 1.5, 9.0, 8.0, 2.0), 2.0, 8.0) / hit.size(), to.normalized() if d > 0.3 else direction, clampf(1.0 - (d - 1.6) / 3.6, 0.0, 1.0) / hit.size())
 
 
-## Nóż: pchnięcie dosięga jednego leżącego, a cięcie najbliższego przed bohaterem.
-func _on_struck(target: Zombie) -> void:
+## Cios z góry dosięga jednego leżącego, cięcie nożem najbliższego przed bohaterem, a zamach rurą dwóch.
+func _on_struck(target: Zombie, blow: String) -> void:
 	var from := player.global_position
 	if target and not target.upright():
 		var gap := target.near_point(from) - from
 		gap.y = 0.0
 		if gap.length() < Player.STAB_REACH:
-			target.stab(player.facing())
+			target.stab(player.facing(), blow == "smash")
+		return
+	if Game.weapon == "pipe":
+		_swing_pipe(from, blow)
 		return
 	var z := closest_enemy(from, Player.SLASH_REACH)
 	if z and z.upright() and player.facing().dot((z.global_position - from).normalized()) > 0.6:
 		z.cut(player.facing())
+
+
+## Rura zatacza łuk przed bohaterem. Pierwszy trafiony dostaje pełną siłą, drugi resztą, a gdy nie ma nikogo, może oberwać mur.
+func _swing_pipe(from: Vector3, blow: String) -> void:
+	var ahead := player.facing()
+	var heavy := blow in ["heavy", "smash"]
+	var hit: Array[Zombie] = []
+	for z in zombies:
+		var to := z.global_position - from
+		to.y = 0.0
+		if not z.lying() and to.length() < Player.SWING_REACH and (to.length() < 0.4 or ahead.dot(to.normalized()) > (0.8 if heavy else 0.35)):
+			hit.append(z)
+	hit.sort_custom(func(a: Zombie, b: Zombie) -> bool: return a.global_position.distance_squared_to(from) < b.global_position.distance_squared_to(from))
+	hit.resize(mini(hit.size(), 1 if heavy else 2))
+	var side := player.global_basis.x * (0.0 if heavy else (0.7 if blow == "swing" else -0.7))  # +X to lewa strona bohatera
+	for i in hit.size():
+		hit[i].club((ahead + side).normalized(), heavy, 1.0 if i == 0 else 0.6)
+	if hit:
+		return
+	var at := from + Vector3.UP * 1.2
+	var wall := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at, at + ahead * 1.15, 1))
+	if wall:
+		player.bounce()
+		Sfx.play("clang", -4.0, randf_range(0.94, 1.06))
+		var p := _puff(wall["position"], 7, 0.018, Color(1.0, 0.75, 0.35), 0.25)
+		p.direction = wall["normal"]
+		p.spread = 55.0
+		p.initial_velocity_min = 1.0
+		p.initial_velocity_max = 2.6
+		p.emitting = true
+		for z in zombies:  # brzęk słychać w okolicy, ale nie tak daleko jak strzał
+			if z.global_position.distance_to(from) < 6.0:
+				z.hear()
 
 
 ## Obłok dymu z luf: kilka miękkich kłębów, które rosną, unoszą się i znikają.

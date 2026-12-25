@@ -15,6 +15,8 @@ const ITEMS := {
 		"look": ["Tekturowe pudełko. Wieczko nasiąkło wilgocią, ale naboje w środku są suche."]},
 	"knife": {"name": "Nóż", "about": "Do ryb. Słaby, ale nie potrzebuje nabojów.",
 		"look": ["Stary nóż rybacki. Brat dostał taki sam od ojca.", "Na stojącego nie wystarczy. Ale jak już któryś leży..."]},
+	"pipe": {"name": "Metalowa rura", "about": "Szeroki zamach. Przytrzymaj cios, aby uderzyć znad głowy.",
+		"look": ["Kawał stalowej rury ze złączką na końcu. Leży w rękach lepiej, niż powinna.", "Sięga dalej niż nóż i zatrzyma nawet dwóch naraz. Ale po kilku zamachach brakuje tchu."]},
 	"shotgun": {"name": "Dwururka", "about": "Z bliska zmiata z nóg. Strzela z obu luf naraz.",
 		"look": ["Strzelba z dwiema lufami i kurkami na wierzchu. Kolba wytarta od lat noszenia.", "Mieści dwa naboje i oba wypala naraz. Kto stoi obok, też dostanie swoją część."]},
 	"shells": {"name": "Naboje do strzelby", "about": "Czerwone, śrutowe. Jeden strzał to dwa.",
@@ -461,7 +463,7 @@ func inventory() -> String:
 			nodes = []
 			for k in Game.POCKETS:
 				var item: String = Game.items[k] if k < Game.items.size() else ""
-				nodes.append(_cell(Rect2(130 + (k % 2) * 92, 26 + floorf(k / 2.0) * 38, 88, 36), item, Game.counts.get(item, 0)))
+				nodes.append(_cell(Rect2(130 + (k % 2) * 92, 26 + floorf(k / 2.0) * 31, 88, 30), item, Game.counts.get(item, 0)))
 		for k in nodes.size():
 			(nodes[k].get_theme_stylebox("panel") as StyleBoxFlat).border_color = RED if k == selected else Color(0.2, 0.22, 0.24)
 		(folder.get_theme_stylebox("panel") as StyleBoxFlat).border_color = RED if selected < 0 else Color(0.2, 0.22, 0.24)
@@ -537,15 +539,15 @@ func _cell(rect: Rect2, item: String, count: int) -> Panel:
 	var cell := panel(rect, Color(0.03, 0.04, 0.05), Color(0.2, 0.22, 0.24))
 	if item == "":
 		return cell
-	var icon := picture(cell, "res://assets/items/%s.png" % item, Vector2((rect.size.x - 45.0) / 2.0 - 2.0, 1))
+	var icon := picture(cell, "res://assets/items/%s.png" % item, Vector2((rect.size.x - 37.0) / 2.0 - 2.0, 1))
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.size = Vector2(45, 34)
+	icon.size = Vector2(37, 28)
 	if item == Game.weapon:
 		(cell.get_theme_stylebox("panel") as StyleBoxFlat).bg_color = Color(0.13, 0.03, 0.03)
 	if _load_text(item) != "":
 		count = Game.rounds(item)
 	if _load_text(item) != "" or item in ["ammo", "shells"] or count > 1:
-		label(cell, str(count), Rect2(rect.size.x - 28, 20, 24, 14), CREAM, HORIZONTAL_ALIGNMENT_RIGHT)
+		label(cell, str(count), Rect2(rect.size.x - 28, 14, 24, 14), CREAM, HORIZONTAL_ALIGNMENT_RIGHT)
 	return cell
 
 
@@ -557,7 +559,7 @@ func _load_text(item: String) -> String:
 
 ## Skrzynia jak w Resident Evil: po lewej kieszenie, po prawej skrzynia, akcja przekłada całą kupkę.
 func trunk() -> void:
-	const ROWS := 4
+	const ROWS := 5
 	modal = true
 	Sfx.play("trunk_open", -4.0)
 	await frame()
@@ -587,7 +589,7 @@ func trunk() -> void:
 					var list: Array = Game.items if x < 2 else stored
 					var item: String = list[k] if k < list.size() else ""
 					var count: int = Game.counts.get(item, 0) if x < 2 else Game.box.get(item, 0)
-					cells[Vector2i(x, y)] = _cell(Rect2((10 if x < 2 else 24) + x * 72, 26 + y * 38, 70, 36), item, count)
+					cells[Vector2i(x, y)] = _cell(Rect2((10 if x < 2 else 24) + x * 72, 26 + y * 31, 70, 30), item, count)
 		var inside := at.x >= 2
 		for c: Vector2i in cells:
 			(cells[c].get_theme_stylebox("panel") as StyleBoxFlat).border_color = RED if c == at else Color(0.2, 0.22, 0.24)
@@ -868,12 +870,14 @@ func _use(item: String) -> String:
 			Game.hp = mini(Game.MAX_HP, Game.hp + 60)
 			Game.take("bandage")
 			Sfx.play("pickup")
-		"knife", "revolver", "shotgun":
+		"knife", "pipe", "revolver", "shotgun":
 			if Game.weapon != item:
 				Game.weapon = item
 				Sfx.play("draw", -4.0)
 				return ""
-			return _load(item) if item != "knife" else "Już trzymam go w ręku."
+			if not Game.melee():
+				return _load(item)
+			return "Już trzymam go w ręku." if item == "knife" else "Już trzymam ją w ręku."
 		"ammo", "shells":
 			return _load("revolver" if item == "ammo" else "shotgun")
 		_:

@@ -104,7 +104,7 @@ func _title() -> bool:
 	ui.picture(ui, "res://assets/backgrounds/tytul.png", Vector2.ZERO).modulate = Color(0.58, 0.58, 0.62)
 	ui.picture(ui, "res://assets/ui/logo.png", Vector2(32, 24))
 	ui.label(ui, "SALT TOWN", Rect2(0, 112, 320, 16), Ui.CREAM, HORIZONTAL_ALIGNMENT_CENTER)
-	ui.label(ui, "demo 0.8", Rect2(200, 222, 114, 16), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT)
+	ui.label(ui, "demo 0.9", Rect2(200, 222, 114, 16), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT)
 	fade(1.0, 1.5)
 	var fresh := true
 	var entries := ["NOWA GRA", "WCZYTAJ GRĘ", "OPCJE", "STEROWANIE", "WYJŚCIE"]
@@ -712,6 +712,8 @@ func _item(spot: Dictionary) -> void:
 		Game.loaded["revolver"] = 5
 		Game.give("ammo", 6)
 		await ui.say(["Obok leży jeszcze sześć nabojów." if gone else "W kieszeni znajduję jeszcze sześć nabojów.", "Celowanie: Ctrl lub prawy przycisk myszy.\nStrzał: E, Spacja lub lewy przycisk myszy."])
+	elif id == "pipe":
+		await ui.say(Story.LINES["pipe"])
 	elif id == "shotgun":
 		Game.loaded["shotgun"] = 2
 		Game.give("shells", 6)

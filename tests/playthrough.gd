@@ -9,10 +9,10 @@ extends Node
 const LIMIT := 2400.0
 const CELL := 0.25
 ## Całość: najpierw zamknięty sklep, potem wszystko, co się da, a kościół na końcu.
-const ROUTE := ["journal", "sailor", "hut", "ladder", "hatch", "shop", "house5", "cart", "house4", "pool", "shop", "town_hall", "stall", "house8", "townsman", "shrine", "mayor", "barn11",
+const ROUTE := ["journal", "pipe", "sailor", "hut", "ladder", "hatch", "shop", "house5", "cart", "house4", "pool", "shop", "town_hall", "stall", "house8", "townsman", "shrine", "mayor", "barn11",
 	"mine", "salt", "field", "house16", "bridge", "barn13", "hay", "well", "priest", "chained", "stairs", "villa", "grave", "boat", "tomb", "cross", "boat_back", "church"]
 ## Najkrótsza droga gracza, który nie zagląda wszędzie: --quick.
-const QUICK := ["sailor", "hut", "house5", "cart", "shop", "town_hall", "stall", "mayor", "stairs", "church"]
+const QUICK := ["pipe", "sailor", "hut", "house5", "cart", "shop", "town_hall", "stall", "mayor", "stairs", "church"]
 const INSIDE := {
 	"chata": ["crowbar", "note", "hut_ammo", "hut_ladder", "hut_bed", "hut_net"],
 	"dom": ["house_table", "house_fire", "house_books", "house_photos", "house_stairs"],
@@ -34,6 +34,7 @@ var quick := false
 var reach := false
 var shots_fired := 0
 var stabs := 0
+var swings := 0
 var _checked := {}
 var _dead := false
 var _lost := false
@@ -329,6 +330,9 @@ func fight() -> void:
 			break
 		last = z
 		var gun := _best_gun()
+		if gun == "" and Game.has("pipe"):
+			await _club(z)
+			continue
 		if gun == "":
 			outcome = "koniec nabojów"
 			break
@@ -372,7 +376,21 @@ func fight() -> void:
 				await wait(0.05)
 
 
-## Rozsądny gracz sprawdza nożem każde leżące obok ciało, zanim się od niego odwróci.
+## Bez nabojów zostaje rura: czeka z uniesioną i bije, gdy zombie podejdzie.
+func _club(z: Zombie) -> void:
+	if Game.weapon != "pipe":
+		await tap("pipe")
+	press("aim", true)
+	await get_tree().physics_frame
+	if z.near_point(main.world.player.position).distance_to(main.world.player.position) < 1.9:
+		press("action", true)
+		await wait(0.1)
+		press("action", false)
+		swings += 1
+	await wait(0.15)
+
+
+## Rozsądny gracz sprawdza nożem albo rurą każde leżące obok ciało, zanim się od niego odwróci.
 func _finish_off() -> void:
 	var pl: Player = main.world.player
 	await wait(0.5)
@@ -388,7 +406,7 @@ func _finish_off() -> void:
 		await go(points, false, func() -> bool: return _threat() or z.near_point(pl.position).distance_to(pl.position) < 1.1)
 		if _threat() or not z.lying():
 			return
-		await tap("knife")
+		await tap("pipe" if Game.has("pipe") else "knife")
 		await turn_to(Vector2(to.x, to.z))
 		for i in 4:
 			press("aim", true)
@@ -763,7 +781,7 @@ func _script() -> void:
 		await check(Game.places_found() == 17 and Game.flags.get("all_found", false), "wszystkie 17 miejsc")
 		await check(Game.docs.size() == Story.DOCS.size(), "wszystkie dokumenty")
 	print("kamery użyte: %d z %d" % [seen_cameras.size(), World.data()["cameras"].size()])
-	print("OK, przejście zajęło %.0f s, HP %d, zużyte naboje %d, pchnięcia %d, zostało %d + %d, bandaże %d, pokonane zombie %d" % [Game.played, Game.hp, shots_fired, stabs, ammo_left("revolver"), ammo_left("shotgun"), Game.counts.get("bandage", 0), Game.kills()])
+	print("OK, przejście zajęło %.0f s, HP %d, zużyte naboje %d, ciosy w leżących %d, zamachy %d, zostało %d + %d, bandaże %d, pokonane zombie %d" % [Game.played, Game.hp, shots_fired, stabs, swings, ammo_left("revolver"), ammo_left("shotgun"), Game.counts.get("bandage", 0), Game.kills()])
 	get_tree().quit(0)
 
 

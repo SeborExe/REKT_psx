@@ -14,15 +14,26 @@ const SLOW_DOWN := 14.0
 const AIM_RANGE := 13.0
 const AUTO_RANGE := 7.0    # do tylu metrów broń sama trzyma się celu
 const BODY_RANGE := 1.7    # z tak bliska można celować w leżące ciało
-const KNIFE_RANGE := 3.0   # z nożem w ręku patrzy na kogoś dopiero z tak bliska
+const MELEE_RANGE := 3.0   # z nożem albo rurą w ręku patrzy na kogoś dopiero z tak bliska
 const SLASH_REACH := 1.3
 const STAB_REACH := 1.35
+const SWING_REACH := 1.75
+const CHARGE := 0.17       # kto po tylu sekundach zamachu nadal trzyma akcję, ten uderza znad głowy
+## Ciosy: animacja, po ilu sekundach dochodzi, do jakiej odległości bohater sam podchodzi, po ilu sekundach może przyjść następny i ile kosztuje tchu.
+const BLOWS := {
+	"slash": {"clip": "knife_slash", "hits": 0.20, "near": 0.95, "wait": 0.62, "effort": 0.0},
+	"stab": {"clip": "knife_stab", "hits": 0.34, "near": 0.75, "wait": 0.90, "effort": 0.0},
+	"swing": {"clip": "pipe_swing", "hits": 0.26, "near": 1.2, "wait": 0.56, "effort": 0.065},
+	"swing_back": {"clip": "pipe_back", "hits": 0.25, "near": 1.2, "wait": 0.56, "effort": 0.065},
+	"heavy": {"clip": "pipe_heavy", "hits": 0.42, "near": 1.15, "wait": 1.0, "effort": 0.12},
+	"smash": {"clip": "pipe_smash", "hits": 0.42, "near": 1.05, "wait": 0.95, "effort": 0.08},
+}
 const WINDED := 13.0       # po tylu sekundach biegu brakuje mu tchu
 const RECOVERY := 11.0     # a tyle trwa, zanim odetchnie
 
 signal died
 signal fired(origin: Vector3, direction: Vector3, target: Zombie)
-signal struck(target: Zombie)  # nóż dosięga celu albo jego miejsca
+signal struck(target: Zombie, blow: String)  # cios dosięga celu albo jego miejsca
 
 var state := State.FREE
 var struggle := 0.0
@@ -40,7 +51,9 @@ var _queued := 0.0         # strzał wciśnięty odrobinę za wcześnie
 var _pitch := 0.0          # pochylenie broni ku leżącym i czołgającym się
 var _speed := 0.0
 var _wedged := 0.0
-var _strike := 0.0         # za ile sekund dojdzie cios nożem
+var _strike := 0.0         # za ile sekund dojdzie cios
+var _blow := ""
+var _charge := 0.0         # za ile sekund okaże się, czy to zwykły zamach, czy cios znad głowy
 var _step := Vector3.ZERO  # krok ku celowi podczas ciosu
 var _tired := 0.0          # 0: wypoczęty, 1: bez tchu
 var _breath := 0.0         # za ile sekund następny oddech, który słychać
@@ -215,15 +228,16 @@ func _aim(delta: float) -> void:
 		_start_aim()
 		return
 	var ready_to_fire := _track(delta)
-	_swing_knife(delta)
+	_swing_weapon(delta)
 	if _timer > 0.0 or _cooldown > 0.0:
 		return
-	play("knife_idle" if Game.weapon == "knife" else _clip("aim_idle"), 1.0, 0.1)
+	if not (Game.melee() and anim.current_animation in ["pipe_swing", "pipe_back"]):  # po zamachu rura sama wraca do gardy
+		play(_clip("idle" if Game.melee() else "aim_idle"), 1.0, 0.1)
 	if Input.is_action_just_pressed("reload"):
 		_start_reload()
 	elif _queued > 0.0 and ready_to_fire:
 		_queued = 0.0
-		if Game.weapon == "knife":
+		if Game.melee():
 			_attack()
 		elif Game.spend():
 			var heavy := Game.weapon == "shotgun"
@@ -238,43 +252,74 @@ func _aim(delta: float) -> void:
 			Sfx.play("empty")
 
 
-## Zaczyna cios: stojącego tnie, a leżącego i czołgającego się dźga z góry. Sam robi brakujący krok.
+## Zaczyna cios: stojącego tnie albo wali rurą na przemian z prawej i z lewej, a leżącego i czołgającego się bije z góry.
 func _attack() -> void:
 	var low := _target != null and (not _target.upright() or _target.state == Zombie.State.RISING)
-	var clip := "knife_stab" if low else "knife_slash"
-	_cooldown = length_of(clip)
-	_strike = 0.34 if low else 0.20
+	if Game.weapon == "knife":
+		_begin("stab" if low else "slash")
+	elif low:
+		_begin("smash")
+	else:
+		_begin("swing_back" if anim.current_animation == "pipe_swing" else "swing")
+		_charge = CHARGE
+
+
+## Sam robi brakujący krok.
+func _begin(blow: String) -> void:
+	var b: Dictionary = BLOWS[blow]
+	var pace := 1.0 if b["effort"] == 0.0 else clampf(remap(_tired, 0.45, 1.0, 1.0, 0.7), 0.7, 1.0)  # bez tchu rura robi się ciężka
+	_blow = blow
+	_cooldown = b["wait"] / pace
+	_strike = b["hits"] / pace
+	_charge = 0.0
+	_tired = minf(1.0, _tired + b["effort"])
 	_step = Vector3.ZERO
 	if _target:
 		var gap := _target.near_point(global_position) - global_position
 		gap.y = 0.0
-		_step = gap.normalized() * clampf(gap.length() - (0.75 if low else 0.95), 0.0, 0.55) / _strike
-	play(clip, 1.0, 0.04, true)
-	Sfx.play("swing", -5.0, randf_range(0.9, 1.1))
+		_step = gap.normalized() * clampf(gap.length() - b["near"], 0.0, 0.55) / _strike
+	play(b["clip"], pace, 0.04 if Game.weapon == "knife" else 0.07, true)
+	if Game.weapon == "knife":
+		Sfx.play("swing", -5.0, randf_range(0.9, 1.1))
 
 
-func _swing_knife(delta: float) -> void:
+func _swing_weapon(delta: float) -> void:
 	if _strike == 0.0:
 		return
+	if _charge > 0.0:
+		_charge = maxf(0.0, _charge - delta)
+		if _charge == 0.0 and Input.is_action_pressed("action"):
+			_begin("heavy")
+			return
 	velocity = _step
+	var before := _strike
 	_strike = maxf(0.0, _strike - delta)
+	if Game.weapon == "pipe" and before > 0.12 and _strike <= 0.12:  # świst wyprzedza uderzenie
+		Sfx.play("heave", -5.0, randf_range(0.92, 1.08) * (0.88 if _blow in ["heavy", "smash"] else 1.0))
 	if _strike == 0.0:
-		struck.emit(_target)
+		struck.emit(_target, _blow)
 
 
-## Po długim biegu dyszy, aż odetchnie, a ciężko ranny oddycha chrapliwie cały czas.
+## Rura odbiła się od muru: ręce odskakują.
+func bounce() -> void:
+	kick("arm.R", Vector3.DOWN, -facing(), 6.0)
+	kick("arm.L", Vector3.DOWN, -facing(), 6.0)
+	kick("chest", Vector3.UP, -facing(), 2.5)
+
+
+## Po długim biegu albo kilku zamachach rurą dyszy, aż odetchnie, a ciężko ranny oddycha chrapliwie cały czas.
 func _breathe(delta: float) -> void:
 	var worn := Game.condition()
 	if state == State.FREE and _speed > WALK * 1.15:
 		_tired = minf(1.0, _tired + delta / WINDED * (1.0 + 0.4 * worn))
-	else:
+	elif _cooldown == 0.0:  # w trakcie ciosu nie odpoczywa
 		_tired = maxf(0.0, _tired - delta / RECOVERY)
 	_breath = maxf(0.0, _breath - delta)
 	if _breath > 0.0 or state in [State.GRABBED, State.HURT, State.DEAD, State.SCRIPTED]:
 		return
 	if _tired > 0.45:
-		_breath = lerpf(1.25, 0.78, _tired)
-		Sfx.play_any("pant", 3, lerpf(-15.0, -4.0, _tired))
+		_breath = lerpf(1.75, 1.18, _tired)
+		Sfx.play_any("pant", 4, lerpf(-14.0, -3.0, _tired))
 	elif worn == 2:
 		_breath = 2.3
 		Sfx.play_any("wheeze", 3, -6.0)
@@ -291,18 +336,18 @@ func _track(delta: float) -> bool:
 	if _manual > 0.0:
 		return true
 	var reach := AIM_RANGE if _timer > 0.0 else AUTO_RANGE
-	_target = world.closest_enemy(global_position, KNIFE_RANGE if Game.weapon == "knife" else reach)
+	_target = world.closest_enemy(global_position, MELEE_RANGE if Game.melee() else reach)
 	if _target == null:
 		_target = world.closest_body(global_position, facing(), BODY_RANGE)
 	if _target == null:
 		return true
-	return turn_towards(_target.near_point(global_position) if Game.weapon == "knife" else _target.aim_point(), delta * 12.0) < 0.12
+	return turn_towards(_target.near_point(global_position) if Game.melee() else _target.aim_point(), delta * 12.0) < 0.12
 
 
 ## Pochyla ręce i głowę ku celowi: do stojącego odrobinę, do leżącego albo czołgającego się mocno.
 func _tilt(delta: float) -> void:
 	var want := 0.0
-	if state == State.AIM and _target and Game.weapon != "knife":  # nóż ma osobny ruch w dół
+	if state == State.AIM and _target and not Game.melee():  # nóż i rura mają osobny ruch w dół
 		want = clampf(atan2(0.15 if _target.upright() else 1.2, _target.aim_point().distance_to(global_position)), 0.0, 0.8)
 	_pitch = move_toward(_pitch, want, delta * 4.0)
 	bend("arm.L", Vector3(_pitch * 0.85, 0, 0))
@@ -318,6 +363,7 @@ func muzzle() -> Vector3:
 func grab_start() -> void:
 	state = State.GRABBED
 	_strike = 0.0
+	_charge = 0.0
 	struggle = 0.0
 	play("grabbed", 1.0, 0.08, true)
 

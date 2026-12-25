@@ -109,6 +109,7 @@ const SPOTS := [
 	{"id": "villa", "px": Vector2(1107, 352), "r": 1.6, "sound": true, "place": 17},
 
 	{"id": "sailor", "px": Vector2(566, 648), "r": 1.6, "spark": true, "height": 0.35, "item": "revolver"},
+	{"id": "pipe", "px": Vector2(557, 652.5), "r": 1.4, "spark": true, "height": 0.85, "item": "pipe", "prop": [0.19, 176.0, -72.0, 0.0]},
 	{"id": "journal", "px": Vector2(511, 631), "r": 1.5, "spark": true, "height": 1.0, "doc": true},
 	{"id": "townsman", "px": Vector2(757.75, 538), "r": 1.4, "spark": true, "height": 0.35, "item": "ammo", "amount": 6},
 	{"id": "stall", "px": Vector2(697, 610), "r": 1.9, "spark": true, "height": 1.1, "item": "bandage"},
@@ -243,7 +244,8 @@ const LINES := {
 	"bell": ["Dzwon w kościele. A przecież wrota są zamknięte."],
 	"unlocked": ["Klucz pasuje. Zamek puścił.", "Już mi się nie przyda, więc zostawiam go w drzwiach."],
 	"too_close": ["Nie teraz. Są za blisko!"],
-	"shotgun": ["Pod ladą stoi jeszcze pudełko z sześcioma nabojami.", "Dwururka. Oba naboje idą naraz, więc po każdym strzale trzeba ładować.\nBroń zmienia się klawiszem F albo 1, 2, 3."],
+	"shotgun": ["Pod ladą stoi jeszcze pudełko z sześcioma nabojami.", "Dwururka. Oba naboje idą naraz, więc po każdym strzale trzeba ładować.\nBroń zmienia się klawiszem F albo 1, 2, 3, 4."],
+	"pipe": ["Celowanie: Ctrl lub prawy przycisk myszy.\nZamach: E, Spacja lub lewy przycisk myszy.", "Przytrzymany cios idzie znad głowy: jest wolniejszy, ale zwala z nóg.\nBroń zmienia się klawiszem F, a rura ma też klawisz 4."],
 	"pry": ["Zabita gwoździami. Łom powinien wystarczyć."],
 	"clock_blind": ["Zegar szafkowy. Ma tylko małą wskazówkę, dużą ktoś wyjął.", "Obudowa jest podwójna. Coś jest w środku, ale nie widzę zamka."],
 	"clock_fits": ["Wskazówka ze sklepu pasuje na trzpień."],
@@ -291,6 +293,9 @@ const LOOK := {
 	"villa": ["Wielka willa. Okna ciemne, a przy drzwiach palą się lampy.", "Zamknięte. Ale ktoś je dla mnie zapalił."],
 	"boat": ["Łódka. Wiosła leżą w środku."],
 	"boat_back": ["Łódka. Mogę wrócić do miasteczka."],
+	"pipe": ["O ścianę chaty stoi oparta metalowa rura."],
+	"pipe_take": ["Ciężka, ze złączką na końcu. Tym można kogoś zatrzymać."],
+	"pipe_empty": ["Deski są tu wytarte do gołego drewna."],
 	"sailor": ["Doker w sztormiaku. Nie żyje najwyżej od kilku dni.", "Na szyi ma ślady zębów. Ludzkich zębów."],
 	"sailor_take": ["W zaciśniętej dłoni trzyma rewolwer.\nWystrzelił tylko raz."],
 	"sailor_empty": ["Lepiej go nie ruszać."],
@@ -382,8 +387,8 @@ const LOOK := {
 const ALL_FOUND := ["Obszedłem całe Salt Town. Siedemnaście miejsc.", "Większość drzwi wciąż jest zamknięta. Na razie."]
 const THE_END := "Ciąg dalszy nastąpi."
 
-const CONTROLS_TANK := "W/S  do przodu / do tyłu\nA/D  obrót\nShift  bieg     Q  zwrot w tył\nE lub Spacja  akcja / strzał\nCtrl lub prawy przycisk myszy  celowanie\nR  przeładowanie     F lub 1, 2, 3  broń\nM  mapa     Tab  ekwipunek     Esc  pauza"
-const CONTROLS_MODERN := "WSAD  ruch względem kamery\nShift  bieg     Q  zwrot w tył\nE lub Spacja  akcja / strzał\nCtrl lub prawy przycisk myszy  celowanie\nR  przeładowanie     F lub 1, 2, 3  broń\nM  mapa     Tab  ekwipunek     Esc  pauza"
+const CONTROLS_TANK := "W/S  do przodu / do tyłu\nA/D  obrót\nShift  bieg     Q  zwrot w tył\nE lub Spacja  akcja / strzał\nCtrl lub prawy przycisk myszy  celowanie\nR  przeładowanie     F lub 1, 2, 3, 4  broń\nM  mapa     Tab  ekwipunek     Esc  pauza"
+const CONTROLS_MODERN := "WSAD  ruch względem kamery\nShift  bieg     Q  zwrot w tył\nE lub Spacja  akcja / strzał\nCtrl lub prawy przycisk myszy  celowanie\nR  przeładowanie     F lub 1, 2, 3, 4  broń\nM  mapa     Tab  ekwipunek     Esc  pauza"
 
 
 ## Pierwszy niezałatwiony cel z GOALS albo pusta tablica.

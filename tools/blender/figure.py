@@ -429,6 +429,25 @@ def shotgun(hand, w):
     return body.part(w), tubes.part(w)
 
 
+def pipe(hand, w):
+    """Metalowa rura z odzysku: matowa stal z rdzą, gwint przy dłoniach i złączka na końcu."""
+    rng, im = np.random.default_rng(21), np.zeros((48, 64, 3))
+    y, x = np.mgrid[0:48, 0:64]
+    shine = .88 + .80 * np.exp(-((y % 24) / 24 - .24) ** 2 / .014)
+    rust = sum(np.sin(x * a + y * b + c) for a, b, c in rng.uniform([-.5, -.7, 0], [.5, .7, 6.3], (7, 3))) / 3.2 + x / 64 * .3 - .15
+    im[:] = np.array([128, 132, 138]) * shine[..., None]
+    im = np.where((rust > .62)[..., None], np.array([104, 58, 34]) * (.6 + .5 * shine)[..., None], im)
+    im[24:] *= .72 + .30 * (x[24:] % 4 < 2)[..., None]
+    k = Lathe(hand, Image.fromarray(np.clip(im + rng.normal(0, 5, (48, 64, 1)), 0, 255).astype(np.uint8)))
+    PLAIN, THREAD = (0, 0, 64, 24), (0, 24, 64, 48)
+    k.loft([(-.175, 0, 0, .0150, .0150), (-.135, 0, 0, .0150, .0150)], 8, THREAD)
+    k.loft([(-.135, 0, 0, .0165, .0165), (.10, 0, 0, .0165, .0165), (.36, 0, 0, .0165, .0165), (.60, 0, 0, .0165, .0165)], 8, PLAIN)
+    k.loft([(.595, 0, 0, .0220, .0220), (.602, 0, 0, .0245, .0245), (.652, 0, 0, .0245, .0245), (.660, 0, 0, .0220, .0220)], 8, THREAD)
+    for f, d in ((.6605, .001), (-.1755, -.001)):  # otwory
+        k.loft([(f, 0, 0, .0150 if d > 0 else .0110, .0150 if d > 0 else .0110), (f + d * .1, 0, 0, .003, .003)], 8, (0, 46, 2, 48))
+    return k.part(w)
+
+
 def knife(hand, w):
     """Nóż rybacki: prosta klinga z jasnym ostrzem, drewniana rękojeść w pięści."""
     im = Image.new("RGB", (32, 32), (138, 142, 148))

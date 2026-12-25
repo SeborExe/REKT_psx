@@ -23,6 +23,8 @@ const REACH := 0.45   # czołgający się ma środek pod klatką piersiową, a l
 const TEAR := 0.12    # szansa, że trafiona ręka albo noga odpadnie; rośnie z każdym trafieniem
 const KNOCK := 0.12   # szansa, że zwykły strzał zwali go na chwilę z nóg
 const CUT := 0.6      # tyle strzałów warte jest cięcie nożem, a pchnięcie w leżącego dwa razy tyle
+const CLUB := 0.9     # zamach rurą
+const HEAVY := 2.0    # cios rurą znad głowy
 const LIMBS := ["arm.L", "arm.R", "thigh.L", "thigh.R"]
 
 var id := ""
@@ -382,6 +384,19 @@ func shot(damage: int, direction: Vector3) -> void:
 					_rush = randf_range(0.8, 1.6)
 
 
+## Cios rurą: prawie zawsze zatrzymuje, a znad głowy często od razu powala. share: ile siły zostało na tego zombie.
+func club(direction: Vector3, heavy: bool, share := 1.0) -> void:
+	var part := "head" if heavy or randf() < 0.3 else ["chest", "arm.L", "arm.R"].pick_random() as String
+	if part in _lost:
+		part = "chest"
+	var at := _wound(part)
+	world.blood(at, int((18 if heavy else 11) * share), direction)
+	Sfx.play_any("club", 3, 0.0 if heavy else -3.0)
+	_jolt(part, at, direction, (1.35 if heavy else 0.95) * share)
+	_push = direction * (2.6 if heavy else 1.9) * share
+	_suffer(part, direction, (HEAVY if heavy else CLUB) * share, 0.85 if heavy else 0.12, 0.72 * share)
+
+
 ## Cięcie nożem: rzadko kogoś zatrzyma, ale po kilku nogi się uginają.
 func cut(direction: Vector3) -> void:
 	var part := "head" if randf() < 0.2 else ["chest", "chest", "arm.L", "arm.R"].pick_random() as String
@@ -391,35 +406,49 @@ func cut(direction: Vector3) -> void:
 	world.blood(at, 8, direction)
 	Sfx.play("stab", -3.0, randf_range(1.0, 1.2))
 	_jolt(part, at, direction, 0.45)
-	_life -= CUT
-	_nerve -= CUT
 	_push = direction * 0.7
-	if state == State.FEEDING:
+	_suffer(part, direction, CUT, 0.0, 0.3)
+
+
+## Skutek ciosu bronią białą. fells: szansa, że zwali z nóg od razu, stops: że zatrzyma.
+func _suffer(part: String, direction: Vector3, worth: float, fells: float, stops: float) -> void:
+	_life -= worth
+	_nerve -= worth
+	if crawling():
+		Sfx.play("zombie_hit", -4.0, randf_range(0.85, 1.0))
+		if _life <= 0.0:
+			_end_crawl()
+	elif state == State.FEEDING:
 		rise()
 	elif state == State.BITE:
 		return
 	elif state == State.RISING:  # kto właśnie wstaje, tego łatwo posłać z powrotem na ziemię
-		if _life <= 0.0 or randf() < 0.6:
+		if _life <= 0.0 or randf() < maxf(0.6, fells):
 			_fall(direction, _life > 0.0)
 	elif _nerve <= 0.0 or _life <= 0.0:
 		_fall(direction)
+	elif randf() < fells:
+		_fall(direction, true)
 	else:
 		Sfx.play("zombie_hit", -8.0, randf_range(0.95, 1.15))
-		if randf() < 0.3:
-			_stagger(_hit_clip(part, direction), randf_range(0.5, 0.65))
+		if randf() < stops:
+			_stagger(_hit_clip(part, direction), randf_range(0.5, 0.65) + 0.3 * maxf(0.0, worth - CUT))
 		elif state == State.WAIT or state == State.WANDER:
 			state = State.CHASE
 
 
-## Pchnięcie z góry. Najtańszy sposób, żeby leżący już nie wstał.
-func stab(direction: Vector3) -> void:
+## Pchnięcie nożem albo cios rurą z góry. Najtańszy sposób, żeby leżący już nie wstał.
+func stab(direction: Vector3, blunt := false) -> void:
 	var at := _wound("chest")
 	world.blood(at, 16, Vector3.UP * 0.4 - direction * 0.4)
-	Sfx.play("stab", 0.0, randf_range(0.85, 1.0))
-	_jolt("chest", at, Vector3.DOWN, 0.5)
+	if blunt:
+		Sfx.play_any("club", 3)
+	else:
+		Sfx.play("stab", 0.0, randf_range(0.85, 1.0))
+	_jolt("chest", at, Vector3.DOWN, 0.9 if blunt else 0.5)
 	if state == State.DEAD:
 		return
-	_life -= CUT * 2.0
+	_life -= HEAVY if blunt else CUT * 2.0
 	if crawling():
 		Sfx.play("zombie_hit", -4.0, randf_range(0.85, 1.0))
 		if _life <= 0.0:
@@ -428,7 +457,7 @@ func stab(direction: Vector3) -> void:
 	_lurks = false
 	if state == State.DOWN:
 		play("twitch_back" if _on_back else "twitch_front", 1.0, 0.0, true)
-	if state != State.ROLL and (_life <= 0.0 or randf() < 0.5):
+	if state != State.ROLL and (_life <= 0.0 or randf() < (0.8 if blunt else 0.5)):
 		Sfx.play("zombie_death", -9.0, randf_range(0.75, 0.85))  # tym razem słychać, że to koniec
 		_die()
 	else:
