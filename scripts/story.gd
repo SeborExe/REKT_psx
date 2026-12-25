@@ -130,6 +130,7 @@ const SPOTS := [
 ## Wnętrza. back i back_yaw: gdzie staje się po wyjściu na dwór, yaw: dokąd patrzy się po wejściu,
 ## spots: jak wyżej, ale "at" to metry od środka pokoju (wschód, północ), zombies: tak samo, mode opisuje World.add_zombie().
 ## door i enter: przejście do innego pokoju, w to samo miejsce co z dworu albo w podane. stairs: schody zamiast drzwi.
+## walls: po których kawałkach ścian chodzi pająk: skąd, dokąd i jak wysoko, jeśli nie 1,7 m.
 ## pillow: gdzie leży śpiący bohater, już w układzie gry.
 const ROOMS := {
 	"schronienie": {"name": "Dom przy zboczu", "back": Vector2(778, 483), "back_yaw": 0.0, "yaw": PI, "ambience": "amb_room", "music": "music_safe",
@@ -144,16 +145,18 @@ const ROOMS := {
 		{"id": "radio", "at": Vector2(1.55, -2.35), "r": 1.4},
 		{"id": "suitcases", "at": Vector2(-2.7, -2.2), "r": 1.5},
 	]},
-	"chata": {"name": "Chata rybacka", "back": Vector2(533, 628), "back_yaw": -PI / 2.0, "yaw": PI / 2.0, "spots": [
+	"chata": {"name": "Chata rybacka", "back": Vector2(533, 628), "back_yaw": -PI / 2.0, "yaw": PI / 2.0,
+		"walls": [[Vector2(-2.7, 2.26), Vector2(1.1, 2.26), 1.5], [Vector2(-2.98, -1.4), Vector2(-2.98, 1.0), 1.5]], "spots": [
 		{"id": "hut_door", "at": Vector2(-3.0, -0.75), "r": 1.3, "exit": true},
 		{"id": "crowbar", "at": Vector2(-0.95, -2.2), "r": 1.35, "spark": true, "height": 1.6, "item": "crowbar"},
 		{"id": "note", "at": Vector2(1.95, 1.75), "r": 1.65, "spark": true, "height": 0.85, "doc": true},
-		{"id": "hut_ammo", "at": Vector2(-2.65, -1.95), "r": 1.6, "spark": true, "height": 1.05, "item": "ammo", "amount": 8},
+		{"id": "hut_ammo", "at": Vector2(-2.65, -1.95), "r": 1.6, "spark": true, "height": 1.05, "item": "ammo", "amount": 10},
 		{"id": "hut_ladder", "at": Vector2(2.6, 0.15), "r": 1.45},
 		{"id": "hut_bed", "at": Vector2(-1.9, 1.75), "r": 1.6},
 		{"id": "hut_net", "at": Vector2(2.35, -0.95), "r": 1.45},
 	]},
-	"dom": {"name": "Dom przy placu", "back": Vector2(636, 693), "back_yaw": PI, "yaw": 0.0, "spots": [
+	"dom": {"name": "Dom przy placu", "back": Vector2(636, 693), "back_yaw": PI, "yaw": 0.0,
+		"walls": [[Vector2(-3.4, 2.86), Vector2(1.2, 2.86)], [Vector2(1.1, -2.86), Vector2(2.5, -2.86)], [Vector2(-3.78, 0.1), Vector2(-3.78, 1.6)]], "spots": [
 		{"id": "house_door", "at": Vector2(-1.6, 2.9), "r": 1.3, "exit": true},
 		{"id": "house_stairs", "at": Vector2(3.3, -1.75), "r": 1.35, "door": "pokoj", "stairs": true},
 		{"id": "house_table", "at": Vector2(0.15, 0.35), "r": 1.65},
@@ -163,7 +166,8 @@ const ROOMS := {
 	], "zombies": [
 		{"at": Vector2(-1.15, -1.35), "yaw": 0.0, "mode": "still", "model": 2},
 	]},
-	"pokoj": {"name": "Pokój brata", "yaw": PI / 2.0, "spots": [
+	"pokoj": {"name": "Pokój brata", "yaw": PI / 2.0,
+		"walls": [[Vector2(-2.2, 1.96), Vector2(2.2, 1.96), 1.4], [Vector2(-2.58, -1.6), Vector2(-2.58, 1.1), 1.4]], "spots": [
 		{"id": "attic_door", "at": Vector2(-2.6, -1.0), "r": 1.3, "door": "dom", "enter": Vector2(3.25, -2.4), "enter_yaw": -PI / 2.0, "stairs": true},
 		{"id": "letter", "at": Vector2(-1.5, 1.55), "r": 1.7, "spark": true, "height": 0.85, "doc": true},
 		{"id": "attic_plan", "at": Vector2(-0.75, 1.95), "r": 1.4},
@@ -171,7 +175,8 @@ const ROOMS := {
 		{"id": "attic_helmet", "at": Vector2(1.05, -1.75), "r": 1.2},
 		{"id": "attic_wardrobe", "at": Vector2(-0.35, -1.7), "r": 1.45},
 	]},
-	"sklep": {"name": "Sklep", "back": Vector2(702, 785), "back_yaw": -PI / 2.0, "yaw": PI / 2.0, "spots": [
+	"sklep": {"name": "Sklep", "back": Vector2(702, 785), "back_yaw": -PI / 2.0, "yaw": PI / 2.0,
+		"walls": [[Vector2(-3.98, -1.7), Vector2(-3.98, 2.6)], [Vector2(-3.6, -2.96), Vector2(0.5, -2.96)]], "spots": [
 		{"id": "shop_door", "at": Vector2(-4.0, 0.0), "r": 1.3, "exit": true},
 		{"id": "shop_crate", "at": Vector2(-3.25, -2.35), "r": 1.5, "pry": true, "item": "shells", "amount": 8},
 		{"id": "hand", "at": Vector2(1.75, 0.35), "r": 1.05, "spark": true, "height": 1.35, "item": "clock_hand"},
@@ -184,7 +189,8 @@ const ROOMS := {
 		{"at": Vector2(-1.55, 1.0), "yaw": 170.0, "mode": "feed", "model": 1},
 		{"at": Vector2(2.45, 2.0), "yaw": 175.0, "mode": "lurk", "model": 3},
 	]},
-	"burmistrz": {"name": "Dom burmistrza", "back": Vector2(564, 477), "back_yaw": PI / 2.0, "yaw": -PI / 2.0, "spots": [
+	"burmistrz": {"name": "Dom burmistrza", "back": Vector2(564, 477), "back_yaw": PI / 2.0, "yaw": -PI / 2.0,
+		"walls": [[Vector2(0.2, -3.36), Vector2(4.6, -3.36), 1.9], [Vector2(-4.6, -3.36), Vector2(-1.2, -3.36), 1.9], [Vector2(4.98, -3.0), Vector2(4.98, 2.2), 1.9]], "spots": [
 		{"id": "mayor_door", "at": Vector2(5.0, 0.35), "r": 1.35, "exit": true},
 		{"id": "clock", "at": Vector2(-0.55, -3.1), "r": 1.4, "clock": true},
 		{"id": "mayor_letter", "at": Vector2(-3.05, -2.1), "r": 1.5, "spark": true, "height": 0.85, "doc": "mayor"},
@@ -197,7 +203,8 @@ const ROOMS := {
 		{"at": Vector2(-3.7, 0.9), "yaw": -80.0, "mode": "still", "model": 0},
 		{"at": Vector2(-1.7, -1.5), "yaw": 200.0, "mode": "wander", "model": 1},
 	]},
-	"kosciol": {"name": "Kościół", "back": Vector2(799, 524), "back_yaw": -PI / 2.0, "yaw": PI / 2.0, "stone": true, "ambience": "amb_church", "spots": [
+	"kosciol": {"name": "Kościół", "back": Vector2(799, 524), "back_yaw": -PI / 2.0, "yaw": PI / 2.0, "stone": true, "ambience": "amb_church",
+		"walls": [[Vector2(-7.4, 4.36), Vector2(3.4, 4.36), 2.6], [Vector2(-5.8, -4.36), Vector2(5.2, -4.36), 2.6]], "spots": [
 		{"id": "church_door", "at": Vector2(-8.0, 0.0), "r": 1.5, "exit": true},
 		{"id": "prayer", "at": Vector2(-7.0, 2.35), "r": 1.3, "spark": true, "height": 0.95, "doc": true},
 		{"id": "church_ammo", "at": Vector2(-3.0, 3.75), "r": 1.7, "spark": true, "height": 0.6, "item": "shells", "amount": 6},
@@ -211,6 +218,7 @@ const ROOMS := {
 		{"at": Vector2(4.05, 0.62), "yaw": 90.0, "mode": "feed", "model": 3},
 		{"at": Vector2(3.05, -1.75), "yaw": 82.0, "mode": "still", "model": 0},
 		{"at": Vector2(3.15, 1.55), "yaw": 100.0, "mode": "still", "model": 2},
+		{"kind": "spider", "at": Vector2(-1.9, -4.36), "yaw": 0.0, "mode": "wall"},
 	]},
 	"wyrobisko": {"name": "Pod kościołem", "yaw": PI / 2.0, "stone": true, "ambience": "amb_mine", "spots": [
 		{"id": "mine_ladder", "at": Vector2(-6.6, 0.0), "r": 1.2},
@@ -222,8 +230,9 @@ const ROOMS := {
 const ZOMBIES := [
 	Vector2(762.1, 544.2), Vector2(845, 612), Vector2(643, 246), Vector2(664, 790), Vector2(1015, 445), Vector2(602, 835), Vector2(738, 200),
 ]
-## Ci pojawiają się na ulicach dopiero po danym zdarzeniu: flaga i miejsca.
+## Ci pojawiają się dopiero po danym zdarzeniu: flaga i miejsca, na ulicach (px) albo w pokoju (room i at).
 const LATE := {
+	"letter": [{"kind": "spider", "room": "dom", "at": Vector2(-0.9, 2.86), "mode": "wall", "camera": "dom_wejscie"}],
 	"hand": [{"kind": "zombie", "px": Vector2(676, 748)}, {"kind": "meat", "px": Vector2(648, 662), "mode": "feed", "yaw": 90.0}],
 	"church_key": [
 		{"kind": "meat", "px": Vector2(596, 505)},
@@ -237,6 +246,7 @@ const MONSTERS := [
 	{"id": "basen_2", "kind": "meat", "px": Vector2(540, 912), "yaw": 90.0, "mode": "wander"},
 	{"id": "mostek", "kind": "pig", "px": Vector2(752, 200), "yaw": 180.0, "mode": "feed"},
 	{"id": "kopalnia", "kind": "meat", "px": Vector2(545, 236), "yaw": 180.0, "mode": "feed"},
+	{"id": "kopalnia_2", "kind": "spider", "px": Vector2(562, 222), "yaw": 200.0, "mode": "wander"},
 	{"id": "willa_1", "kind": "butcher", "px": Vector2(1096, 372), "yaw": 0.0, "mode": "still"},
 	{"id": "willa_2", "kind": "meat", "px": Vector2(1118, 376), "yaw": 0.0, "mode": "wander"},
 ]

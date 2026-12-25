@@ -4,7 +4,7 @@ extends CanvasLayer
 
 const FONT_SIZE := 18
 const LINES := 400
-const KINDS := {"zombie": "zombie", "z": "zombie", "wieprz": "pig", "swinia": "pig", "pig": "pig", "rzeznik": "butcher", "butcher": "butcher", "scierwo": "meat", "mieso": "meat", "latajacy": "meat", "meat": "meat"}
+const KINDS := {"zombie": "zombie", "z": "zombie", "wieprz": "pig", "swinia": "pig", "pig": "pig", "rzeznik": "butcher", "butcher": "butcher", "scierwo": "meat", "mieso": "meat", "latajacy": "meat", "meat": "meat", "pajak": "spider", "spider": "spider"}
 ## Nazwy rzeczy po polsku, żeby nie trzeba było znać tych z kodu.
 const THINGS := {"noz": "knife", "rura": "pipe", "siekiera": "axe", "mysliwska": "rifle", "rewolwer": "revolver", "strzelba": "shotgun", "dwururka": "shotgun", "naboje": "ammo", "srut": "shells", "kule": "slugs", "bandaz": "bandage", "lom": "crowbar",
 	"klucz_sklep": "shop_key", "wskazowka": "clock_hand", "klucz_kosciol": "church_key"}
@@ -268,7 +268,7 @@ func _complete() -> void:
 func _register() -> void:
 	var none := func() -> Array: return []
 	var places := func() -> Array: return range(1, 18).map(func(n: int) -> String: return str(n)) + Story.ROOMS.keys() + _spot_names()
-	var kinds := func() -> Array: return ["zombie", "wieprz", "rzeznik", "scierwo"]
+	var kinds := func() -> Array: return ["zombie", "wieprz", "rzeznik", "scierwo", "pajak"]
 	var things := func() -> Array: return ["wszystko", "bron"] + THINGS.keys()
 	_commands = {
 		"pomoc": [["help", "?"], "", "lista poleceń", _help, none],
@@ -279,13 +279,13 @@ func _register() -> void:
 		"zdrowie": [["hp", "health"], "<1-100>", "ustawia zdrowie", _health, none],
 		"daj": [["give"], "<rzecz|bron|wszystko> [ile]", "dokłada rzecz do ekwipunku", _give, things],
 		"zabierz": [["take"], "<rzecz|wszystko>", "zabiera rzecz z ekwipunku", _remove, things],
-		"dodaj": [["spawn"], "<zombie|wieprz|rzeznik|scierwo> [ile]", "stawia przeciwnika przed bohaterem", _spawn, kinds],
-		"zabij": [["kill"], "[zombie|wieprz|rzeznik|scierwo]", "zabija przeciwników w okolicy 25 m", _kill, kinds],
+		"dodaj": [["spawn"], "<zombie|wieprz|rzeznik|scierwo|pajak> [ile]", "stawia przeciwnika przed bohaterem", _spawn, kinds],
+		"zabij": [["kill"], "[zombie|wieprz|rzeznik|scierwo|pajak]", "zabija przeciwników w okolicy 25 m", _kill, kinds],
 		"czysto": [["clear"], "", "usuwa wszystkich przeciwników bez śladu", _clear, none],
 		"wrogowie": [["enemies", "ai"], "", "lista przeciwników w pobliżu i co robią", _enemies, none],
 		"idz": [["goto", "tp"], "<1-17|pokoj|miejsce>", "przenosi do miejsca z mapy, pokoju albo przedmiotu", _goto, places],
 		"etap": [["stage"], "<%s>" % "|".join(STAGES.keys()), "zaczyna demo od wybranego momentu", _stage, func() -> Array: return STAGES.keys()],
-		"scenka": [["scene"], "<wieprz|rzeznik|scierwo|zaplecze>", "powtarza pierwsze spotkanie z potworem albo wejście rzeźnika do sklepu", _meeting, func() -> Array: return ["wieprz", "rzeznik", "scierwo", "zaplecze"]],
+		"scenka": [["scene"], "<wieprz|rzeznik|scierwo|pajak|zaplecze>", "powtarza pierwsze spotkanie z potworem albo wejście rzeźnika do sklepu", _meeting, func() -> Array: return ["wieprz", "rzeznik", "scierwo", "pajak", "zaplecze"]],
 		"flagi": [["flags"], "[fragment nazwy]", "pokazuje, co gra już zapamiętała", _flags, none],
 		"flaga": [["flag"], "<nazwa> [0|1]", "przełącza flagę; część zmian widać dopiero po: restart", _flag, func() -> Array: return Game.flags.keys()],
 		"mapa": [["map"], "", "odkrywa wszystkie miejsca na mapie", _map, none],
@@ -429,18 +429,19 @@ func _spawn(args: Array) -> void:
 		return
 	var kind: String = KINDS.get(args[0] if args else "zombie", "")
 	if kind == "":
-		bad("Do wyboru: zombie, wieprz, scierwo")
+		bad("Do wyboru: zombie, wieprz, rzeznik, scierwo, pajak")
 		return
 	var p := w.player
 	var n := clampi(int(_number(args, 1, 1)), 1, 12)
 	var done := 0
 	var way := _roomiest(w)
+	var mode := "wall" if kind == "spider" and World.walls_of(World.room_name(p.position)) else "wander"  # w domu pająk zaczyna na ścianie
 	for i in n:
 		var side := (i - (n - 1) / 2.0) * 1.2
 		var at := _before(w, way * (4.0 if World.room_name(p.position) == "" else 3.0) + way.rotated(Vector3.UP, PI / 2.0) * side)
 		if at == Vector3.INF:
 			continue
-		w.show_now(w.add_enemy(kind, "konsola_%d" % Time.get_ticks_usec(), Vector2(at.x, at.z), rad_to_deg(atan2(-way.x, -way.z)), "wander", randi() % 5))
+		w.show_now(w.add_enemy(kind, "konsola_%d" % Time.get_ticks_usec(), Vector2(at.x, at.z), rad_to_deg(atan2(-way.x, -way.z)), mode, randi() % 5))
 		done += 1
 	if done < n:
 		bad("Zabrakło miejsca, stoi ich: %d" % done)
@@ -570,9 +571,18 @@ func _meeting(args: Array) -> void:
 		return
 	var kind: String = KINDS.get(args[0] if args else "", "")
 	if w == null or kind in ["", "zombie"]:
-		bad("Do wyboru: wieprz, rzeznik, scierwo, zaplecze")
+		bad("Do wyboru: wieprz, rzeznik, scierwo, pajak, zaplecze")
 		return
 	Game.flags.erase("met_" + kind)
+	if kind == "spider":  # jego scenka dzieje się na ścianie, więc w domu przy placu
+		w.move_player(World.in_room("dom", Vector2(3.2, -2.35)), -PI / 2.0)
+		var late: Dictionary = Story.LATE["letter"][0]
+		var e := w.add_enemy(kind, "konsola_%d" % Time.get_ticks_usec(), World.in_room("dom", late["at"]), 0.0, "wall")
+		e.wakes = 0.0
+		e.set_meta("camera", late["camera"])
+		if _panel.visible:
+			toggle()
+		return
 	var at := _before(w, _roomiest(w) * 3.6)
 	if at == Vector3.INF:
 		bad("Za mało miejsca wokół bohatera.")

@@ -1,6 +1,6 @@
 """Potwory rzeźbione od zera w sculpt.py: ludzio-świnia, jej odmiana z tasakiem i latający, gnijący kawał mięsa. Zapisuje je jako GLB w assets/models.
 
-    python monsters.py [pig butcher meat]
+    python monsters.py [pig butcher meat spider]
 
 Szkielet świni ma te same nazwy kości co zombie, więc chodzi na tych samych nagraniach i dzieli z nim pozy leżące.
 """
@@ -17,6 +17,7 @@ sys.path.insert(0, HERE)
 
 import characters as ch
 import figure
+import spider
 from characters import LIE_BACK, LIE_FRONT, SKELETON, add, alive, merge, mir, motion
 from sculpt import Clay, Model, ball, bead, limb, lumps, mix, slab, spike, spots, tube, unit, veins
 
@@ -515,7 +516,7 @@ def export(name, body, anims, animator):
 
 
 if __name__ == "__main__":
-    for n in sys.argv[1:] or ["pig", "butcher", "meat"]:
+    for n in sys.argv[1:] or ["pig", "butcher", "meat", "spider"]:
         bpy.ops.wm.read_factory_settings(use_empty=True)
         bpy.context.scene.render.fps = ch.FPS
-        {"pig": pig, "butcher": butcher, "meat": meat}[n]()
+        {"pig": pig, "butcher": butcher, "meat": meat, "spider": lambda: spider.spider(export)}[n]()

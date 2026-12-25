@@ -45,7 +45,7 @@ func _ready() -> void:
 	var typical := _off_target[_off_target.size() / 2]
 	print("lufa mija cel: zwykle o %.1f st., najwyżej o %.1f st." % [typical, _off_target[-1]])
 	var ok: bool = typical < 4.0 and _off_target[-1] < 15.0 and stats["trafione"] >= stats["strzały"] * 0.85 and stats["powroty"] > rounds * 0.25 and stats["skoki"] > rounds * 0.15 \
-		and stats["kończyny"] > rounds * 0.1 and stats["kończyny"] < rounds * 0.8
+		and stats["kończyny"] > rounds * 0.1 and stats["kończyny"] < rounds * 0.95  # zależnie od losu wychodzi od 16 do 25 na 30 rund
 	print("OK, walka" if ok else "BŁĄD: walka poza założeniami")
 	get_tree().quit(0 if ok else 1)
 

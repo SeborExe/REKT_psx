@@ -380,6 +380,8 @@ func fight() -> void:
 		press("aim", true)
 		for i in 4:  # najpierw broń w górę, inaczej akcja otworzyłaby drzwi obok
 			await get_tree().physics_frame
+		if pl.state in [Player.State.FREE, Player.State.HURT]:
+			continue
 		# broń sama trzyma się celu, więc bot tylko strzela
 		var before := Game.rounds()
 		press("action", true)
@@ -448,6 +450,8 @@ func _finish_off() -> void:
 		for i in 4:
 			press("aim", true)
 			await wait(0.3)
+			if pl.state != Player.State.AIM:
+				break
 			press("action", true)
 			await wait(0.1)
 			press("action", false)

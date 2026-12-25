@@ -1,6 +1,7 @@
 extends Node
-## Próba ścierwa, wieprza i rzeźnika: ile znoszą, jak biją i czy da się ich ominąć.
+## Próba ścierwa, wieprza, rzeźnika i pająka: ile znoszą, jak biją i czy da się ich ominąć.
 ##   godot --headless --path . --fixed-fps 30 res://tests/monsters.tscn
+##   nazwy potworów po -- ograniczają próbę do nich, a --tylko pomija próby osobnych sztuczek
 ##   z --shots=KATALOG robi zrzuty (bez --headless)
 
 const PLACE := Vector2(692, 661)
@@ -30,10 +31,14 @@ func _ready() -> void:
 	world.add_player(Vector3(at.x, 0, at.y), 0.0)
 	await wait(0.4)
 	var only := Array(OS.get_cmdline_user_args()).filter(func(a: String) -> bool: return not a.begins_with("--"))
-	for kind: String in only if only else ["meat", "pig", "butcher"]:
+	for kind: String in only if only else ["meat", "pig", "butcher", "spider"]:
 		await _toughness(kind)
 		await _duel(kind)
 		await _passive(kind)
+	if "--tylko" in OS.get_cmdline_user_args():
+		get_tree().quit()
+		return
+	await _climbing()
 	await _around()
 	await _chops()
 	await _dodge()
@@ -110,11 +115,11 @@ func _toughness(kind: String) -> void:
 			total += n
 		means[how] = total / 10.0
 	print(kind, " ciosów do śmierci: ", means)
-	var want: Array = {"meat": [2.0, 4.0], "pig": [11.0, 15.0], "butcher": [16.0, 21.0]}[kind]
+	var want: Array = {"meat": [2.0, 4.0], "pig": [11.0, 15.0], "butcher": [16.0, 21.0], "spider": [4.0, 8.0]}[kind]
 	check(means["shot"] >= want[0] and means["shot"] <= want[1], "%s ginie po %.1f strzałach z rewolweru" % [kind, means["shot"]])
-	check(means["slug"] <= {"meat": 1.0, "pig": 3.2, "butcher": 4.0}[kind], "%s: %.1f strzałów ze strzelby myśliwskiej" % [kind, means["slug"]])
+	check(means["slug"] <= {"meat": 1.0, "pig": 3.2, "butcher": 4.0, "spider": 2.0}[kind], "%s: %.1f strzałów ze strzelby myśliwskiej" % [kind, means["slug"]])
 	check(means["chop"] < means["club"] or kind == "meat", "%s: siekiera bije mocniej niż rura" % kind)
-	check(means["blast"] <= {"meat": 1.0, "pig": 2.3, "butcher": 3.2}[kind], "%s: %.1f strzałów z dwururki" % [kind, means["blast"]])
+	check(means["blast"] <= {"meat": 1.0, "pig": 2.3, "butcher": 3.2, "spider": 1.5}[kind], "%s: %.1f strzałów z dwururki" % [kind, means["blast"]])
 
 
 ## Gracz stoi i strzela, jak najszybciej się da.
@@ -166,6 +171,72 @@ func _passive(kind: String) -> void:
 			first = t
 	print("%s, bez obrony: pierwszy cios po %.1f s, prawie śmierć po %.1f s, stany %s" % [kind, first, t, seen])
 	check(first > 1.0 and first < 14.0 and t > 5.0 and t < 59.0, "%s rani tego, kto stoi" % kind)
+
+
+## Pająk w domu przy placu: chodzi po ścianach, pluje, zeskakuje, wraca na ścianę, a trafiony spada na grzbiet. Krew ma zieloną.
+func _climbing() -> void:
+	await _clean("revolver")
+	var home := World.in_room("dom", Vector2(1.6, 1.7))
+	var states := {}
+	var up := 0.0
+	var acid := 0
+	var last: Node = null
+	var outside := 0
+	for i in 4:
+		for e in world.enemies:
+			e.queue_free()
+		world.enemies.clear()
+		world.move_player(home, -PI / 2.0)
+		var s := world.add_enemy("spider", "proba", World.in_room("dom", Vector2(-1.5, 2.86)), 0.0, "wall") as Spider
+		check(s.perched() and s._spot.y > 1.0 and absf(s.global_position.z - World.in_room("dom", Vector2(0, 2.86)).y) < 0.6, "pająk czeka na ścianie")
+		s.provoke()
+		for k in 60 * 20:
+			await get_tree().physics_frame
+			Game.hp = 100
+			states[s.state_name()] = true
+			up += 1.0 / 60.0 if s.perched() else 0.0
+			var p := s.global_position - World.vec(World.data()["rooms"]["dom"]["offset"])
+			outside += int(absf(p.x) > 3.8 or absf(p.z) > 2.9 or s._spot.y < -0.01 or s._spot.y > 2.8)
+			for a in world.get_children():
+				if a is Acid and a != last:
+					last = a
+					acid += 1
+	print("pająk przez 80 s: na ścianie %.0f s, plunięcia %d, stany %s" % [up, acid, states.keys()])
+	check(up > 20.0 and up < 75.0, "pająk chodzi po ścianach i po podłodze")
+	check(acid >= 4, "pająk pluje")
+	check(["LEAP", "CLIMB", "BITE"].all(func(n: String) -> bool: return states.has(n)), "zeskakuje, wchodzi z powrotem i gryzie")
+	check(outside == 0, "nie wychodzi poza pokój (%d)" % outside)
+	for e in world.enemies:
+		e.queue_free()
+	world.enemies.clear()
+	var s := world.add_enemy("spider", "proba", World.in_room("dom", Vector2(-1.5, 2.86)), 0.0, "wall") as Spider
+	s._life = 20.0
+	s.blast(3.0, Vector3.FORWARD, 0.2)
+	check(world.get_children().any(func(n: Node) -> bool: return n is CPUParticles3D and ((n.mesh as QuadMesh).material as StandardMaterial3D).albedo_color == Spider.ICHOR), "krew pająka jest zielona")
+	check(s.state_name() == "FALL", "trafiony spada ze ściany")
+	await wait(1.2)
+	check(s.state_name() == "DOWN" and s._spot.y == 0.0 and world.fits(s.position), "i leży na grzbiecie (%s)" % s.state_name())
+	await wait(3.2)
+	check(not s.lying(), "ale po chwili się odwraca (%s)" % s.state_name())
+	# kwas: kto stoi, dostaje, a kto odejdzie, tego mija
+	for e in world.enemies:
+		e.queue_free()
+	world.enemies.clear()
+	world.move_player(home, -PI / 2.0)
+	await wait(0.2)
+	for dodge: bool in [false, true]:
+		Game.hp = 100
+		world.player.grace = 0.0
+		world.player.state = Player.State.FREE
+		var to := world.player.position + Vector3(0, 1.15, 0)
+		var a := Acid.spit(world, to + Vector3(-2.6, 0.3, 0.2), to)
+		if dodge:
+			world.player.position.z += 1.0
+		await wait(1.6)
+		check((Game.hp < 100) != dodge, "kwas %s" % ("mija tego, kto odskoczy" if dodge else "parzy tego, kto stoi"))
+		if is_instance_valid(a):
+			await wait(4.0)
+		check(not is_instance_valid(a), "kałuża kwasu znika")
 
 
 ## Ścierwo lata z każdej strony gracza, a nie tylko przed nim, i nie w kółko tym samym tempem.

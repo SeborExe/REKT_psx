@@ -418,6 +418,10 @@ func getting_up() -> bool:
 	return state == State.LIFT
 
 
+func calm() -> bool:
+	return state == State.LURK
+
+
 func dead() -> bool:
 	return state in [State.DEAD, State.FALLING]
 

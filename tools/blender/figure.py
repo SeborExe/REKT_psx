@@ -320,6 +320,7 @@ AHEAD, OVER = np.array([0, -math.sin(TILT), -math.cos(TILT)]), np.array([0, -mat
 PALM = np.array([0, .004, -.062])  # środek pięści względem nadgarstka
 HINGE = .088                       # od pięści do zawiasu, wzdłuż lufy
 LEVEL = (np.array([0, 0, -1.]), np.array([0, -1., 0]))  # rewolwer leży w dłoni prosto: lufa przedłuża przedramię
+HEFT = (np.array([0, -.94, -.342]), np.array([0, .342, -.94]))  # siekiera: trzonek w poprzek pięści, ostrze od strony kostek, czyli przy opuszczonej ręce w dół
 PINCH = np.array([-.044, -.008, -.150])  # między palcami lewej dłoni, licząc od nadgarstka: stąd wystaje trzymany nabój
 CRANE, DRUM = (.060, .036, .012), (.060, .063, 0)  # zawias i oś bębna w rewolwerze: do przodu, w górę, w lewo
 
@@ -537,8 +538,8 @@ def axe(hand, w):
     im[0:24] = np.where((rust & (y > 6))[0:24][..., None], np.array([92, 48, 28]), im[0:24])
     im[24:] = np.array([140, 98, 58]) * (.70 + .30 * np.sin(y[24:] * 1.5 + 1.3 * np.sin(x[24:] * .16)))[..., None]
     im[24:, :14] *= .55  # dół trzonka ściemniał od rąk
-    k = Lathe(hand, Image.fromarray(np.clip(im + rng.normal(0, 4, (48, 64, 1)), 0, 255).astype(np.uint8)))
+    k = Lathe(hand, Image.fromarray(np.clip(im + rng.normal(0, 4, (48, 64, 1)), 0, 255).astype(np.uint8)), (HEFT[0], -HEFT[1]))
     WOOD = (0, 24, 64, 48)
-    k.loft([(-.165, -.016, 0, .0230, .0150), (-.145, -.012, 0, .0210, .0140), (-.09, -.002, 0, .0165, .0125), (.02, .002, 0, .0165, .0125), (.16, -.004, 0, .0170, .0125), (.30, .0, 0, .0175, .0120), (.405, .002, 0, .0185, .0105)], 8, WOOD)
-    k.plate([(.318, .020, .0170), (.312, -.034, .0180), (.372, -.036, .0180), (.392, -.030, .0175), (.392, .022, .0165), (.400, .070, .0090), (.428, .118, .0010), (.380, .128, .0010), (.318, .126, .0010), (.268, .112, .0010), (.306, .066, .0090)], (0, 0, 64, 24))
+    k.loft([(-0.165, 0.016, 0, 0.023, 0.015), (-0.145, 0.012, 0, 0.021, 0.014), (-0.09, 0.002, 0, 0.0165, 0.0125), (0.02, -0.002, 0, 0.0165, 0.0125), (0.16, 0.004, 0, 0.017, 0.0125), (0.3, 0, 0, 0.0175, 0.012), (0.405, -0.002, 0, 0.0185, 0.0105)], 8, WOOD)
+    k.plate([(0.306, -0.066, 0.009), (0.268, -0.112, 0.001), (0.318, -0.126, 0.001), (0.38, -0.128, 0.001), (0.428, -0.118, 0.001), (0.4, -0.07, 0.009), (0.392, -0.022, 0.0165), (0.392, 0.03, 0.0175), (0.372, 0.036, 0.018), (0.312, 0.034, 0.018), (0.318, -0.02, 0.017)], (0, 24, 64, 0))
     return k.part(w)

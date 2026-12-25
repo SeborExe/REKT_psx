@@ -564,6 +564,10 @@ func getting_up() -> bool:
 	return state == State.RISING and anim.current_animation != "rise"
 
 
+func calm() -> bool:
+	return state == State.FEEDING
+
+
 func dead() -> bool:
 	return state == State.DEAD
 

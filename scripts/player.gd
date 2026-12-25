@@ -44,6 +44,7 @@ const ROUNDS := {
 const MUZZLE := {"shotgun": 0.66, "rifle": 0.98}  # jak daleko od dłoni kończy się lufa
 const WINDED := 13.0       # po tylu sekundach biegu brakuje mu tchu
 const RECOVERY := 11.0     # a tyle trwa, zanim odetchnie
+const PANTING := false     # głośny oddech wyłączony, dopóki nie będzie lepszego nagrania
 
 signal died
 signal fired(origin: Vector3, direction: Vector3, target: Enemy)
@@ -341,7 +342,7 @@ func bounce() -> void:
 	kick("chest", Vector3.UP, -facing(), 2.5)
 
 
-## Po długim biegu albo kilku zamachach rurą dyszy, aż odetchnie, a ciężko ranny oddycha chrapliwie cały czas.
+## Po długim biegu albo kilku zamachach rurą brakuje mu tchu, aż odetchnie. Słychać to tylko przy włączonym PANTING.
 func _breathe(delta: float) -> void:
 	var worn := Game.condition()
 	if state == State.FREE and _speed > WALK * 1.15:
@@ -349,7 +350,7 @@ func _breathe(delta: float) -> void:
 	elif _cooldown == 0.0:  # w trakcie ciosu nie odpoczywa
 		_tired = maxf(0.0, _tired - delta / RECOVERY)
 	_breath = maxf(0.0, _breath - delta)
-	if _breath > 0.0 or state in [State.GRABBED, State.HURT, State.DEAD, State.SCRIPTED]:
+	if not PANTING or _breath > 0.0 or state in [State.GRABBED, State.HURT, State.DEAD, State.SCRIPTED]:
 		return
 	if _tired > 0.45:
 		_breath = lerpf(1.75, 1.18, _tired)
@@ -378,11 +379,11 @@ func _track(delta: float) -> bool:
 	return turn_towards(_target.near_point(global_position) if Game.melee() else _target.aim_point(), delta * 12.0) < 0.12
 
 
-## Pochyla ręce i głowę ku celowi: do stojącego odrobinę, do leżącego albo czołgającego się mocno.
+## Pochyla ręce i głowę ku celowi: do stojącego odrobinę, do leżącego albo czołgającego się mocno, a do pająka na ścianie unosi.
 func _tilt(delta: float) -> void:
 	var want := 0.0
 	if state == State.AIM and _target and not Game.melee():  # nóż i rura mają osobny ruch w dół
-		want = clampf(atan2(0.15 if _target.upright() else 1.2, _target.aim_point().distance_to(global_position)), 0.0, 0.8)
+		want = clampf(atan2(1.35 - _target.aim_height(), _target.aim_point().distance_to(global_position)), -0.5, 0.8)
 	_pitch = move_toward(_pitch, want, delta * 4.0)
 	bend("arm.L", Vector3(_pitch * 0.85, 0, 0))
 	bend("arm.R", Vector3(_pitch * 0.9, 0, 0))

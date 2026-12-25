@@ -525,6 +525,50 @@ def splat():
     return reverb(x, .5, .14)
 
 
+def chitter(d, rates, lo, hi, gasp=.5):
+    """Pająk nie ma głosu: pociera o siebie szczeciny, a powietrze syczy mu w brzuchu. rates: ile potarć na sekundę, od początku do końca."""
+    n = int(d * SR); k = np.linspace(0, 1, n)
+    ph = np.cumsum(np.interp(k, np.linspace(0, 1, len(rates)), rates) * (1 + .5 * (slow(d, 22) - .5))) / SR
+    comb = np.exp(-(ph % 1) * 5.5) * slow(d, 60, .35, 1)
+    x = filt(noise(d), lo, hi) * comb * 2.2 + filt(noise(d), lo * .35, lo * 1.1) * comb * .9
+    x += filt(noise(d), 900, 5200) * gasp * .5 * slow(d, 9, .5, 1)
+    growl = np.cumsum(np.interp(k, np.linspace(0, 1, len(rates)), rates) * .9) / SR
+    x += filt((2 * (growl % 1) - 1), 90, 700) * .5
+    return x * np.interp(k, [0, .06, .65, 1], [0, 1, .75, 0])
+
+
+def spider_tap(k):
+    """Twardy pazur na desce: dwa, trzy stuknięcia, bo nóg jest osiem."""
+    x = np.zeros(int(.20 * SR))
+    for i in range(3):
+        put(x, click(rng.uniform(1500, 2600) * k, .004), .004 + i * rng.uniform(.028, .045), rng.uniform(.4, 1)); put(x, metal_hit([(rng.uniform(300, 420) * k, 1)], .05, .008), .004 + i * .036, .25)
+    return reverb(x, .3, .12)
+
+
+def spit():
+    """Skurcz, mokre plunięcie i strużka, która leci za nim."""
+    x = np.zeros(int(.55 * SR)); n = int(.22 * SR); k = np.linspace(0, 1, n)
+    q = noise(.22)[:n]
+    put(x, (filt(q, 1400, 5200) * (1 - k) + filt(q, 350, 1500) * k) * np.exp(-k * 4.5) * np.minimum(1, k / .04), .02, 2.0)
+    put(x, np.sin(2 * np.pi * np.cumsum(np.interp(k, [0, 1], [420, 120])) / SR) * np.exp(-k * 7), .02, .7)
+    for i in range(9):
+        put(x, filt(noise(.03), 700, 3600) * env(int(.03 * SR), .002, .007), .08 + rng.exponential(.08), rng.uniform(.15, .5))
+    return reverb(x, .3, .1)
+
+
+def acid():
+    """Mokre uderzenie i skwierczenie, jak woda na rozgrzanej blasze."""
+    d = 1.7; n = int(d * SR); e = np.exp(-T(d)[:n] / .55)
+    x = filt(noise(d), 2600, 9000)[:n] * e * slow(d, 28, .3, 1)[:n] * .9
+    for _ in range(150):
+        put(x, filt(noise(.012), 1800, 8000) * env(int(.012 * SR), .0004, .0025), rng.exponential(.42), rng.uniform(.3, 1.4))
+    for _ in range(18):  # bąble
+        f = rng.uniform(260, 620); q = T(.05)
+        put(x, np.sin(2 * np.pi * (f * q + f * 5 * q * q)) * np.exp(-q / .014), .05 + rng.exponential(.4), .35)
+    put(x, filt(noise(.1), 300, 2200) * env(int(.1 * SR), .001, .02), 0, 1.6)
+    return x
+
+
 def shotgun():
     """Obie lufy naraz: niżej, dłużej i szerzej niż rewolwer."""
     x = np.zeros(int(1.3 * SR)); t = T(.8)
@@ -731,6 +775,8 @@ SOUNDS = {
     **{"wheeze%d" % (i + 1): (lambda q=q: breath(*q), .55) for i, q in enumerate(((.70, .95, .10, .80, 104, .5), (.60, 1.10, .08, .90, 98, .7), (.80, .85, .14, .70, 110, .6)))},
     **{"pig_grunt%d" % (i + 1): (lambda q=q: pig_grunt(*q), .7) for i, q in enumerate(((78, 58), (92, 66), (68, 50)))}, "pig_snort": (pig_snort, .85), "pig_hurt": (lambda: pig_squeal(.5, [420, 760, 520, 300]), .85), "crash": (crash, .95),
     "pig_squeal": (lambda: pig_squeal(1.25, [380, 900, 1080, 980, 1120, 700, 420]), .95), "pig_death": (lambda: pig_squeal(2.2, [700, 1040, 820, 900, 520, 330, 190, 110]), .9),
+    "spider_hiss": (lambda: reverb(chitter(1.05, [34, 78, 92, 60, 40], 2200, 6800), .9, .25), .9), "spider_hurt": (lambda: reverb(chitter(.38, [120, 170, 90], 2600, 7600, .9), .6, .2), .85),
+    "spider_die": (lambda: reverb(chitter(1.9, [150, 120, 80, 38, 16, 9], 2000, 6800, .7), 1.0, .28), .9), **{"spider_tap%d" % (i + 1): (lambda k=k: spider_tap(k), .5) for i, k in enumerate((1.0, .86, 1.12))}, "spit": (spit, .85), "acid": (acid, .7),
     "flutter": (flutter, .4), "meat_screech": (meat_screech, .9), "meat_hurt": (lambda: reverb(voice(.4, [380, 520, 260], [E_, A_, O_], .9, 1.0), .6, .2), .8), "snap": (snap, .85), "splat": (splat, .9),
     "locked": (lambda: reverb(np.concatenate([metal_hit([(380, 1), (860, .6), (1900, .4)], .13, .04)] * 3 + [np.zeros(2000)]), .8, .3), .6),
     "ui_move": (lambda: tone(660, .06, .002, .05), .25), "ui_ok": (lambda: np.concatenate([tone(440, .07, .002, .03), tone(880, .16, .002, .14)]), .3), "ui_back": (lambda: np.concatenate([tone(520, .07, .002, .03), tone(300, .14, .002, .12)]), .3),

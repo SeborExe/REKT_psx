@@ -121,6 +121,16 @@ func aim_point() -> Vector3:
 	return global_position
 
 
+## Jak wysoko nad podłogą gracz ma wtedy trzymać broń.
+func aim_height() -> float:
+	return 1.2 if upright() else 0.15
+
+
+## Jeszcze nic nie zauważył: żeruje, leży albo siedzi na ścianie. Tylko takiego można pokazać w scence.
+func calm() -> bool:
+	return false
+
+
 ## Najbliższy kawałek ciała.
 func near_point(_from: Vector3) -> Vector3:
 	return global_position

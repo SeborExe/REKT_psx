@@ -23,6 +23,7 @@ signal player_died
 signal place_found(number: int)
 
 static var _data := {}
+static var _walls := {}  # pokój: patrz walls_of()
 static var _smoke: Texture2D
 
 var camera: Camera3D
@@ -79,6 +80,22 @@ static func room_name(p: Vector3) -> String:
 static func in_room(room: String, at: Vector2) -> Vector2:
 	var o := vec(data()["rooms"][room]["offset"])
 	return Vector2(o.x + at.x, o.z - at.y)
+
+
+## Kawałki ścian w pokoju, po których może chodzić pająk: skąd, dokąd, w którą stronę jest pokój i jak wysoko wolno wejść.
+static func walls_of(room: String) -> Array[Dictionary]:
+	if not _walls.has(room):
+		var list: Array[Dictionary] = []
+		var middle := vec(data()["rooms"][room]["offset"]) if room != "" else Vector3.ZERO
+		for w: Array in Story.ROOMS.get(room, {}).get("walls", []):
+			var a := in_room(room, w[0])
+			var b := in_room(room, w[1])
+			var from := Vector3(a.x, 0, a.y)
+			var to := Vector3(b.x, 0, b.y)
+			var out := Vector3.UP.cross((to - from).normalized())
+			list.append({"from": from, "to": to, "normal": out if out.dot(middle - from) > 0.0 else -out, "top": w[2] if w.size() > 2 else 1.7})
+		_walls[room] = list
+	return _walls[room]
 
 
 static func vec(a: Array) -> Vector3:
@@ -249,9 +266,9 @@ func add_player(at: Vector3, yaw: float) -> void:
 	_choose_camera()
 
 
-## kind: "zombie", "pig", "butcher" albo "meat", mode: patrz Enemy.begin, model: który z zombie.
+## kind: "zombie", "pig", "butcher", "meat" albo "spider", mode: patrz Enemy.begin, model: który z zombie.
 func add_enemy(kind: String, id: String, at: Vector2, yaw_deg: float, mode := "wander", model := 0) -> Enemy:
-	var e: Enemy = {"zombie": Zombie, "pig": Pig, "butcher": Butcher, "meat": Meat}[kind].new()
+	var e: Enemy = {"zombie": Zombie, "pig": Pig, "butcher": Butcher, "meat": Meat, "spider": Spider}[kind].new()
 	add_child(e)
 	e.setup(Zombie.MODELS[model % Zombie.MODELS.size()] if kind == "zombie" else kind, self)
 	e.kind = kind
@@ -452,6 +469,8 @@ func _physics_process(delta: float) -> void:
 			a.animate(delta)
 		a.update_lights(delta)
 		_moonlight(a.material)
+		if not a.grounded:
+			continue
 		var hips := a.bone_position("hips")
 		shadows.append(Vector4(hips.x, 0.0, hips.z, 0.62))
 	for g in gibs:
@@ -546,19 +565,24 @@ func closest_body(from: Vector3, direction: Vector3, reach: float) -> Enemy:
 
 ## Najbliższe miejsce, w którym gracz mieści się między ścianami.
 func free_spot(from: Vector3) -> Vector3:
+	for ring in range(1, 16):
+		for i in 16:
+			var p := from + Vector3(ring * 0.1, 0, 0).rotated(Vector3.UP, i * TAU / 16.0)
+			if fits(p):
+				return p
+	return Vector3.INF
+
+
+## Czy ktoś zmieści się w tym miejscu między ścianami i meblami.
+func fits(p: Vector3) -> bool:
 	var shape := CylinderShape3D.new()
 	shape.radius = 0.3
 	shape.height = 1.6
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = shape
 	q.collision_mask = 1
-	for ring in range(1, 16):
-		for i in 16:
-			var p := from + Vector3(ring * 0.1, 0, 0).rotated(Vector3.UP, i * TAU / 16.0)
-			q.transform = Transform3D(Basis.IDENTITY, p + Vector3(0, 1, 0))
-			if get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty():
-				return p
-	return Vector3.INF
+	q.transform = Transform3D(Basis.IDENTITY, p + Vector3(0, 1, 0))
+	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
 
 
 ## Przestawia gracza w inne miejsce świata, na przykład za drzwi. Kamera wybierze się sama.
@@ -779,6 +803,7 @@ func _puff(at: Vector3, amount: int, size: float, color: Color, life: float) -> 
 	p.one_shot = true
 	p.explosiveness = 0.95
 	p.lifetime = life
+	p.emitting = false  # inaczej cząstki wylatują od razu, zanim dostaną prędkość, i lecą wszystkie w jednym punkcie
 	p.position = at
 	add_child(p)
 	get_tree().create_timer(life + 0.5).timeout.connect(p.queue_free)
@@ -808,8 +833,8 @@ func enemy_fell(z: Enemy) -> void:
 
 
 ## Krew tryska w stronę direction, a bez niej na wszystkie strony.
-func blood(at: Vector3, amount: int, direction := Vector3.ZERO, size := 0.036) -> void:
-	var p := _puff(at, amount, size, Color(0.36, 0.02, 0.02), 0.65)
+func blood(at: Vector3, amount: int, direction := Vector3.ZERO, size := 0.036, color := Color(0.36, 0.02, 0.02)) -> void:
+	var p := _puff(at, amount, size, color, 0.65)
 	p.direction = Vector3(0, 0.6, 0) if direction == Vector3.ZERO else direction + Vector3(0, 0.35, 0)
 	p.scale_amount_min = 0.6
 	p.scale_amount_max = 1.5
@@ -827,9 +852,10 @@ func remove_figure(model: String) -> void:
 		a.queue_free()
 
 
-func pool_of_blood(at: Vector3, size: float, growing: bool) -> void:
+## picture: "blood", a po pająku "ichor" i "acid".
+func pool_of_blood(at: Vector3, size: float, growing: bool, picture := "blood") -> Sprite3D:
 	var s := Sprite3D.new()
-	s.texture = load("res://assets/ui/blood.png")
+	s.texture = load("res://assets/ui/%s.png" % picture)
 	s.axis = Vector3.AXIS_Y
 	s.shaded = false
 	s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
@@ -841,3 +867,4 @@ func pool_of_blood(at: Vector3, size: float, growing: bool) -> void:
 	if growing:
 		s.scale = Vector3.ONE * 0.15
 		create_tween().tween_property(s, "scale", Vector3.ONE, 5.0)
+	return s

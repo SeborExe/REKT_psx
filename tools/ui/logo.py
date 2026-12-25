@@ -58,7 +58,8 @@ yy, xx = np.mgrid[-1:1:64j, -1:1:64j]
 r = np.hypot(xx, yy) + (noise(rng, 64, 64, 22, 3) - .5) * .9
 k = np.clip((.72 - r) * 6, 0, 1)
 v = .75 + .5 * noise(rng, 64, 64, 9, 2)
-Image.fromarray(np.dstack([62 * v, 5 * v, 5 * v, k * 215]).astype(np.uint8)).save(os.path.join(OUT, "blood.png"))
+for name, tint, solid in (("blood", (62, 5, 5), 215), ("ichor", (44, 78, 8), 220), ("acid", (112, 190, 34), 205)):  # krew ludzi, krew pająka i jego kwas
+    Image.fromarray(np.dstack([*(c * v for c in tint), k * solid]).astype(np.uint8)).save(os.path.join(OUT, name + ".png"))
 yy, xx = np.mgrid[-1:1:32j, -1:1:32j]
 a, r = np.arctan2(yy, xx), np.hypot(xx, yy)
 k = np.clip(1.5 - r / (.35 + .42 * np.abs(np.cos(a * 2.5 + .4)) ** 3), 0, 1)

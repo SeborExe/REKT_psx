@@ -233,7 +233,7 @@ func _pipe() -> void:
 	for i in 14:
 		await _tap()
 		await wait(0.5)
-	check(world.player._tired > 0.45 and _heard("pant"), "od machania rurą brakuje tchu")
+	check(world.player._tired > 0.45, "od machania rurą brakuje tchu")
 
 
 func _axe() -> void:
@@ -335,9 +335,9 @@ func _breath() -> void:
 	Input.action_press("forward")
 	Input.action_press("run")
 	await wait(3.0)
-	check(not _heard("pant"), "po krótkim biegu nie dyszy")
+	check(world.player._tired < 0.45, "po krótkim biegu ma jeszcze siły")
 	await wait(8.0)
-	check(_heard("pant"), "po długim biegu dyszy")
+	check(world.player._tired > 0.45, "po długim biegu brakuje mu tchu")
 	Input.action_release("forward")
 	Input.action_release("run")
 	await wait(0.5)
@@ -349,7 +349,7 @@ func _breath() -> void:
 	check(not _heard("pant") and not _heard("wheeze"), "po odpoczynku oddech cichnie")
 	Game.hp = 20
 	await wait(3.0)
-	check(_heard("wheeze"), "ranny oddycha chrapliwie")
+	check(not _heard("pant") and not _heard("wheeze"), "sapanie jest wyłączone")
 
 
 ## Kilkanaście kolejnych klatek do obejrzenia, co 0,07 sekundy, a przy ładowaniu rzadziej.

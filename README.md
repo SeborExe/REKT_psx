@@ -4,7 +4,9 @@ Survival horror w stylu Resident Evil 2 (1998) i Silent Hill (1999). Gracz przyp
 
 Gra obejmuje całe Salt Town z zewnątrz, odtworzone z mapy oryginalnego REKT z Minecrafta: 17 lokacji, plac z fontanną, park, altanka, pola, mostek i wyspa, na którą pływa się łódką. Do kilku budynków można wejść, reszta otworzy się w następnych etapach.
 
-Wersja 1.1 dodaje rzeźnika, strzelbę myśliwską i siekierę. Rzeźnik to większy wieprz w białym, zakrwawionym fartuchu, z tasakiem: znosi więcej, bije seriami do trzech ciosów i doskakuje z kilku kroków. Pierwszy raz wyłamuje zabite deskami drzwi na zapleczu sklepu, gdy gracz ma już wskazówkę zegara. Strzelba myśliwska trafia jednego, ale bardzo mocno, i mieści trzy naboje. Siekiera jest szybsza i mocniejsza od rury, za to krótsza. Ścierwo nie krąży już po równym łuku: miota się dookoła gracza, przelatuje mu nad głową, atakuje też zza pleców i czasem tylko straszy. Przeładowanie rewolweru ma nową animację: bęben wychyla się na bok, łuski wypadają, a naboje trafiają prosto w komory. Przeciwnicy znajdują drogę także we wnętrzach, na przykład dookoła lady. W ekwipunku jest dwanaście miejsc.
+Wersja 1.2 dodaje wielkie pająki, takie jak w Resident Evil 2. We wnętrzach chodzą po ścianach, z bliska plują kwasem, zeskakują na gracza i wracają na górę. Trafiony na ścianie pająk spada na grzbiet i przez chwilę jest bezbronny. Krew ma zieloną, a kwas zostawia na podłodze kałużę, która parzy przez trzy sekundy. Bohater nosi teraz siekierę ostrzem od siebie, a przy obu strzelbach prawy łokieć odstaje na bok, zamiast wchodzić w tułów. Dźwięk sapania jest wyłączony, ale zmęczenie działa jak dotąd. Krew wszystkich przeciwników rozbryzguje się na boki, bo wcześniej przez błąd wszystkie krople leciały w jednym punkcie.
+
+Wersja 1.1 dodała rzeźnika, strzelbę myśliwską i siekierę. Rzeźnik to większy wieprz w białym, zakrwawionym fartuchu, z tasakiem: znosi więcej, bije seriami do trzech ciosów i doskakuje z kilku kroków. Pierwszy raz wyłamuje zabite deskami drzwi na zapleczu sklepu, gdy gracz ma już wskazówkę zegara. Strzelba myśliwska trafia jednego, ale bardzo mocno, i mieści trzy naboje. Siekiera jest szybsza i mocniejsza od rury, za to krótsza. Ścierwo nie krąży już po równym łuku: miota się dookoła gracza, przelatuje mu nad głową, atakuje też zza pleców i czasem tylko straszy. Przeładowanie rewolweru ma nową animację: bęben wychyla się na bok, łuski wypadają, a naboje trafiają prosto w komory. Przeciwnicy znajdują drogę także we wnętrzach, na przykład dookoła lady. W ekwipunku jest dwanaście miejsc.
 
 Wersja 1.0 dodała dwóch przeciwników i konsolę developera. Ścierwo to latający kawał gnijącego mięsa z zębami: krąży poza zasięgiem rąk, wrzeszczy i nurkuje w twarz. Wieprz to człowiek-świnia w rzeźnickim fartuchu: biega prawie tak szybko jak gracz, bije łapami, a z daleka szarżuje. Oba modele, ich animacje i głosy są własne. Pierwsze spotkanie z każdym ma krótką scenkę. Konsola otwiera się klawiszem `~` i jest opisana niżej.
 
@@ -20,13 +22,13 @@ Wersja 0.5 dodała save room: łóżko do zapisu gry, skrzynię na przedmioty i 
 
 Wersja 0.4 poprawiła wygląd i walkę: nowe drzewa i altanka, chód i bieg z nagrań ruchu prawdziwych ludzi, strzały, które szarpią trafioną częścią ciała, oraz zombie, którym można odstrzelić rękę albo nogę. Bez nogi zombie się czołga.
 
-<img src="docs/port.png" width="24%" alt="Molo i chata rybacka"> <img src="docs/altanka.png" width="24%" alt="Altanka przy kościele"> <img src="docs/wyspa.png" width="24%" alt="Krzyż na wyspie"> <img src="docs/saveroom.png" width="24%" alt="Save room przy zboczu"> <img src="docs/sklep.png" width="24%" alt="Za ladą sklepu"> <img src="docs/kosciol.png" width="24%" alt="Walka w kościele"> <img src="docs/dwururka.png" width="24%" alt="Strzał z dwururki"> <img src="docs/mapa.png" width="24%" alt="Znaki na mapie"> <img src="docs/rura.png" width="24%" alt="Cios rurą znad głowy"> <img src="docs/wieprz.png" width="24%" alt="Wieprz w altance"> <img src="docs/scierwo.png" width="24%" alt="Ścierwo nurkuje"> <img src="docs/rzeznik.png" width="24%" alt="Rzeźnik wychodzi z zaplecza sklepu"> <img src="docs/mysliwska.png" width="24%" alt="Strzelba myśliwska"> <img src="docs/siekiera.png" width="24%" alt="Cios siekierą">
+<img src="docs/port.png" width="24%" alt="Molo i chata rybacka"> <img src="docs/altanka.png" width="24%" alt="Altanka przy kościele"> <img src="docs/wyspa.png" width="24%" alt="Krzyż na wyspie"> <img src="docs/saveroom.png" width="24%" alt="Save room przy zboczu"> <img src="docs/sklep.png" width="24%" alt="Za ladą sklepu"> <img src="docs/kosciol.png" width="24%" alt="Walka w kościele"> <img src="docs/dwururka.png" width="24%" alt="Strzał z dwururki"> <img src="docs/mapa.png" width="24%" alt="Znaki na mapie"> <img src="docs/rura.png" width="24%" alt="Cios rurą znad głowy"> <img src="docs/wieprz.png" width="24%" alt="Wieprz w altance"> <img src="docs/scierwo.png" width="24%" alt="Ścierwo nurkuje"> <img src="docs/rzeznik.png" width="24%" alt="Rzeźnik wychodzi z zaplecza sklepu"> <img src="docs/mysliwska.png" width="24%" alt="Strzelba myśliwska"> <img src="docs/siekiera.png" width="24%" alt="Cios siekierą"> <img src="docs/pajak.png" width="24%" alt="Pająk na ścianie pluje kwasem">
 
 ## Jak zagrać (Windows 11)
 
 ### Najprościej: gotowy plik, bez Godota
 
-1. Weź plik `REKT-demo-1.1-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`.
+1. Weź plik `REKT-demo-1.2-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`.
 2. Windows może pokazać niebieskie okno „System Windows ochronił ten komputer”, bo plik nie jest podpisany cyfrowo. Kliknij **Więcej informacji**, a potem **Uruchom mimo to**.
 
 ### Z kodu źródłowego, w Godocie
@@ -65,6 +67,8 @@ Zombie po kilku strzałach pada, ale nie zawsze umiera. Leżące ciało można d
 
 Rzeźnik jest groźniejszy: wytrzymuje około dziewiętnastu nabojów z rewolweru, czterech ze strzelby myśliwskiej albo trzech strzałów z dwururki. Cios znad łba boli najbardziej, ale po każdym trafieniu rzeźnik na chwilę staje. Ze sklepu można przed nim uciec, bo do drzwi jest bliżej niż do niego.
 
+Pająk na ścianie siedzi wyżej, więc bohater sam unosi broń, a siekierą i rurą też go dosięgnie. Najlepiej strzelać, zanim zejdzie: dwa trafienia z rewolweru zwykle go strącają, a leżącego na grzbiecie każdy cios z góry boli dwa razy mocniej. Kwas leci najwyżej na cztery metry i wystarczy zrobić krok w bok. Pająk ginie po pięciu do siedmiu nabojach z rewolweru albo po jednym strzale z dwururki.
+
 ## Konsola developera
 
 Klawisz `~` (nad Tabem) albo F1 zatrzymuje grę i otwiera konsolę. Tab dopowiada, strzałki przywołują poprzednie polecenia, a średnik oddziela kilka naraz, na przykład `bog; amunicja; daj wszystko; dodaj wieprz 2`. Większość poleceń ma też angielską nazwę. Polskie znaki można pomijać. Konsola działa w trakcie gry, a na ekranie tytułowym tylko częściowo.
@@ -75,11 +79,11 @@ Klawisz `~` (nad Tabem) albo F1 zatrzymuje grę i otwiera konsolę. Tab dopowiad
 | `bog`, `amunicja`, `duch`, `noclip` | nieśmiertelność, naboje bez końca, przeciwnicy nie widzą gracza, przechodzenie przez ściany |
 | `daj wszystko`, `daj bron`, `daj naboje 50` | rzeczy do ekwipunku |
 | `zdrowie 40` | ustawia zdrowie |
-| `dodaj zombie 3`, `dodaj wieprz`, `dodaj rzeznik`, `dodaj scierwo 2` | stawia przeciwników przed bohaterem |
+| `dodaj zombie 3`, `dodaj wieprz`, `dodaj rzeznik`, `dodaj scierwo 2`, `dodaj pajak` | stawia przeciwników przed bohaterem, a pająka w domu na ścianie |
 | `zabij`, `zabij wieprz`, `czysto`, `wrogowie` | zabija w okolicy, usuwa wszystkich, pokazuje listę |
 | `idz 9`, `idz kosciol`, `idz clock` | przenosi do miejsca z mapy, pokoju albo przedmiotu |
 | `etap port`, `dom`, `sklep`, `burmistrz`, `kosciol` | zaczyna demo od tego momentu, z pasującym ekwipunkiem |
-| `scenka wieprz`, `scenka rzeznik`, `scenka scierwo` | powtarza pierwsze spotkanie |
+| `scenka wieprz`, `scenka rzeznik`, `scenka scierwo`, `scenka pajak` | powtarza pierwsze spotkanie |
 | `scenka zaplecze` | rzeźnik wchodzi do sklepu |
 | `tempo 0.5`, `info` | zwolnione tempo, podgląd położenia, kamery i liczby klatek |
 | `flagi`, `flaga nazwa 1`, `mapa` | stan zagadek i zdarzeń, odkrycie mapy |
@@ -93,7 +97,7 @@ Droga do końca dema:
 
 - Metalowa rura stoi przy drabinie, pod ścianą chaty rybackiej.
 - Rewolwer ma doker pod chatą rybacką. W chacie, nad warsztatem, wisi łom. Bez niego nie otworzysz skrzyni z nabojami do dwururki w sklepie ani płyty w kościele.
-- W domu przy placu wejdź po schodach. Na biurku brata leży list i klucz do sklepu.
+- W domu przy placu wejdź po schodach. Na biurku brata leży list i klucz do sklepu. Gdy zejdziesz z powrotem, na ścianie salonu będzie siedział pająk.
 - Na ladzie sklepu leży dwururka, a w kasie obok wskazówka zegara. Człowiek, który leży za ladą, wcale nie jest martwy. Gdy ze wskazówką ruszysz do wyjścia, z zaplecza wyjdzie rzeźnik.
 - Siekiera stoi oparta o ścianę domu przy parku, na lewo od drzwi. Strzelba myśliwska stoi przy kominku burmistrza, a naboje do niej są też za książkami w jego salonie i na ścieżce w polu pszenicy.
 - Zegar stoi w salonie burmistrza. Trzeba ustawić godzinę, o której wszystko stanęło. Pokazuje ją ratusz: 3:07.
@@ -104,7 +108,7 @@ Reszta miasteczka:
 1. Rewolwer ma martwy doker pod południową ścianą chaty rybackiej, tuż obok miejsca startu.
 2. Naboje: wózek na placu, kapliczka w parku, hałda soli przy kopalni, świeży grób na cmentarzu, mieszkaniec w altance.
 3. Bandaże: stragan na placu i sterta siana przy większej stodole.
-4. Po miasteczku krąży siedem zombie, a po ważnych wydarzeniach przybywa następnych. Dwa ścierwa i wieprz czekają na głównej drodze, pozostałe pilnują basenu, kopalni, mostku i willi. Na jednego schodzi średnio sześć nabojów, więc na wszystkich ich nie starczy. Od większości można uciec. Kto szybko wyrwie się z uścisku, ten przewraca napastnika.
+4. Po miasteczku krąży siedem zombie, a po ważnych wydarzeniach przybywa następnych. Dwa ścierwa i wieprz czekają na głównej drodze, pozostałe pilnują basenu, kopalni, mostku i willi. Jeden pająk czeka w domu przy placu, drugi w kościele, a trzeci przy kopalni. Na jednego schodzi średnio sześć nabojów, więc na wszystkich ich nie starczy. Od większości można uciec. Kto szybko wyrwie się z uścisku, ten przewraca napastnika.
 5. Łódka na wyspę stoi przy małym pomoście na południe od chaty.
 6. Save room jest na piętrze domu przy zboczu. Wejdź po schodach od wschodniej strony, między domem a kościołem.
 7. Nazwa miejsca trafia na mapę, gdy podejdziesz do jego drzwi. Obejście wszystkich siedemnastu nie jest potrzebne do ukończenia dema.
@@ -132,6 +136,7 @@ To propozycje. Każdą można zmienić.
 | Dwururka | Wzorowana na strzelbie z kurkami ze zdjęcia. Trafia najwyżej trzech naraz, a lecący zombie przewraca tych, których potrąci | Jedna mocna broń, na którą szkoda nabojów, gdy zombie jest sam i daleko. |
 | Nóż | Dwa rodzaje ciosu: cięcie na stojącego i pchnięcie w dół na leżącego | Gra sama wybiera właściwy, więc wystarczy jeden przycisk. |
 | Rzeźnik | Wychodzi, gdy gracz ma już wskazówkę, a do drzwi jest krótka droga | Pierwsze spotkanie jest wyborem: uciec albo walczyć w ciasnym sklepie. |
+| Pająk | Atakuje ze ściany tylko wtedy, gdy widać go w kadrze | Przy stałych kamerach kwas znikąd byłby nieuczciwy. Kto schowa się poza kadr, do tego pająk schodzi. |
 | Wieprz | Szarżuje prosto, bez chwytania | Ma być groźny i szybki, ale uczciwy: parsknięcie zawsze zapowiada szarżę. |
 | Skrzynia | Bez dna, przekłada całą kupkę przedmiotów | Kolejne save roomy pokażą tę samą zawartość. |
 
@@ -142,7 +147,7 @@ Tła, przedmioty, dźwięk i muzyka powstały na potrzeby tej gry ze skryptów w
 | Folder | Zawartość |
 | --- | --- |
 | `scripts/story.gd` | **Wszystkie teksty** i miejsca do zbadania. Najłatwiejsze miejsce do zmian. |
-| `scripts/` | `main.gd` (przebieg gry), `world.gd` (kamery, tła, światło), `player.gd`, `enemy.gd` (wspólna część przeciwników), `zombie.gd`, `pig.gd`, `butcher.gd`, `meat.gd`, `console.gd`, `ui.gd` |
+| `scripts/` | `main.gd` (przebieg gry), `world.gd` (kamery, tła, światło), `player.gd`, `enemy.gd` (wspólna część przeciwników), `zombie.gd`, `pig.gd`, `butcher.gd`, `meat.gd`, `spider.gd`, `acid.gd` (kwas), `console.gd`, `ui.gd` |
 | `shaders/` | Wygląd PS1: postacie, tła z głębią, dithering i CRT |
 | `assets/` | Gotowe tła, modele, dźwięki, ikony i mapa |
 | `data/world.json`, `data/rooms.json` | Kamery, ich strefy, kolizje i światła miasteczka i wnętrz. Pliki generowane, nie edytuj ręcznie. |
@@ -164,7 +169,7 @@ python tools/blender/render.py                               # wszystkie ujęcia
 python tools/check_cameras.py                                # czy gracz jest wszędzie widoczny
 ```
 
-Ulice, budynki i kamery opisuje `tools/blender/world.py`, a klocki, z których powstają (ściany, okna, ławki, płoty), `kit.py`. Drzewa i krzewy: `flora.py`. Położenia podaje się w pikselach mapy. `zones.py` sam dzieli teren między kamery. Postacie i animacje: `characters.py` (nagrania ruchu pobierają się same przy pierwszym uruchomieniu). Modele z Meshy zleca i pobiera `tools/meshy/meshy.py`, a `scan.py` upraszcza je do gry. Pliki źródłowe są za duże na repozytorium, więc przed przebudową trzeba je włożyć do `tools/cache/meshy/` jako `hero.glb`, `zombie.glb` i tak dalej. Wieprza, rzeźnika i ścierwo rzeźbi od zera `monsters.py` przy pomocy `sculpt.py`. Ikony i obracane przedmioty: `items.py`. Mapa na pergaminie: `tools/ui/mapa.py`. Dźwięk: `tools/audio/synth.py` (wymaga `ffmpeg`), a muzyka save roomu: `tools/audio/saferoom.py` (wymaga też `fluidsynth` i próbek FluidR3 GM). Logo: `tools/ui/logo.py`.
+Ulice, budynki i kamery opisuje `tools/blender/world.py`, a klocki, z których powstają (ściany, okna, ławki, płoty), `kit.py`. Drzewa i krzewy: `flora.py`. Położenia podaje się w pikselach mapy. `zones.py` sam dzieli teren między kamery. Postacie i animacje: `characters.py` (nagrania ruchu pobierają się same przy pierwszym uruchomieniu). Modele z Meshy zleca i pobiera `tools/meshy/meshy.py`, a `scan.py` upraszcza je do gry. Pliki źródłowe są za duże na repozytorium, więc przed przebudową trzeba je włożyć do `tools/cache/meshy/` jako `hero.glb`, `zombie.glb` i tak dalej. Wieprza, rzeźnika i ścierwo rzeźbi od zera `monsters.py` przy pomocy `sculpt.py`, a pająka `spider.py`: tam obroty nóg wynikają z tego, gdzie mają stać stopy. Po których ścianach pająk może chodzić, mówi `walls` przy każdym pokoju w `scripts/story.gd`. Ikony i obracane przedmioty: `items.py`. Mapa na pergaminie: `tools/ui/mapa.py`. Dźwięk: `tools/audio/synth.py` (wymaga `ffmpeg`), a muzyka save roomu: `tools/audio/saferoom.py` (wymaga też `fluidsynth` i próbek FluidR3 GM). Logo: `tools/ui/logo.py`.
 
 Wnętrza buduje `tools/blender/rooms.py`, każde osobno, więc zmiana pokoju trwa kilka minut. Save room jest w tym samym pliku, pozostałe pokoje w `houses.py`. Tarczę zegara z zagadki rysuje `clock.py`. Scenę otwierania drzwi renderuje `door.py`.
 
@@ -176,8 +181,8 @@ godot --path . --fixed-fps 30 res://tests/playthrough.tscn -- --shots=zrzuty --m
 godot --headless --path . --fixed-fps 30 res://tests/playthrough.tscn -- --quick    # tylko główna trasa, bez obrazu trwa kilkanaście sekund
 godot --headless --path . --fixed-fps 30 res://tests/playthrough.tscn -- --reach    # czy do każdego miejsca da się podejść
 godot --headless --path . --fixed-fps 30 res://tests/combat.tscn     # 30 walk: trafienia, upadki, powroty, skoki, oderwane kończyny
-godot --headless --path . --fixed-fps 30 res://tests/weapons.tscn    # nóż, rura, siekiera, obie strzelby, odrzut, dzielenie obrażeń i oddech
-godot --headless --path . --fixed-fps 30 res://tests/monsters.tscn   # wieprz, rzeźnik i ścierwo: wytrzymałość, ataki, uniki
+godot --headless --path . --fixed-fps 30 res://tests/weapons.tscn    # nóż, rura, siekiera, obie strzelby, odrzut, dzielenie obrażeń i zmęczenie
+godot --headless --path . --fixed-fps 30 res://tests/monsters.tscn   # wieprz, rzeźnik, ścierwo i pająk: wytrzymałość, ataki, uniki, chodzenie po ścianach
 godot --headless --path . --fixed-fps 30 res://tests/console.tscn    # wpisuje polecenia w konsoli i sprawdza skutki
 godot --headless --path . --fixed-fps 30 res://tests/monkey.tscn     # 260 wędrowców szuka miejsc, w których można utknąć
 ```

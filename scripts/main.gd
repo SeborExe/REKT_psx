@@ -111,7 +111,7 @@ func _title() -> bool:
 	ui.picture(ui, "res://assets/backgrounds/tytul.png", Vector2.ZERO).modulate = Color(0.58, 0.58, 0.62)
 	ui.picture(ui, "res://assets/ui/logo.png", Vector2(32, 24))
 	ui.label(ui, "SALT TOWN", Rect2(0, 112, 320, 16), Ui.CREAM, HORIZONTAL_ALIGNMENT_CENTER)
-	ui.label(ui, "demo 1.1", Rect2(200, 222, 114, 16), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT)
+	ui.label(ui, "demo 1.2", Rect2(200, 222, 114, 16), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT)
 	fade(1.0, 1.5)
 	var fresh := true
 	var entries := ["NOWA GRA", "WCZYTAJ GRĘ", "OPCJE", "STEROWANIE", "WYJŚCIE"]
@@ -291,7 +291,7 @@ func _add_enemy(kind: String, id: String, at: Vector2, yaw_deg: float, mode: Str
 	if Game.flags.get("dead_" + id, false):
 		return null
 	var e := world.add_enemy(kind, id, at, yaw_deg, mode, model)
-	if kind != "zombie" and mode == "feed" and not Game.flags.get("met_" + kind, false):
+	if kind != "zombie" and mode in ["feed", "wall"] and not Game.flags.get("met_" + kind, false):
 		e.wakes = 0.0  # pierwszy taki potwór czeka na swoją scenkę
 	return e
 
@@ -299,7 +299,8 @@ func _add_enemy(kind: String, id: String, at: Vector2, yaw_deg: float, mode: Str
 func _add_late(event: String) -> void:
 	for i in Story.LATE[event].size():
 		var m: Dictionary = Story.LATE[event][i]
-		var e := _add_enemy(m["kind"], "%s_%d" % [event, i], World.px(m["px"]), m.get("yaw", randf_range(-180, 180)), m.get("mode", "wander"), 3 + i)
+		var at := World.in_room(m["room"], m["at"]) if m.has("room") else World.px(m["px"])
+		var e := _add_enemy(m["kind"], "%s_%d" % [event, i], at, m.get("yaw", randf_range(-180, 180)), m.get("mode", "wander"), 3 + i)
 		if e and m.has("camera"):
 			e.set_meta("camera", m["camera"])
 
@@ -380,14 +381,14 @@ func _new_monster() -> Enemy:
 	return null
 
 
-## Pierwsze spotkanie z wieprzem albo ze ścierwem. Gdy ktoś już goni gracza, potwór wstaje bez scenki.
+## Pierwsze spotkanie z wieprzem, ze ścierwem albo z pająkiem. Gdy ktoś już goni gracza, potwór wstaje bez scenki.
 func _meet_monster(e: Enemy) -> void:
 	Game.flags["met_" + e.kind] = true
 	var pig := e as Pig
-	var calm := pig.state == Pig.State.FEEDING if pig else (e as Meat).state == Meat.State.LURK
+	var spider := e as Spider
 	if e.wakes == 0.0:
 		e.wakes = 4.0
-	if not calm or world.in_danger():
+	if not e.calm() or world.in_danger():
 		e.provoke()
 		return
 	_busy = true
@@ -406,6 +407,13 @@ func _meet_monster(e: Enemy) -> void:
 			var to := world.camera.global_position - e.global_position
 			create_tween().tween_property(e, "rotation:y", e.rotation.y + wrapf(atan2(to.x, to.z) - e.rotation.y, -PI, PI), 0.9)
 		await ui.wait(1.0)
+		Sfx.play("sting", -4.0)
+		await ui.wait(1.35)
+	elif spider:  # stukot nóg na ścianie, schodzi niżej i dopiero wtedy syczy
+		await ui.wait(0.5)
+		spider.creep()
+		await ui.wait(1.7)
+		spider.provoke()
 		Sfx.play("sting", -4.0)
 		await ui.wait(1.35)
 	else:
@@ -557,7 +565,7 @@ func _window_breaks() -> void:
 ## Wejście do kościoła: wierni klęczą przodem do krzyża, aż nagle przestają.
 func _congregation() -> void:
 	Game.flags["congregation"] = true
-	var here := world.enemies.filter(func(o: Enemy) -> bool: return o.id.begins_with("kosciol_") and not o.lying())
+	var here := world.enemies.filter(func(o: Enemy) -> bool: return o is Zombie and o.id.begins_with("kosciol_") and not o.lying())
 	if here.is_empty():
 		return
 	for z: Enemy in here:
@@ -808,6 +816,7 @@ func _document(id: String, doc: String) -> void:
 	Sfx.play("pickup", -6.0)
 	ui.toast("Dokument trafia do teczki.")
 	if id == "letter":
+		_add_late("letter")
 		await ui.say(Story.LOOK["letter_take"])
 		Game.give("shop_key")
 		Sfx.play("pickup")

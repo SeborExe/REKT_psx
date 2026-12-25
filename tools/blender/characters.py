@@ -148,7 +148,35 @@ def both_hands(pose):
     return merge(pose, {b: tuple(float(v) for v in x[3 * i:3 * i + 3]) for i, b in enumerate(left)})
 
 
-def hold(pose, grip, ahead, over=(0, 0, 1), left=None, guess=None, frame=None, fist=False, tip=False, axes=(figure.AHEAD, figure.OVER)):
+def bent(pose, side, wrist, turn, pole):
+    """Ręka zgięta tak, jak zgina się prawdziwa: łokieć ucieka w stronę pole, a przedramię składa się tylko w stawie łokcia.
+
+    pole: dokąd od barku ma iść łokieć, w osiach klatki piersiowej. Skręt nadgarstka bierze na siebie głównie przedramię.
+    """
+    unit = lambda v: v / np.linalg.norm(v)
+    own = lambda f, u: np.array([f, u, np.cross(f, u)]).T
+    joint = [np.array(SKELETON[b + side][1], float) for b in ("arm", "fore", "hand")]
+    cr = reach(pose, "chest")[0]
+    S = reach(pose, "arm" + side)[1]
+    a, b, way = np.linalg.norm(joint[1] - joint[0]), np.linalg.norm(joint[2] - joint[1]), wrist - S
+    d = min(np.linalg.norm(way), (a + b) * .998)
+    way = unit(way)
+    k = (a * a - b * b + d * d) / (2 * d)
+    out = cr @ np.array(pole, float)
+    E = S + way * k + unit(out - way * np.dot(out, way)) * math.sqrt(max(0, a * a - k * k))
+    u0, f0, u, f = unit(joint[1] - joint[0]), unit(joint[2] - joint[1]), unit(E - S), unit(S + way * d - E)
+    n0, n = unit(np.cross(u0, (0, -1, 0))), unit(np.cross(u, f))  # oś zawiasu w łokciu: w spoczynku i teraz
+    upper = own(u, n) @ own(u0, n0).T
+    fore = own(f, unit(np.cross(np.cross(f, n), f))) @ own(f0, unit(n0 - f0 * np.dot(n0, f0))).T
+    q = Matrix((fore.T @ turn).tolist()).to_quaternion()
+    twist = 2 * math.atan2(np.dot(q[1:], f0), q[0])
+    twist = (twist + math.pi) % (2 * math.pi) - math.pi
+    fore = fore @ np.array(Matrix.Rotation(twist * .7, 3, Vector(f0)))
+    deg = lambda m: tuple(math.degrees(v) for v in Matrix(m.tolist()).to_euler("XYZ"))
+    return {"arm" + side: deg(cr.T @ upper), "fore" + side: deg(upper.T @ fore), "hand" + side: deg(fore.T @ turn)}
+
+
+def hold(pose, grip, ahead, over=(0, 0, 1), left=None, guess=None, frame=None, fist=False, tip=False, axes=(figure.AHEAD, figure.OVER), pole=None):
     """Układa ręce na broni: grip to środek prawej pięści, ahead kierunek lufy lub klingi, over jej góra.
 
     left: gdzie na broni leży lewa dłoń: (do przodu, w górę, w bok, o ile stopni złamana lufa) albo None.
@@ -156,6 +184,7 @@ def hold(pose, grip, ahead, over=(0, 0, 1), left=None, guess=None, frame=None, f
     fist: lewa dłoń zaciska się na broni tak samo jak prawa, zamiast podpierać ją od dołu.
     tip: left wskazuje, gdzie mają być czubki palców z nabojem, a nie środek dłoni.
     axes: jak broń leży w pięści w pozie spoczynkowej.
+    pole: dokąd ma iść prawy łokieć (patrz bent); bez tego układa się sam.
     guess: poprzednie rozwiązanie, żeby kolejne klatki nie skakały.
     """
     from scipy.optimize import least_squares
@@ -182,7 +211,8 @@ def hold(pose, grip, ahead, over=(0, 0, 1), left=None, guess=None, frame=None, f
         return {b: tuple(float(v) for v in s.x[3 * i:3 * i + 3]) for i, b in enumerate(bones)}
     cr, cp = reach(pose, "chest")
     turn = G @ own(*axes).T
-    out = merge(pose, arm(".R", P - turn @ figure.PALM, turn, cp + cr @ np.array([-.30, .02, -.16]), 6))
+    wrist = P - turn @ figure.PALM
+    out = merge(pose, bent(pose, ".R", wrist, turn, pole) if pole else arm(".R", wrist, turn, cp + cr @ np.array([-.30, .02, -.16]), 6))
     if left is None:
         return out
     f, u, s, open_ = left
@@ -190,7 +220,7 @@ def hold(pose, grip, ahead, over=(0, 0, 1), left=None, guess=None, frame=None, f
     f, u = figure.HINGE + (f - figure.HINGE) * c + u * d, -(f - figure.HINGE) * d + u * c
     F2, U2 = F * c - U * d, U * c + F * d
     # dłoń pod łożem: kciuk do przodu, wnętrze do góry, palce zachodzą na prawą stronę; z nabojem palce celują tam gdzie lufa
-    turn = own(F2, U2) @ (own(figure.AHEAD, figure.OVER) if fist else own(*figure.LEVEL) if tip else own(np.array([0, -1., 0]), unit([-1, 0, -.35]))).T
+    turn = own(F2, U2) @ (own(*axes) if fist else own(*figure.LEVEL) if tip else own(np.array([0, -1., 0]), unit([-1, 0, -.35]))).T
     return merge(out, arm(".L", P + F * f + U * u + np.cross(U, F) * s - turn @ (figure.PINCH if tip else figure.PALM), turn, cp + cr @ np.array([.27, -.12, -.24]), 1.2))
 
 
@@ -334,6 +364,7 @@ def revolver_reload(A):
 
 
 FORE = (.215, -.022, 0, 0)  # lewa dłoń pod łożem dwururki
+ELBOW = (-.75, .10, -.65)   # prawy łokieć przy długiej broni: w bok i w dół, nigdy w poprzek piersi
 
 
 def shotgun_anims(A):
@@ -345,7 +376,7 @@ def shotgun_anims(A):
         last = [None]
 
         def over(q, p):
-            q = hold(merge(keep(q, p) if keep else q, ready), *how, left=FORE, guess=last[0], frame=STAND)
+            q = hold(merge(keep(q, p) if keep else q, ready), *how, left=FORE, guess=last[0], frame=STAND, pole=(-.55, .75, -.35))
             last[0] = q
             return q
         return over
@@ -365,7 +396,7 @@ def shotgun_anims(A):
 
     body = merge(AIM, {"spine": (5, 0, -9), "chest": (5, -3, -13), "neck": (4, 0, 6), "head": (4, -9, 16), "arm.R": (-50, -10, 10), "fore.R": (-80, 0, 20), "hand.R": (0, 0, 0), "arm.L": (-72, 5, -10), "fore.L": (-24, 0, -20), "hand.L": (0, 0, 0)})
     GRIP = np.array([-.105, -.335, 1.435])
-    at = lambda move, up=0, side=0, left=FORE, pose=body: hold(pose, GRIP + np.array(move), look(up, side), left=left, guess=body)
+    at = lambda move, up=0, side=0, left=FORE, pose=body: hold(pose, GRIP + np.array(move), look(up, side), left=left, guess=body, pole=ELBOW)
     aim = at((0, 0, 0))
     A.make("long_aim", [(0, still), (.14, at((-.03, .05, -.16), -10, 10)), (.26, at((0, -.01, .015), 3)), (.36, aim)])
     A.make("long_aim_idle", alive(aim, 4.2, {"chest": (.5, .4, .7), "spine": (.4, .3, .4), "head": (.6, .4, .6), "hips": (.3, .6, .5)}, 7, lambda t: add(aim, {"chest": (.7 * math.sin(3 * t), 0, 0)})))
@@ -375,7 +406,7 @@ def shotgun_anims(A):
                           (.52, at((0, .0, -.012), -3)), (.72, aim)])
     # ładowanie: lufy opadają, puste łuski wypadają do tyłu, lewa ręka sięga do kieszeni i wkłada dwa naboje
     down = add(body, {"head": (20, 4, -4), "neck": (8, 0, 0), "chest": (2, 0, 8), "spine": (1, 0, 6)})
-    here = lambda up, open_, left, move=(0, 0, 0): merge(hold(down, np.array([-.13, -.27, 1.19]) + np.array(move), look(up, 24), left=left, guess=down), {"barrel": (open_, 0, 0)})
+    here = lambda up, open_, left, move=(0, 0, 0): merge(hold(down, np.array([-.13, -.27, 1.19]) + np.array(move), look(up, 24), left=left, guess=down, pole=ELBOW), {"barrel": (open_, 0, 0)})
     fore = lambda o: (.215, -.022, 0, o)
     pocket = {"arm.L": (22, -12, 0), "fore.L": (-46, 0, -6), "hand.L": (-8, 0, 0)}
     load = lambda push: (.045 + push, .075 - push * .6, .012, 0)
@@ -449,8 +480,8 @@ def axe_anims(A):
                         "thigh.L": (-24, -4, 0), "shin.L": (28, 0, 0), "foot.L": (-4, 0, 4), "thigh.R": (8, 7, -10), "shin.R": (20, 0, 0), "foot.R": (-28, 0, -14)})
     last = [guard]
 
-    def grip(pose, at, ahead, over, both=False):
-        last[0] = hold(pose, at, ahead, over, left=(-.095, 0, 0, 0) if both else None, guess=last[0], fist=True)
+    def grip(pose, at, ahead, edge, both=False):
+        last[0] = hold(pose, at, ahead, edge, left=(-.095, 0, 0, 0) if both else None, guess=last[0], fist=True, axes=figure.HEFT, pole=(-.62, .15, -.70))
         return last[0]
     G = grip(guard, (-.20, -.34, 1.22), (.02, -.42, .90), (0, -.9, -.42))
     A.make("axe_aim", [(0, STAND), (.11, grip(add(guard, {"chest": (-2, 0, 0)}), (-.24, -.28, 1.06), (.0, -.86, .40), (0, -.4, -.9))), (.22, G)])
@@ -485,7 +516,7 @@ def rifle_anims(A):
     """Strzelba myśliwska: noszenie i celowanie jak z dwururką, osobny strzał z odciągnięciem kurka i ładowanie po jednym naboju."""
     body = merge(AIM, {"spine": (5, 0, -9), "chest": (5, -3, -13), "neck": (4, 0, 6), "head": (4, -9, 16), "arm.R": (-50, -10, 10), "fore.R": (-80, 0, 20), "hand.R": (0, 0, 0), "arm.L": (-72, 5, -10), "fore.L": (-24, 0, -20), "hand.L": (0, 0, 0)})
     GRIP = np.array([-.105, -.335, 1.435])
-    at = lambda move, up=0, side=0, pose=body, cant=0: hold(pose, GRIP + np.array(move), look(up, side), (cant, 0, 1), left=FORE, guess=body)
+    at = lambda move, up=0, side=0, pose=body, cant=0: hold(pose, GRIP + np.array(move), look(up, side), (cant, 0, 1), left=FORE, guess=body, pole=ELBOW)
     aim = at((0, 0, 0))
     jolt = add(body, {"chest": (-7, 0, -6), "spine": (-4, 0, -3), "head": (3, 0, 5), "thigh.R": (4, 0, 0), "shin.R": (6, 0, 0)})
     ride = add(body, {"hips": (-2, 0, 0), "chest": (-9, 0, -7), "spine": (-6, 0, -4), "head": (4, 0, 6), "thigh.R": (6, 0, 0), "shin.R": (7, 0, 0), "thigh.L": (2, 0, 0), "shin.L": (3, 0, 0)})
@@ -495,7 +526,7 @@ def rifle_anims(A):
     down = add(body, {"head": (20, 4, -4), "neck": (8, 0, 0), "chest": (2, 0, 8), "spine": (1, 0, 6)})
 
     def here(up, left, tip=False, move=(0, 0, 0), cant=.25):
-        return hold(down, np.array([-.13, -.27, 1.20]) + np.array(move), look(up, 26), (cant, 0, 1), left=left and (*left, 0), guess=down, tip=tip)
+        return hold(down, np.array([-.13, -.27, 1.20]) + np.array(move), look(up, 26), (cant, 0, 1), left=left and (*left, 0), guess=down, tip=tip, pole=ELBOW)
     fore, pocket = FORE[:3], {"arm.L": (22, -12, 0), "fore.L": (-46, 0, -6), "hand.L": (-8, 0, 0)}
     breech = lambda back: (.052 - back, .056 + back * .5, .010)
     keys = [(0, aim), (.26, here(10, fore)), (.38, here(16, fore, cant=.45)), (.60, merge(here(12, None), pocket)), (.72, merge(here(12, None), add(pocket, {"fore.L": (-7, 0, 0)})))]
@@ -762,10 +793,10 @@ def body_radius(skin, at, d):
     return float(np.quantile(near, .5))
 
 
-def lying(name, *parts):
+def lying(name, *parts, axes=(figure.AHEAD, figure.OVER)):
     """Zapisuje broń osobno, żeby mogła gdzieś leżeć, zanim bohater ją weźmie: pięść w środku układu, lufy w +Z gry, góra w +Y."""
     at = Vector(np.array(SKELETON["hand.R"][1]) + figure.PALM)
-    turn = Matrix([(1, 0, 0), -figure.AHEAD, figure.OVER])
+    turn = Matrix([-np.cross(*axes), -axes[0], axes[1]])
     bpy.ops.object.select_all(action="DESELECT")
     for ob in parts:
         ob.parent = None
@@ -830,7 +861,7 @@ def main(only):
         if arms:
             lying("shotgun", arms["shotgun"], arms["shotgun_barrel"])
             for n in ("pipe", "rifle", "axe"):
-                lying(n, arms[n])
+                lying(n, arms[n], axes=figure.HEFT if n == "axe" else (figure.AHEAD, figure.OVER))
         print(name, "trójkąty:", len(body.data.polygons), "animacje:", len(arm.animation_data.nla_tracks), flush=True)
 
 
