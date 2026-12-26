@@ -6,6 +6,9 @@ enum State { FREE, AIM, RELOAD, GRABBED, PUSH, HURT, DEAD, SCRIPTED, DRINK }
 
 const WALK := 1.35
 const RUN := 3.1
+const HURT := [0.75, 1.7]    # chód i bieg ciężko rannego
+const POISONED := [0.9, 2.3] # i zatrutego, który poza tym się trzyma
+const HOBBLE := 1.2          # od tej prędkości ranny już biegnie
 const BACK := 0.85
 const TURN := 2.7
 const MOVE_TURN := 9.0
@@ -48,7 +51,7 @@ const TOUGHER := 0.9       # po alkoholu ciosy bolą odrobinę mniej
 const TIRELESS := 0.8      # a zmęczenie przychodzi wolniej
 ## Picie w sekundach animacji: kiedy widać butelkę, kiedy słychać korek i łyki i kiedy alkohol zaczyna działać.
 const BOTTLE := [0.38, 2.50]
-const DRINKS := ["bottle", "medicine"]
+const DRINKS := ["bottle", "medicine", "antidote"]
 const SIPS := [[0.70, "cork"], [1.14, "gulp"], [1.42, "gulp"], [1.70, "gulp"]]
 const THROWN := 0.30       # po tylu sekundach zamachu butelka wylatuje z ręki
 const THROW_RANGE := 10.0  # tak daleko sama szuka celu
@@ -56,6 +59,7 @@ const LOB := 6.0           # a bez celu leci na tyle metrów
 const PANTING := false     # głośny oddech wyłączony, dopóki nie będzie lepszego nagrania
 
 signal died
+signal poisoned(now: bool)  # trucizna zaczęła albo przestała działać
 signal fired(origin: Vector3, direction: Vector3, target: Enemy)
 signal threw(from: Vector3, to: Vector3)
 signal struck(target: Enemy, blow: String)  # cios dosięga celu albo jego miejsca
@@ -90,6 +94,7 @@ var _daze := 0.0           # zegar chwiejnego kroku
 var _release := 0.0        # za ile sekund butelka wyleci z ręki
 var _spare := ""           # broń, do której wraca po ostatnim rzucie
 var _wick: Flames          # płonący bandaż w szyjce
+var _venom := 0.0          # za ile sekund trucizna zabierze następny punkt zdrowia
 var _breath := 0.0         # za ile sekund następny oddech, który słychać
 
 
@@ -99,6 +104,7 @@ func _physics_process(delta: float) -> void:
 	grace = maxf(0.0, grace - delta)
 	Game.drunk = maxf(0.0, Game.drunk - delta)
 	_daze += delta
+	_ail(delta)
 	velocity = Vector3.ZERO
 	if state != State.FREE:
 		_speed = 0.0
@@ -141,6 +147,7 @@ func _show_rounds() -> void:
 		var t := anim.current_animation_position if loading else 0.0
 		var seen: bool = part == "revolver_brass" and not loading or loading and ROUNDS[part].any(func(w: Array) -> bool: return t >= w[0] and t < w[1])
 		_parts[part].visible = seen and part.begins_with(Game.weapon) and Game.weapon != ""
+	_parts["backpack"].visible = Game.flags.get("backpack", false)
 	for part: String in DRINKS:
 		_parts[part].visible = part == _cup and state == State.DRINK and anim.current_animation_position >= BOTTLE[0] and anim.current_animation_position < BOTTLE[1]
 
@@ -159,10 +166,38 @@ func _drink() -> void:
 		Sfx.play(SIPS[_sip][1], -3.0, randf_range(0.94, 1.06))
 		_sip += 1
 		if _sip == SIPS.size():
+			var ill := Game.poison > 0.0
 			Game.drink(_cup)
+			if ill and Game.poison == 0.0:
+				poisoned.emit(false)
 			_tired = maxf(0.0, _tired - 0.25)
 	if _timer == 0.0:
 		state = State.FREE
+
+
+## Jad dostaje się do krwi z podaną szansą. Kolejna dawka tylko przedłuża zatrucie.
+func envenom(chance: float) -> void:
+	if state in [State.DEAD, State.SCRIPTED] or Game.god or randf() >= chance:
+		return
+	var fresh := Game.poison == 0.0
+	Game.poison = Game.POISON
+	if fresh:
+		_venom = Game.POISON_EVERY
+		poisoned.emit(true)
+
+
+## Trucizna powoli zabiera zdrowie, ale nie zabija, a po dłuższym czasie sama mija.
+func _ail(delta: float) -> void:
+	if Game.poison == 0.0 or state in [State.DEAD, State.SCRIPTED]:
+		return
+	Game.poison = maxf(0.0, Game.poison - delta)
+	_venom -= delta
+	if _venom <= 0.0:
+		_venom += Game.POISON_EVERY
+		if not Game.god and Game.hp > Game.POISON_LEAVES:
+			Game.hp -= 1
+	if Game.poison == 0.0:
+		poisoned.emit(false)
 
 
 ## Chwiejny krok: wolna, nierówna fala od -1 do 1, tym większa, im bardziej jest pijany.
@@ -197,24 +232,26 @@ func _free(delta: float) -> void:
 		var step := minf(_turn_left, delta * 9.0)
 		_turn_left -= step
 		yaw += step
-	var hurt := Game.condition() == 2
+	var hurt := Game.ailing()
 	var speed := 0.0
 	if not Game.tank():
-		speed = _modern_input(delta, hurt)
+		speed = _modern_input(delta)
 	else:
-		speed = _tank_input(delta, hurt)
+		speed = _tank_input(delta)
 	_speed = move_toward(_speed, speed, (SPEED_UP if absf(speed) > absf(_speed) else SLOW_DOWN) * delta)
 	velocity = facing() * _speed
 	if Game.tank():  # po alkoholu znosi go na boki
 		yaw += _stagger() * 0.55 * clampf(absf(_speed) / WALK, 0.0, 1.0) * delta
-	if _speed > WALK * 1.15 and not hurt:
+	if hurt and _speed > HOBBLE:
+		play(_carry("run_hurt"), _speed / 2.33, 0.18)
+	elif _speed > WALK * 1.15:
 		play(_carry("run"), clampf(_speed / RUN, 0.75, 1.0) * 0.9, 0.18)
 	elif _speed > 0.15:
 		play(_carry("limp" if hurt else "walk"), _speed / 0.6 if hurt else maxf(_speed / WALK, 0.6), 0.18)
 	elif _speed < -0.1:
-		play(_carry("back"), 1.0, 0.18)
+		play(_carry("back_hurt" if hurt else "back"), 1.0, 0.18)
 	elif Game.tank() and Input.get_axis("left", "right") != 0.0 or _turn_left > 0.0:
-		play(_carry("turn"), 1.0, 0.15)
+		play(_carry("turn_hurt" if hurt else "turn"), 1.0, 0.15)
 	else:
 		play(_carry("idle_hurt" if hurt else ("idle_tired" if _tired > 0.5 else "idle")), 1.0, 0.25)
 
@@ -245,19 +282,25 @@ func _choose_weapon() -> bool:
 	return Game.weapon != before
 
 
-func _tank_input(delta: float, hurt: bool) -> float:
+## Jak szybko teraz idzie albo biegnie.
+func _pace() -> float:
+	var run := Input.is_action_pressed("run")
+	if Game.ailing():
+		return (HURT if Game.condition() == 2 else POISONED)[int(run)]
+	return RUN if run else WALK
+
+
+func _tank_input(delta: float) -> float:
 	yaw -= Input.get_axis("left", "right") * TURN * delta
 	if Input.is_action_pressed("forward"):
-		if Input.is_action_pressed("run"):
-			return 1.7 if hurt else RUN
-		return 0.75 if hurt else WALK
+		return _pace()
 	if Input.is_action_pressed("back"):
 		return -BACK
 	return 0.0
 
 
 ## Ruch względem kamery. Po cięciu kierunek zostaje ten sam, dopóki gracz nie zmieni wychylenia.
-func _modern_input(delta: float, hurt: bool) -> float:
+func _modern_input(delta: float) -> float:
 	var v := Input.get_vector("left", "right", "forward", "back")
 	if v.length() < 0.2:
 		_last_input = Vector2.ZERO
@@ -271,9 +314,7 @@ func _modern_input(delta: float, hurt: bool) -> float:
 	var diff := turn_towards(global_position + dir, MOVE_TURN * delta)
 	if diff > 1.9:
 		return 0.01
-	if Input.is_action_pressed("run"):
-		return 1.7 if hurt else RUN
-	return 0.75 if hurt else WALK
+	return _pace()
 
 
 func _start_aim() -> void:
@@ -554,7 +595,7 @@ func damage(amount: int, stagger := true, push := Vector3.ZERO) -> void:
 
 
 func _footsteps() -> void:
-	if velocity.length() < 0.1 or anim.current_animation.trim_prefix("long_") not in ["walk", "run", "limp", "back"]:
+	if velocity.length() < 0.1 or anim.current_animation.trim_prefix("long_") not in ["walk", "run", "limp", "back", "run_hurt", "back_hurt"]:
 		_last_phase = 0.25
 		return
 	var phase := fposmod(anim.current_animation_position / anim.current_animation_length, 1.0)

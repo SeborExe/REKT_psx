@@ -18,8 +18,13 @@ const WEAPONS := {
 const RECIPES := [["bandage", "bottle", "molotov"]]
 const HEALS := {"bandage": 40, "medicine": 100, "bottle": 15}  # mała apteczka, duża i whisky, która krzepi tylko trochę
 const DRUNK := 45.0       # ile sekund szumi w głowie po jednej butelce
+const CURES := ["medicine", "antidote"]
+const POISON := 150.0     # po tylu sekundach trucizna sama przestaje działać
+const POISON_EVERY := 5.0 # co tyle sekund zabiera punkt zdrowia
+const POISON_LEAVES := 5  # ale sama nie zabija
 const POCKETS := 8        # miejsca w ekwipunku na początku gry
 const MOST_POCKETS := 12  # i po wszystkich powiększeniach
+const BAGS := {"backpack": 2}  # powiększenia ekwipunku: nosi się je na sobie i nie zajmują miejsca
 const LOOSE := ["pen"]    # drobiazgi, które leżą w teczce i nie zajmują miejsca
 const SLOTS := 4          # miejsca na zapis gry
 const SAVE_VERSION := 3
@@ -72,6 +77,7 @@ var checkpoint := {}
 var box := {}             # skrzynia, wspólna dla wszystkich bezpiecznych pokojów: przedmiot: ile
 var played := 0.0         # czas gry w sekundach
 var drunk := 0.0          # ile sekund bohater będzie jeszcze pijany
+var poison := 0.0         # ile sekund trucizna będzie jeszcze działać
 var grime := []           # krew na ubraniu, opisuje ją Grime
 var god := false          # konsola: nic nie rani gracza
 var endless := false      # konsola: naboje się nie kończą
@@ -150,12 +156,13 @@ func reset() -> void:
 	box = {}
 	played = 0.0
 	drunk = 0.0
+	poison = 0.0
 	grime = []
 
 
 ## Punkt, do którego wraca się po śmierci. Bez zapisu na dysku.
 func save_checkpoint(at: Vector3, yaw: float, least_hp := 60) -> void:
-	checkpoint = {"at": at, "yaw": yaw, "hp": maxi(hp, least_hp), "weapon": weapon, "loaded": loaded.duplicate(), "items": items.duplicate(), "pockets": pockets, "counts": counts.duplicate(), "docs": docs.duplicate(), "flags": flags.duplicate(), "box": box.duplicate(), "played": played, "grime": grime.duplicate(true)}
+	checkpoint = {"at": at, "yaw": yaw, "hp": maxi(hp, least_hp), "weapon": weapon, "loaded": loaded.duplicate(), "items": items.duplicate(), "pockets": pockets, "counts": counts.duplicate(), "docs": docs.duplicate(), "flags": flags.duplicate(), "box": box.duplicate(), "played": played, "poison": poison, "grime": grime.duplicate(true)}
 
 
 func restore_checkpoint() -> void:
@@ -170,6 +177,7 @@ func restore_checkpoint() -> void:
 	box = checkpoint["box"].duplicate()
 	played = checkpoint["played"]
 	grime = checkpoint.get("grime", []).duplicate(true)
+	poison = checkpoint.get("poison", 0.0)
 	drunk = 0.0
 
 
@@ -225,10 +233,15 @@ func add_pockets(more: int) -> void:
 
 ## Czy jest gdzie schować: nowa rzecz potrzebuje wolnego miejsca, chyba że trafia do teczki.
 func fits(item: String) -> bool:
-	return has(item) or item in LOOSE or not full()
+	return has(item) or item in LOOSE or BAGS.has(item) or not full()
 
 
 func give(item: String, amount := 1) -> void:
+	if BAGS.has(item):
+		if not flags.get(item, false):
+			flags[item] = true
+			add_pockets(BAGS[item])
+		return
 	if not has(item) and item not in LOOSE:
 		items.append(item)
 	counts[item] = counts.get(item, 0) + amount
@@ -345,10 +358,19 @@ func spend() -> bool:
 	return true
 
 
-## Wypija lekarstwo albo whisky. Po whisky szumi w głowie, a druga butelka to wydłuża, ale nie bez końca.
+## Czy wypicie tego coś teraz da. Nie dotyczy bandaża, bo jego się nie pije.
+func wants(what: String) -> bool:
+	if what == "bottle":
+		return drunk <= DRUNK
+	return poison > 0.0 or what == "medicine" and hp < MAX_HP
+
+
+## Wypija lekarstwo, antidotum albo whisky. Po whisky szumi w głowie, a druga butelka to wydłuża, ale nie bez końca.
 func drink(what := "bottle") -> void:
 	take(what)
-	hp = mini(MAX_HP, hp + HEALS[what])
+	hp = mini(MAX_HP, hp + HEALS.get(what, 0))
+	if what in CURES:
+		poison = 0.0
 	if what == "bottle":
 		drunk = minf(DRUNK * 2.0, drunk + DRUNK)
 
@@ -360,6 +382,11 @@ func tipsy() -> float:
 
 func condition() -> int:
 	return 0 if hp > 65 else (1 if hp > 30 else 2)
+
+
+## Ciężko ranny albo zatruty: idzie wolniej i trzyma się za brzuch.
+func ailing() -> bool:
+	return condition() == 2 or poison > 0.0
 
 
 func load_settings() -> void:

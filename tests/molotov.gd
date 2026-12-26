@@ -20,6 +20,8 @@ func _ready() -> void:
 			DirAccess.make_dir_recursive_absolute(shots)
 	seed(7)
 	Game.save_path = "user://proba_koktajlu_%d.sav"
+	for slot in range(1, Game.SLOTS + 1):  # zapis z poprzedniej próby zmieniłby ekran tytułowy
+		DirAccess.remove_absolute(Game.save_path % slot)
 	main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	add_child(main)
 	await wait(1.0)

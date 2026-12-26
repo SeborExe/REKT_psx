@@ -21,7 +21,7 @@ const INSIDE := {
 	"dom": ["house_table", "house_fire", "house_books", "house_photos", "house_stairs"],
 	"pokoj": ["letter", "attic_plan", "attic_bed", "attic_helmet", "attic_wardrobe"],
 	"sklep": ["shotgun", "shop_crate", "shop_meat", "shop_scales", "shop_back", "ledger", "hand"],
-	"burmistrz": ["rifle", "mayor_portrait", "mayor_gate", "mayor_books", "mayor_letter", "mayor_ammo", "clock"],
+	"burmistrz": ["backpack", "rifle", "mayor_portrait", "mayor_gate", "mayor_books", "mayor_letter", "mayor_ammo", "clock"],
 	"kosciol": ["church_ammo", "church_bandage", "prayer", "font", "altar", "flesh_cross", "slab"],
 	"stodola": ["axe", "barn_medicine", "barn_tools", "barn_ladder", "barn_cocoon", "barn_meat"],
 	"wyrobisko": ["mine_ladder", "mine_helmet"],
@@ -469,6 +469,10 @@ func _finish_off() -> void:
 
 
 func _heal() -> void:
+	for cure: String in ["antidote", "medicine"]:
+		if Game.poison > 0.0 and Game.has(cure) and (cure == "antidote" or Game.hp < 45):
+			Game.drink(cure)
+			print("%s na truciznę, HP %d" % [cure, Game.hp])
 	for cure: String in ["bandage", "medicine"]:
 		if Game.hp < 45 and Game.has(cure):
 			Game.take(cure)
@@ -534,7 +538,8 @@ func _surplus() -> Array:
 			out.append(gun)
 		elif Game.counts.has(Game.WEAPONS[gun]["ammo"]) and not Game.has(gun):
 			out.append(Game.WEAPONS[gun]["ammo"])
-	return out.filter(Game.has)
+	out = out.filter(Game.has)
+	return out if out or not Game.has("antidote") else ["antidote"]
 
 
 ## Wychodzi z budynku, zanosi zbędne rzeczy do skrzyni w domu przy zboczu i wraca w to samo miejsce.
@@ -780,8 +785,11 @@ func _refuge(room: String) -> void:
 	_build_nav(room)
 	await shot("pokoj")
 	await check(not World.room_at(main.world.player.position).is_empty(), "wejście do pokoju")
-	for id: String in [] if not tour.is_empty() else ["suitcases", "pipe"] if quick else ["suitcases", "pipe", "books", "stove", "armchair", "radio", "bed"]:
+	for id: String in [] if not tour.is_empty() else ["suitcases", "pipe"] if quick else ["suitcases", "pipe", "books", "stove", "armchair", "radio", "shelf", "bed"]:
 		await visit(id)
+	if quick and Game.poison > 0.0:  # pierwszy pająk siedzi tuż przed tym pokojem, więc zatruty bot sięga po fiolkę
+		await visit("shelf")
+		_heal()
 	# skrzynia: przekłada pierwszą rzecz tam i z powrotem
 	if Game.fits("bandage"):
 		Game.give("bandage", 1)

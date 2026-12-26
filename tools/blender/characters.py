@@ -295,10 +295,13 @@ def hero_anims(A):
     A.make("run", motion("run", .77, .84, over=lambda q, p: add(q, {"spine": (3, 0, 0), "head": (-3, 0, 0)}), flight=True))
     A.make("back", motion("walk", 1.05, .72, back=True))
     A.make("turn", motion("walk", .9, .42, each={"thigh.L": .34, "thigh.R": .34, "shin.L": .7, "shin.R": .7}))
-    clutch = {"arm.L": (-20, 6, 26), "fore.L": (-74, 0, -52), "hand.L": (0, 0, 0)}
-    limp = lambda q, p: add(merge(q, clutch), {"spine": (12, 3 + 4 * math.sin(p), 0), "chest": (5, 0, -5), "head": (-4, 0, 0), "foot.L": (0, 0, 8)})
+    limp = lambda q, p: clutched(add(q, {"spine": (17, 3 + 4 * math.sin(p), 4), "chest": (9, 0, 3), "head": (-9, 0, -4), "foot.L": (0, 0, 8)}), p)
     A.make("limp", motion("walk_slouch", 1.2, .8, each={"thigh.L": .5, "shin.L": .45, "arm.R": .6}, over=limp))
-    A.make("idle_hurt", alive(None, 4.8, {"hips": (0, 1.5, 1), "head": (3, 2, 4), "fore.L": (3, 0, 3)}, 5, breath(limp(STAND, 0), 4.8, 2.2)))
+    hunched = add(STAND, {"spine": (18, 3, 4), "chest": (10, 0, 3), "head": (-7, 0, -4), "thigh.L": (-8, 0, 0), "shin.L": (12, 0, 0), "thigh.R": (-5, 0, 0), "shin.R": (9, 0, 0)})
+    A.make("idle_hurt", [(t, clutched(q)) for t, q in alive(None, 4.8, {"hips": (0, 1.5, 1), "head": (3, 2, 4)}, 5, breath(hunched, 4.8, 2.2))])
+    A.make("run_hurt", motion("run", .84, .62, each={"thigh.L": .5, "arm.R": .7}, over=lambda q, p: clutched(add(q, {"spine": (18, 4 * math.sin(p), 4), "chest": (8, 0, 3), "head": (-12, 0, -4)}), p), flight=True))
+    A.make("back_hurt", motion("walk", 1.05, .60, back=True, over=limp))
+    A.make("turn_hurt", motion("walk", .9, .42, each={"thigh.L": .34, "thigh.R": .34, "shin.L": .7, "shin.R": .7}, over=limp))
     spent = add(STAND, {"hips": (4, 0, 0), "spine": (9, 0, 0), "chest": (6, 0, 0), "head": (6, 0, 0), "thigh.L": (-6, 0, 0), "thigh.R": (-6, 0, 0), "shin.L": (8, 0, 0), "shin.R": (8, 0, 0), "arm.L": (-6, 0, 0), "arm.R": (-6, 0, 0), "fore.L": (-10, 0, 0), "fore.R": (-10, 0, 0)})
     A.make("idle_tired", alive(None, 2.4, {"hips": (0, 1.0, 1), "head": (2, 1.5, 3)}, 6, breath(spent, 2.4, 2.8)))
     low = add(AIM, {"arm.R": (46, 0, 8), "arm.L": (40, 0, 4), "fore.R": (-50, 0, 4), "fore.L": (-40, 0, -6), "chest": (3, 0, -5), "head": (4, 0, 4)})
@@ -340,6 +343,18 @@ def look(up, side=0):
     """Kierunek lufy: o ile stopni w górę i w lewo od tego, dokąd patrzy postać."""
     u, s = math.radians(up), math.radians(side)
     return math.sin(s) * math.cos(u), -math.cos(s) * math.cos(u), math.sin(u)
+
+
+def clutched(pose, p=0.0):
+    """Lewa dłoń przyciśnięta do brzucha: idzie za tułowiem, jakkolwiek się pochyli, a łokieć odstaje na bok."""
+    own = lambda f, u: np.array([f, u, np.cross(f, u)]).T
+    unit = lambda v: np.array(v, float) / np.linalg.norm(v)
+    r, at = reach(pose, "spine")
+    palm = unit((.10, 1.0, .06))                                    # wnętrze dłoni do brzucha
+    thumb = np.array([-.22, 0, 1.0]); thumb = unit(thumb - palm * np.dot(thumb, palm))
+    turn = r @ own(thumb, palm) @ own(np.array([0, -1., 0]), unit([-1, 0, -.35])).T
+    spot = at + r @ (np.array([-.005, -.178, 1.115 + .004 * math.sin(p)]) - np.array(SKELETON["spine"][1], float))
+    return merge(pose, bent(pose, ".L", spot - turn @ figure.PALM, turn, (.62, .10, -.80)))
 
 
 def revolver_reload(A):
@@ -415,12 +430,26 @@ def shotgun_anims(A):
     A.make("long_run", motion("run", .77, .84, over=carried(high, lambda q, p: add(q, {"spine": (3, 0, 0), "head": (-3, 0, 0)})), flight=True))
     A.make("long_back", motion("walk", 1.05, .72, back=True, over=carried(low)))
     A.make("long_turn", motion("walk", .9, .42, each={"thigh.L": .34, "thigh.R": .34, "shin.L": .7, "shin.R": .7}, over=carried(low)))
-    bent = lambda q, p: add(q, {"spine": (12, 3 + 4 * math.sin(p), 0), "chest": (5, 0, -5), "head": (-4, 0, 0), "foot.L": (0, 0, 8)})
-    A.make("long_limp", motion("walk_slouch", 1.2, .8, each={"thigh.L": .5, "shin.L": .45}, over=carried(low, bent)))
+
+    def hanging(lean):
+        """Ranny niesie długą broń w samej prawej ręce, lufami w dół, bo lewą trzyma się za brzuch."""
+        last = [None]
+
+        def over(q, p):
+            q = add(q, {b: v if b != "spine" else (v[0], v[1] + 4 * math.sin(p), v[2]) for b, v in lean.items()})
+            q = hold(merge(q, {"arm.R": (4, 6, 0), "fore.R": (-30, 0, 0), "hand.R": (0, 0, 0)}), (-.285, -.105, .93), look(-60, -4), guess=last[0], frame=STAND, axes=figure.STOCK, pole=(-.75, .50, -.60))
+            last[0] = q
+            return clutched(q, p)
+        return over
+    stoop = {"spine": (17, 3, 4), "chest": (9, 0, 3), "head": (-9, 0, -4), "foot.L": (0, 0, 8)}
+    A.make("long_limp", motion("walk_slouch", 1.2, .8, each={"thigh.L": .5, "shin.L": .45}, over=hanging(stoop)))
+    A.make("long_run_hurt", motion("run", .84, .62, each={"thigh.L": .5}, over=hanging(merge(stoop, {"head": (-12, 0, -4)})), flight=True))
+    A.make("long_back_hurt", motion("walk", 1.05, .60, back=True, over=hanging(stoop)))
+    A.make("long_turn_hurt", motion("walk", .9, .42, each={"thigh.L": .34, "thigh.R": .34, "shin.L": .7, "shin.R": .7}, over=hanging(stoop)))
     puff = carried(low)(add(STAND, {"hips": (4, 0, 0), "spine": (9, 0, 0), "chest": (6, 0, 0), "head": (6, 0, 0), "thigh.L": (-6, 0, 0), "thigh.R": (-6, 0, 0), "shin.L": (8, 0, 0), "shin.R": (8, 0, 0)}), 0)
     A.make("long_idle_tired", alive(puff, 2.4, {"hips": (0, 1.0, 1), "head": (2, 1.5, 3)}, 6, breath(puff, 2.8)))
-    hurt = carried(low, bent)(STAND, 0)
-    A.make("long_idle_hurt", alive(hurt, 4.8, {"hips": (0, 1.5, 1), "head": (3, 2, 4)}, 5, breath(hurt, 2.2)))
+    hurt = hanging(stoop)(add(STAND, {"thigh.L": (-8, 0, 0), "shin.L": (12, 0, 0), "thigh.R": (-5, 0, 0), "shin.R": (9, 0, 0)}), 0)
+    A.make("long_idle_hurt", [(t, clutched(q)) for t, q in alive(hurt, 4.8, {"hips": (0, 1.5, 1), "head": (3, 2, 4)}, 5, breath(hurt, 2.2))])
 
     body = merge(AIM, BRACED, {"arm.R": (-50, -10, 10), "fore.R": (-80, 0, 20), "hand.R": (0, 0, 0), "arm.L": (-72, 5, -10), "fore.L": (-24, 0, -20), "hand.L": (0, 0, 0)})
     at = lambda move, up=0, side=0, left=FORE, pose=body: hold(pose, GRIP + np.array(move), look(up, side), left=left, guess=body, axes=figure.STOCK, pole=ELBOW, **AIMED)
@@ -850,9 +879,9 @@ def dress(o, h):
     if o.get("armed"):
         at, left = SKELETON["hand.R"][1], SKELETON["hand.L"][1]
         stock, tubes = figure.shotgun(at, h.bones)
-        arms = {**figure.revolver(at, left, h.bones), "shotgun": stock, "shotgun_barrel": tubes, "pipe": figure.pipe(at, h.bones), "knife": figure.knife(at, h.bones), **figure.rifle(at, left, h.bones), "axe": figure.axe(at, h.bones), "bottle": figure.bottle(left, h.bones), "medicine": figure.medicine(left, h.bones), "molotov": figure.molotov(at, h.bones)}
+        arms = {**figure.revolver(at, left, h.bones), "shotgun": stock, "shotgun_barrel": tubes, "pipe": figure.pipe(at, h.bones), "knife": figure.knife(at, h.bones), **figure.rifle(at, left, h.bones), "axe": figure.axe(at, h.bones), "bottle": figure.bottle(left, h.bones), "medicine": figure.medicine(left, h.bones), "antidote": figure.antidote(left, h.bones), "backpack": figure.backpack(skin, h.bones)[0], "molotov": figure.molotov(at, h.bones)}
         for n, part in arms.items():
-            atlas.add(part, {"revolver": 40, "revolver_drum": 30, "revolver_brass": 20, "revolver_round": 24, "rifle_round": 24, "knife": 24, "pipe": 40, "axe": 44, "rifle": 62, "bottle": 34, "medicine": 38, "molotov": 44}.get(n, 56))
+            atlas.add(part, {"revolver": 40, "revolver_drum": 30, "revolver_brass": 20, "revolver_round": 24, "rifle_round": 24, "knife": 24, "pipe": 40, "axe": 44, "rifle": 62, "bottle": 34, "medicine": 38, "antidote": 30, "backpack": 112, "molotov": 44}.get(n, 56))
     stumps = {}
     if o.get("limbs"):
         for s in (".L", ".R"):
@@ -865,7 +894,7 @@ def dress(o, h):
     atlas.pack()
     body = figure.finished(figure.mesh(skin, h, "body"))
     arms = {n: figure.mesh(p, h, n) for n, p in arms.items()}
-    for n, bone in {"shotgun_barrel": "barrel", "revolver_drum": "drum", "revolver_brass": "drum", "revolver_round": "hand.L", "rifle_round": "hand.L", "bottle": "hand.L", "medicine": "hand.L"}.items():
+    for n, bone in {"shotgun_barrel": "barrel", "revolver_drum": "drum", "revolver_brass": "drum", "revolver_round": "hand.L", "rifle_round": "hand.L", "bottle": "hand.L", "medicine": "hand.L", "antidote": "hand.L"}.items():
         if n in arms:
             arms[n].vertex_groups[0].name = bone
     return body, arms, atlas, {n: (at, d, figure.mesh(p, h, "stump_" + n.replace(".", "_"))) for n, (at, d, p) in stumps.items()}
@@ -879,10 +908,14 @@ def body_radius(skin, at, d):
     return float(np.quantile(near, .5))
 
 
-def lying(name, *parts, axes=(figure.AHEAD, figure.OVER), hand="hand.R"):
-    """Zapisuje broń albo butelkę osobno, żeby mogła gdzieś leżeć, zanim bohater ją weźmie: pięść w środku układu, lufy w +Z gry, góra w +Y."""
+def lying(name, *parts, axes=(figure.AHEAD, figure.OVER), hand="hand.R", stands=None):
+    """Zapisuje broń albo butelkę osobno, żeby mogła gdzieś leżeć, zanim bohater ją weźmie: pięść w środku układu, lufy w +Z gry, góra w +Y.
+
+    stands: rzecz, która stoi tak, jak wisi na bohaterze, a jej środek dna był w tym miejscu."""
     at = Vector(np.array(SKELETON[hand][1]) + figure.PALM)
     turn = Matrix([-np.cross(*axes), -axes[0], axes[1]])
+    if stands:
+        at, turn = Vector(stands), Matrix.Rotation(math.pi, 3, "Z")
     bpy.ops.object.select_all(action="DESELECT")
     for ob in parts:
         ob.parent = None
@@ -949,7 +982,8 @@ def main(only):
             for n in ("pipe", "rifle", "axe"):
                 lying(n, arms[n], axes={"axe": figure.HEFT, "rifle": figure.STOCK}.get(n, (figure.AHEAD, figure.OVER)))
             lying("molotov", arms["molotov"], axes=(np.array([0, -1., 0]), np.array([0, 0, -1.])))
-            for n in ("bottle", "medicine"):
+            lying("backpack", arms["backpack"], stands=(0, .246, 1.060))
+            for n in ("bottle", "medicine", "antidote"):
                 lying(n, arms[n], axes=(np.array([0, -1., 0]), np.array([0, 0, -1.])), hand="hand.L")
         print(name, "trójkąty:", len(body.data.polygons), "animacje:", len(arm.animation_data.nla_tracks), flush=True)
 

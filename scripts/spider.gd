@@ -18,6 +18,7 @@ const BITE_START := 1.55
 const BITE_RANGE := 1.2
 const BITE_AT := 0.28
 const BITE_DAMAGE := 10
+const VENOM := 0.6         # szansa, że ugryzienie zatruje
 const LEAP_DAMAGE := 8
 const GRAVITY := 11.0
 
@@ -544,6 +545,7 @@ func _fly(player: Player, dist: float) -> void:
 
 func _wound_player(player: Player, amount: int) -> void:
 	player.damage(amount, true, facing() * 2.2)
+	player.envenom(VENOM)
 	player.grace = 1.1
 	Sfx.play("bite", -1.0, 1.15)
 	world.wound(player.global_position + Vector3(0, 1.1, 0), 10, -facing())

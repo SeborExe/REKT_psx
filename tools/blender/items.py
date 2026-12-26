@@ -1,6 +1,6 @@
 """Przedmioty do ekwipunku: ikony 120x72 i arkusze obrotu do oglądania (24 klatki po 320x240, 6 w rzędzie).
 
-    python items.py [revolver ammo knife pipe axe shotgun shells rifle slugs book bandage medicine crowbar shop_key barn_key church_key clock_hand] [--ikony]
+    python items.py [revolver ammo knife pipe axe shotgun shells rifle slugs book bandage medicine antidote backpack crowbar shop_key barn_key church_key clock_hand] [--ikony]
 """
 import math
 import os
@@ -208,6 +208,58 @@ def medicine():
         ob.visible_shadow = False
 
 
+def antidote():
+    """Antidotum, takie samo jak w ręce bohatera: wąska fiolka z zielonym płynem i pająkiem na etykiecie."""
+    g, air, w = flat((0.050, 0.20, 0.022), .06, .05, .5), flat((0.16, 0.20, 0.12), .05, .05, .4), flat((0.30, 0.19, 0.10), .9, .5, .5)
+    p, ink = flat((0.50, 0.38, 0.09), .95, .3, .3), flat((0.03, 0.022, 0.018), .9, .2, .3)
+    lathe((0, 0, -1.0), [(0, 0), (.20, 0), (.29, .04), (.30, .12), (.30, 1.22)], g, 28)
+    lathe((0, 0, -1.0), [(.30, 1.22), (.30, 1.46), (.27, 1.56), (.19, 1.66), (.18, 1.82), (.235, 1.83), (.235, 1.93), (.17, 1.94)], air, 28)
+    lathe((0, 0, .93), [(.16, 0), (.18, .18), (.15, .22), (0, .22)], w, 18)
+    span = [math.radians(a) for a in range(-78, 79, 6)]
+    n = len(span)
+    kit.mesh([(.306 * math.sin(a), -.306 * math.cos(a), z) for z in (-.74, .02) for a in span], [(i, i + 1, i + 1 + n, i + n) for i in range(n - 1)], p, "etykieta", True)
+    at = lambda x, z: (.311 * math.sin(x / .311), -.311 * math.cos(x / .311), z - .36)
+    marks = [kit.mesh([at(.055 * math.cos(math.tau * i / 12), .075 * math.sin(math.tau * i / 12) - .03) for i in range(12)], [tuple(range(12))], ink, "odwlok"),
+             kit.mesh([at(.036 * math.cos(math.tau * i / 10), .04 + .038 * math.sin(math.tau * i / 10) + .02) for i in range(10)], [tuple(range(10))], ink, "glowa")]
+    for s in (-1, 1):
+        for up, out, end in ((.20, .13, .27), (.09, .16, .12), (-.07, .16, -.16), (-.15, .12, -.28)):  # osiem nóg
+            marks.append(sweep([at(s * .03, .02), at(s * out, up), at(s * (out + .05), end)], .018, .004, ink, (0, 1, 0)))
+    for ob in marks:
+        ob.visible_shadow = False
+
+
+def backpack():
+    """Plecak ze skórzaną klapą i zrolowanym kocem, taki sam jak na plecach bohatera."""
+    cloth_, seam = flat((0.115, 0.108, 0.060), .95, .5, .5), flat((0.060, 0.056, 0.032), .95, .5, .5)
+    hide, dark = flat((0.095, 0.040, 0.016), .62, .5, .4), flat((0.040, 0.018, 0.009), .6, .4, .4)
+    brass, wool = metal((0.42, 0.30, 0.12), .9, .35), flat((0.17, 0.026, 0.020), 1.0, .7, .4)
+
+    def soft(x0, y0, z0, x1, y1, z1, m, r, bulge=.06):
+        ob = bx(x0, y0, z0, x1, y1, z1, m)
+        ob.modifiers.new("gęściej", "SUBSURF").subdivision_type = "SIMPLE"
+        ob.modifiers[-1].levels = ob.modifiers[-1].render_levels = 4
+        c = ob.modifiers.new("miękko", "CAST")
+        c.factor = bulge
+        b = ob.modifiers.new("brzeg", "SMOOTH")
+        b.factor, b.iterations = .5, r
+        for f in ob.data.polygons:
+            f.use_smooth = True
+        return ob
+    soft(-.74, -.36, -1.02, .74, .36, .56, cloth_, 14, .12)
+    soft(-.44, -.56, -.94, .44, -.26, -.26, cloth_, 6); soft(-.46, -.58, -.38, .46, -.28, -.18, hide, 4)
+    soft(-.72, -.45, .06, .72, .42, .64, hide, 9, .08)
+    for x in (-.40, .40):
+        bx(x - .055, -.475, -.12, x + .055, -.42, .50, dark); bx(x - .055, -.61, -.52, x + .055, -.56, -.20, dark)
+        bx(x - .09, -.63, -.33, x + .09, -.59, -.17, brass); bx(x - .05, -.64, -.29, x + .05, -.60, -.21, dark)
+    for s in (-1, 1):
+        sweep([(s * .60, .30, .46), (s * .78, .42, .10), (s * .82, .42, -.40), (s * .66, .30, -.86)], .13, .035, hide, (0, 1, 0))
+        rod((s * .70, -.34, -.70), (s * .70, -.34, .10), .012, seam)
+    sweep([(-.14, .10, .62), (-.10, .10, 1.00), (.10, .10, 1.00), (.14, .10, .62)], .06, .03, hide, (0, 1, 0))
+    lathe((-.88, .0, .80), [(0, 0), (.16, .0), (.23, .03), (.24, .10), (.24, 1.66), (.23, 1.73), (.16, 1.76), (0, 1.76)], wool, 24, (1, 0, 0))
+    for x in (-.40, .40):
+        lathe((x - .05, .0, .80), [(.245, 0), (.255, .01), (.255, .09), (.245, .10)], dark, 24, (1, 0, 0))
+
+
 def molotov():
     """Ta sama butelka, ale zamiast korka ma wciśnięty w szyjkę bandaż, na końcu osmalony."""
     bottle(False)
@@ -282,7 +334,7 @@ def plain_bow(m):
     sweep(pts, .11, .10, m, (0, 1, 0), True)
 
 
-ITEMS = {"medicine": (medicine, 14, 2.6), "barn_key": (barn_key, 16, 2.5), "molotov": (molotov, 14, 2.9), "bottle": (bottle, 14, 2.6), "crowbar": (crowbar, 12, 2.5), "shop_key": (shop_key, 16, 2.5), "church_key": (church_key, 16, 2.4), "clock_hand": (clock_hand, 14, 2.5), "revolver": (revolver, 14, 2.75), "shotgun": (shotgun, 14, 3.1), "shells": (shells, 24, 2.4), "rifle": (rifle, 14, 3.35), "slugs": (slugs, 24, 2.4), "axe": (axe, 14, 3.0), "knife": (knife, 14, 2.6), "pipe": (pipe, 14, 3.75), "ammo": (ammo, 28, 2.5), "book": (book, 22, 2.35), "pen": (pen, 10, 2.5), "bandage": (bandage, 24, 2.2)}
+ITEMS = {"antidote": (antidote, 14, 2.5), "backpack": (backpack, 24, 2.75), "medicine": (medicine, 14, 2.6), "barn_key": (barn_key, 16, 2.5), "molotov": (molotov, 14, 2.9), "bottle": (bottle, 14, 2.6), "crowbar": (crowbar, 12, 2.5), "shop_key": (shop_key, 16, 2.5), "church_key": (church_key, 16, 2.4), "clock_hand": (clock_hand, 14, 2.5), "revolver": (revolver, 14, 2.75), "shotgun": (shotgun, 14, 3.1), "shells": (shells, 24, 2.4), "rifle": (rifle, 14, 3.35), "slugs": (slugs, 24, 2.4), "axe": (axe, 14, 3.0), "knife": (knife, 14, 2.6), "pipe": (pipe, 14, 3.75), "ammo": (ammo, 28, 2.5), "book": (book, 22, 2.35), "pen": (pen, 10, 2.5), "bandage": (bandage, 24, 2.2)}
 TURNS, COLS = 24, 6
 ICON, ROOM = (120, 72), (110, 62)  # rozmiar ikony i miejsce, które ma w niej zająć przedmiot
 VIEW = (320, 240)

@@ -9,6 +9,8 @@ const HIT := 7          # prosto w ciało
 const BURN := 3         # co sekundę temu, kto stoi w kałuży
 const PUDDLE := 0.55    # jej promień
 const LASTS := 3.2
+const VENOM := 0.75     # szansa, że trafienie prosto w ciało zatruje
+const VENOM_LEFT := 0.3 # i że zrobi to każde oparzenie w kałuży
 
 var world: World
 var velocity := Vector3.ZERO
@@ -66,6 +68,7 @@ func _physics_process(delta: float) -> void:
 		Sfx.play("acid", -2.0, randf_range(0.95, 1.1))
 		var push := Vector3(velocity.x, 0, velocity.z).normalized()
 		p.damage(HIT, true, push * 0.8)
+		p.envenom(VENOM)
 		p.grace = 0.8
 		queue_free()
 		return
@@ -103,6 +106,7 @@ func _sizzle(delta: float) -> void:
 	if _burn == 0.0 and Vector2(gap.x, gap.z).length() < PUDDLE and p.state not in [Player.State.DEAD, Player.State.SCRIPTED]:
 		_burn = 1.0
 		p.damage(BURN, false)
+		p.envenom(VENOM_LEFT)
 		Sfx.play("acid", -8.0, 1.25)
 	_puddle.modulate.a = clampf((LASTS - _age) / 0.8, 0.0, 1.0)
 	if _age > LASTS:

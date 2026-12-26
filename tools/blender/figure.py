@@ -433,6 +433,130 @@ def medicine(left, w):
     return b.part(w)
 
 
+def antidote(left, w):
+    """Antidotum w lewej ręce: wąska fiolka z zielonym płynem, korkiem i żółtą etykietą."""
+    im = np.zeros((48, 64, 3))
+    y, x = np.mgrid[0:48, 0:64]
+    im[:] = np.array([58, 132, 46]) * (.45 + 1.1 * np.exp(-((y - 11) / 6.0) ** 2))[..., None]
+    im[:, 36:44] = np.array([120, 138, 112]) * (.5 + .9 * np.exp(-((y[:, 36:44] - 11) / 6.0) ** 2))[..., None]  # puste szkło nad płynem
+    im[:, 52:] = np.array([150, 108, 66]) * (.75 + .1 * ((x + y * 3) % 5 < 2))[:, 52:, None]
+    paper = (x > 11) & (x < 28)
+    im[paper] = np.array([198, 172, 74]) * .92
+    im[paper & (np.hypot(x - 19.5, (y - 24) * .5) < 3.2)] = (34, 24, 18)
+    im[paper & (abs(abs(x - 19.5) - abs(y - 24) * .35) < .8) & (abs(y - 24) < 16)] = (34, 24, 18)
+    b = Lathe(left, Image.fromarray(np.clip(im + np.random.default_rng(12).normal(0, 3, (48, 64, 1)), 0, 255).astype(np.uint8)), (np.array([0, -1., 0]), np.array([0, 0, -1.])))
+    b.loft([(-.078, 0, 0, .010, .010), (-.072, 0, 0, .0185, .0185), (.080, 0, 0, .0185, .0185), (.094, 0, 0, .0125, .0125), (.112, 0, 0, .0120, .0120), (.114, 0, 0, .0150, .0150), (.124, 0, 0, .0150, .0150), (.126, 0, 0, .0105, .0105), (.146, 0, 0, .0120, .0120)], 10, (0, 0, 64, 48))
+    return b.part(w)
+
+
+def rucksack():
+    """Malowany plecak: płótno, skórzana klapa z paskami i klamrami, a obok pasek i zrolowany koc."""
+    rng = np.random.default_rng(21)
+    im = np.zeros((96, 192, 3))
+    y, x = np.mgrid[0:96, 0:192]
+    im[:] = np.array([92, 88, 62]) * (.82 + .10 * ((x + y) % 2) + .10 * np.sin(x * .23 + 2 * np.sin(y * .11)))[..., None]  # płótno, kolumna po kolumnie dookoła
+    body = x < 128
+    edge = 40 + 4 * np.cos((x - 64) * .12)
+    flap = body & (abs(x - 64) < 44) & (y < edge)
+    im[flap] = (np.array([74, 44, 24]) * (.86 + .14 * np.sin(y * .35 + x * .09))[..., None])[flap]
+    im[flap & (y > edge - 2)] = (38, 22, 12)
+    im[body & (abs(abs(x - 64) - 44) < 1.2)] = (44, 40, 28)
+    for c in (46, 82):  # paski z klamrami
+        im[body & (abs(x - c) < 3.2) & (y > 8) & (y < 70)] = (50, 28, 15)
+        im[body & (abs(x - c) < 4.6) & (abs(y - 50) < 5)] = (150, 128, 78)
+        im[body & (abs(x - c) < 2.4) & (abs(y - 50) < 2.6)] = (50, 28, 15)
+    im[body & (y > 58)] *= .86
+    im[body & (y > 88)] *= .7
+    im[:48, 128:160] = np.array([66, 38, 20])  # skórzany pasek z przeszyciem
+    im[:48, 131] = im[:48, 156] = np.array([120, 90, 54])
+    im[:48, 128:160] *= (.88 + .12 * np.sin(y[:48, 128:160] * .8))[..., None]
+    r = slice(48, 96), slice(128, 192)  # koc
+    im[r] = np.array([96, 34, 28]) * (.80 + .16 * np.sin(y[r] * .9))[..., None]
+    im[r][:, 13:18] = im[r][:, 46:51] = (50, 28, 15)
+    im[r][:, 28:31] = im[r][:, 34:36] = (150, 134, 96)
+    return Image.fromarray(np.clip(im + rng.normal(0, 5, (96, 192, 1)), 0, 255).astype(np.uint8))
+
+
+def backpack(skin, bones):
+    """Plecak na plecach: sztywny worek z kocem, a szelki leżą na kurtce i ruszają się razem z nią. Zwraca część i środek dna worka."""
+    from mathutils.bvhtree import BVHTree
+    from mathutils.kdtree import KDTree
+    im = rucksack()
+    W, H = im.size
+    limbs = [i for i, b in enumerate(bones) if fold(b).split(".")[0] in ("arm", "fore", "hand")]
+    trunk = skin.w[:, limbs].sum(1) < .45
+    tree = BVHTree.FromPolygons([tuple(p) for p in skin.v], [[int(i) for i in f] for f in skin.faces if all(trunk[i] for i in f)])
+    near = KDTree(len(skin.v))
+    for i, p in enumerate(skin.v):
+        if trunk[i]:
+            near.insert(tuple(p), i)
+    near.balance()
+    v, faces, uv, w = [], [], [], []
+    stiff = np.zeros(len(bones), np.float32)
+    stiff[bones.index("spine02")] = 1
+
+    def put(p, u, t, weight=stiff):
+        v.append(p); uv.append(((u + .5) / W, 1 - (t + .5) / H)); w.append(weight)
+        return len(v) - 1
+
+    def sack(cx, cy, rings, box, n=16):
+        """rings: [(z, pół szerokości, pół głębokości, o ile dalej od pleców)]"""
+        k = len(v)
+        for j, (z, a, b, off) in enumerate(rings):
+            for i in range(n + 1):
+                g = 2 * math.pi * i / n - math.pi / 2  # zaczyna się od strony pleców, więc środek obrazka patrzy do tyłu
+                c, s = math.cos(g), math.sin(g)
+                q = lambda t: math.copysign(abs(t) ** .45, t)
+                put((cx - a * q(c), cy + off + b * q(s), z), box[0] + (box[2] - box[0] - 1) * i / n, box[1] + (box[3] - box[1] - 1) * (rings[-1][0] - z) / (rings[-1][0] - rings[0][0]))
+        for j in range(len(rings) - 1):
+            for i in range(n):
+                a = k + j * (n + 1) + i
+                faces.append([a, a + n + 1, a + n + 2, a + 1])
+        faces.append([k + i for i in range(n)]); faces.append([k + (len(rings) - 1) * (n + 1) + i for i in range(n)][::-1])
+    back = .178
+    sack(0, back + .068, [(1.060, .105, .050, -.012), (1.075, .128, .064, -.006), (1.17, .140, .074, 0), (1.30, .138, .070, -.002), (1.42, .126, .058, -.010), (1.455, .100, .040, -.022)], (0, 0, 128, 96))
+    sack(0, back + .150, [(1.095, .070, .016, -.010), (1.11, .080, .026, 0), (1.20, .080, .026, -.002), (1.225, .066, .014, -.012)], (30, 52, 98, 96), 10)
+    k, n, roll = len(v), 10, [(-.165, .030), (-.160, .043), (0, .047), (.160, .043), (.165, .030)]
+    for x, r in roll:  # zrolowany koc na wierzchu
+        for i in range(n + 1):
+            g = 2 * math.pi * i / n
+            put((x, back + .058 + r * math.cos(g), 1.492 + r * math.sin(g)), 128 + 63 * (x + .165) / .33, 48 + 47 * i / n)
+    for j in range(len(roll) - 1):
+        for i in range(n):
+            a = k + j * (n + 1) + i
+            faces.append([a, a + 1, a + n + 2, a + n + 1])
+    faces.append([k + i for i in range(n)][::-1]); faces.append([k + (len(roll) - 1) * (n + 1) + i for i in range(n)])
+    for side in (-1, 1):
+        path = []
+        for deg in range(28, 214, 12):  # z pleców przez ramię na pierś
+            t, a = (deg - 28) / 185, math.radians(deg)
+            path.append((Vector((side * (.092 + .030 * t), 0, 1.30)), Vector((0, math.cos(a), math.sin(a)))))
+        for deg in range(48, 150, 14):  # i pod pachą z powrotem do dna plecaka
+            a = math.radians(deg)
+            path.append((Vector((0, 0, 1.165 - .055 * (deg - 48) / 98)), Vector((side * math.sin(a), -math.cos(a), 0))))
+        pts = []
+        for c, d in path:
+            hit, normal, *_ = tree.ray_cast(c + d * .7, -d)
+            if hit:
+                pts.append((hit, d))
+        for _ in range(2):  # wygładza drogę, a potem odsuwa ją od fałd kurtki
+            pts = [pts[0]] + [((a[0] + b[0] * 2 + c[0]) / 4, b[1]) for a, b, c in zip(pts, pts[1:], pts[2:])] + [pts[-1]]
+        k = len(v)
+        for i, (p, d) in enumerate(pts):
+            way = (pts[min(i + 1, len(pts) - 1)][0] - pts[max(i - 1, 0)][0]).normalized()
+            out = (d - way * d.dot(way)).normalized()
+            across = way.cross(out)
+            weight = skin.w[near.find(p)[1]]
+            for s in (-1, 1):
+                for up in (-.006, .011):
+                    put(tuple(p + across * s * .0185 + out * up), 128 + 31 * (s + 1) / 2, 47 * ((i * .25) % 1), weight)
+        for i in range(len(pts) - 1):
+            a, b = k + 4 * i, k + 4 * i + 4
+            for q in ((a + 1, a + 3, b + 3, b + 1), (a, a + 1, b + 1, b), (a + 3, a + 2, b + 2, b + 3)):
+                faces.append(list(q))
+    return human.Part(np.array([tuple(p) for p in v]), faces, faces, np.array(uv), np.array(w), im), (0, back + .068, 1.060)
+
+
 def molotov(at, w):
     """Koktajl Mołotowa w prawej ręce: ta sama butelka, a z szyjki zwisa nasączony bandaż."""
     im = np.zeros((48, 96, 3))

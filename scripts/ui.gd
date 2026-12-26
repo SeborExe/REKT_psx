@@ -10,6 +10,7 @@ const RED := Color(0.78, 0.13, 0.10)
 const GOLD := Color(0.86, 0.72, 0.47)
 const FAINT := Color(0.60, 0.61, 0.63)  # mnożnik koloru wierszy, które nie są wybrane
 const STATE := [Color(0.36, 0.86, 0.44), Color(0.92, 0.70, 0.22), Color(0.95, 0.22, 0.16)]  # dobry, uwaga, zagrożenie
+const POISONED := Color(0.72, 0.36, 0.98)  # a przy zatruciu fioletowy, bez względu na zdrowie
 const HEAD := preload("res://assets/fonts/rekt_naglowek.ttf")
 const TEXT := preload("res://assets/fonts/rekt_tekst.ttf")
 const TYPE := preload("res://assets/fonts/rekt_maszyna.ttf")
@@ -35,8 +36,11 @@ const ITEMS := {
 		"look": ["Tekturowe łuski z mosiężną spłonką. Suche, mimo że wszystko dookoła chłonie wilgoć."]},
 	"bandage": {"name": "Bandaż", "about": "Mała apteczka. Opatruje, ale nie leczy do końca.",
 		"look": ["Zwinięty opatrunek z czerwonym krzyżem. Taki sam widziałem na kocach przy kopalni."]},
-	"medicine": {"name": "Lekarstwo", "about": "Duża apteczka. Stawia na nogi po każdej ranie.",
-		"look": ["Granatowa butelka z apteki. Na etykiecie jest krzyż i jedno słowo: „LEKARSTWO”.", "Pachnie solą i miętą. Jeden łyk rozgrzewa aż do kości."]},
+	"medicine": {"name": "Lekarstwo", "about": "Duża apteczka. Leczy każdą ranę i zatrucie.",
+		"look": ["Granatowa butelka z apteki. Na etykiecie jest krzyż i jedno słowo: „LEKARSTWO”.", "Pachnie solą i miętą. Jeden łyk rozgrzewa aż do kości.", "Drobnym drukiem: „na rany, gorączkę i jad”."]},
+	"antidote": {"name": "Antidotum", "about": "Leczy zatrucie. Na rany nie pomaga.",
+		"look": ["Wąska fiolka z zielonym płynem. Na etykiecie ktoś narysował pająka.", "Ktoś w tym miasteczku wiedział, czego się spodziewać."]},
+	"backpack": {"name": "Plecak", "about": "Dwa dodatkowe miejsca w ekwipunku.", "look": ["Płócienny plecak ze skórzaną klapą."]},
 	"bottle": {"name": "Butelka whisky", "about": "Krzepi i rozgrzewa, ale potem szumi w głowie.",
 		"look": ["Ciemne szkło i pożółkła etykieta. Pod korkiem chlupocze jeszcze sporo.", "Brat nigdy nie pił. Reszta miasteczka chyba nadrabiała za niego."]},
 	"molotov": {"name": "Koktajl Mołotowa", "short": "Koktajl", "about": "Butelka z bandażem w szyjce. Rzuć i odejdź.",
@@ -698,8 +702,8 @@ func inventory() -> String:
 			for k in Game.items.size():
 				_cell(grid, spot.call(cell_of(k)), Game.items[k], Game.counts.get(Game.items[k], 0))
 		var c := Game.condition()
-		state.text = "PIJANY" if Game.drunk > 0.0 and c == 0 else ["DOBRY", "UWAGA", "ZAGROŻENIE"][c]
-		state.add_theme_color_override("font_color", STATE[c])
+		state.text = "ZATRUTY" if Game.poison > 0.0 else "PIJANY" if Game.drunk > 0.0 and c == 0 else ["DOBRY", "UWAGA", "ZAGROŻENIE"][c]
+		state.add_theme_color_override("font_color", POISONED if Game.poison > 0.0 else STATE[c])
 		held.text = ITEMS[Game.weapon].get("short", ITEMS[Game.weapon]["name"]) if Game.weapon != "" else "Gołe ręce"
 		ammo.text = _load_text(Game.weapon)
 		var current: String = Game.items[selected] if selected >= 0 and selected < Game.items.size() else ""
@@ -770,7 +774,7 @@ func inventory() -> String:
 			Sfx.play("ui_ok")
 			var choice := await _item_menu(current, spot.call(cell_of(selected)))
 			if choice == 0:
-				if current == "bottle" and Game.drunk <= Game.DRUNK or current == "medicine" and Game.hp < Game.MAX_HP:  # pije dopiero po zamknięciu ekwipunku, na oczach gracza
+				if current in Player.DRINKS and Game.wants(current):  # pije dopiero po zamknięciu ekwipunku, na oczach gracza
 					result = current
 					break
 				var answer := _use(current)
@@ -1230,6 +1234,8 @@ func _use(item: String) -> String:
 			Sfx.play("pickup")
 		"medicine":
 			return "Nic mi nie jest. Szkoda lekarstwa."
+		"antidote":
+			return "Nie jestem zatruty. Lepiej zachować je na później."
 		"bottle":
 			return "Jeszcze jedna i nie ustoję na nogach."
 		"knife", "pipe", "axe", "revolver", "shotgun", "rifle", "molotov":
@@ -1303,7 +1309,7 @@ func examine(item: String) -> void:
 ## Kardiomonitor: siatka, gasnący ślad i kropka na jego początku.
 func _draw_ecg() -> void:
 	var c := Game.condition()
-	var color: Color = STATE[c]
+	var color: Color = POISONED if Game.poison > 0.0 else STATE[c]
 	var amp: float = [9.0, 7.0, 4.5][c]
 	var rate: float = [1.0, 1.35, 1.9][c]
 	for x in range(1, 10):

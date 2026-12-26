@@ -6,16 +6,16 @@ const FONT_SIZE := 18
 const LINES := 400
 const KINDS := {"zombie": "zombie", "z": "zombie", "wieprz": "pig", "swinia": "pig", "pig": "pig", "rzeznik": "butcher", "butcher": "butcher", "scierwo": "meat", "mieso": "meat", "latajacy": "meat", "meat": "meat", "pajak": "spider", "spider": "spider"}
 ## Nazwy rzeczy po polsku, żeby nie trzeba było znać tych z kodu.
-const THINGS := {"noz": "knife", "rura": "pipe", "siekiera": "axe", "mysliwska": "rifle", "rewolwer": "revolver", "strzelba": "shotgun", "dwururka": "shotgun", "naboje": "ammo", "srut": "shells", "kule": "slugs", "bandaz": "bandage", "lekarstwo": "medicine", "lek": "medicine", "butelka": "bottle", "whisky": "bottle", "alkohol": "bottle", "koktajl": "molotov", "molotow": "molotov", "pioro": "pen", "lom": "crowbar",
+const THINGS := {"noz": "knife", "rura": "pipe", "siekiera": "axe", "mysliwska": "rifle", "rewolwer": "revolver", "strzelba": "shotgun", "dwururka": "shotgun", "naboje": "ammo", "srut": "shells", "kule": "slugs", "bandaz": "bandage", "lekarstwo": "medicine", "lek": "medicine", "antidotum": "antidote", "plecak": "backpack", "butelka": "bottle", "whisky": "bottle", "alkohol": "bottle", "koktajl": "molotov", "molotow": "molotov", "pioro": "pen", "lom": "crowbar",
 	"klucz_sklep": "shop_key", "klucz_stodola": "barn_key", "wskazowka": "clock_hand", "klucz_kosciol": "church_key"}
-const AMOUNTS := {"ammo": 24, "shells": 12, "slugs": 9, "bandage": 3, "medicine": 2, "bottle": 2, "molotov": 3, "pen": 3}
+const AMOUNTS := {"ammo": 24, "shells": 12, "slugs": 9, "bandage": 3, "medicine": 2, "antidote": 2, "bottle": 2, "molotov": 3, "pen": 3}
 ## Etapy demo: miejsce startu, co już załatwione i co jest w kieszeniach.
 const STAGES := {
 	"port": {"room": "", "at": Story.START, "yaw": PI / 2.0, "flags": [], "items": {}},
 	"dom": {"room": "", "at": Vector2(636, 688), "yaw": 0.0, "flags": ["awake"], "items": {"revolver": 1, "ammo": 14, "crowbar": 1}},
 	"sklep": {"room": "sklep", "flags": ["awake", "letter", "suitcases", "pipe", "open_shop"], "items": {"revolver": 1, "ammo": 14, "pipe": 1, "crowbar": 1, "bandage": 1}},
 	"burmistrz": {"room": "burmistrz", "flags": ["awake", "letter", "suitcases", "pipe", "open_shop", "shotgun", "hand", "shop_crate", "shop_meat", "open_barn13", "axe"], "items": {"revolver": 1, "ammo": 14, "pipe": 1, "crowbar": 1, "bandage": 2, "shotgun": 1, "shells": 10, "axe": 1, "clock_hand": 1}},
-	"kosciol": {"room": "", "at": Vector2(564, 477), "yaw": PI / 2.0, "flags": ["awake", "letter", "suitcases", "pipe", "open_shop", "shotgun", "hand", "shop_crate", "shop_meat", "open_barn13", "axe", "rifle", "clock_hand_in", "clock_open", "church_key", "window"], "items": {"revolver": 1, "ammo": 14, "pipe": 1, "crowbar": 1, "bandage": 2, "shotgun": 1, "shells": 12, "axe": 1, "rifle": 1, "slugs": 6, "church_key": 1}},
+	"kosciol": {"room": "", "at": Vector2(564, 477), "yaw": PI / 2.0, "flags": ["awake", "letter", "suitcases", "pipe", "open_shop", "shotgun", "hand", "shop_crate", "shop_meat", "open_barn13", "axe", "rifle", "clock_hand_in", "clock_open", "church_key", "window"], "items": {"revolver": 1, "ammo": 14, "pipe": 1, "crowbar": 1, "bandage": 2, "shotgun": 1, "shells": 12, "axe": 1, "rifle": 1, "slugs": 6, "church_key": 1, "backpack": 1}},
 }
 
 var is_open := false
@@ -282,6 +282,7 @@ func _register() -> void:
 		"zabierz": [["take"], "<rzecz|wszystko>", "zabiera rzecz z ekwipunku", _remove, things],
 		"dodaj": [["spawn"], "<zombie|wieprz|rzeznik|scierwo|pajak> [ile]", "stawia przeciwnika przed bohaterem", _spawn, kinds],
 		"zabij": [["kill"], "[zombie|wieprz|rzeznik|scierwo|pajak]", "zabija przeciwników w okolicy 25 m", _kill, kinds],
+		"trucizna": [["poison", "jad"], "", "zatruwa bohatera albo go leczy", _poison, none],
 		"krew": [["blood", "brud"], "[0-20]", "brudzi bohatera krwią, 0 czyści ubranie", _bloody, none],
 		"czysto": [["clear"], "", "usuwa wszystkich przeciwników i ślady krwi", _clear, none],
 		"wrogowie": [["enemies", "ai"], "", "lista przeciwników w pobliżu i co robią", _enemies, none],
@@ -402,6 +403,12 @@ func _pockets(args: Array) -> void:
 		return
 	Game.pockets = clampi(int(_number(args, 0, Game.pockets)), maxi(Game.POCKETS, Game.items.size()), Game.MOST_POCKETS)
 	say("Miejsca w ekwipunku: %d" % Game.pockets)
+
+
+func _poison(_args: Array) -> void:
+	var w := _world()
+	if w:
+		Game.poison = Game.POISON if _flip("Zatrucie", Game.poison > 0.0) else 0.0
 
 
 func _bloody(args: Array) -> void:

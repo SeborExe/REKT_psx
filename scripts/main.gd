@@ -19,6 +19,7 @@ var _screen: TextureRect
 var _shader: ShaderMaterial
 var _fade := 0.0
 var _woozy := 0.0    # jak bardzo obraz pływa po alkoholu
+var _sick := 0.0     # i jak bardzo fioletowieje na brzegach po zatruciu
 var _muffled := 0.0
 var _swim := 0.0
 var _busy := false
@@ -96,6 +97,8 @@ func _reel(delta: float) -> void:
 	_muffled = move_toward(_muffled, want, delta * 0.5)
 	_swim += delta
 	_shader.set_shader_parameter("drunk", smoothstep(0.0, 1.0, _woozy))
+	_sick = move_toward(_sick, 1.0 if Game.poison > 0.0 and world and world.player and _leave == "" and not ui.modal else 0.0, delta * 1.5)
+	_shader.set_shader_parameter("poison", _sick)
 	_shader.set_shader_parameter("clock", _swim)
 	Sfx.muffle(_muffled)
 
@@ -133,7 +136,7 @@ func _title() -> bool:
 	var harbour := Harbour.new()
 	ui.add_child(harbour)
 	ui.art(ui, "res://assets/ui/logo.png", Rect2(6, 5, 200, 90))
-	ui.label(ui, "demo 2.1", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
+	ui.label(ui, "demo 2.2", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
 	ui.label(ui, "Strzałki: wybór     {ok}: zatwierdź", Rect2(16, 224, 200, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_LEFT, 10)
 	fade(1.0, 1.5)
 	var fresh := true
@@ -240,6 +243,7 @@ func _play() -> void:
 	world.interacted.connect(_on_interact)
 	world.place_found.connect(_on_place)
 	world.player_died.connect(func() -> void: _leave = "dead")
+	world.player_poisoned.connect(func(now: bool) -> void: ui.toast("Zatrucie\nPotrzebuję antidotum" if now else "Trucizna przestała działać"))
 	for spot: Dictionary in Story.SPOTS:
 		_add_spot(spot, World.px(spot["px"]))
 	for room: String in Story.ROOMS:
@@ -915,6 +919,8 @@ func _item(spot: Dictionary) -> void:
 		await ui.say(Story.LINES["rifle"])
 	elif id == "axe":
 		await ui.say(Story.LINES["axe"])
+	elif id == "backpack":
+		ui.toast("Plecak\nDwa miejsca więcej w ekwipunku")
 	elif id == "hand":
 		await _bell_tolls()
 	elif id == "refuge_pens":

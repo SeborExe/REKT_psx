@@ -1,6 +1,6 @@
 class_name Portrait
 extends TextureRect
-## Bohater na żywo w ekwipunku: oddycha, trzyma aktualną broń i słania się, gdy jest ranny.
+## Bohater na żywo w ekwipunku: oddycha, trzyma aktualną broń i trzyma się za brzuch, gdy jest ciężko ranny albo zatruty.
 
 const LIGHTS := [[Vector3(-1.5, 2.6, 1.9), Vector3(1.0, 0.86, 0.66) * 165.0], [Vector3(1.7, 1.7, -1.2), Vector3(0.42, 0.62, 1.0) * 230.0], [Vector3(1.6, 0.7, 2.2), Vector3(0.50, 0.62, 0.80) * 26.0]]
 
@@ -49,5 +49,6 @@ func _process(delta: float) -> void:
 	_grime.paint()
 	_hero.yaw = 0.42 + 0.20 * sin(_clock * 0.45)
 	_hero.hold(Game.weapon)
-	_hero.play(("long_" if Game.two_handed() else "") + ("idle_hurt" if Game.condition() > 0 else "idle"), 1.0, 0.25)
+	_hero._parts["backpack"].visible = Game.flags.get("backpack", false)
+	_hero.play(("long_" if Game.two_handed() else "") + ("idle_hurt" if Game.ailing() else "idle"), 1.0, 0.25)
 	_hero.animate(delta)

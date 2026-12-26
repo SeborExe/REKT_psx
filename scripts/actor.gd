@@ -4,7 +4,7 @@ extends CharacterBody3D
 
 const ANIM_FPS := 30.0
 const LOOPS := ["idle", "idle_hurt", "walk", "run", "back", "turn", "limp", "aim_idle", "grabbed", "bite", "feed", "rush", "crawl", "crawl_idle", "sleep", "knife_idle", "pipe_idle",
-	"idle_tired", "long_idle", "long_idle_hurt", "long_idle_tired", "long_walk", "long_run", "long_back", "long_turn", "long_limp", "long_aim_idle", "throw_idle", "charge", "fly", "lurk", "tumble", "squirm"]
+	"run_hurt", "back_hurt", "turn_hurt", "long_run_hurt", "long_back_hurt", "long_turn_hurt", "idle_tired", "long_idle", "long_idle_hurt", "long_idle_tired", "long_walk", "long_run", "long_back", "long_turn", "long_limp", "long_aim_idle", "throw_idle", "charge", "fly", "lurk", "tumble", "squirm"]
 const SHADER := preload("res://shaders/character.gdshader")
 const STIFFNESS := 190.0  # sprężyna, która cofa szarpniętą kość
 const DAMPING := 12.0
@@ -42,7 +42,7 @@ func setup(model: String, owner_world: World, solid := true) -> void:
 		m.material_override = material
 		m.extra_cull_margin = 2.0
 		_parts[String(m.name)] = m
-		m.visible = not (m.name.begins_with("stump") or m.name in ["bottle", "medicine"])
+		m.visible = not (m.name.begins_with("stump") or m.name in ["bottle", "medicine", "antidote", "backpack"])
 	hold("")
 	lit = Lit.new(material)
 	skeleton = scene.find_children("*", "Skeleton3D", true, false)[0]

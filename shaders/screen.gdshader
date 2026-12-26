@@ -5,6 +5,7 @@ uniform vec2 resolution = vec2(320.0, 240.0);
 uniform bool crt = true;
 uniform float fade = 1.0;
 uniform float drunk = 0.0;
+uniform float poison = 0.0;
 uniform float clock = 0.0;
 
 const mat4 BAYER = mat4(vec4(-4.0, 0.0, -3.0, 1.0), vec4(2.0, -2.0, 3.0, -1.0), vec4(-3.0, 1.0, -4.0, 0.0), vec4(3.0, -1.0, 2.0, -2.0));
@@ -24,6 +25,10 @@ vec3 reeling(vec2 p) {
 vec3 pixel(vec2 p) {
 	p = clamp(p, vec2(0.0), resolution - 1.0);
 	vec3 c = (drunk > 0.0 ? reeling(p + 0.5) : texture(source, (p + 0.5) / resolution).rgb) * fade;
+	if (poison > 0.0) {  // zatruty widzi brzegi ekranu w pulsującym fiolecie
+		float edge = smoothstep(0.34, 0.74, length(p / resolution - 0.5)) * poison * (0.50 + 0.13 * sin(clock * 2.4));
+		c = mix(c, (dot(c, vec3(0.30, 0.55, 0.15)) * 0.9 + 0.035 * fade) * vec3(1.10, 0.42, 1.55), edge);
+	}
 	ivec2 i = ivec2(mod(p, 4.0));
 	return clamp(floor((c * 255.0 + BAYER[i.y][i.x]) / 8.0 + 0.5) * 8.0 / 248.0, 0.0, 1.0);
 }

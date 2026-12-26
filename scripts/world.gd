@@ -23,6 +23,7 @@ const WOOD := [Rect2(478, 625, 66, 29), Rect2(534, 643, 60, 28), Rect2(511, 673,
 
 signal interacted(spot: Dictionary)
 signal player_died
+signal player_poisoned(now: bool)
 signal place_found(number: int)
 
 static var _data := {}
@@ -303,6 +304,7 @@ func add_player(at: Vector3, yaw: float) -> void:
 	player.struck.connect(_on_struck)
 	player.threw.connect(func(from: Vector3, to: Vector3) -> void: Firebomb.toss(self, from, to))
 	player.died.connect(func() -> void: player_died.emit())
+	player.poisoned.connect(player_poisoned.emit)
 	_choose_camera()
 
 
