@@ -150,7 +150,7 @@ func _free(delta: float) -> void:
 		yaw += step
 	var hurt := Game.condition() == 2
 	var speed := 0.0
-	if Game.modern_controls:
+	if not Game.tank():
 		speed = _modern_input(delta, hurt)
 	else:
 		speed = _tank_input(delta, hurt)
@@ -162,7 +162,7 @@ func _free(delta: float) -> void:
 		play(_carry("limp" if hurt else "walk"), _speed / 0.6 if hurt else maxf(_speed / WALK, 0.6), 0.18)
 	elif _speed < -0.1:
 		play(_carry("back"), 1.0, 0.18)
-	elif not Game.modern_controls and Input.get_axis("left", "right") != 0.0 or _turn_left > 0.0:
+	elif Game.tank() and Input.get_axis("left", "right") != 0.0 or _turn_left > 0.0:
 		play(_carry("turn"), 1.0, 0.15)
 	else:
 		play(_carry("idle_hurt" if hurt else ("idle_tired" if _tired > 0.5 else "idle")), 1.0, 0.25)

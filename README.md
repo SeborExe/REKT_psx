@@ -4,6 +4,8 @@ Survival horror w stylu Resident Evil 2 (1998) i Silent Hill (1999). Gracz przyp
 
 Gra obejmuje całe Salt Town z zewnątrz, odtworzone z mapy oryginalnego REKT z Minecrafta: 17 lokacji, plac z fontanną, park, altanka, pola, mostek i wyspa, na którą pływa się łódką. Do kilku budynków można wejść, reszta otworzy się w następnych etapach.
 
+Wersja 1.7 poprawia chwyt strzelb i dodaje pad z PlayStation 5. Lewa ręka bohatera idzie teraz obok tułowia, a nie przez niego: przy dwururce, strzelbie myśliwskiej, ich ładowaniu i przy rurze. Układ przycisków jest jak w starych Resident Evil, a podpowiedzi na ekranie same zmieniają się na przyciski pada, gdy gracz go dotknie. Odłączenie pada zatrzymuje grę.
+
 Wersja 1.6 zamienia menu główne w ruchomą scenę burzy. Bohater stoi na spękanym, zakrwawionym pomoście, wiatr szarpie latarnią, łodzią, trawą i szmatami na krzyżu, a morze się przewala. Pada ulewa, pędzą chmury, a co kilka sekund uderza jeden z trzech piorunów. W pierwszym widać kogoś na wyspie, w drugim w wodzie, w trzecim tuż przy pomoście. Wyspa jest teraz ze skał i błota, z grobami i martwymi drzewami.
 
 Wersja 1.5 dała grze nowe menu i ekwipunek. Ekran tytułowy to nocne molo: bohater patrzy na solny krzyż na wyspie, po wodzie płynie mgła, latarnia przygasa, a gdy uderza błyskawica, widać, kto stoi wokół krzyża i w wodzie. Logo jest z zardzewiałego żelaza, soli i krwi. Ekwipunek leży w starej stalowej płycie, ma większe ikony, zakładki z papierami, mapą i piórami oraz bohatera w 3D, który trzyma aktualną broń i słania się, gdy jest ranny. Podnoszone przedmioty obracają się w ramce. Skrzynia, zapisy, dokumenty, opcje, pauza, ekran śmierci i zakończenie wyglądają tak samo. Napisy i ekwipunek są zawsze w 640x480, także przy pikselowych postaciach.
@@ -36,7 +38,7 @@ Wersja 0.4 poprawiła wygląd i walkę: nowe drzewa i altanka, chód i bieg z na
 
 ### Najprościej: gotowy plik, bez Godota
 
-1. Weź plik `REKT-demo-1.6-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`.
+1. Weź plik `REKT-demo-1.7-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`.
 2. Windows może pokazać niebieskie okno „System Windows ochronił ten komputer”, bo plik nie jest podpisany cyfrowo. Kliknij **Więcej informacji**, a potem **Uruchom mimo to**.
 
 ### Z kodu źródłowego, w Godocie
@@ -67,7 +69,21 @@ Godot jest darmowy i nie ma instalatora.
 | Esc | pauza |
 | ~ (nad Tabem) lub F1 | konsola developera |
 
-Działa też pad. Gdy zombie chwyci, szybko naciskaj klawisze ruchu, żeby się wyrwać. W **Opcjach** można włączyć sterowanie nowoczesne (ruch względem kamery), wyłączyć filtr CRT i zmienić ostrość postaci.
+Pad (nazwy jak na DualSense):
+
+| Przycisk | Co robi |
+|---|---|
+| strzałki albo lewa gałka | ruch i obrót; strzałki zawsze sterują po staremu, także przy sterowaniu nowoczesnym |
+| □ (trzymany) | bieg |
+| R2 (trzymany) | celowanie |
+| ✕ | akcja, a przy celowaniu strzał lub cios |
+| ○ | anulowanie, wstecz |
+| △ | mapa |
+| Options, panel dotykowy | ekwipunek |
+| Create | pauza |
+| R1, L1, L2 | przeładowanie, zmiana broni, zwrot w tył |
+
+Gdy zombie chwyci, szybko naciskaj klawisze ruchu, żeby się wyrwać. W **Opcjach** można włączyć sterowanie nowoczesne (ruch względem kamery), wyłączyć filtr CRT i zmienić ostrość postaci.
 
 Zombie po kilku strzałach pada, ale nie zawsze umiera. Leżące ciało można dobić nożem, rurą albo siekierą: podejdź, przytrzymaj celowanie i wciśnij akcję. Kto pada z długim jękiem, ten już nie wstanie. Rewolwer też to potrafi, tylko szkoda nabojów. Kula trafia w losową część ciała. Kilka trafień w tę samą rękę albo nogę zwykle ją odrywa, a zombie bez nogi dalej sunie po ziemi i łapie za kostki.
 
@@ -190,6 +206,7 @@ godot --path . --fixed-fps 30 res://tests/playthrough.tscn -- --shots=zrzuty
 godot --path . --fixed-fps 30 res://tests/playthrough.tscn -- --shots=zrzuty --menus
 godot --headless --path . --fixed-fps 30 res://tests/playthrough.tscn -- --quick    # tylko główna trasa, bez obrazu trwa kilkanaście sekund
 godot --headless --path . --fixed-fps 30 res://tests/playthrough.tscn -- --reach    # czy do każdego miejsca da się podejść
+godot --headless --path . --fixed-fps 30 res://tests/pad.tscn        # od ekranu tytułowego do strzału samymi przyciskami pada
 godot --headless --path . --fixed-fps 30 res://tests/combat.tscn     # 30 walk: trafienia, upadki, powroty, skoki, oderwane kończyny
 godot --headless --path . --fixed-fps 30 res://tests/weapons.tscn    # nóż, rura, siekiera, obie strzelby, odrzut, dzielenie obrażeń i zmęczenie
 godot --headless --path . --fixed-fps 30 res://tests/monsters.tscn   # wieprz, rzeźnik, ścierwo i pająk: wytrzymałość, ataki, uniki, chodzenie po ścianach

@@ -7,15 +7,59 @@
   npm pack @fontsource/alegreya-sc @fontsource/crimson-text @fontsource/courier-prime
   (każdą paczkę rozpakować do osobnego katalogu o nazwie kroju)
   python font.py KATALOG             (wymaga fonttools i brotli)
+  python font.py --znaki             (tylko dorysowuje znaki przycisków pada do gotowych czcionek)
 """
+import math
 import os
 import sys
 import tempfile
 
 from fontTools.merge import Merger
+from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
 
 OUT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "fonts"))
+
+
+def buttons(f):
+    """Dorysowuje krzyżyk, kółko, kwadrat i trójkąt z pada PlayStation, wysokie jak wielkie litery."""
+    em = f["head"].unitsPerEm
+    h = f["OS/2"].sCapHeight * 1.06
+    r, w, side = h / 2, em * .085, em * .06  # promień, grubość kreski i odstęp po bokach
+    cx, cy = side + r, h * .47
+
+    def polygon(n, start, radius, drop=0):
+        return [(cx + radius * math.cos(start + math.tau * i / n), cy - drop + radius * math.sin(start + math.tau * i / n)) for i in range(n)]
+
+    def ring(n, start, radius, drop=0):
+        """Obrys i otwór, który biegnie w przeciwną stronę. Kreska ma tę samą grubość przy każdej liczbie boków."""
+        return [polygon(n, start, radius, drop)[::-1], polygon(n, start, radius - w / math.cos(math.pi / n), drop)]
+    a, b = r * .88, w * .72
+    cross = [(-a, a - b), (-a + b, a), (0, b), (a - b, a), (a, a - b), (b, 0), (a, -a + b), (a - b, -a), (0, -b), (-a + b, -a), (-a, -a + b), (-b, 0)]
+    shapes = {0x2715: ("pad_cross", [[(cx + x, cy + y) for x, y in cross]]), 0x25CB: ("pad_circle", ring(28, 0, r)),
+              0x25A1: ("pad_square", ring(4, math.pi / 4, r * 1.22)), 0x25B3: ("pad_triangle", ring(3, math.pi / 2, r * 1.15, r * .16))}
+    f.setGlyphOrder(f.getGlyphOrder() + [n for n, _ in shapes.values() if n not in f.getGlyphOrder()])
+    for code, (name, contours) in shapes.items():
+        pen = TTGlyphPen(None)
+        for contour in contours:
+            pen.moveTo(contour[0])
+            for point in contour[1:]:
+                pen.lineTo(point)
+            pen.closePath()
+        f["glyf"][name] = pen.glyph()
+        f["glyf"][name].recalcBounds(f["glyf"])
+        f["hmtx"][name] = (round(h + 2 * side), f["glyf"][name].xMin)
+        for table in f["cmap"].tables:
+            table.cmap[code] = name
+
+
+if sys.argv[1] == "--znaki":
+    for name in ("naglowek", "tekst"):
+        font = TTFont(os.path.join(OUT, "rekt_%s.ttf" % name))
+        buttons(font)
+        font.save(os.path.join(OUT, "rekt_%s.ttf" % name))
+    sys.exit()
+
 for name, face, weight, title in (("naglowek", "alegreya-sc", 700, "Naglowek"), ("tekst", "crimson-text", 600, "Tekst"), ("maszyna", "courier-prime", 400, "Maszyna")):
     parts = []
     for k in ("latin", "latin-ext"):
@@ -37,5 +81,7 @@ for name, face, weight, title in (("naglowek", "alegreya-sc", 700, "Naglowek"), 
     for r in m["name"].names:
         if r.nameID in (1, 3, 4, 6, 16):
             r.string = "REKT-" + title if r.nameID == 6 else "REKT " + title
+    if name != "maszyna":
+        buttons(m)
     m.save(os.path.join(OUT, "rekt_%s.ttf" % name))
     print(name, "brakujące znaki:", [c for c in "ąćęłńóśźżĄĆĘŁŃÓŚŹŻ„”…·" if ord(c) not in m.getBestCmap()])

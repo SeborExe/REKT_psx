@@ -270,10 +270,10 @@ const LINES := {
 	"bell": ["Dzwon w kościele. A przecież wrota są zamknięte."],
 	"unlocked": ["Klucz pasuje. Zamek puścił.", "Już mi się nie przyda, więc zostawiam go w drzwiach."],
 	"too_close": ["Nie teraz. Są za blisko!"],
-	"shotgun": ["Pod ladą stoi jeszcze pudełko z sześcioma nabojami.", "Dwururka. Oba naboje idą naraz, więc po każdym strzale trzeba ładować.\nBroń zmienia się klawiszem F albo 1, 2, 3, 4."],
-	"rifle": ["Strzelba myśliwska. Jedna kula, ale nic nie ustoi po niej na nogach.\nMieści trzy naboje, wchodzą pojedynczo.", "W kieszeni na kolbie jest jeszcze pięć nabojów.\nBroń zmienia się klawiszem F, a strzelba ma też klawisz 5."],
-	"axe": ["Szybsza i mocniejsza od rury, ale trzeba podejść bliżej.\nPrzytrzymany cios idzie znad głowy.", "Broń zmienia się klawiszem F, a siekiera ma też klawisz 6."],
-	"pipe": ["Celowanie: Ctrl lub prawy przycisk myszy.\nZamach: E, Spacja lub lewy przycisk myszy.", "Przytrzymany cios idzie znad głowy: jest wolniejszy, ale zwala z nóg.\nBroń zmienia się klawiszem F, a rura ma też klawisz 4."],
+	"shotgun": ["Pod ladą stoi jeszcze pudełko z sześcioma nabojami.", "Dwururka. Oba naboje idą naraz, więc po każdym strzale trzeba ładować.\nBroń zmienia się {swap}."],
+	"rifle": ["Strzelba myśliwska. Jedna kula, ale nic nie ustoi po niej na nogach.\nMieści trzy naboje, wchodzą pojedynczo.", "W kieszeni na kolbie jest jeszcze pięć nabojów.\nBroń zmienia się {swap_rifle}."],
+	"axe": ["Szybsza i mocniejsza od rury, ale trzeba podejść bliżej.\nPrzytrzymany cios idzie znad głowy.", "Broń zmienia się {swap_axe}."],
+	"pipe": ["Celowanie: {aim}.\nZamach: {fire}.", "Przytrzymany cios idzie znad głowy: jest wolniejszy, ale zwala z nóg.\nBroń zmienia się {swap_pipe}."],
 	"pry": ["Zabita gwoździami. Łom powinien wystarczyć."],
 	"clock_blind": ["Zegar szafkowy. Ma tylko małą wskazówkę, dużą ktoś wyjął.", "Obudowa jest podwójna. Coś jest w środku, ale nie widzę zamka."],
 	"clock_fits": ["Wskazówka ze sklepu pasuje na trzpień."],
@@ -439,6 +439,8 @@ const THE_END := "Ciąg dalszy nastąpi."
 
 const CONTROLS_TANK := [["W / S", "do przodu i do tyłu"], ["A / D", "obrót"], ["Shift", "bieg"], ["Q", "zwrot w tył"], ["E, Spacja", "akcja, strzał, cios"], ["Ctrl, prawy przycisk", "celowanie"],
 	["R", "przeładowanie"], ["F, 1-6", "wybór broni"], ["M", "mapa"], ["Tab", "ekwipunek"], ["Esc", "pauza, wstecz"]]
+const CONTROLS_PAD := [["Strzałki, gałka", "ruch i obrót"], ["□", "bieg"], ["R2", "celowanie"], ["✕", "akcja, strzał, cios"], ["○", "wstecz"], ["△", "mapa"], ["Options, panel", "ekwipunek"],
+	["Create", "pauza"], ["R1", "przeładowanie"], ["L1", "zmiana broni"], ["L2", "zwrot w tył"]]
 const CONTROLS_MODERN := [["WSAD", "ruch względem kamery"], ["Shift", "bieg"], ["Q", "zwrot w tył"], ["E, Spacja", "akcja, strzał, cios"], ["Ctrl, prawy przycisk", "celowanie"],
 	["R", "przeładowanie"], ["F, 1-6", "wybór broni"], ["M", "mapa"], ["Tab", "ekwipunek"], ["Esc", "pauza, wstecz"]]
 

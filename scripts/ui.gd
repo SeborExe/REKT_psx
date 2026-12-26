@@ -65,7 +65,7 @@ func _init() -> void:
 
 
 func pressed(action: String) -> bool:
-	return Input.is_action_just_pressed(action) and not (console and console.is_open)
+	return (Input.is_action_just_pressed(action) or action == "cancel" and Input.is_action_just_pressed("pause")) and not (console and console.is_open)
 
 
 func frame() -> void:
@@ -94,7 +94,11 @@ func _write(parent: Node, text: String, rect: Rect2, font: Font, height: int, co
 	l.add_theme_font_size_override("font_size", height)
 	l.add_theme_color_override("font_color", color)
 	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
-	l.text = text
+	l.text = Game.keys(text)
+	if l.text != text:
+		var renew := func() -> void: l.text = Game.keys(text)
+		Game.device_changed.connect(renew)
+		l.tree_exiting.connect(func() -> void: Game.device_changed.disconnect(renew))
 	l.horizontal_alignment = align
 	l.position = rect.position
 	l.size = rect.size
@@ -240,7 +244,7 @@ func say(pages: Array) -> void:
 	var l := label(p, "", Rect2(12, 5, 276, 46))
 	var arrow := _tip(p, Vector2(286, 45))
 	for page: String in pages:
-		l.text = page
+		l.text = Game.keys(page)
 		arrow.visible = false
 		await _type(l)
 		var t := 0.0
@@ -666,7 +670,7 @@ func inventory() -> String:
 				["Pióra", ITEMS["pen"]["about"] if pens else "Nie mam czym pisać. Bez pióra nie zapiszę gry."]][-1 - selected]
 		heading.text = about[0]
 		text.text = about[1]
-		hint.text = "" if about[0] == "" or selected == -3 and pens == 0 else ("Akcja: wybierz" if selected >= 0 else ("Akcja: obejrzyj" if selected == -3 else "Akcja: otwórz"))
+		hint.text = "" if about[0] == "" or selected == -3 and pens == 0 else Game.keys("{act}: wybierz" if selected >= 0 else ("{act}: obejrzyj" if selected == -3 else "{act}: otwórz"))
 		_ecg.queue_redraw()
 		await frame()
 		if pressed("cancel") or pressed("inventory"):
@@ -842,7 +846,7 @@ func trunk() -> void:
 		var from: Array = stored if inside else Game.items
 		var current: String = from[index] if index < from.size() else ""
 		heading.text = ITEMS[current]["name"] if current != "" else ""
-		hint.text = ("Akcja: zabierz" if inside else "Akcja: schowaj") if current != "" else ""
+		hint.text = Game.keys("{act}: zabierz" if inside else "{act}: schowaj") if current != "" else ""
 		text.text = note if note != "" else (ITEMS[current]["about"] if current != "" else "")
 		await frame()
 		var move := Vector2i(int(pressed("right")) - int(pressed("left")), int(pressed("back")) - int(pressed("forward")))
@@ -964,7 +968,7 @@ func clock() -> bool:
 		hands.draw_circle(CENTER, 3.0, Color(0.30, 0.21, 0.07)))
 	view.add_child(hands)
 	var hint := panel(Rect2(4, 218, 312, 19))
-	label(hint, "Strzałki: minuty i godziny     Akcja: puść wahadło", Rect2(0, 1, 312, 16), CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+	label(hint, "Strzałki: minuty i godziny     {act}: puść wahadło", Rect2(0, 1, 312, 16), CREAM, HORIZONTAL_ALIGNMENT_CENTER)
 	var held := 0.0
 	var solved := false
 	await frame()

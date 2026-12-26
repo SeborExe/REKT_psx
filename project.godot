@@ -30,6 +30,10 @@ Sfx="*res://scripts/sfx.gd"
 window/size/viewport_width=1280
 window/size/viewport_height=960
 
+[input_devices]
+
+joypads/ignore_joypad_on_unfocused_application=true
+
 [physics]
 
 common/physics_ticks_per_second=60

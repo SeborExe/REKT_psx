@@ -176,7 +176,7 @@ def bent(pose, side, wrist, turn, pole):
     return {"arm" + side: deg(cr.T @ upper), "fore" + side: deg(upper.T @ fore), "hand" + side: deg(fore.T @ turn)}
 
 
-def hold(pose, grip, ahead, over=(0, 0, 1), left=None, guess=None, frame=None, fist=False, tip=False, axes=(figure.AHEAD, figure.OVER), pole=None):
+def hold(pose, grip, ahead, over=(0, 0, 1), left=None, guess=None, frame=None, fist=False, tip=False, axes=(figure.AHEAD, figure.OVER), pole=None, under=None):
     """Układa ręce na broni: grip to środek prawej pięści, ahead kierunek lufy lub klingi, over jej góra.
 
     left: gdzie na broni leży lewa dłoń: (do przodu, w górę, w bok, o ile stopni złamana lufa) albo None.
@@ -185,6 +185,7 @@ def hold(pose, grip, ahead, over=(0, 0, 1), left=None, guess=None, frame=None, f
     tip: left wskazuje, gdzie mają być czubki palców z nabojem, a nie środek dłoni.
     axes: jak broń leży w pięści w pozie spoczynkowej.
     pole: dokąd ma iść prawy łokieć (patrz bent); bez tego układa się sam.
+    under: to samo dla lewego łokcia, domyślnie wisi pod lufą.
     guess: poprzednie rozwiązanie, żeby kolejne klatki nie skakały.
     """
     from scipy.optimize import least_squares
@@ -198,7 +199,7 @@ def hold(pose, grip, ahead, over=(0, 0, 1), left=None, guess=None, frame=None, f
     own = lambda f, u: np.array([f, u, np.cross(f, u)]).T
     G = own(F, U)
 
-    def arm(side, wrist, turn, elbow, firm):
+    def arm(side, wrist, turn, elbow, firm, aside=2.0):
         bones = ["arm" + side, "fore" + side, "hand" + side]
         x0 = np.concatenate([(guess or pose).get(b, (0, 0, 0)) for b in bones]).astype(float)
         soft = np.concatenate([pose.get(b, (0, 0, 0)) for b in bones]).astype(float)
@@ -206,7 +207,7 @@ def hold(pose, grip, ahead, over=(0, 0, 1), left=None, guess=None, frame=None, f
         def miss(x):
             q = merge(pose, {b: tuple(x[3 * i:3 * i + 3]) for i, b in enumerate(bones)})
             hr, hp = reach(q, bones[2])
-            return np.concatenate([(hp - wrist) * 60, (hr - turn).ravel() * firm, (reach(q, bones[1])[1] - elbow) * 2.0, (x - soft) * .002, [max(0, x[3] + 4) * .3], x[6:9] * .012])
+            return np.concatenate([(hp - wrist) * 60, (hr - turn).ravel() * firm, (reach(q, bones[1])[1] - elbow) * aside, (x - soft) * .002, [max(0, x[3] + 4) * .3], x[6:9] * .012])
         s = least_squares(miss, x0, max_nfev=60)
         return {b: tuple(float(v) for v in s.x[3 * i:3 * i + 3]) for i, b in enumerate(bones)}
     cr, cp = reach(pose, "chest")
@@ -224,9 +225,12 @@ def hold(pose, grip, ahead, over=(0, 0, 1), left=None, guess=None, frame=None, f
         c, d = math.cos(math.radians(SLANT)), math.sin(math.radians(SLANT))
         thumb = F2 * c - np.cross(F2, U2) * d
         turn = own(thumb, U2) @ own(np.array([0, -1., 0]), unit([-1, 0, -.35])).T
-        return merge(out, bent(out, ".L", P + F * f + U * u + np.cross(U, F) * s - turn @ figure.PALM, turn, UNDER))
+        return merge(out, bent(out, ".L", P + F * f + U * u + np.cross(U, F) * s - turn @ figure.PALM, turn, under or UNDER))
     turn = own(F2, U2) @ (own(*axes) if fist else own(*figure.LEVEL) if tip else own(np.array([0, -1., 0]), unit([-1, 0, -.35]))).T
-    return merge(out, arm(".L", P + F * f + U * u + np.cross(U, F) * s - turn @ (figure.PINCH if tip else figure.PALM), turn, cp + cr @ np.array([.27, -.12, -.24]), 1.2))
+    # lewy łokieć: przy ładowaniu strzelb i przy rurze odchodzi od tułowia, żeby ręka nie szła przez brzuch
+    side = (np.array([.42, -.08, -.14]), .8, 20.0) if tip and pole else (np.array([.38, -.10, -.20]), 1.2, 10.0) if fist else (np.array([.27, -.12, -.24]), 1.2)
+    elbow = (cp + cr @ side[0], *side[1:])
+    return merge(out, arm(".L", P + F * f + U * u + np.cross(U, F) * s - turn @ (figure.PINCH if tip else figure.PALM), turn, *elbow))
 
 
 def motion(name, dur, k=1.0, each=None, over=None, flight=False, back=False):
@@ -369,9 +373,10 @@ def revolver_reload(A):
 
 
 FORE = (.230, -.022, 0, 0)  # lewa dłoń pod łożem dwururki
-NEAR = (.175, -.022, 0, 0)  # a przy noszeniu bliżej baskili
+NEAR = (.225, -.022, 0, 0)  # a przy noszeniu dalej od siebie, żeby przedramię szło obok brzucha
 ELBOW = (-.62, .12, -.85)   # prawy łokieć przy długiej broni: w bok i w dół, nigdy w poprzek piersi
 UNDER = (.30, .05, -1.0)    # lewy łokieć wisi pod lufą
+ASIDE = (1.0, .10, -.45)    # a przy noszeniu odchodzi w bok od tułowia
 SLANT = 40                  # o ile stopni lewa dłoń leży skośnie do łoża
 # postawa do strzału: lewym barkiem do przodu, kolba w dołku prawego barku, policzek przy kolbie
 BRACED = {"spine": (5, 0, -13), "chest": (6, -3, -21), "neck": (6, 0, 9), "head": (6, -8, 25)}
@@ -386,14 +391,14 @@ def broken(open_):
 
 def shotgun_anims(A):
     """Dwururka: noszenie w obu rękach, strzał z ramienia i ładowanie po złamaniu luf."""
-    low, high = ((-.160, -.200, 1.13), look(-24, 56)), ((-.15, -.24, 1.12), look(34, 52))
+    low, high = ((-.125, -.245, 1.19), look(-11, 63)), ((-.12, -.27, 1.13), look(34, 60))
     ready = {"arm.R": (4, 6, 0), "fore.R": (-60, 0, 20), "hand.R": (0, 0, 0), "arm.L": (-24, 4, 0), "fore.L": (-50, 0, -30), "hand.L": (0, 0, 0)}
 
     def carried(how, keep=None):
         last = [None]
 
         def over(q, p):
-            q = hold(merge(keep(q, p) if keep else q, ready), *how, left=NEAR, guess=last[0], frame=STAND, axes=figure.STOCK, pole=(-.70, .60, -.55))
+            q = hold(merge(keep(q, p) if keep else q, ready), *how, left=NEAR, guess=last[0], frame=STAND, axes=figure.STOCK, pole=(-.70, .60, -.55), under=ASIDE)
             last[0] = q
             return q
         return over
@@ -422,7 +427,7 @@ def shotgun_anims(A):
                           (.52, at((0, .0, -.012), -3)), (.72, aim)])
     # ładowanie: lufy opadają, puste łuski wypadają do tyłu, lewa ręka sięga do kieszeni i wkłada dwa naboje
     down = add(body, {"head": (20, 4, -4), "neck": (8, 0, 0), "chest": (2, 0, 8), "spine": (1, 0, 6)})
-    here = lambda up, open_, left, move=(0, 0, 0): merge(hold(down, np.array([-.13, -.27, 1.19]) + np.array(move), look(up, 24), left=left, guess=down, axes=figure.STOCK, pole=ELBOW), {"barrel": broken(open_)})
+    here = lambda up, open_, left, move=(0, 0, 0): merge(hold(down, np.array([-.12, -.33, 1.19]) + np.array(move), look(up, 24), left=left, guess=down, axes=figure.STOCK, pole=ELBOW), {"barrel": broken(open_)})
     fore = lambda o: (.215, -.022, 0, o)
     pocket = {"arm.L": (22, -12, 0), "fore.L": (-46, 0, -6), "hand.L": (-8, 0, 0)}
     load = lambda push: (.045 + push, .075 - push * .6, .012, 0)
@@ -541,7 +546,7 @@ def rifle_anims(A):
     down = add(body, {"head": (20, 4, -4), "neck": (8, 0, 0), "chest": (2, 0, 8), "spine": (1, 0, 6)})
 
     def here(up, left, tip=False, move=(0, 0, 0), cant=.25):
-        return hold(down, np.array([-.13, -.27, 1.20]) + np.array(move), look(up, 26), (cant, 0, 1), left=left and (*left, 0), guess=down, tip=tip, axes=figure.STOCK, pole=ELBOW)
+        return hold(down, np.array([-.12, -.34, 1.20]) + np.array(move), look(up, 26), (cant, 0, 1), left=left and (*left, 0), guess=down, tip=tip, axes=figure.STOCK, pole=ELBOW)
     fore, pocket = FORE[:3], {"arm.L": (22, -12, 0), "fore.L": (-46, 0, -6), "hand.L": (-8, 0, 0)}
     breech = lambda back: (.052 - back, .056 + back * .5, .010)
     keys = [(0, aim), (.26, here(10, fore)), (.38, here(16, fore, cant=.45)), (.60, merge(here(12, None), pocket)), (.72, merge(here(12, None), add(pocket, {"fore.L": (-7, 0, 0)})))]

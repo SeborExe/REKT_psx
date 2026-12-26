@@ -21,19 +21,30 @@ const SAVE_VERSION := 3
 const KEYS := {
 	"forward": [KEY_W, KEY_UP], "back": [KEY_S, KEY_DOWN], "left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT],
 	"run": [KEY_SHIFT], "aim": [KEY_CTRL, KEY_K], "action": [KEY_E, KEY_SPACE, KEY_ENTER], "reload": [KEY_R],
-	"turn_around": [KEY_Q], "inventory": [KEY_TAB, KEY_I], "map": [KEY_M], "cancel": [KEY_ESCAPE, KEY_BACKSPACE],
+	"turn_around": [KEY_Q], "inventory": [KEY_TAB, KEY_I], "map": [KEY_M], "cancel": [KEY_ESCAPE, KEY_BACKSPACE], "pause": [KEY_ESCAPE, KEY_BACKSPACE],
 	"next_weapon": [KEY_F], "knife": [KEY_1], "revolver": [KEY_2], "shotgun": [KEY_3], "pipe": [KEY_4], "rifle": [KEY_5], "axe": [KEY_6],
 }
+## Pad opisany jak ten z PlayStation: A to krzyżyk, B kółko, X kwadrat, Y trójkąt, BACK to Create, a START to Options.
 const PAD := {
 	"forward": [JOY_BUTTON_DPAD_UP], "back": [JOY_BUTTON_DPAD_DOWN], "left": [JOY_BUTTON_DPAD_LEFT], "right": [JOY_BUTTON_DPAD_RIGHT],
-	"run": [JOY_BUTTON_X], "action": [JOY_BUTTON_A], "reload": [JOY_BUTTON_Y], "aim": [JOY_BUTTON_RIGHT_SHOULDER],
-	"turn_around": [JOY_BUTTON_LEFT_SHOULDER], "inventory": [JOY_BUTTON_BACK], "map": [JOY_BUTTON_RIGHT_STICK], "cancel": [JOY_BUTTON_B, JOY_BUTTON_START],
-	"next_weapon": [JOY_BUTTON_LEFT_STICK],
+	"run": [JOY_BUTTON_X], "action": [JOY_BUTTON_A], "cancel": [JOY_BUTTON_B], "map": [JOY_BUTTON_Y],
+	"inventory": [JOY_BUTTON_START, JOY_BUTTON_TOUCHPAD], "pause": [JOY_BUTTON_BACK], "reload": [JOY_BUTTON_RIGHT_SHOULDER], "next_weapon": [JOY_BUTTON_LEFT_SHOULDER],
 }
 const PAD_AXES := {
 	"forward": [JOY_AXIS_LEFT_Y, -1.0], "back": [JOY_AXIS_LEFT_Y, 1.0], "left": [JOY_AXIS_LEFT_X, -1.0], "right": [JOY_AXIS_LEFT_X, 1.0],
-	"aim": [JOY_AXIS_TRIGGER_RIGHT, 1.0],
+	"aim": [JOY_AXIS_TRIGGER_RIGHT, 1.0], "turn_around": [JOY_AXIS_TRIGGER_LEFT, 1.0],
 }
+## Nazwy klawiszy i przycisków w tekstach: {nazwa}: [klawiatura, pad].
+const HINTS := {
+	"ok": ["Enter", "✕"], "act": ["Akcja", "✕"], "aim": ["Ctrl lub prawy przycisk myszy", "przytrzymaj R2"], "fire": ["E, Spacja lub lewy przycisk myszy", "✕"],
+	"swap": ["klawiszem F albo 1, 2, 3, 4", "przyciskiem L1"], "swap_pipe": ["klawiszem F, a rura ma też klawisz 4", "przyciskiem L1"],
+	"swap_rifle": ["klawiszem F, a strzelba ma też klawisz 5", "przyciskiem L1"], "swap_axe": ["klawiszem F, a siekiera ma też klawisz 6", "przyciskiem L1"],
+}
+
+signal device_changed  # gracz przesiadł się z klawiatury na pad albo z powrotem
+
+var pad := false   # ostatnio użyty był pad
+var dpad := false  # i to jego strzałki, które zawsze sterują po staremu
 
 # ustawienia
 var modern_controls := false
@@ -68,9 +79,11 @@ func _ready() -> void:
 		for button: JoyButton in PAD.get(action, []):
 			var b := InputEventJoypadButton.new()
 			b.button_index = button
+			b.device = -1  # dowolny podłączony pad
 			InputMap.action_add_event(action, b)
 		if PAD_AXES.has(action):
 			var m := InputEventJoypadMotion.new()
+			m.device = -1
 			m.axis = PAD_AXES[action][0]
 			m.axis_value = PAD_AXES[action][1]
 			InputMap.action_add_event(action, m)
@@ -81,6 +94,38 @@ func _ready() -> void:
 	fire.button_index = MOUSE_BUTTON_LEFT
 	InputMap.action_add_event("action", fire)
 	load_settings()
+
+
+func _input(event: InputEvent) -> void:
+	var button := event as InputEventJoypadButton
+	var stick := event as InputEventJoypadMotion
+	if button and button.pressed:
+		_device(true)
+		dpad = button.button_index in [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT] or dpad
+	elif stick and absf(stick.axis_value) > 0.5:
+		_device(true)
+		dpad = dpad and not stick.axis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y]
+	elif (event is InputEventKey or event is InputEventMouseButton) and event.is_pressed():
+		_device(false)
+		dpad = false
+
+
+func _device(is_pad: bool) -> void:
+	if pad != is_pad:
+		pad = is_pad
+		device_changed.emit()
+
+
+## Wstawia w tekst nazwy klawiszy albo przycisków, zależnie od tego, czym gra gracz.
+func keys(text: String) -> String:
+	for name: String in HINTS if "{" in text else {}:
+		text = text.replace("{%s}" % name, HINTS[name][int(pad)])
+	return text
+
+
+## Sterowanie jak w starych Resident Evil: lewo i prawo obracają postać.
+func tank() -> bool:
+	return not modern_controls or dpad
 
 
 func reset() -> void:

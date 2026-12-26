@@ -19,6 +19,7 @@ var _screen: TextureRect
 var _shader: ShaderMaterial
 var _fade := 0.0
 var _busy := false
+var _unplugged := false  # pad się rozłączył, więc gra sama robi pauzę
 var _leave := ""  # "dead", "title", "end" albo "jump", gdy konsola zaczyna od innego miejsca
 
 
@@ -51,6 +52,7 @@ func _ready() -> void:
 	console = Console.new(self)
 	add_child(console)
 	ui.console = console
+	Input.joy_connection_changed.connect(func(_device: int, connected: bool) -> void: _unplugged = _unplugged or Game.pad and not connected)
 	resized.connect(_fit)
 	_fit()
 	_run()
@@ -78,7 +80,8 @@ func _process(delta: float) -> void:
 			_inventory()
 		elif Input.is_action_just_pressed("map"):
 			_map()
-		elif Input.is_action_just_pressed("cancel"):
+		elif Input.is_action_just_pressed("pause") or _unplugged:
+			_unplugged = false
 			_pause()
 
 
@@ -115,8 +118,8 @@ func _title() -> bool:
 	var harbour := Harbour.new()
 	ui.add_child(harbour)
 	ui.art(ui, "res://assets/ui/logo.png", Rect2(6, 5, 200, 90))
-	ui.label(ui, "demo 1.6", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
-	ui.label(ui, "Strzałki: wybór     Enter: zatwierdź", Rect2(16, 224, 200, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_LEFT, 10)
+	ui.label(ui, "demo 1.7", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
+	ui.label(ui, "Strzałki: wybór     {ok}: zatwierdź", Rect2(16, 224, 200, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_LEFT, 10)
 	fade(1.0, 1.5)
 	var fresh := true
 	var entries := ["Nowa gra", "Wczytaj grę", "Opcje", "Sterowanie", "Wyjście"]
@@ -181,7 +184,7 @@ func _options() -> void:
 
 func _controls() -> void:
 	var shade := ui.window("STEROWANIE", Rect2(26, 12, 268, 216))
-	var rows: Array = Story.CONTROLS_MODERN if Game.modern_controls else Story.CONTROLS_TANK
+	var rows: Array = Story.CONTROLS_PAD if Game.pad else Story.CONTROLS_MODERN if Game.modern_controls else Story.CONTROLS_TANK
 	for i in rows.size():
 		var y := 51.0 + i * 170.0 / rows.size()
 		ui.title(shade, rows[i][0], Rect2(34, y, 122, 16), 12, Ui.GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
@@ -202,7 +205,7 @@ func _intro() -> void:
 		l.text = page
 		await fade(1.0, 0.8)
 		var t := 0.0
-		while t < 1.6 + page.length() * 0.045 and not ui.pressed("action"):
+		while t < 1.6 + page.length() * 0.045 and not (ui.pressed("action") or ui.pressed("cancel")):
 			t += get_process_delta_time()
 			await ui.frame()
 		if ui.pressed("cancel"):
@@ -869,7 +872,7 @@ func _item(spot: Dictionary) -> void:
 	if id == "sailor":
 		Game.loaded["revolver"] = 5
 		Game.give("ammo", 6)
-		await ui.say(["Obok leży jeszcze sześć nabojów." if gone else "W kieszeni znajduję jeszcze sześć nabojów.", "Celowanie: Ctrl lub prawy przycisk myszy.\nStrzał: E, Spacja lub lewy przycisk myszy."])
+		await ui.say(["Obok leży jeszcze sześć nabojów." if gone else "W kieszeni znajduję jeszcze sześć nabojów.", "Celowanie: {aim}.\nStrzał: {fire}."])
 	elif id == "pipe":
 		await ui.say(Story.LINES["pipe"])
 	elif id == "shotgun":
