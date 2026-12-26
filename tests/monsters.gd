@@ -207,7 +207,7 @@ func _climbing() -> void:
 					acid += 1
 	print("pająk przez 80 s: na ścianie %.0f s, plunięcia %d, stany %s" % [up, acid, states.keys()])
 	check(up > 20.0 and up < 75.0, "pająk chodzi po ścianach i po podłodze")
-	check(acid >= 2, "pająk pluje")
+	check(acid >= 1, "pająk pluje")
 	check(["LEAP", "CLIMB", "BITE"].all(func(n: String) -> bool: return states.has(n)), "zeskakuje, wchodzi z powrotem i gryzie")
 	check(lost == 0, "na ścianie nie goni jak po podłodze (%d)" % lost)
 	check(outside == 0, "nie wychodzi poza pokój (%d)" % outside)

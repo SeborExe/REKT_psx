@@ -277,6 +277,7 @@ func _register() -> void:
 		"duch": [["ghost", "notarget"], "", "przeciwnicy nie widzą bohatera", _ghost, none],
 		"noclip": [["przenikanie"], "", "bohater przechodzi przez ściany", _noclip, none],
 		"zdrowie": [["hp", "health"], "<1-100>", "ustawia zdrowie", _health, none],
+		"kieszenie": [["pockets"], "<8 do 12>", "ustawia liczbę miejsc w ekwipunku", _pockets, []],
 		"daj": [["give"], "<rzecz|bron|wszystko> [ile]", "dokłada rzecz do ekwipunku", _give, things],
 		"zabierz": [["take"], "<rzecz|wszystko>", "zabiera rzecz z ekwipunku", _remove, things],
 		"dodaj": [["spawn"], "<zombie|wieprz|rzeznik|scierwo|pajak> [ile]", "stawia przeciwnika przed bohaterem", _spawn, kinds],
@@ -371,6 +372,9 @@ func _give(args: Array) -> void:
 	var list: Array = [_thing(args[0])]
 	if args[0] in ["wszystko", "all"]:
 		list = Game.WEAPONS.keys().filter(func(w: String) -> bool: return w != "molotov") + ["ammo", "shells", "slugs", "bandage", "bottle", "pen"]  # jedno miejsce zostaje wolne, na przykład na koktajl
+		if Game.pockets < Game.MOST_POCKETS:
+			Game.add_pockets(Game.MOST_POCKETS)
+			say("Żeby się zmieściło, ekwipunek ma teraz %d miejsc" % Game.pockets)
 	elif args[0] in ["bron", "weapons"]:
 		list = Game.WEAPONS.keys() + ["ammo", "shells", "slugs"]
 	for item: String in list:
@@ -390,6 +394,13 @@ func _give(args: Array) -> void:
 	if Game.weapon == "" or Game.WEAPONS.has(list[0]) and list.size() == 1:
 		Game.weapon = list[0] if Game.WEAPONS.has(list[0]) else Game.weapon
 	w.player.hold(Game.weapon)
+
+
+func _pockets(args: Array) -> void:
+	if _world() == null:
+		return
+	Game.pockets = clampi(int(_number(args, 0, Game.pockets)), maxi(Game.POCKETS, Game.items.size()), Game.MOST_POCKETS)
+	say("Miejsca w ekwipunku: %d" % Game.pockets)
 
 
 func _remove(args: Array) -> void:

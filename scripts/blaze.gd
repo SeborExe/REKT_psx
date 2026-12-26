@@ -6,7 +6,7 @@ const RADIUS := 1.15
 const LASTS := 9.0
 const FADES := 2.0       # przez tyle ostatnich sekund przygasa
 const CATCH := 3.0       # tyle sekund płonie ten, kto wszedł w ogień
-const HEAT := 0.45       # i tyle życia traci na sekundę
+const HEAT := 0.75       # i tyle życia traci na sekundę
 const HURTS := 5         # tyle zabiera bohaterowi
 const EVERY := 0.8       # co tyle sekund
 

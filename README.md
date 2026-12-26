@@ -4,6 +4,8 @@ Survival horror w stylu Resident Evil 2 (1998) i Silent Hill (1999). Gracz przyp
 
 Gra obejmuje całe Salt Town z zewnątrz, odtworzone z mapy oryginalnego REKT z Minecrafta: 17 lokacji, plac z fontanną, park, altanka, pola, mostek i wyspa, na którą pływa się łódką. Do kilku budynków można wejść, reszta otworzy się w następnych etapach.
 
+Wersja 2.0 zmniejsza ekwipunek do 8 miejsc i wzmacnia koktajl. Cztery kolejne miejsca są zaślepione blachą i czekają na powiększenie ekwipunku (`Game.add_pockets()`, a do prób komenda `kieszenie 12` w konsoli). Naboje znalezione razem z bronią, na które nie ma miejsca, czekają tam, gdzie leżały. Przy łączeniu niebieska ramka znaczy, że rzeczy do siebie pasują, a czerwona, że nie, i od razu widać, co powstanie. Trafiony koktajlem traci teraz 1,7 punktu życia na sekundę, więc zwykły wieprz pada, zanim ogień zgaśnie, a rzeźnik ledwo to przeżywa. Ogień na ziemi też jest mocniejszy, ale nadal zabiera mniej niż połowę tego. Pająk nie klinuje się już między ławkami a ścianą kościoła, tylko przez nie przeskakuje.
+
 Wersja 1.9 dodaje łączenie przedmiotów i koktajl Mołotowa. W menu przedmiotu jest teraz „Połącz”: bandaż i whisky dają koktajl. Bierze się go do ręki jak broń (klawisz 7), a po naciśnięciu akcji leci łukiem do najbliższego celu i rozbija się o pierwszą rzecz, której dotknie. Trafiony przeciwnik płonie przez 8 sekund i traci po jednym punkcie życia na sekundę, czyli tyle, ile zabiera kula z rewolweru. Na ziemi przez 9 sekund zostaje ogień. Kto w niego wejdzie, płonie 3 sekundy i traci mniej niż połowę tego. Ogień parzy też bohatera. Kto spłonął, już nie wstaje.
 
 Wersja 1.8 dodaje butelkę whisky i jeszcze raz poprawia chwyt strzelb. Lewa ręka trzyma łoże od spodu, z prostym nadgarstkiem i łokciem obok tułowia. Butelkę pije się z ekwipunku. Przywraca 15 punktów zdrowia i na 45 sekund upija bohatera: obraz faluje i się dwoi, dźwięki są stłumione, a krok znosi na boki. Pijany męczy się o 20% wolniej, a ciosy zabierają mu o 10% mniej zdrowia. Druga butelka wydłuża ten stan do półtorej minuty. Kto przerwie bohaterowi przed ostatnim łykiem, ten nie zmarnuje mu butelki. Trzy butelki leżą w save roomie, w chacie rybackiej i w sklepie.
@@ -42,7 +44,7 @@ Wersja 0.4 poprawiła wygląd i walkę: nowe drzewa i altanka, chód i bieg z na
 
 ### Najprościej: gotowy plik, bez Godota
 
-1. Weź plik `REKT-demo-1.9-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`.
+1. Weź plik `REKT-demo-2.0-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`.
 2. Windows może pokazać niebieskie okno „System Windows ochronił ten komputer”, bo plik nie jest podpisany cyfrowo. Kliknij **Więcej informacji**, a potem **Uruchom mimo to**.
 
 ### Z kodu źródłowego, w Godocie

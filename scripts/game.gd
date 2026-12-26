@@ -17,7 +17,8 @@ const WEAPONS := {
 ## Co z czego powstaje. Kolejność nie ma znaczenia, a z każdej kupki schodzi jedna sztuka.
 const RECIPES := [["bandage", "bottle", "molotov"]]
 const DRUNK := 45.0       # ile sekund szumi w głowie po jednej butelce
-const POCKETS := 12       # miejsca w ekwipunku
+const POCKETS := 8        # miejsca w ekwipunku na początku gry
+const MOST_POCKETS := 12  # i po wszystkich powiększeniach
 const LOOSE := ["pen"]    # drobiazgi, które leżą w teczce i nie zajmują miejsca
 const SLOTS := 4          # miejsca na zapis gry
 const SAVE_VERSION := 3
@@ -62,6 +63,7 @@ var hp := MAX_HP
 var weapon := ""          # co bohater trzyma w ręku
 var loaded := {}          # broń: ile w niej nabojów
 var items: Array[String] = []
+var pockets := POCKETS    # ile miejsc ma teraz ekwipunek
 var counts := {}
 var docs: Array[String] = []  # przeczytane dokumenty, nie zajmują kieszeni
 var flags := {}
@@ -138,6 +140,7 @@ func reset() -> void:
 	loaded = {}
 	items = ["knife"]
 	counts = {"knife": 1}
+	pockets = POCKETS
 	weapon = "knife"
 	docs = []
 	flags = {}
@@ -149,7 +152,7 @@ func reset() -> void:
 
 ## Punkt, do którego wraca się po śmierci. Bez zapisu na dysku.
 func save_checkpoint(at: Vector3, yaw: float, least_hp := 60) -> void:
-	checkpoint = {"at": at, "yaw": yaw, "hp": maxi(hp, least_hp), "weapon": weapon, "loaded": loaded.duplicate(), "items": items.duplicate(), "counts": counts.duplicate(), "docs": docs.duplicate(), "flags": flags.duplicate(), "box": box.duplicate(), "played": played}
+	checkpoint = {"at": at, "yaw": yaw, "hp": maxi(hp, least_hp), "weapon": weapon, "loaded": loaded.duplicate(), "items": items.duplicate(), "pockets": pockets, "counts": counts.duplicate(), "docs": docs.duplicate(), "flags": flags.duplicate(), "box": box.duplicate(), "played": played}
 
 
 func restore_checkpoint() -> void:
@@ -157,6 +160,7 @@ func restore_checkpoint() -> void:
 	weapon = checkpoint["weapon"]
 	loaded = checkpoint["loaded"].duplicate()
 	items.assign(checkpoint["items"])
+	pockets = maxi(checkpoint.get("pockets", POCKETS), mini(items.size(), MOST_POCKETS))  # starsze zapisy miały 12 miejsc i nic z nich nie przepada
 	counts = checkpoint["counts"].duplicate()
 	docs.assign(checkpoint["docs"])
 	flags = checkpoint["flags"].duplicate()
@@ -207,7 +211,12 @@ func has(item: String) -> bool:
 
 
 func full() -> bool:
-	return items.size() >= POCKETS
+	return items.size() >= pockets
+
+
+## Dokłada miejsca w ekwipunku, na przykład za znalezioną torbę.
+func add_pockets(more: int) -> void:
+	pockets = clampi(pockets + more, POCKETS, MOST_POCKETS)
 
 
 ## Czy jest gdzie schować: nowa rzecz potrzebuje wolnego miejsca, chyba że trafia do teczki.
@@ -238,11 +247,16 @@ func recipe(a: String, b: String) -> String:
 	return ""
 
 
-## Łączy dwie rzeczy w trzecią. Zwraca false, gdy nie ma gdzie jej schować; wtedy niczego nie zużywa.
+## Czy da się je teraz połączyć: muszą do siebie pasować i musi być gdzie schować to, co powstanie.
+func can_combine(a: String, b: String) -> bool:
+	var made := recipe(a, b)
+	return made != "" and (fits(made) or counts.get(a, 0) == 1 or counts.get(b, 0) == 1)
+
+
+## Łączy dwie rzeczy w trzecią. Zwraca false, gdy się nie da; wtedy niczego nie zużywa.
 func combine(a: String, b: String) -> bool:
 	var made := recipe(a, b)
-	var frees: bool = counts.get(a, 0) == 1 or counts.get(b, 0) == 1
-	if made == "" or not (fits(made) or frees):
+	if not can_combine(a, b):
 		return false
 	take(a)
 	take(b)

@@ -77,6 +77,23 @@ def trunk():
     save(to_image(p.picture()), "skrzynia")
 
 
+def blanks():
+    """Zardzewiałe blachy na miejsca, których ekwipunek jeszcze nie ma. O 1 px układu większe od przegródki."""
+    for name, w, h, seed in (("zaslepka", 63, 37, 21), ("zaslepka_skrzyni", 46, 36, 22)):
+        w, h = 2 * w + 4, 2 * h + 4
+        p = Plate(h, w, seed)
+        d = box(h, w, (2, 2, w - 4, h - 4), 4)
+        p.color *= .62
+        p.height -= 4 * step(d, -3, 0)
+        p.edge = np.minimum(p.edge, np.abs(d))
+        for x in (11, w - 11):
+            for y in (11, h - 11):
+                p.rivet(x, y, 4.0)
+        p.scratch(14)
+        p.wear(1.35, .8)
+        save(to_image(p.picture(ambient=.26), step(-d, -.6, .8)), name)
+
+
 def backdrop():
     """Ciemna, zardzewiała blacha pod listy, opcje i zapisy."""
     p = Plate(H, W, 7)
@@ -169,5 +186,5 @@ def glow():
 
 
 os.makedirs(OUT, exist_ok=True)
-for make in (inventory, trunk, backdrop, frame, paper, stroke, glow):
+for make in (inventory, trunk, blanks, backdrop, frame, paper, stroke, glow):
     make()

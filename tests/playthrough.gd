@@ -13,6 +13,8 @@ const ROUTE := ["journal", "pipe", "sailor", "hut", "ladder", "hatch", "shop", "
 	"mine", "salt", "field", "house16", "bridge", "barn13", "hay", "well", "priest", "chained", "stairs", "villa", "grave", "boat", "tomb", "cross", "boat_back", "church"]
 ## Najkrótsza droga gracza, który nie zagląda wszędzie: --quick.
 const QUICK := ["pipe", "sailor", "hut", "house5", "cart", "shop", "town_hall", "stall", "axe", "mayor", "stairs", "church"]
+const NEEDED := ["revolver", "ammo", "crowbar", "shop_key", "clock_hand", "church_key", "shotgun", "shells"]  # po te rzeczy bot wróci, gdy nie ma na nie miejsca
+const KEY_THINGS := ["revolver", "crowbar", "shop_key", "clock_hand", "church_key"]  # bez tych nie ma przejścia
 const GUNS := ["revolver", "shotgun", "rifle"]
 const INSIDE := {
 	"chata": ["crowbar", "note", "hut_ammo", "hut_ladder", "hut_bed", "hut_net"],
@@ -506,12 +508,91 @@ func spot(id: String) -> Dictionary:
 	return main.world.spots.filter(func(q: Dictionary) -> bool: return q["id"] == id)[0]
 
 
-## Kto zebrał wszystko, ma pełne kieszenie. Najłatwiej zwolnić miejsce, wypijając whisky.
+## Kto zebrał wszystko, ma pełne kieszenie. Najłatwiej zwolnić miejsce, wypijając whisky, a po rzecz niezbędną warto pójść do skrzyni.
 func _make_room(item: String) -> void:
 	while not Game.fits(item) and Game.has("bottle") and main.world.player.state == Player.State.FREE:
 		main.world.player.drink()
 		await wait(3.2)
 		print("whisky na zwolnienie miejsca, zostało %d" % Game.counts.get("bottle", 0))
+	if not Game.fits(item) and item in NEEDED and tour.is_empty():
+		await _errand()
+	if not Game.fits(item):
+		print("nie zabiera: %s, ma %s" % [item, Game.items])
+
+
+## Rzeczy, które można zostawić, od najmniej potrzebnej.
+func _surplus() -> Array:
+	var out := []
+	if Game.has("axe") or Game.has("pipe"):
+		out.append("knife")
+	if Game.has("axe"):
+		out.append("pipe")
+	for gun: String in ["rifle", "shotgun"]:
+		if Game.has(gun) and ammo_left(gun) == 0:
+			out.append(gun)
+		elif Game.counts.has(Game.WEAPONS[gun]["ammo"]) and not Game.has(gun):
+			out.append(Game.WEAPONS[gun]["ammo"])
+	return out.filter(Game.has)
+
+
+## Wychodzi z budynku, zanosi zbędne rzeczy do skrzyni w domu przy zboczu i wraca w to samo miejsce.
+func _errand() -> void:
+	var things := _surplus()
+	var room := World.room_name(main.world.player.position)
+	print("do skrzyni z %s: %s" % [room, things])
+	if things.is_empty() or room not in ["chata", "sklep", "burmistrz", ""]:
+		return
+	if room != "":
+		await _pass(main.world.spots.filter(func(s: Dictionary) -> bool: return s.get("room", "") == room and s.has("exit"))[0]["id"])
+	await _pass("stairs")
+	await _open_trunk()
+	var at := Vector2i.ZERO
+	for item: String in things:
+		var to := Ui.cell_of(Game.items.find(item))
+		for i in absi(to.x - at.x):
+			await tap("right" if to.x > at.x else "left")
+		for i in absi(to.y - at.y):
+			await tap("back" if to.y > at.y else "forward")
+		at = to
+		await tap("action")
+		await check(Game.box.has(item) and not Game.has(item), "zostawiono w skrzyni: " + item)
+	await tap("cancel")
+	await _settle()
+	await _pass("room_door")
+	if room != "":
+		await _pass(main.world.spots.filter(func(s: Dictionary) -> bool: return s.get("room", "") == "" and s.get("door", "") == room)[0]["id"])
+
+
+## Przechodzi przez drzwi: idzie do nich, otwiera i rozgląda się w nowym miejscu.
+func _pass(door: String) -> void:
+	var from := World.room_name(main.world.player.position)
+	for i in 6:
+		await travel(spot(door)["at"])
+		await use(spot(door)["at"])
+		await wait(0.4)
+		if main._busy:
+			break
+		await fight()
+	await skip_text()
+	while World.room_name(main.world.player.position) == from:
+		await wait(0.05)
+	await _settle()
+	_build_nav(World.room_name(main.world.player.position))
+
+
+func _open_trunk() -> void:
+	await travel(spot("trunk")["at"])
+	await shot("skrzynia")
+	await use(spot("trunk")["at"])
+	await wait(0.6)
+	while Game.flags.get("trunk", false) and not main.ui.modal:
+		await wait(0.05)
+	for i in 6:
+		if main.ui.get_children().any(func(n: Node) -> bool: return n is TextureRect and n.texture.resource_path.ends_with("skrzynia.png")):
+			break
+		await tap("action")
+		await wait(0.1)
+	await wait(0.3)
 
 
 func visit(id: String) -> void:
@@ -522,8 +603,8 @@ func visit(id: String) -> void:
 	var taken: bool = Game.flags.get(id, false)
 	if s.has("item") and not taken:
 		await _make_room(s["item"])
-	if s.has("clock"):
-		await _make_room("church_key")
+	if id == "letter" and not taken:
+		await _make_room("shop_key")
 	for i in 4:  # po drodze mogło coś przeszkodzić
 		await use(at)
 		await wait(0.3)
@@ -561,7 +642,7 @@ func visit(id: String) -> void:
 			await tap("action")
 			await wait(0.3)
 	if s.has("item") and not taken:
-		var refused: bool = s["item"] == "bottle" and not Game.fits("bottle")  # bez butelki do wypicia nie ma jak zwolnić miejsca
+		var refused: bool = s["item"] not in KEY_THINGS and not Game.fits(s["item"])  # nabojów czasem nie ma za co wymienić
 		await check(refused or Game.flags.get(id, false), "zabrano: " + id)
 	if s.has("doc") and not taken:
 		await check((id if s["doc"] is bool else s["doc"]) in Game.docs, "przeczytano: " + id)
@@ -700,36 +781,30 @@ func _refuge(room: String) -> void:
 	for id: String in [] if quick or not tour.is_empty() else ["suitcases", "books", "stove", "armchair", "radio", "bed"]:
 		await visit(id)
 	# skrzynia: przekłada pierwszą rzecz tam i z powrotem
-	Game.give("bandage", 1)
-	await travel(spot("trunk")["at"])
-	await shot("skrzynia")
-	await use(spot("trunk")["at"])
-	await wait(0.6)
-	while Game.flags.get("trunk", false) and not main.ui.modal:
-		await wait(0.05)
-	for i in 6:
-		if main.ui.get_children().any(func(n: Node) -> bool: return n is TextureRect and n.texture.resource_path.ends_with("skrzynia.png")):
-			break
-		await tap("action")
-		await wait(0.1)
-	await wait(0.3)
+	if Game.fits("bandage"):
+		Game.give("bandage", 1)
+	var before_box := Game.box.duplicate()
+	await _open_trunk()
 	var first: String = Game.items[0]
 	var amount: int = Game.counts[first]
 	await tap("action")
 	await check(Game.box.get(first, 0) == amount and not Game.has(first), "schowano do skrzyni: " + first)
-	for i in 3:
+	for i in 2 + Game.box.keys().find(first) % 3:  # trzecia kolumna kieszeni jest zaślepiona
 		await tap("right")
+	for i in Game.box.keys().find(first) / 3:
+		await tap("back")
 	await wait(0.2)
 	await shot("skrzynia_otwarta")
 	await tap("action")
-	await check(Game.box.is_empty() and Game.counts[first] == amount, "zabrano ze skrzyni: " + first)
-	await tap("left")
-	await tap("left")
-	await tap("action")
+	await check(Game.box == before_box and Game.counts[first] == amount, "zabrano ze skrzyni: " + first)
+	while not Game.box.size() > before_box.size():  # z powrotem do kieszeni i pierwsza lepsza rzecz do skrzyni
+		await tap("left")
+		if main.ui.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == Game.keys("{act}: schowaj")):
+			await tap("action")
 	await tap("cancel")
 	await _settle()
 	var stored := Game.box.duplicate()
-	await check(stored.size() == 1, "jedna rzecz zostaje w skrzyni: %s" % stored)
+	await check(stored.size() == before_box.size() + 1, "jedna rzecz zostaje w skrzyni: %s" % stored)
 	# bez pióra zeszyt nie zapisuje, a oba pióra leżą na stoliku obok
 	var had: int = Game.counts.get("pen", 0)
 	Game.counts.erase("pen")
@@ -764,7 +839,8 @@ func _refuge(room: String) -> void:
 	Game.reset()
 	await check(Game.load_game(1) and [Game.hp, Game.weapon, Game.loaded, Game.items, Game.counts, Game.docs, Game.flags] == before and Game.box == stored, "wczytanie oddaje ten sam stan")
 	for item: String in stored:
-		Game.retrieve(item)
+		if not before_box.has(item):
+			Game.retrieve(item)
 	if had:
 		Game.give("pen", had)
 	# wyjście

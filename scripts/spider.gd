@@ -31,6 +31,7 @@ var _at := Vector2.ZERO          # miejsce na niej: jak daleko od początku i ja
 var _heading := 0.0              # w którą stronę po niej idzie, 0: wzdłuż, PI / 2: w górę
 var _goal := Vector2.ZERO
 var _rest := 1.0                 # za ile sekund znów zaatakuje
+var _stall := 0.0                # od ilu sekund nie może ruszyć z miejsca
 var _perch := 0.0                # za ile sekund może znów wejść na ścianę
 var _whim := 2.0                 # za ile sekund wybierze nowe miejsce na ścianie
 var _hidden := 0.0               # od ilu sekund kamera go nie widzi
@@ -375,9 +376,15 @@ func _chase(player: Player, to_player: Vector3, dist: float, delta: float) -> vo
 		return
 	var goal := _way_to(player.global_position, delta)
 	turn_towards(goal, TURN * delta)
-	if dist > 1.15:
+	var going := dist > 1.15 or _path.size() > 1  # gracza zza ławki trzeba obejść, choćby był blisko
+	if going:
 		velocity = facing() * SPEED * clampf(facing().dot(global_position.direction_to(goal)), 0.0, 1.0)
-	play("walk" if dist > 1.15 else "idle", SPEED / 1.4, 0.15)
+	play("walk" if going else "idle", SPEED / 1.4, 0.15)
+	_stall = _stall + delta if going and get_position_delta().length() < 0.1 * SPEED * delta else 0.0
+	if _stall > 0.7:  # utknął za ławką, więc przez nią przeskakuje
+		_stall = 0.0
+		_jump(_landing(global_position), 0.5)
+		return
 	if _rest > 0.0 or not _open(player) or _ahead(player) < 0.75:
 		return
 	if dist < BITE_START:
@@ -481,16 +488,25 @@ func _leap_at(player: Player) -> void:
 	var gap := player.global_position - _spot
 	gap.y = 0.0
 	var to := player.global_position - gap.normalized() * 0.7
-	_jump(to if world.fits(to) else world.free_spot(to), 0.55)
+	_jump(_landing(to), 0.55)
 
 
 ## Zeskakuje pod ścianę bez ataku.
 func _hop(player: Player) -> void:
 	var to: Vector3 = _base(_wall, _at.x) + _wall["normal"] * 1.0
-	_jump(to if world.fits(to) else world.free_spot(to), 0.15)
+	to = _landing(to)
+	_jump(to, 0.15)
 	_done = true
 	_perch = 6.0
 	yaw = atan2(player.global_position.x - to.x, player.global_position.z - to.z)
+
+
+## Gdzie wylądować: nie w kącie między ławką a ścianą, z którego nie ma wyjścia.
+func _landing(to: Vector3) -> Vector3:
+	var open := world.open_spot(to)
+	if world.fits(to) and open.distance_to(to) < 0.3:
+		return to
+	return open if open != Vector3.INF else world.free_spot(to)
 
 
 func _jump(to: Vector3, high: float) -> void:

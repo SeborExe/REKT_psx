@@ -198,12 +198,12 @@ func _marker(parent: Node, rect: Rect2) -> Control:
 	return m
 
 
-func _aim(marker: Control, rect: Rect2) -> void:
+func _aim(marker: Control, rect: Rect2, color := Color(1.0, 0.16, 0.11)) -> void:
 	var k := 1.0 - exp(-get_process_delta_time() * 32.0)
 	marker.position = marker.position.lerp(rect.position, k)
 	marker.size = marker.size.lerp(rect.size, k)
 	(marker.get_child(0) as Control).size = (marker.size + Vector2(8, 8)) * 2.0
-	marker.modulate = Color(1.0, 0.16, 0.11) * (0.86 + 0.14 * sin(Time.get_ticks_msec() / 170.0))
+	marker.modulate = color * (0.86 + 0.14 * sin(Time.get_ticks_msec() / 170.0))
 	marker.modulate.a = 1.0
 
 
@@ -355,7 +355,7 @@ func _on_paper(l: Label) -> Label:
 ## Podniesienie przedmiotu: obraca się w ramce, a pod nim pytanie jak w Resident Evil.
 func offer(item: String, amount: int) -> bool:
 	if not Game.fits(item):
-		await say(["%s. Nie mam gdzie tego schować." % ITEMS[item]["name"]])
+		await no_room(item)
 		return false
 	var box := panel(Rect2(84, 48, 152, 116))
 	var glow := art(box, "res://assets/ui/poswiata.png", Rect2(4, 4, 144, 108))
@@ -369,6 +369,31 @@ func offer(item: String, amount: int) -> bool:
 	if yes:
 		Sfx.play("pickup")
 	return yes
+
+
+## Pełny ekwipunek: mówi, czego nie da się zabrać i co z tym zrobić.
+func no_room(item: String) -> void:
+	await say(["%s. Nie mam gdzie tego schować." % ITEMS[item]["name"],
+		"Mogę coś zużyć albo zostawić w kufrze, w domu przy zboczu." if Game.flags.get("trunk", false) else "Najpierw muszę coś zużyć, z czymś połączyć albo gdzieś zostawić."])
+
+
+## Gdzie leży k-te miejsce ekwipunku: osiem pierwszych w dwóch kolumnach, a dokładane po kolei w trzeciej, więc nic się wtedy nie przesuwa.
+static func cell_of(k: int) -> Vector2i:
+	return Vector2i(k % 2, floori(k / 2.0)) if k < Game.POCKETS else Vector2i(2, k - Game.POCKETS)
+
+
+## Odwrotnie: numer miejsca w danej kratce albo -1, gdy jest zaślepiona.
+static func pocket_at(c: Vector2i) -> int:
+	var k := c.y * 2 + c.x if c.x < 2 else Game.POCKETS + c.y
+	return k if k < Game.pockets else -1
+
+
+## Przynitowane blachy na miejscach, których ekwipunek jeszcze nie ma.
+func _sealed(parent: Node, path: String, spot: Callable) -> void:
+	for y in 4:
+		if pocket_at(Vector2i(2, y)) < 0:
+			var r: Rect2 = spot.call(Vector2i(2, y))
+			art(parent, path, r.grow(1.0))
 
 
 ## Przedmiot, który sam się obraca. turn["at"] to numer klatki, turn["speed"] ile klatek na sekundę.
@@ -620,7 +645,9 @@ func _pictogram(what: String, at: Vector2) -> Array:
 # --------------------------------------------------------------- ekwipunek ---
 ## Zwraca "docs" albo "map", gdy gracz wybrał zakładkę u góry, albo "". Pola zgadzają się z tools/ui/panels.py.
 func inventory() -> String:
-	const COLS := 3
+	const WHITE := Color(0.80, 0.82, 0.84)
+	const BLUE := Color(0.22, 0.58, 1.0)
+	const BAD := Color(1.0, 0.16, 0.11)
 	modal = true
 	Sfx.play("ui_ok")
 	await frame()
@@ -629,7 +656,8 @@ func inventory() -> String:
 	root.create_tween().tween_property(root, "modulate", Color.WHITE, 0.16)
 	title(root, "EKWIPUNEK", Rect2(8, 4, 102, 18), 14, RED, HORIZONTAL_ALIGNMENT_CENTER)
 	var tab := func(k: int) -> Rect2: return Rect2(116 + k * 67, 6, 63, 16)
-	var spot := func(k: int) -> Rect2: return Rect2(116 + k % COLS * 67, 27 + floorf(k / float(COLS)) * 40, 63, 37)
+	var spot := func(c: Vector2i) -> Rect2: return Rect2(116 + c.x * 67, 27 + c.y * 40, 63, 37)
+	_sealed(root, "res://assets/ui/zaslepka.png", spot)
 	var pens: int = Game.counts.get("pen", 0)
 	for t: Array in [[0, "Papiery", str(Game.docs.size()), not Game.docs.is_empty()], [1, "Mapa", "", true], [2, "Pióra", str(pens), pens > 0]]:
 		var r: Rect2 = tab.call(t[0])
@@ -649,11 +677,14 @@ func inventory() -> String:
 	var grid := Control.new()
 	root.add_child(grid)
 	var selected := 0
-	var marker := _marker(root, spot.call(0))
+	var marker := _marker(root, spot.call(cell_of(0)))
 	var result := ""
 	var rebuild := true
 	var joining := ""  # rzecz, do której gracz właśnie szuka pary
-	var paired := _marker(root, spot.call(0))
+	var paired := _marker(root, spot.call(cell_of(0)))
+	paired.modulate = WHITE
+	var outcome := art(root, "res://assets/items/molotov.png", Rect2(252, 206, 50, 27))
+	outcome.visible = false
 	paired.visible = false
 	while true:
 		if rebuild:
@@ -661,8 +692,7 @@ func inventory() -> String:
 			for n in grid.get_children():
 				n.queue_free()
 			for k in Game.items.size():
-				_cell(grid, spot.call(k), Game.items[k], Game.counts.get(Game.items[k], 0))
-		_aim(marker, tab.call(-1 - selected) if selected < 0 else spot.call(selected))
+				_cell(grid, spot.call(cell_of(k)), Game.items[k], Game.counts.get(Game.items[k], 0))
 		var c := Game.condition()
 		state.text = "PIJANY" if Game.drunk > 0.0 and c == 0 else ["DOBRY", "UWAGA", "ZAGROŻENIE"][c]
 		state.add_theme_color_override("font_color", STATE[c])
@@ -675,10 +705,29 @@ func inventory() -> String:
 		else:
 			about = [["Papiery", "Listy i notatki z miasteczka." if Game.docs else "Teczka jest pusta."], ["Mapa", "Salt Town i wszystko, co na niej zaznaczyłem."],
 				["Pióra", ITEMS["pen"]["about"] if pens else "Nie mam czym pisać. Bez pióra nie zapiszę gry."]][-1 - selected]
-		heading.text = about[0] if joining == "" else "Połącz: " + ITEMS[joining]["name"]
-		text.text = about[1] if joining == "" else ("Z czym?" if current in ["", joining] else "Z czym? " + ITEMS[current]["name"])
+		var made := Game.recipe(joining, current)
+		var match_ok := Game.can_combine(joining, current)
+		var color := BAD
+		outcome.visible = made != ""
+		if joining == "":
+			heading.text = about[0]
+			text.text = about[1]
+		elif current in ["", joining]:
+			color = WHITE
+			heading.text = ITEMS[joining]["name"]
+			text.text = "Z czym to połączyć?"
+		else:  # niebieska ramka: da się, czerwona: nie
+			color = BLUE if match_ok else BAD
+			heading.text = "%s + %s" % [_short(joining), _short(current)]
+			text.text = "Tego nie da się ze sobą połączyć."
+			if made != "":
+				outcome.texture = load("res://assets/items/%s.png" % made)
+				text.text = "Powstanie: " + ITEMS[made]["name"] + ("" if match_ok else ", ale nie ma miejsca.")
+		_shrink(heading, 14, 286.0 if hint.text == "" else 200.0)
+		text.add_theme_color_override("font_color", Color(0.55, 0.78, 1.0) if match_ok else CREAM)
+		_aim(marker, tab.call(-1 - selected) if selected < 0 else spot.call(cell_of(selected)), color)
 		if joining != "":
-			hint.text = Game.keys("{act}: połącz") if current not in ["", joining] else ""
+			hint.text = Game.keys("{act}: połącz") if match_ok else ""
 		else:
 			hint.text = "" if about[0] == "" or selected == -3 and pens == 0 else Game.keys("{act}: wybierz" if selected >= 0 else ("{act}: obejrzyj" if selected == -3 else "{act}: otwórz"))
 		_ecg.queue_redraw()
@@ -692,32 +741,17 @@ func inventory() -> String:
 			break
 		var move := Vector2i(int(pressed("right")) - int(pressed("left")), int(pressed("back")) - int(pressed("forward")))
 		if move != Vector2i.ZERO:
-			if selected < 0:  # z zakładki w dół do pierwszego rzędu, w górę do ostatniego
-				var col := -1 - selected
-				if move.y != 0:
-					selected = col if move.y > 0 else Game.POCKETS - COLS + col
-				else:
-					selected = -1 - posmod(col + move.x, COLS)
-			elif move.y != 0 and (selected + move.y * COLS < 0 or selected + move.y * COLS >= Game.POCKETS):
-				selected = -1 - selected % COLS
-			else:
-				selected = posmod(selected + move.x + move.y * COLS, Game.POCKETS)
+			selected = _step(selected, move)
 			Sfx.play("ui_move")
 		elif pressed("action") and joining != "":
-			if current == "":
+			if not Game.combine(joining, current):
 				Sfx.play("ui_back")
 				continue
-			var made := Game.recipe(joining, current)
-			var done := Game.combine(joining, current)
+			Sfx.play("tie")
 			joining = ""
 			paired.visible = false
 			rebuild = true
-			if done:
-				Sfx.play("tie")
-				selected = Game.items.find(made)
-				continue
-			text.text = "Nie mam gdzie tego schować." if made != "" else "Tego nie da się ze sobą połączyć."
-			await _read_answer(heading, hint)
+			selected = Game.items.find(made)
 		elif pressed("action") and selected < 0:
 			if selected == -3 and pens > 0:
 				Sfx.play("ui_ok")
@@ -730,7 +764,7 @@ func inventory() -> String:
 				Sfx.play("ui_back")
 		elif pressed("action") and current != "":
 			Sfx.play("ui_ok")
-			var choice := await _item_menu(current, spot.call(selected))
+			var choice := await _item_menu(current, spot.call(cell_of(selected)))
 			if choice == 0:
 				if current == "bottle" and Game.drunk <= Game.DRUNK:  # pije dopiero po zamknięciu ekwipunku, na oczach gracza
 					result = "drink"
@@ -744,8 +778,7 @@ func inventory() -> String:
 				await examine(current)
 			elif choice == 2:
 				joining = current
-				paired.position = (spot.call(selected) as Rect2).position
-				paired.modulate = Color(1.0, 0.8, 0.35)
+				paired.position = (spot.call(cell_of(selected)) as Rect2).position
 				paired.visible = true
 	if result == "":
 		Sfx.play("ui_back")
@@ -754,6 +787,27 @@ func inventory() -> String:
 	await frame()
 	modal = false
 	return result
+
+
+## Ruch po ekwipunku: na boki po kolei przez wszystkie miejsca, a w górę i w dół kolumnami, przez zakładki (ujemne numery).
+func _step(selected: int, move: Vector2i) -> int:
+	if selected < 0 and move.y == 0:
+		return -1 - posmod(-1 - selected + move.x, 3)
+	if selected >= 0 and move.y == 0:
+		var open := range(12).map(func(i: int) -> int: return pocket_at(Vector2i(i % 3, floori(i / 3.0)))).filter(func(k: int) -> bool: return k >= 0)
+		return open[posmod(open.find(selected) + move.x, open.size())]
+	if selected >= 0:
+		var to := cell_of(selected) + Vector2i(0, move.y)
+		var there := pocket_at(to) if to.y in range(4) else -1
+		return there if there >= 0 else -1 - to.x
+	var column := range(4).map(func(y: int) -> int: return pocket_at(Vector2i(-1 - selected, y))).filter(func(k: int) -> bool: return k >= 0)
+	if column.is_empty():  # nad zaślepioną kolumną schodzi się do sąsiedniej
+		column = range(4).map(func(y: int) -> int: return pocket_at(Vector2i(1, y)))
+	return column[0] if move.y > 0 else column[-1]
+
+
+func _short(item: String) -> String:
+	return ITEMS[item].get("short", ITEMS[item]["name"])
 
 
 ## Teczka: po lewej lista znalezionych dokumentów, po prawej początek wybranego.
@@ -850,6 +904,7 @@ func trunk() -> void:
 	var up := _tip(root, Vector2(302, 14), Vector2.UP)
 	var down := _tip(root, Vector2(290, 14))
 	var spot := func(c: Vector2i) -> Rect2: return Rect2((10 if c.x < COLS else 166) + c.x % COLS * 49, 27 + c.y * 39, 46, 36)
+	_sealed(root, "res://assets/ui/zaslepka_skrzyni.png", spot)
 	var at := Vector2i.ZERO  # kolumny od 0 do 2 to kieszenie, dalsze to skrzynia
 	var marker := _marker(root, spot.call(at))
 	var top := 0
@@ -864,18 +919,18 @@ func trunk() -> void:
 				c.queue_free()
 			for y in ROWS:
 				for x in COLS * 2:
-					var k := y * COLS + x if x < COLS else (y + top) * COLS + x - COLS
+					var k := pocket_at(Vector2i(x, y)) if x < COLS else (y + top) * COLS + x - COLS
 					var list: Array = Game.items if x < COLS else stored
-					if k < list.size():
+					if k >= 0 and k < list.size():
 						_cell(grid, spot.call(Vector2i(x, y)), list[k], Game.counts.get(list[k], 0) if x < COLS else Game.box[list[k]])
 		_aim(marker, spot.call(at))
 		var inside := at.x >= COLS
 		for i in 2:
 			heads[i].modulate = Color(1.0, 0.32, 0.24) if inside == (i == 1) else FAINT
-		full.text = "%d / %d" % [Game.items.size(), Game.POCKETS]
+		full.text = "%d / %d" % [Game.items.size(), Game.pockets]
 		up.visible = top > 0
 		down.visible = top + ROWS < rows
-		var index := (at.y + top) * COLS + at.x - COLS if inside else at.y * COLS + at.x
+		var index := (at.y + top) * COLS + at.x - COLS if inside else pocket_at(at)
 		var from: Array = stored if inside else Game.items
 		var current: String = from[index] if index < from.size() else ""
 		heading.text = ITEMS[current]["name"] if current != "" else ""
@@ -895,6 +950,8 @@ func trunk() -> void:
 				at.y = clampi(at.y, 0, ROWS - 1)
 				rebuild = true
 			at.y = posmod(at.y, ROWS)
+			while at.x < COLS and pocket_at(at) < 0:  # przeskakuje zaślepione miejsca
+				at = Vector2i(posmod(at.x + move.x, COLS * 2), posmod(at.y + move.y, ROWS))
 		elif pressed("action") and current != "":
 			if not inside:
 				Game.store(current)
@@ -1118,7 +1175,6 @@ func ending() -> void:
 
 ## Odpowiedź bohatera stoi pod ekwipunkiem, dopóki gracz jej nie zamknie.
 func _read_answer(heading: Label, hint: Label) -> void:
-	heading.text = heading.text.trim_prefix("Połącz: ")
 	hint.text = ""
 	Sfx.play("ui_back")
 	await frame()
@@ -1134,7 +1190,7 @@ func _item_menu(item: String, cell: Rect2) -> int:
 		verb = "Załaduj" if Game.weapon == item and not Game.melee() and not Game.thrown() else "Do ręki"
 	elif AMMO.has(item):
 		verb = "Załaduj"
-	var x := cell.position.x - 78 if cell.position.x > 220 else cell.end.x + 3
+	var x := cell.position.x - 78 if cell.position.x > 220 else minf(cell.end.x + 3, SIZE.x - 78)
 	var box := panel(Rect2(x, clampf(cell.position.y - 2, 27, 124), 76, 60))
 	var smear := art(box, "res://assets/ui/smuga.png", Rect2(6, 6, 66, 17))
 	smear.stretch_mode = TextureRect.STRETCH_SCALE

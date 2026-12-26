@@ -10,7 +10,7 @@ const MAP_ORIGIN := Vector2(644, 638)  # fontanna, środek świata
 const MAP_SCALE := 0.16                # metry na piksel mapy
 const FIRES := 6         # tyle ognisk naraz zna shader tła
 const BURNS := 8.0       # tyle sekund płonie ten, w kogo trafiła butelka
-const HEAT := 1.0        # i tyle życia traci na sekundę
+const HEAT := 1.7        # i tyle życia traci na sekundę
 const SHADOWS := 6
 const AWAKE_RANGE := 30.0              # dalsze postacie stoją w miejscu
 const RIFLE := 6.0                     # tyle strzałów z rewolweru jest warta kula ze strzelby myśliwskiej
@@ -179,6 +179,7 @@ func _build_paths(list: Array) -> void:
 	for room: Dictionary in data()["rooms"].values():
 		var o := vec(room["offset"])
 		_paths[room["name"]] = _grid(Rect2(o.x - 12.0, o.z - 12.0, 24, 24), CELL / 2.0, GIRTH_INDOORS, list)
+		_wall_off(_paths[room["name"]], Vector2(room["start"][0], room["start"][1]))
 
 
 func _grid(area: Rect2, cell: float, girth: float, list: Array) -> AStarGrid2D:
@@ -198,22 +199,45 @@ func _grid(area: Rect2, cell: float, girth: float, list: Array) -> AStarGrid2D:
 	return grid
 
 
+## Zostawia tylko to, dokąd da się dojść od wejścia. Bez tego za najbliższe wolne miejsce uchodziłaby pustka za ścianą albo kąt za ławką.
+func _wall_off(grid: AStarGrid2D, start: Vector2) -> void:
+	var first := _open_cell(grid, Vector3(start.x, 0, start.y))
+	if first == Vector2i.MAX:
+		return
+	var reached := {}
+	var queue: Array[Vector2i] = [first]
+	while queue:
+		var q: Vector2i = queue.pop_back()
+		if reached.has(q) or not grid.is_in_boundsv(q) or grid.is_point_solid(q):
+			continue
+		reached[q] = true
+		for side: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			queue.append(q + side)
+	grid.fill_solid_region(grid.region)
+	for q: Vector2i in reached:
+		grid.set_point_solid(q, false)
+
+
 ## Droga przez miasteczko albo pokój jako kolejne punkty. Pusta, gdy jej nie ma.
 func route(from: Vector3, to: Vector3) -> PackedVector2Array:
 	var grid: AStarGrid2D = _paths[World.room_name(from)]
 	var a := _open_cell(grid, from)
 	var b := _open_cell(grid, to)
+	if a == Vector2i.MAX:  # wcisnął się w kąt za ławką, więc szuka wyjścia dalej
+		a = _open_cell(grid, from, 9)
+	if b == Vector2i.MAX:
+		b = _open_cell(grid, to, 9)
 	if a == Vector2i.MAX or b == Vector2i.MAX:
 		return []
 	return grid.get_point_path(a, b)
 
 
 ## Najbliższe wolne oczko siatki, z którego da się gdzieś dojść.
-func _open_cell(grid: AStarGrid2D, p: Vector3) -> Vector2i:
+func _open_cell(grid: AStarGrid2D, p: Vector3, reach := 3) -> Vector2i:
 	var c := Vector2i((Vector2(p.x, p.z) / grid.cell_size).round())
 	var near: Array[Vector2i] = []
-	for x in range(-3, 4):
-		for y in range(-3, 4):
+	for x in range(-reach, reach + 1):
+		for y in range(-reach, reach + 1):
 			var q := c + Vector2i(x, y)
 			if grid.is_in_boundsv(q) and not grid.is_point_solid(q):
 				near.append(q)
@@ -223,6 +247,13 @@ func _open_cell(grid: AStarGrid2D, p: Vector3) -> Vector2i:
 		if not pocket.has(q) and not _is_pocket(grid, q, pocket):
 			return q
 	return Vector2i.MAX
+
+
+## Najbliższe miejsce, z którego da się dojść do reszty pokoju, albo Vector3.INF.
+func open_spot(from: Vector3) -> Vector3:
+	var grid: AStarGrid2D = _paths[World.room_name(from)]
+	var c := _open_cell(grid, from, 9)
+	return Vector3.INF if c == Vector2i.MAX else Vector3(c.x * grid.cell_size.x, 0, c.y * grid.cell_size.y)
 
 
 ## Kilka oczek zamkniętych między murkami, na przykład za ławką. Dopisuje je do pocket.

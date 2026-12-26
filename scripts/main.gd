@@ -133,7 +133,7 @@ func _title() -> bool:
 	var harbour := Harbour.new()
 	ui.add_child(harbour)
 	ui.art(ui, "res://assets/ui/logo.png", Rect2(6, 5, 200, 90))
-	ui.label(ui, "demo 1.9", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
+	ui.label(ui, "demo 2.0", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
 	ui.label(ui, "Strzałki: wybór     {ok}: zatwierdź", Rect2(16, 224, 200, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_LEFT, 10)
 	fade(1.0, 1.5)
 	var fresh := true
@@ -853,11 +853,16 @@ func _document(id: String, doc: String) -> void:
 		await ui.say(Story.LOOK[id + "_empty"])
 		return
 	await ui.say(Story.LOOK[id])
-	await ui.read(Story.DOCS[doc]["title"], Story.DOCS[doc]["pages"])
-	Game.docs.append(doc)
+	if doc not in Game.docs:
+		await ui.read(Story.DOCS[doc]["title"], Story.DOCS[doc]["pages"])
+		Game.docs.append(doc)
+		Sfx.play("pickup", -6.0)
+		ui.toast("Dokument trafia do teczki.")
+	if id == "letter" and not Game.fits("shop_key"):  # klucz spod listu poczeka, aż będzie na niego miejsce
+		await ui.say(Story.LOOK["letter_take"])
+		await ui.no_room("shop_key")
+		return
 	_done(id)
-	Sfx.play("pickup", -6.0)
-	ui.toast("Dokument trafia do teczki.")
 	if Story.PENS.has(id):
 		await ui.say(Story.LOOK[id + "_take"])
 		Game.give("pen")
@@ -874,6 +879,9 @@ func _document(id: String, doc: String) -> void:
 func _item(spot: Dictionary) -> void:
 	var id: String = spot["id"]
 	var gone: bool = id in ["sailor", "townsman"] and Game.flags.get("church_key", false)
+	if Game.flags.get("rest_" + id, false):
+		await _spare(id)
+		return
 	if Game.flags.get(id, false):
 		var now := id + ("_gone" if gone else "_empty")
 		await ui.say(Story.LOOK[now if Story.LOOK.has(now) else id])
@@ -891,17 +899,14 @@ func _item(spot: Dictionary) -> void:
 		return
 	if id == "sailor":
 		Game.loaded["revolver"] = 5
-		Game.give("ammo", 6)
 		await ui.say(["Obok leży jeszcze sześć nabojów." if gone else "W kieszeni znajduję jeszcze sześć nabojów.", "Celowanie: {aim}.\nStrzał: {fire}."])
 	elif id == "pipe":
 		await ui.say(Story.LINES["pipe"])
 	elif id == "shotgun":
 		Game.loaded["shotgun"] = 2
-		Game.give("shells", 6)
 		await ui.say(Story.LINES["shotgun"])
 	elif id == "rifle":
 		Game.loaded["rifle"] = 3
-		Game.give("slugs", 5)
 		await ui.say(Story.LINES["rifle"])
 	elif id == "axe":
 		await ui.say(Story.LINES["axe"])
@@ -910,6 +915,23 @@ func _item(spot: Dictionary) -> void:
 	elif id == "refuge_pens":
 		_repaint()
 		world.set_camera(world.camera_name)
+	if Story.SPARE.has(id):
+		await _spare(id)
+
+
+## Naboje znalezione razem z bronią. Gdy nie ma na nie miejsca, zostają tam, gdzie leżały.
+func _spare(id: String) -> void:
+	var item: String = Story.SPARE[id][0]
+	var amount: int = Story.SPARE[id][1]
+	var late: bool = Game.flags.get("rest_" + id, false)
+	if late and not await ui.offer(item, amount):
+		return
+	if not Game.fits(item):
+		Game.flags["rest_" + id] = true
+		await ui.no_room(item)
+		return
+	Game.give(item, amount)
+	Game.flags.erase("rest_" + id)
 
 
 ## Zagadka w salonie burmistrza. Pierwsza wizyta bez wskazówki tylko podpowiada, czego brakuje.

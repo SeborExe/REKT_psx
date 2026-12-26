@@ -226,6 +226,9 @@ const ROOMS := {
 	]},
 }
 
+## Naboje, które leżą razem z bronią: miejsce: [co, ile].
+const SPARE := {"sailor": ["ammo", 6], "shotgun": ["shells", 6], "rifle": ["slugs", 5]}
+
 ## Zombie w miasteczku. Pierwszy żeruje w altance i ma własną scenkę.
 const ZOMBIES := [
 	Vector2(762.1, 544.2), Vector2(845, 612), Vector2(643, 246), Vector2(664, 790), Vector2(1015, 445), Vector2(602, 835), Vector2(738, 200),

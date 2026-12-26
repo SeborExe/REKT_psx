@@ -34,6 +34,7 @@ func _ready() -> void:
 	await wait(0.5)
 	await _join()
 	await _direct()
+	await _roast()
 	await _ground()
 	await _miss()
 	await _others()
@@ -125,17 +126,15 @@ func _join() -> void:
 	await tap("action")
 	await tap("right")
 	await tap("right")
+	await wait(0.3)
 	await snap("polacz_zle")
+	check(_shows("Tego nie da się ze sobą połączyć."), "przy nabojach od razu widać, że się nie da")
 	await tap("action")
 	check(Game.counts == {"knife": 1, "bandage": 2, "bottle": 1, "ammo": 6}, "bandaża z nabojami nie da się połączyć")
-	await tap("action")
 	await tap("left")
-	await tap("left")
-	await tap("action")
-	await tap("forward")
-	await tap("action")
-	await tap("right")
+	await wait(0.3)
 	await snap("polacz")
+	check(_shows("Powstanie: Koktajl Mołotowa"), "przy whisky widać, co powstanie")
 	await tap("action")
 	await wait(0.2)
 	await snap("koktajl")
@@ -150,10 +149,45 @@ func _join() -> void:
 	Game.give("bottle", 2)
 	Game.take("molotov")
 	Game.counts["bandage"] = 2
-	Game.items.assign(["knife", "bandage", "bottle", "pipe", "axe", "revolver", "shotgun", "rifle", "ammo", "shells", "slugs", "crowbar"])
+	Game.items.assign(["knife", "bandage", "bottle", "pipe", "axe", "revolver", "ammo", "crowbar"])
+	check(Game.full() and not Game.fits("shotgun"), "osiem rzeczy to pełny ekwipunek")
 	check(not Game.combine("bandage", "bottle") and Game.counts["bandage"] == 2 and Game.counts["bottle"] == 2, "bez wolnego miejsca nic nie przepada")
 	Game.counts["bottle"] = 1
-	check(Game.combine("bandage", "bottle") and Game.items.size() == 12, "ostatnia butelka zwalnia miejsce dla koktajlu")
+	check(Game.combine("bandage", "bottle") and Game.items.size() == Game.POCKETS, "ostatnia butelka zwalnia miejsce dla koktajlu")
+
+
+	Game.add_pockets(2)
+	check(Game.pockets == 10 and Ui.cell_of(7) == Vector2i(1, 3) and Ui.cell_of(9) == Vector2i(2, 1) and Ui.pocket_at(Vector2i(2, 2)) == -1, "dwa dołożone miejsca otwierają trzecią kolumnę")
+	Game.items.append_array(["shotgun", "shells"])
+	Game.counts.merge({"shotgun": 1, "shells": 4})
+	Game.save_checkpoint(Vector3.ZERO, 0.0)
+	var saved := Game.checkpoint
+	Game.reset()
+	Game.checkpoint = saved
+	check(Game.pockets == Game.POCKETS, "nowa gra zaczyna z ośmioma")
+	Game.restore_checkpoint()
+	check(Game.pockets == 10, "zapis pamięta liczbę miejsc")
+	await tap("inventory")
+	await wait(0.3)
+	await tap("forward")
+	await tap("left")
+	await tap("back")
+	await wait(0.3)
+	await snap("dziesiec")
+	check(_shows(Ui.ITEMS["shotgun"]["name"]), "z zakładki Pióra schodzi się do trzeciej kolumny")
+	await tap("cancel")
+	await wait(0.3)
+	Game.checkpoint.erase("pockets")
+	Game.items.append("slugs")
+	Game.save_checkpoint(Vector3.ZERO, 0.0)
+	Game.checkpoint.erase("pockets")
+	Game.restore_checkpoint()
+	check(Game.pockets == 11 and Game.items.size() == 11, "ze starego zapisu nic nie przepada")
+	Game.pockets = Game.MOST_POCKETS
+
+
+func _shows(what: String) -> bool:
+	return main.ui.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == what)
 
 
 # --------------------------------------------------------------------- ogień ---
@@ -203,6 +237,28 @@ func _direct() -> void:
 	check(dead >= 4, "prosto w zombie: prawie zawsze go zabija")
 
 
+## Jeden koktajl prosto w wieprza: ma paść najpóźniej wtedy, gdy ogień zgaśnie, ale nie od samego trafienia.
+func _roast() -> void:
+	var dead := 0
+	var quick := 0
+	for i in 6:
+		var e := await _face("pig", 4.5, "still")
+		p.grace = 5.0
+		await _throw()
+		for k in 20:
+			if e.burning > 0.0:
+				break
+			await wait(0.05)
+		world.unseen = true
+		await wait(4.0)
+		quick += int(e.dead())
+		await wait(5.0)
+		world.unseen = false
+		dead += int(e.dead())
+	print("jeden koktajl zabił %d z 6 wieprzy, w tym %d w pierwszych 4 sekundach" % [dead, quick])
+	check(dead == 6 and quick == 0, "pełne wypalenie zabija zwykłego wieprza")
+
+
 func _ground() -> void:
 	var z := await _face("zombie", 9.0)
 	var life := z._life
@@ -215,7 +271,7 @@ func _ground() -> void:
 	z.position += Vector3(6, 0, 0)
 	await wait(4.0)
 	world.unseen = false
-	check(z.burning == 0.0 and z._life < life - 0.8 and z._life > life - 2.5, "i traci mniej: %.1f z %.1f" % [life - z._life, life])
+	check(z.burning == 0.0 and z._life < life - 0.8 and z._life > life - 3.2, "i traci mniej: %.1f z %.1f" % [life - z._life, life])
 
 
 func _miss() -> void:
@@ -249,6 +305,8 @@ func _others() -> void:
 		world.unseen = true
 		await wait(9.0)
 		world.unseen = false
+		if kind == "butcher":
+			check(not e.dead(), "rzeźnik przeżywa jeden koktajl")
 		check(caught and (e.dead() or life - e._life > 4.0), "%s: trafiony, stracił %.1f z %.1f życia" % [kind, life - e._life, life])
 
 
