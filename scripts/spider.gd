@@ -250,6 +250,7 @@ func _physics_process(delta: float) -> void:
 			_spot = _from.lerp(_to, k)
 			_lay = _lay_from.slerp(_wall_lay(), minf(1.0, k * 1.8))
 			if _timer == 0.0:
+				state = State.WALL
 				_stand_by()
 				_hunt()
 				_rest = maxf(_rest, 0.6)
@@ -412,7 +413,7 @@ func _stalk(player: Player, dist: float, delta: float) -> void:
 	if _hidden > 1.0:  # poza kadrem nie atakuje, tylko schodzi do gracza
 		_hop(player)
 	elif _hidden == 0.0 and dist < SPIT_RANGE and clear:
-		if randf() < 0.6 or dist < 1.0:
+		if randf() < 0.75 or dist < 1.0:
 			_start(State.SPIT, "spit")
 			Sfx.play("spider_hiss", -7.0, 1.35)
 		else:
@@ -620,6 +621,8 @@ func _suffer(worth: float, push: Vector3) -> void:
 	Sfx.play("spider_hurt", -2.0, randf_range(0.92, 1.12))
 	if state in [State.FALL, State.CLIMB, State.LEAP, State.RIGHT]:
 		return
+	if state == State.TO_WALL:  # trafiony w drodze do ściany zostaje na podłodze
+		_wall = {}
 	if state == State.DOWN:
 		play("squirm", 1.8, 0.1)
 		_timer = maxf(_timer, 0.4)

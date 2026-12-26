@@ -522,6 +522,8 @@ func visit(id: String) -> void:
 	var taken: bool = Game.flags.get(id, false)
 	if s.has("item") and not taken:
 		await _make_room(s["item"])
+	if s.has("clock"):
+		await _make_room("church_key")
 	for i in 4:  # po drodze mogło coś przeszkodzić
 		await use(at)
 		await wait(0.3)
@@ -559,7 +561,8 @@ func visit(id: String) -> void:
 			await tap("action")
 			await wait(0.3)
 	if s.has("item") and not taken:
-		await check(Game.flags.get(id, false), "zabrano: " + id)
+		var refused: bool = s["item"] == "bottle" and not Game.fits("bottle")  # bez butelki do wypicia nie ma jak zwolnić miejsca
+		await check(refused or Game.flags.get(id, false), "zabrano: " + id)
 	if s.has("doc") and not taken:
 		await check((id if s["doc"] is bool else s["doc"]) in Game.docs, "przeczytano: " + id)
 	if s.has("door"):

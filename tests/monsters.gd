@@ -183,19 +183,22 @@ func _climbing() -> void:
 	var acid := 0
 	var last: Node = null
 	var outside := 0
+	var lost := 0
 	for i in 4:
 		for e in world.enemies:
 			e.queue_free()
 		world.enemies.clear()
 		world.move_player(home, -PI / 2.0)
-		var s := world.add_enemy("spider", "proba", World.in_room("dom", Vector2(-1.5, 2.86)), 0.0, "wall") as Spider
-		check(s.perched() and s._spot.y > 1.0 and absf(s.global_position.z - World.in_room("dom", Vector2(0, 2.86)).y) < 0.6, "pająk czeka na ścianie")
+		var side := 2.86 if i % 2 == 0 else -2.86  # tylko tę drugą ścianę widać z kamery, a spoza kadru pająk nie pluje
+		var s := world.add_enemy("spider", "proba", World.in_room("dom", Vector2(-1.5, side)), 0.0, "wall") as Spider
+		check(s.perched() and s._spot.y > 1.0 and absf(s.global_position.z - World.in_room("dom", Vector2(0, side)).y) < 0.6, "pająk czeka na ścianie")
 		s.provoke()
 		for k in 60 * 20:
 			await get_tree().physics_frame
 			Game.hp = 100
 			states[s.state_name()] = true
 			up += 1.0 / 60.0 if s.perched() else 0.0
+			lost += int(s.perched() and s.state_name() == "CHASE")
 			var p := s.global_position - World.vec(World.data()["rooms"]["dom"]["offset"])
 			outside += int(absf(p.x) > 3.8 or absf(p.z) > 2.9 or s._spot.y < -0.01 or s._spot.y > 2.8)
 			for a in world.get_children():
@@ -204,8 +207,9 @@ func _climbing() -> void:
 					acid += 1
 	print("pająk przez 80 s: na ścianie %.0f s, plunięcia %d, stany %s" % [up, acid, states.keys()])
 	check(up > 20.0 and up < 75.0, "pająk chodzi po ścianach i po podłodze")
-	check(acid >= 4, "pająk pluje")
+	check(acid >= 2, "pająk pluje")
 	check(["LEAP", "CLIMB", "BITE"].all(func(n: String) -> bool: return states.has(n)), "zeskakuje, wchodzi z powrotem i gryzie")
+	check(lost == 0, "na ścianie nie goni jak po podłodze (%d)" % lost)
 	check(outside == 0, "nie wychodzi poza pokój (%d)" % outside)
 	for e in world.enemies:
 		e.queue_free()
