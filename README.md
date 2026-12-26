@@ -4,6 +4,8 @@ Survival horror w stylu Resident Evil 2 (1998) i Silent Hill (1999). Gracz przyp
 
 Gra obejmuje całe Salt Town z zewnątrz, odtworzone z mapy oryginalnego REKT z Minecrafta: 17 lokacji, plac z fontanną, park, altanka, pola, mostek i wyspa, na którą pływa się łódką. Do kilku budynków można wejść, reszta otworzy się w następnych etapach.
 
+Wersja 2.3.1 usuwa rzeźnika sprzed wielkiej willi. Pierwszy raz spotyka się go teraz w sklepie, gdy wychodzi z zaplecza. Przy willi zostało samo ścierwo.
+
 Wersja 2.3 dodaje krwawe ślady butów i naprawia bicie leżących. Kto wdepnie w kałużę krwi albo w świeży bryzg na ziemi, temu brudzą się buty i przez kilkanaście kroków zostawia odciski, każdy słabszy od poprzedniego. Po krwi pająka są zielone. Każdy ślad jest wyraźny przez 22 sekundy, a potem przez 8 blednie. Naraz jest ich najwyżej 64 i wszystkie rysują się jednym poleceniem (`scripts/footprints.gd`, `shaders/footprint.gdshader`). Zombie, wieprz i rzeźnik trafieni w chwili, gdy dopiero podnoszą się z ziemi, opadają teraz z powrotem tą samą drogą. Wcześniej każdy cios zaczynał animację od pozycji stojącej, więc w jednej klatce znajdowali się na nogach. Uderzony na ziemi nie zaczyna też od razu wstawać, a kto żerował na klęczkach, ten pada z klęczek.
 
 Wersja 2.2 dodaje truciznę, antidotum i plecak. Jad pająka często zatruwa: trafienie kwasem w 75 przypadkach na 100, ugryzienie w 60, a każde oparzenie w kałuży w 30. Zatruty traci punkt zdrowia co 5 sekund, idzie wolniej, brzegi ekranu fioletowieją, a w ekwipunku zdrowie jest fioletowe. Sama trucizna nie zabija i po dwóch i pół minuty mija. Leczy ją antidotum (fiolki stoją na półce z puszkami w save roomie i w chrzcielnicy w kościele) albo lekarstwo. Zatruty i ciężko ranny trzyma się lewą ręką za brzuch, gdy stoi, idzie i biegnie, a długą broń niesie wtedy w samej prawej ręce. Plecak stoi w domu burmistrza pod schodami za kratą. Dokłada dwa miejsca, sam żadnego nie zajmuje i od tej pory widać go na plecach.
@@ -50,7 +52,7 @@ Wersja 0.4 poprawiła wygląd i walkę: nowe drzewa i altanka, chód i bieg z na
 
 ### Najprościej: gotowy plik, bez Godota
 
-1. Weź plik `REKT-demo-2.3-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`.
+1. Weź plik `REKT-demo-2.3.1-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`.
 2. Windows może pokazać niebieskie okno „System Windows ochronił ten komputer”, bo plik nie jest podpisany cyfrowo. Kliknij **Więcej informacji**, a potem **Uruchom mimo to**.
 
 ### Z kodu źródłowego, w Godocie

@@ -264,14 +264,13 @@ const LATE := {
 		{"kind": "pig", "px": Vector2(756.6, 548.3), "mode": "feed", "yaw": -89.0, "camera": "altanka_zblizenie"},
 	],
 }
-## Potwory z dala od głównej drogi, dla tych, którzy zwiedzają całe miasteczko.
+## Potwory z dala od głównej drogi, dla tych, którzy zwiedzają całe miasteczko. Rzeźnika tu nie ma, bo pierwszy raz wychodzi dopiero z zaplecza sklepu.
 const MONSTERS := [
 	{"id": "basen_1", "kind": "meat", "px": Vector2(556, 918), "yaw": 0.0, "mode": "wander"},
 	{"id": "basen_2", "kind": "meat", "px": Vector2(540, 912), "yaw": 90.0, "mode": "wander"},
 	{"id": "mostek", "kind": "pig", "px": Vector2(752, 200), "yaw": 180.0, "mode": "feed"},
 	{"id": "kopalnia", "kind": "meat", "px": Vector2(545, 236), "yaw": 180.0, "mode": "feed"},
 	{"id": "kopalnia_2", "kind": "spider", "px": Vector2(562, 222), "yaw": 200.0, "mode": "wander"},
-	{"id": "willa_1", "kind": "butcher", "px": Vector2(1096, 372), "yaw": 0.0, "mode": "still"},
 	{"id": "willa_2", "kind": "meat", "px": Vector2(1118, 376), "yaw": 0.0, "mode": "wander"},
 ]
 
