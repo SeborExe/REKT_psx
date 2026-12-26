@@ -12,7 +12,10 @@ const WEAPONS := {
 	"revolver": {"holds": 6, "ammo": "ammo", "uses": 1, "clips": ""},
 	"shotgun": {"holds": 2, "ammo": "shells", "uses": 2, "clips": "long_"},
 	"rifle": {"holds": 3, "ammo": "slugs", "uses": 1, "clips": "long_", "shoot": "rifle_shoot", "reload": "rifle_reload"},
+	"molotov": {"holds": 1, "clips": "throw_", "aim_idle": "throw_idle", "shoot": "throw", "thrown": true},
 }
+## Co z czego powstaje. Kolejność nie ma znaczenia, a z każdej kupki schodzi jedna sztuka.
+const RECIPES := [["bandage", "bottle", "molotov"]]
 const DRUNK := 45.0       # ile sekund szumi w głowie po jednej butelce
 const POCKETS := 12       # miejsca w ekwipunku
 const LOOSE := ["pen"]    # drobiazgi, które leżą w teczce i nie zajmują miejsca
@@ -23,7 +26,7 @@ const KEYS := {
 	"forward": [KEY_W, KEY_UP], "back": [KEY_S, KEY_DOWN], "left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT],
 	"run": [KEY_SHIFT], "aim": [KEY_CTRL, KEY_K], "action": [KEY_E, KEY_SPACE, KEY_ENTER], "reload": [KEY_R],
 	"turn_around": [KEY_Q], "inventory": [KEY_TAB, KEY_I], "map": [KEY_M], "cancel": [KEY_ESCAPE, KEY_BACKSPACE], "pause": [KEY_ESCAPE, KEY_BACKSPACE],
-	"next_weapon": [KEY_F], "knife": [KEY_1], "revolver": [KEY_2], "shotgun": [KEY_3], "pipe": [KEY_4], "rifle": [KEY_5], "axe": [KEY_6],
+	"next_weapon": [KEY_F], "knife": [KEY_1], "revolver": [KEY_2], "shotgun": [KEY_3], "pipe": [KEY_4], "rifle": [KEY_5], "axe": [KEY_6], "molotov": [KEY_7],
 }
 ## Pad opisany jak ten z PlayStation: A to krzyżyk, B kółko, X kwadrat, Y trójkąt, BACK to Create, a START to Options.
 const PAD := {
@@ -227,6 +230,26 @@ func take(item: String, amount := 1) -> void:
 			next_weapon()
 
 
+## Co powstanie z dwóch rzeczy, albo "", gdy do siebie nie pasują.
+func recipe(a: String, b: String) -> String:
+	for r: Array in RECIPES:
+		if a != b and a in r.slice(0, 2) and b in r.slice(0, 2):
+			return r[2]
+	return ""
+
+
+## Łączy dwie rzeczy w trzecią. Zwraca false, gdy nie ma gdzie jej schować; wtedy niczego nie zużywa.
+func combine(a: String, b: String) -> bool:
+	var made := recipe(a, b)
+	var frees: bool = counts.get(a, 0) == 1 or counts.get(b, 0) == 1
+	if made == "" or not (fits(made) or frees):
+		return false
+	take(a)
+	take(b)
+	give(made)
+	return true
+
+
 ## Przekłada całą kupkę z ekwipunku do skrzyni i z powrotem. Naboje, które są w broni, w niej zostają.
 func store(item: String) -> void:
 	box[item] = box.get(item, 0) + counts.get(item, 0)
@@ -260,6 +283,11 @@ func next_weapon() -> void:
 ## Długa broń zajmuje obie ręce także w marszu.
 func two_handed() -> bool:
 	return weapon != "" and WEAPONS[weapon]["clips"] == "long_"
+
+
+## Koktajl: rzuca się nim i znika z ręki.
+func thrown() -> bool:
+	return weapon != "" and WEAPONS[weapon].get("thrown", false)
 
 
 ## Nóż, rura i siekiera: bez nabojów, za to trzeba podejść.

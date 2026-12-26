@@ -812,6 +812,18 @@ func near_point(from: Vector3) -> Vector3:
 	return Geometry3D.get_closest_point_to_segment(Vector3(from.x, global_position.y, from.z), global_position, global_position + along)
 
 
+func _singe(worth: float) -> void:
+	super(worth)
+	if state == State.WANDER:
+		state = State.CHASE
+	if not dead() and randf() < 0.22:
+		Sfx.play("zombie_hit", -5.0, randf_range(1.05, 1.25))
+
+
+func _tinder() -> Array:
+	return ["chest", "head", "hips", "arm.L", "arm.R", "thigh.L", "thigh.R"].filter(func(b: String) -> bool: return b not in _lost)
+
+
 func lying() -> bool:
 	return state in [State.FALL, State.DOWN, State.ROLL, State.DEAD]
 

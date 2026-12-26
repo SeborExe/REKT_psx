@@ -556,6 +556,16 @@ func near_point(from: Vector3) -> Vector3:
 	return Geometry3D.get_closest_point_to_segment(Vector3(from.x, global_position.y, from.z), global_position, aim_point() + (aim_point() - global_position) * 0.4)
 
 
+func _singe(worth: float) -> void:
+	super(worth)
+	if not dead() and randf() < 0.22:
+		_voice("pig_squeal", -6.0, randf_range(1.0, 1.15))
+
+
+func _tinder() -> Array:
+	return ["chest", "head", "hips", "belly", "arm.L", "arm.R", "thigh.L", "thigh.R"].filter(func(b: String) -> bool: return bone_index(b) >= 0)
+
+
 func lying() -> bool:
 	return state in [State.FALL, State.DOWN, State.DEAD]
 

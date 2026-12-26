@@ -329,6 +329,7 @@ def hero_anims(A):
     A.make("pickup", [(0, STAND), (.35, cr), (.8, cr), (1.15, STAND)])
     shotgun_anims(A)
     drink_anims(A)
+    throw_anims(A)
     knife_anims(A)
     pipe_anims(A)
     axe_anims(A)
@@ -476,6 +477,28 @@ def drink_anims(A):
         keys += [(2.02, sip(up(2, 4), 4, .03)), (2.24, hand(add(base, {"spine": (4, 0, 0), "chest": (4, 0, 0), "head": (14, 0, -10)}), (.17, -.26, 1.20), (-.10, -.30, 1.0), (-.5, -.6, .1))),
                  (2.36, merge(add(base, {"spine": (4, 0, 0), "chest": (3, 0, 0), "head": (12, 0, 10)}), hand(base, (.20, -.20, 1.10), (-.05, -.40, 1.0), (-.4, -.7, 0)))), (2.56, merge(add(base, {"head": (6, 0, 4)}), pocket)), (2.90, base)]
         A.make(name, keys)
+
+
+def throw_anims(A):
+    """Koktajl Mołotowa: zamach zza głowy i rzut łukiem. Kiedy butelka wylatuje z ręki, mówi Player.THROWN."""
+    unit = lambda v: np.array(v, float) / np.linalg.norm(v)
+    own = lambda f, u: np.array([f, u, np.cross(f, u)]).T
+
+    def hand(pose, at, neck, fingers, pole=(-.80, .25, -.35)):
+        N = unit(neck)
+        F = unit(np.array(fingers, float) - N * np.dot(fingers, N))
+        turn = own(N, F) @ own(np.array([0, -1., 0]), np.array([0, 0, -1.])).T
+        return merge(pose, bent(pose, ".R", np.array(at, float) - turn @ figure.PALM, turn, pole))
+    legs = {b: AIM[b] for b in AIM if b.split(".")[0] in ("thigh", "shin", "foot")}
+    stance = merge(STAND, legs, {"spine": (-2, 0, -8), "chest": (-3, 0, -14), "head": (2, 0, 20), "arm.L": (-66, -8, -4), "fore.L": (-22, 0, -8), "hand.L": (6, 0, 0)})
+    up = hand(stance, (-.34, .02, 1.60), (-.10, .10, 1.0), (.25, .75, .35))
+    back = hand(add(stance, {"spine": (-5, 0, -5), "chest": (-6, 0, -10), "head": (4, 0, 12), "arm.L": (-10, 0, 0), "thigh.R": (4, 0, 0), "shin.R": (8, 0, 0)}), (-.32, .24, 1.62), (-.10, .75, .70), (.20, .60, -.60))
+    fling = hand(add(stance, {"spine": (9, 0, 10), "chest": (10, 0, 20), "head": (-6, 0, -20), "arm.L": (34, -10, 0), "fore.L": (-20, 0, 0), "thigh.L": (-8, 0, 0), "shin.L": (8, 0, 0)}), (-.20, -.50, 1.70), (-.05, -.55, .85), (.10, -.80, -.45), (-.8, .1, -.4))
+    past = hand(add(stance, {"spine": (15, 0, 18), "chest": (14, 0, 32), "head": (-9, 0, -34), "arm.L": (56, -14, 0), "fore.L": (-26, 0, 0), "thigh.L": (-12, 0, 0), "shin.L": (12, 0, 0)}), (.08, -.44, 1.04), (.45, -.70, -.45), (.30, -.35, -.90), (-.8, -.1, .0))
+    lift = hand(add(stance, {"chest": (3, 0, 6), "head": (4, 0, -6)}), (-.30, -.30, 1.24), (.0, -.35, 1.0), (.55, -.75, .10), (-.7, .3, -.6))
+    A.make("throw_aim", [(0, STAND), (.16, lift), (.42, up)])
+    A.make("throw_idle", alive(up, 3.6, {"hips": (.5, 1.0, .8), "spine": (.8, .6, .8), "chest": (1.0, .6, .8), "head": (.8, .6, .8), "arm.L": (2, 1.2, 0), "arm.R": (1.2, .8, 0)}, 17))
+    A.make("throw", [(0, up), (.16, back), (.21, back), (.32, fling), (.44, past), (.56, past), (.95, STAND)])
 
 
 def knife_anims(A):
@@ -827,9 +850,9 @@ def dress(o, h):
     if o.get("armed"):
         at, left = SKELETON["hand.R"][1], SKELETON["hand.L"][1]
         stock, tubes = figure.shotgun(at, h.bones)
-        arms = {**figure.revolver(at, left, h.bones), "shotgun": stock, "shotgun_barrel": tubes, "pipe": figure.pipe(at, h.bones), "knife": figure.knife(at, h.bones), **figure.rifle(at, left, h.bones), "axe": figure.axe(at, h.bones), "bottle": figure.bottle(left, h.bones)}
+        arms = {**figure.revolver(at, left, h.bones), "shotgun": stock, "shotgun_barrel": tubes, "pipe": figure.pipe(at, h.bones), "knife": figure.knife(at, h.bones), **figure.rifle(at, left, h.bones), "axe": figure.axe(at, h.bones), "bottle": figure.bottle(left, h.bones), "molotov": figure.molotov(at, h.bones)}
         for n, part in arms.items():
-            atlas.add(part, {"revolver": 40, "revolver_drum": 30, "revolver_brass": 20, "revolver_round": 24, "rifle_round": 24, "knife": 24, "pipe": 40, "axe": 44, "rifle": 62, "bottle": 34}.get(n, 56))
+            atlas.add(part, {"revolver": 40, "revolver_drum": 30, "revolver_brass": 20, "revolver_round": 24, "rifle_round": 24, "knife": 24, "pipe": 40, "axe": 44, "rifle": 62, "bottle": 34, "molotov": 44}.get(n, 56))
     stumps = {}
     if o.get("limbs"):
         for s in (".L", ".R"):
@@ -925,6 +948,7 @@ def main(only):
             lying("shotgun", arms["shotgun"], arms["shotgun_barrel"], axes=figure.STOCK)
             for n in ("pipe", "rifle", "axe"):
                 lying(n, arms[n], axes={"axe": figure.HEFT, "rifle": figure.STOCK}.get(n, (figure.AHEAD, figure.OVER)))
+            lying("molotov", arms["molotov"], axes=(np.array([0, -1., 0]), np.array([0, 0, -1.])))
             lying("bottle", arms["bottle"], axes=(np.array([0, -1., 0]), np.array([0, 0, -1.])), hand="hand.L")
         print(name, "trójkąty:", len(body.data.polygons), "animacje:", len(arm.animation_data.nla_tracks), flush=True)
 

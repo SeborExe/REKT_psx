@@ -159,11 +159,12 @@ def bandage():
     bx(.35, -.22, -.17, .5, -.2, .17, r); bx(.255, -.22, -.075, .595, -.2, .075, r)
 
 
-def bottle():
+def bottle(corked=True):
     """Butelka whisky, taka sama jak w ręce bohatera: ciemne szkło, korek i pożółkła etykieta."""
     g, w, p = flat((0.085, 0.030, 0.006), .10, .05, .5), flat((0.26, 0.16, 0.08), .9, .5, .5), flat((0.44, 0.37, 0.24), .95, .3, .35)
     lathe((0, 0, -1.0), [(.0, 0), (.36, 0), (.41, .04), (.42, .12), (.42, 1.20), (.40, 1.32), (.30, 1.46), (.18, 1.56), (.155, 1.66), (.15, 2.02), (.18, 2.03), (.18, 2.12), (.14, 2.13)], g, 28)
-    lathe((0, 0, 1.12), [(.13, 0), (.14, .13), (.12, .16), (0, .16)], w, 18)
+    if corked:
+        lathe((0, 0, 1.12), [(.13, 0), (.14, .13), (.12, .16), (0, .16)], w, 18)
     front = [(.427 * math.sin(a / 5.6), -.427 * math.cos(a / 5.6)) for a in range(-7, 8)]
     n = len(front)
     kit.mesh([(x, y, z) for z in (-.72, .10) for x, y in front], [(i, i + 1, i + 1 + n, i + n) for i in range(n - 1)], p, "etykieta", True)
@@ -182,6 +183,16 @@ def bottle():
         for v in ob.data.vertices:
             q = turn @ v.co
             v.co = (.4285 * math.sin(q.x / .4285), -.4285 * math.cos(q.x / .4285), q.z)
+
+
+def molotov():
+    """Ta sama butelka, ale zamiast korka ma wciśnięty w szyjkę bandaż, na końcu osmalony."""
+    bottle(False)
+    wet, dry, burnt = flat((0.20, 0.13, 0.06), .55, .5, .5), flat((0.50, 0.46, 0.37), .95, .6, .35), flat((0.03, 0.025, 0.02), .95, .6, .5)
+    lathe((0, 0, .98), [(.14, 0), (.215, .03), (.225, .09), (.20, .15), (.155, .18), (.145, .24)], wet, 18)
+    path = [(0, 0, 1.12), (.03, -.02, 1.32), (.12, -.05, 1.46), (.26, -.08, 1.48), (.37, -.10, 1.38), (.43, -.11, 1.22), (.46, -.12, 1.04), (.52, -.13, .92)]
+    sweep(path[:3], .25, .08, wet, (0, 1, 0)); sweep(path[2:7], .24, .05, dry, (0, 1, 0)); sweep(path[6:], .19, .045, burnt, (0, 1, 0))
+    sweep([(-.02, .05, 1.14), (-.12, .06, 1.34), (-.24, .07, 1.36), (-.31, .08, 1.22)], .15, .04, dry, (0, 1, 0))
 
 
 def crowbar():
@@ -231,7 +242,7 @@ def clock_hand():
     lathe((-.72, -.05, 0), [(.13, 0), (.15, .03), (.15, .07), (.13, .10)], metal((0.42, 0.29, 0.09), .72, .3), 20, (0, 1, 0)); lathe((-.72, -.056, 0), [(.05, 0), (.05, .01)], flat((0.01, 0.01, 0.01)), 12, (0, 1, 0))
 
 
-ITEMS = {"bottle": (bottle, 14, 2.6), "crowbar": (crowbar, 12, 2.5), "shop_key": (shop_key, 16, 2.5), "church_key": (church_key, 16, 2.4), "clock_hand": (clock_hand, 14, 2.5), "revolver": (revolver, 14, 2.75), "shotgun": (shotgun, 14, 3.1), "shells": (shells, 24, 2.4), "rifle": (rifle, 14, 3.35), "slugs": (slugs, 24, 2.4), "axe": (axe, 14, 3.0), "knife": (knife, 14, 2.6), "pipe": (pipe, 14, 3.75), "ammo": (ammo, 28, 2.5), "book": (book, 22, 2.35), "pen": (pen, 10, 2.5), "bandage": (bandage, 24, 2.2)}
+ITEMS = {"molotov": (molotov, 14, 2.9), "bottle": (bottle, 14, 2.6), "crowbar": (crowbar, 12, 2.5), "shop_key": (shop_key, 16, 2.5), "church_key": (church_key, 16, 2.4), "clock_hand": (clock_hand, 14, 2.5), "revolver": (revolver, 14, 2.75), "shotgun": (shotgun, 14, 3.1), "shells": (shells, 24, 2.4), "rifle": (rifle, 14, 3.35), "slugs": (slugs, 24, 2.4), "axe": (axe, 14, 3.0), "knife": (knife, 14, 2.6), "pipe": (pipe, 14, 3.75), "ammo": (ammo, 28, 2.5), "book": (book, 22, 2.35), "pen": (pen, 10, 2.5), "bandage": (bandage, 24, 2.2)}
 TURNS, COLS = 24, 6
 ICON, ROOM = (120, 72), (110, 62)  # rozmiar ikony i miejsce, które ma w niej zająć przedmiot
 VIEW = (320, 240)

@@ -4,7 +4,7 @@ extends CharacterBody3D
 
 const ANIM_FPS := 30.0
 const LOOPS := ["idle", "idle_hurt", "walk", "run", "back", "turn", "limp", "aim_idle", "grabbed", "bite", "feed", "rush", "crawl", "crawl_idle", "sleep", "knife_idle", "pipe_idle",
-	"idle_tired", "long_idle", "long_idle_hurt", "long_idle_tired", "long_walk", "long_run", "long_back", "long_turn", "long_limp", "long_aim_idle", "charge", "fly", "lurk", "tumble", "squirm"]
+	"idle_tired", "long_idle", "long_idle_hurt", "long_idle_tired", "long_walk", "long_run", "long_back", "long_turn", "long_limp", "long_aim_idle", "throw_idle", "charge", "fly", "lurk", "tumble", "squirm"]
 const SHADER := preload("res://shaders/character.gdshader")
 const STIFFNESS := 190.0  # sprężyna, która cofa szarpniętą kość
 const DAMPING := 12.0

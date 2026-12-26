@@ -386,8 +386,8 @@ class Lathe:
         return human.Part(np.array(self.v), self.faces, self.faces, np.array(self.uv), W, self.im)
 
 
-def bottle(left, w):
-    """Butelka whisky w lewej ręce: szyjka wychodzi przy kciuku, więc przy piciu wskazuje usta."""
+def whisky():
+    """Malowana butelka: bursztynowe szkło, korek i etykieta."""
     im = np.zeros((48, 48, 3))
     y, x = np.mgrid[0:48, 0:48]
     im[:] = np.array([112, 58, 16]) * (.55 + .9 * np.exp(-((y - 12) / 7.0) ** 2))[..., None]  # bursztyn za szkłem
@@ -396,8 +396,32 @@ def bottle(left, w):
     paper = (x > 11) & (x < 26) & (y > 3) & (y < 40)
     im[paper] = np.array([188, 172, 132]) * .82
     im[paper & (y % 7 < 2) & (x > 13) & (x < 24)] = (62, 40, 28)
-    b = Lathe(left, Image.fromarray(np.clip(im + np.random.default_rng(8).normal(0, 3, (48, 48, 1)), 0, 255).astype(np.uint8)), (np.array([0, -1., 0]), np.array([0, 0, -1.])))
+    return im
+
+
+def bottle(left, w):
+    """Butelka whisky w lewej ręce: szyjka wychodzi przy kciuku, więc przy piciu wskazuje usta."""
+    b = Lathe(left, Image.fromarray(np.clip(whisky() + np.random.default_rng(8).normal(0, 3, (48, 48, 1)), 0, 255).astype(np.uint8)), (np.array([0, -1., 0]), np.array([0, 0, -1.])))
+    flask(b)
+    return b.part(w)
+
+
+def flask(b):
     b.loft([(-.085, 0, 0, .030, .030), (-.080, 0, 0, .035, .035), (.030, 0, 0, .036, .036), (.060, 0, 0, .030, .030), (.085, 0, 0, .015, .015), (.150, 0, 0, .0125, .0125), (BOTTLE, 0, 0, .0145, .0145)], 10, (0, 0, 48, 48))
+
+
+def molotov(at, w):
+    """Koktajl Mołotowa w prawej ręce: ta sama butelka, a z szyjki zwisa nasączony bandaż."""
+    im = np.zeros((48, 96, 3))
+    im[:, :48] = whisky()
+    y, x = np.mgrid[0:48, 0:48]
+    im[:, 48:] = np.array([172, 160, 134]) * (.72 + .22 * np.sin(y * .9) * np.cos(x * .5) + .12 * (y % 5 < 2))[..., None]
+    im[:, 48:60] *= np.array([.66, .52, .34])  # przy szyjce mokry od alkoholu
+    im[:, 88:] *= .30                          # koniec już osmalony
+    b = Lathe(at, Image.fromarray(np.clip(im + np.random.default_rng(9).normal(0, 4, (48, 96, 1)), 0, 255).astype(np.uint8)), (np.array([0, -1., 0]), np.array([0, 0, -1.])))
+    flask(b)
+    e = BOTTLE
+    b.loft([(e - .030, 0, 0, .0175, .0175), (e - .012, 0, 0, .021, .019), (e + .004, 0, 0, .0165, .0165), (e + .022, .004, .002, .019, .010), (e + .044, .013, .006, .023, .007), (e + .064, .026, .005, .020, .006), (e + .078, .038, .001, .011, .004)], 8, (48, 0, 48, 48))
     return b.part(w)
 
 

@@ -19,6 +19,12 @@ var _blocked := 0.0        # od ilu sekund coś nie daje mu iść
 var _detour := 0.0         # przez ile sekund obchodzi przeszkodę
 var _way := 1.0            # którą stroną
 var _push := Vector3.ZERO  # pęd kuli
+var burning := 0.0         # przez ile sekund będzie jeszcze płonął
+var _heat := 0.0           # ile życia traci wtedy na sekundę
+var _charred := 0.0        # jak bardzo jest już zwęglony, od 0 do 1
+var _flames: Flames
+var _alight: Array = []    # kości, z których biją płomienie
+var _sear := 0.0
 var _path: PackedVector2Array = []
 var _ponder := 0.0         # za ile sekund znów sprawdzi, którędy iść
 
@@ -72,6 +78,84 @@ func knock_over(_direction: Vector3) -> void:
 ## Koniec bez względu na to, ile zostało mu życia.
 func perish() -> void:
 	pass
+
+
+## Oparzenie: zabiera życie po trochu, bez krwi i bez przewracania. Kto spłonął, ten już nie wstanie.
+func _singe(worth: float) -> void:
+	if dead():
+		return
+	_life -= worth
+	if _life <= 0.0:
+		perish()
+
+
+## Zajmuje się ogniem. Dopóki płonie mocno, słabszy ogień niczego nie zmienia.
+func ignite(seconds: float, heat: float) -> void:
+	if burning > 0.0 and heat < _heat:
+		return
+	if burning <= 0.0:
+		_sear = 0.4
+	burning = maxf(burning, seconds)
+	_heat = heat
+	if _flames == null:
+		_flames = Flames.new()
+		world.add_child(_flames)
+		_alight = _tinder()
+		for bone: String in _alight:
+			_flames.add(global_position, (0.85 if bone == heart else 0.55) * clampf(radius / 0.28, 0.9, 1.4))
+	if not dead():
+		provoke()
+
+
+## Woła to świat co klatkę fizyki, bo każdy rodzaj przeciwnika ma własne _physics_process.
+func smoulder(delta: float) -> void:
+	if _flames == null:
+		return
+	burning = maxf(0.0, burning - delta * (2.0 if dead() else 1.0))  # na trupie ogień przygasa szybciej
+	_charred = minf(1.0, _charred + delta * _heat / 5.0)
+	material.set_shader_parameter("charred", _charred)
+	for i in _flames.count():
+		var at := bone_position(_alight[i]) - Vector3(0, 0.12, 0)
+		_flames.move(i, at + (world.camera.global_position - at).normalized() * radius)  # przed ciałem, a nie w jego środku
+	_flames.power = clampf(burning / 1.2, 0.0, 1.0) * clampf(0.55 + _heat * 0.6, 0.0, 1.0)
+	_flames.burn(delta)
+	if burning == 0.0:
+		_flames.queue_free()
+		_flames = null
+		return
+	_sear -= delta
+	if _sear <= 0.0:
+		_sear = 0.5
+		world.soot_smoke(bone_position(heart) + Vector3(0, 0.6, 0))
+		if not dead():
+			_singe(_heat * 0.5)
+			for bone: String in _alight:  # szarpie się z bólu
+				kick(bone, Vector3.UP, Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)), randf_range(1.5, 3.5))
+
+
+## Kości, z których biją płomienie.
+func _tinder() -> Array:
+	return [heart]
+
+
+## Czy butelka lecąca przez punkt p właśnie w niego trafiła.
+func touched_by(p: Vector3) -> bool:
+	if dead():
+		return false
+	var at := aim_point()
+	var flat := Vector2(p.x - at.x, p.z - at.z).length()
+	return flat < radius + 0.22 and p.y < 1.85 and p.y > -0.1 if upright() and touches_ground() else p.distance_to(at + Vector3.UP * aim_height()) < 0.55
+
+
+## Stoi albo leży na ziemi, więc dosięgnie go ogień z kałuży.
+func touches_ground() -> bool:
+	return true
+
+
+func _exit_tree() -> void:
+	if _flames:
+		_flames.queue_free()
+		_flames = null
 
 
 ## Puszcza gracza, jeśli go trzyma.

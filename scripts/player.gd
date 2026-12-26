@@ -49,10 +49,14 @@ const TIRELESS := 0.8      # a zmęczenie przychodzi wolniej
 ## Picie w sekundach animacji: kiedy widać butelkę, kiedy słychać korek i łyki i kiedy alkohol zaczyna działać.
 const BOTTLE := [0.38, 2.50]
 const SIPS := [[0.70, "cork"], [1.14, "gulp"], [1.42, "gulp"], [1.70, "gulp"]]
+const THROWN := 0.30       # po tylu sekundach zamachu butelka wylatuje z ręki
+const THROW_RANGE := 10.0  # tak daleko sama szuka celu
+const LOB := 6.0           # a bez celu leci na tyle metrów
 const PANTING := false     # głośny oddech wyłączony, dopóki nie będzie lepszego nagrania
 
 signal died
 signal fired(origin: Vector3, direction: Vector3, target: Enemy)
+signal threw(from: Vector3, to: Vector3)
 signal struck(target: Enemy, blow: String)  # cios dosięga celu albo jego miejsca
 
 var state := State.FREE
@@ -80,6 +84,9 @@ var _step := Vector3.ZERO  # krok ku celowi podczas ciosu
 var _tired := 0.0          # 0: wypoczęty, 1: bez tchu
 var _sip := 0              # ile dźwięków z SIPS już było
 var _daze := 0.0           # zegar chwiejnego kroku
+var _release := 0.0        # za ile sekund butelka wyleci z ręki
+var _spare := ""           # broń, do której wraca po ostatnim rzucie
+var _wick: Flames          # płonący bandaż w szyjce
 var _breath := 0.0         # za ile sekund następny oddech, który słychać
 
 
@@ -120,6 +127,7 @@ func _physics_process(delta: float) -> void:
 	_footsteps()
 	_breathe(delta)
 	_show_rounds()
+	_light_wick(delta)
 
 
 ## Nabój znika z palców, gdy wejdzie do komory, a następny pojawia się, gdy ręka się cofnie.
@@ -224,6 +232,8 @@ func _choose_weapon() -> bool:
 		if Input.is_action_just_pressed(w) and Game.has(w):
 			Game.weapon = w
 	hold(Game.weapon)
+	if not Game.thrown():
+		_spare = Game.weapon
 	if Game.weapon != before:
 		Sfx.play("draw", -7.0)
 	return Game.weapon != before
@@ -262,6 +272,8 @@ func _modern_input(delta: float, hurt: bool) -> float:
 
 func _start_aim() -> void:
 	state = State.AIM
+	if Game.thrown():
+		Sfx.play("lighter", -4.0)
 	play(_clip("aim"), 1.0, 0.1, true)
 	_timer = length_of(_clip("aim"))
 
@@ -297,6 +309,10 @@ func _aim(delta: float) -> void:
 		_start_aim()
 		return
 	var ready_to_fire := _track(delta)
+	if _release > 0.0:
+		_release = maxf(0.0, _release - delta)
+		if _release == 0.0:
+			_let_go()
 	_swing_weapon(delta)
 	if _timer > 0.0 or _cooldown > 0.0 or _charge > 0.0:
 		return
@@ -308,6 +324,10 @@ func _aim(delta: float) -> void:
 		_queued = 0.0
 		if Game.melee():
 			_attack()
+		elif Game.thrown():
+			_cooldown = length_of("throw")
+			_release = THROWN
+			play("throw", 1.0, 0.06, true)
 		elif Game.spend():
 			var heavy := Game.two_handed()
 			_cooldown = length_of(_clip("shoot")) if heavy else 0.55
@@ -319,6 +339,45 @@ func _aim(delta: float) -> void:
 		elif not _start_reload():
 			_cooldown = 0.3
 			Sfx.play("empty")
+
+
+## Butelka leci do celu, a bez celu kawałek przed siebie. Po ostatniej bohater wraca do poprzedniej broni.
+func _let_go() -> void:
+	var to := global_position + facing() * LOB
+	if _target:
+		to = _target.bone_position(_target.heart)
+		to += _target.velocity * maxf(0.28, wick().distance_to(to) / Firebomb.SPEED) * 0.8  # tam, gdzie zaraz będzie
+	Sfx.play("heave", -3.0, 1.15)
+	threw.emit(wick(), to)
+	_parts["molotov"].visible = false
+	Game.take("molotov")
+	if not Game.has("molotov") and Game.has(_spare):
+		Game.weapon = _spare
+
+
+## Koniec bandaża wystającego z butelki.
+func wick() -> Vector3:
+	var m: MeshInstance3D = _parts["molotov"]
+	var box := m.mesh.get_aabb()
+	var i := bone_index("hand.R")
+	return skeleton.global_transform * skeleton.get_bone_global_pose(i) * skeleton.get_bone_global_rest(i).affine_inverse() * Vector3(box.get_center().x, box.get_center().y, box.end.z)
+
+
+## Bandaż płonie tylko wtedy, gdy bohater szykuje się do rzutu.
+func _light_wick(delta: float) -> void:
+	var lit_up: bool = state == State.AIM and Game.thrown() and _parts["molotov"].visible and _timer < 0.25
+	if lit_up and _wick == null:
+		_wick = Flames.new()
+		world.add_child(_wick)
+		_wick.add(wick(), 0.30)
+		_wick.add(wick(), 0.18)
+	if _wick == null:
+		return
+	_wick.visible = lit_up
+	if lit_up:
+		_wick.move(0, wick() - Vector3(0, 0.03, 0))
+		_wick.move(1, wick() - Vector3(0, 0.05, 0))
+		_wick.burn(delta)
 
 
 ## Zaczyna cios: stojącego tnie albo wali rurą czy siekierą na przemian z prawej i z lewej, a leżącego i czołgającego się bije z góry.
@@ -418,7 +477,7 @@ func _track(delta: float) -> bool:
 	_target = null
 	if _manual > 0.0:
 		return true
-	var reach := AIM_RANGE if _timer > 0.0 else AUTO_RANGE
+	var reach := THROW_RANGE if Game.thrown() else (AIM_RANGE if _timer > 0.0 else AUTO_RANGE)
 	_target = world.closest_enemy(global_position, MELEE_RANGE if Game.melee() else reach)
 	if _target == null:
 		_target = world.closest_body(global_position, facing(), BODY_RANGE)
@@ -430,7 +489,7 @@ func _track(delta: float) -> bool:
 ## Pochyla ręce i głowę ku celowi: do stojącego odrobinę, do leżącego albo czołgającego się mocno, a do pająka na ścianie unosi.
 func _tilt(delta: float) -> void:
 	var want := 0.0
-	if state == State.AIM and _target and not Game.melee():  # nóż i rura mają osobny ruch w dół
+	if state == State.AIM and _target and not Game.melee() and not Game.thrown():  # nóż i rura mają osobny ruch w dół
 		want = clampf(atan2(1.35 - _target.aim_height(), _target.aim_point().distance_to(global_position)), -0.5, 0.8)
 	_pitch = move_toward(_pitch, want, delta * 4.0)
 	var sway := _stagger(0.8) if state in [State.FREE, State.AIM, State.RELOAD] else 0.0  # pijany kołysze tułowiem, a broń pływa mu w rękach
@@ -450,6 +509,7 @@ func grab_start() -> void:
 	state = State.GRABBED
 	_strike = 0.0
 	_charge = 0.0
+	_release = 0.0
 	struggle = 0.0
 	play("grabbed", 1.0, 0.08, true)
 
@@ -481,6 +541,7 @@ func damage(amount: int, stagger := true, push := Vector3.ZERO) -> void:
 	if stagger:
 		_strike = 0.0
 		_charge = 0.0
+		_release = 0.0
 		state = State.HURT
 		_timer = length_of("hurt")
 		play("hurt", 1.0, 0.05, true)

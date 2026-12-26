@@ -37,6 +37,8 @@ const ITEMS := {
 		"look": ["Zwinięty opatrunek z czerwonym krzyżem. Taki sam widziałem na kocach przy kopalni."]},
 	"bottle": {"name": "Butelka whisky", "about": "Krzepi i rozgrzewa, ale potem szumi w głowie.",
 		"look": ["Ciemne szkło i pożółkła etykieta. Pod korkiem chlupocze jeszcze sporo.", "Brat nigdy nie pił. Reszta miasteczka chyba nadrabiała za niego."]},
+	"molotov": {"name": "Koktajl Mołotowa", "short": "Koktajl", "about": "Butelka z bandażem w szyjce. Rzuć i odejdź.",
+		"look": ["Bandaż wciśnięty w szyjkę nasiąkł alkoholem. Wystarczy iskra.", "Rozbije się o pierwszą rzecz, której dotknie. Lepiej, żebym nie stał obok."]},
 	"pen": {"name": "Pióro", "about": "Zapis w zeszycie zużywa jedno pióro.",
 		"look": ["Gęsie pióro z zaostrzoną stalówką. Wystarczy na jeden wpis."]},
 	"crowbar": {"name": "Łom", "about": "Otworzy to, czego nie otworzy klucz.",
@@ -650,6 +652,9 @@ func inventory() -> String:
 	var marker := _marker(root, spot.call(0))
 	var result := ""
 	var rebuild := true
+	var joining := ""  # rzecz, do której gracz właśnie szuka pary
+	var paired := _marker(root, spot.call(0))
+	paired.visible = false
 	while true:
 		if rebuild:
 			rebuild = false
@@ -670,11 +675,19 @@ func inventory() -> String:
 		else:
 			about = [["Papiery", "Listy i notatki z miasteczka." if Game.docs else "Teczka jest pusta."], ["Mapa", "Salt Town i wszystko, co na niej zaznaczyłem."],
 				["Pióra", ITEMS["pen"]["about"] if pens else "Nie mam czym pisać. Bez pióra nie zapiszę gry."]][-1 - selected]
-		heading.text = about[0]
-		text.text = about[1]
-		hint.text = "" if about[0] == "" or selected == -3 and pens == 0 else Game.keys("{act}: wybierz" if selected >= 0 else ("{act}: obejrzyj" if selected == -3 else "{act}: otwórz"))
+		heading.text = about[0] if joining == "" else "Połącz: " + ITEMS[joining]["name"]
+		text.text = about[1] if joining == "" else ("Z czym?" if current in ["", joining] else "Z czym? " + ITEMS[current]["name"])
+		if joining != "":
+			hint.text = Game.keys("{act}: połącz") if current not in ["", joining] else ""
+		else:
+			hint.text = "" if about[0] == "" or selected == -3 and pens == 0 else Game.keys("{act}: wybierz" if selected >= 0 else ("{act}: obejrzyj" if selected == -3 else "{act}: otwórz"))
 		_ecg.queue_redraw()
 		await frame()
+		if joining != "" and (pressed("cancel") or pressed("inventory") or pressed("action") and current == joining):
+			joining = ""
+			paired.visible = false
+			Sfx.play("ui_back")
+			continue
 		if pressed("cancel") or pressed("inventory"):
 			break
 		var move := Vector2i(int(pressed("right")) - int(pressed("left")), int(pressed("back")) - int(pressed("forward")))
@@ -690,6 +703,21 @@ func inventory() -> String:
 			else:
 				selected = posmod(selected + move.x + move.y * COLS, Game.POCKETS)
 			Sfx.play("ui_move")
+		elif pressed("action") and joining != "":
+			if current == "":
+				Sfx.play("ui_back")
+				continue
+			var made := Game.recipe(joining, current)
+			var done := Game.combine(joining, current)
+			joining = ""
+			paired.visible = false
+			rebuild = true
+			if done:
+				Sfx.play("tie")
+				selected = Game.items.find(made)
+				continue
+			text.text = "Nie mam gdzie tego schować." if made != "" else "Tego nie da się ze sobą połączyć."
+			await _read_answer(heading, hint)
 		elif pressed("action") and selected < 0:
 			if selected == -3 and pens > 0:
 				Sfx.play("ui_ok")
@@ -711,14 +739,14 @@ func inventory() -> String:
 				rebuild = true
 				if answer != "":
 					text.text = answer
-					hint.text = ""
-					Sfx.play("ui_back")
-					await frame()
-					while not (pressed("action") or pressed("cancel")):
-						_ecg.queue_redraw()
-						await frame()
+					await _read_answer(heading, hint)
 			elif choice == 1:
 				await examine(current)
+			elif choice == 2:
+				joining = current
+				paired.position = (spot.call(selected) as Rect2).position
+				paired.modulate = Color(1.0, 0.8, 0.35)
+				paired.visible = true
 	if result == "":
 		Sfx.play("ui_back")
 	for n: Node in get_children():
@@ -1088,27 +1116,38 @@ func ending() -> void:
 	modal = false
 
 
-## Małe menu przy wybranym przedmiocie. Zwraca 0 (użyj), 1 (obejrzyj) albo -1.
+## Odpowiedź bohatera stoi pod ekwipunkiem, dopóki gracz jej nie zamknie.
+func _read_answer(heading: Label, hint: Label) -> void:
+	heading.text = heading.text.trim_prefix("Połącz: ")
+	hint.text = ""
+	Sfx.play("ui_back")
+	await frame()
+	while not (pressed("action") or pressed("cancel")):
+		_ecg.queue_redraw()
+		await frame()
+
+
+## Małe menu przy wybranym przedmiocie. Zwraca 0 (użyj), 1 (obejrzyj), 2 (połącz) albo -1.
 func _item_menu(item: String, cell: Rect2) -> int:
 	var verb := "Użyj"
 	if Game.WEAPONS.has(item):
-		verb = "Załaduj" if Game.weapon == item and not Game.melee() else "Do ręki"
+		verb = "Załaduj" if Game.weapon == item and not Game.melee() and not Game.thrown() else "Do ręki"
 	elif AMMO.has(item):
 		verb = "Załaduj"
 	var x := cell.position.x - 78 if cell.position.x > 220 else cell.end.x + 3
-	var box := panel(Rect2(x, clampf(cell.position.y - 2, 27, 140), 76, 44))
+	var box := panel(Rect2(x, clampf(cell.position.y - 2, 27, 124), 76, 60))
 	var smear := art(box, "res://assets/ui/smuga.png", Rect2(6, 6, 66, 17))
 	smear.stretch_mode = TextureRect.STRETCH_SCALE
-	var rows: Array[Label] = [title(box, verb, Rect2(13, 5, 60, 16), 13), title(box, "Obejrzyj", Rect2(13, 21, 60, 16), 13)]
+	var rows: Array[Label] = [title(box, verb, Rect2(13, 5, 60, 16), 13), title(box, "Obejrzyj", Rect2(13, 21, 60, 16), 13), title(box, "Połącz", Rect2(13, 37, 60, 16), 13)]
 	var at := 0
 	while true:
 		smear.position.y = 7 + at * 16
-		for k in 2:
+		for k in rows.size():
 			rows[k].modulate = Color.WHITE if k == at else FAINT
 		_ecg.queue_redraw()
 		await frame()
 		if pressed("forward") or pressed("back"):
-			at = 1 - at
+			at = posmod(at + int(pressed("back")) - int(pressed("forward")), rows.size())
 			Sfx.play("ui_move")
 		elif pressed("cancel") or pressed("inventory"):
 			at = -1
@@ -1131,14 +1170,14 @@ func _use(item: String) -> String:
 			Sfx.play("pickup")
 		"bottle":
 			return "Jeszcze jedna i nie ustoję na nogach."
-		"knife", "pipe", "axe", "revolver", "shotgun", "rifle":
+		"knife", "pipe", "axe", "revolver", "shotgun", "rifle", "molotov":
 			if Game.weapon != item:
 				Game.weapon = item
 				Sfx.play("draw", -4.0)
 				return ""
-			if not Game.melee():
+			if not Game.melee() and not Game.thrown():
 				return _load(item)
-			return "Już trzymam go w ręku." if item == "knife" else "Już trzymam ją w ręku."
+			return "Już trzymam go w ręku." if item in ["knife", "molotov"] else "Już trzymam ją w ręku."
 		"ammo", "shells", "slugs":
 			return _load(AMMO[item])
 		_:

@@ -4,6 +4,8 @@ Survival horror w stylu Resident Evil 2 (1998) i Silent Hill (1999). Gracz przyp
 
 Gra obejmuje całe Salt Town z zewnątrz, odtworzone z mapy oryginalnego REKT z Minecrafta: 17 lokacji, plac z fontanną, park, altanka, pola, mostek i wyspa, na którą pływa się łódką. Do kilku budynków można wejść, reszta otworzy się w następnych etapach.
 
+Wersja 1.9 dodaje łączenie przedmiotów i koktajl Mołotowa. W menu przedmiotu jest teraz „Połącz”: bandaż i whisky dają koktajl. Bierze się go do ręki jak broń (klawisz 7), a po naciśnięciu akcji leci łukiem do najbliższego celu i rozbija się o pierwszą rzecz, której dotknie. Trafiony przeciwnik płonie przez 8 sekund i traci po jednym punkcie życia na sekundę, czyli tyle, ile zabiera kula z rewolweru. Na ziemi przez 9 sekund zostaje ogień. Kto w niego wejdzie, płonie 3 sekundy i traci mniej niż połowę tego. Ogień parzy też bohatera. Kto spłonął, już nie wstaje.
+
 Wersja 1.8 dodaje butelkę whisky i jeszcze raz poprawia chwyt strzelb. Lewa ręka trzyma łoże od spodu, z prostym nadgarstkiem i łokciem obok tułowia. Butelkę pije się z ekwipunku. Przywraca 15 punktów zdrowia i na 45 sekund upija bohatera: obraz faluje i się dwoi, dźwięki są stłumione, a krok znosi na boki. Pijany męczy się o 20% wolniej, a ciosy zabierają mu o 10% mniej zdrowia. Druga butelka wydłuża ten stan do półtorej minuty. Kto przerwie bohaterowi przed ostatnim łykiem, ten nie zmarnuje mu butelki. Trzy butelki leżą w save roomie, w chacie rybackiej i w sklepie.
 
 Wersja 1.7 poprawia chwyt strzelb i dodaje pad z PlayStation 5. Lewa ręka bohatera idzie teraz obok tułowia, a nie przez niego: przy dwururce, strzelbie myśliwskiej, ich ładowaniu i przy rurze. Układ przycisków jest jak w starych Resident Evil, a podpowiedzi na ekranie same zmieniają się na przyciski pada, gdy gracz go dotknie. Odłączenie pada zatrzymuje grę.
@@ -40,7 +42,7 @@ Wersja 0.4 poprawiła wygląd i walkę: nowe drzewa i altanka, chód i bieg z na
 
 ### Najprościej: gotowy plik, bez Godota
 
-1. Weź plik `REKT-demo-1.8-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`.
+1. Weź plik `REKT-demo-1.9-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`.
 2. Windows może pokazać niebieskie okno „System Windows ochronił ten komputer”, bo plik nie jest podpisany cyfrowo. Kliknij **Więcej informacji**, a potem **Uruchom mimo to**.
 
 ### Z kodu źródłowego, w Godocie
@@ -65,7 +67,7 @@ Godot jest darmowy i nie ma instalatora.
 | Ctrl lub prawy przycisk myszy | celowanie (do 7 metrów broń sama trzyma się wroga, dalej trzeba celować strzałkami) |
 | R | przeładowanie |
 | F | następna broń |
-| 1, 2, 3, 4, 5, 6 | nóż, rewolwer, dwururka, metalowa rura, strzelba myśliwska, siekiera |
+| 1, 2, 3, 4, 5, 6, 7 | nóż, rewolwer, dwururka, metalowa rura, strzelba myśliwska, siekiera, koktajl Mołotowa |
 | M | mapa miasteczka |
 | Tab | ekwipunek |
 | Esc | pauza |
@@ -199,7 +201,7 @@ Ulice, budynki i kamery opisuje `tools/blender/world.py`, a klocki, z których p
 
 Wnętrza buduje `tools/blender/rooms.py`, każde osobno, więc zmiana pokoju trwa kilka minut. Save room jest w tym samym pliku, pozostałe pokoje w `houses.py`. Tarczę zegara z zagadki rysuje `clock.py`. Scenę otwierania drzwi renderuje `door.py`. Ekran tytułowy to 72 zapętlone klatki sztormu i 33 klatki w świetle piorunów, które renderuje `title.py` (około pół godziny). Niebo, deszcz, mgłę i same pioruny dodaje w grze `shaders/harbour.gdshader`, a kiedy uderzą, pilnuje `scripts/harbour.gd`.
 
-Tła ekwipunku i skrzyni, ramki, papier i smugę krwi rysuje `tools/ui/panels.py`, logo, napis po śmierci i ikonę gry `tools/ui/logo.py`, a czcionki składa `tools/ui/font.py`. Przegródki w `panels.py` muszą się zgadzać z prostokątami w `scripts/ui.gd`.
+Płomienie i ślad po ogniu rysuje `tools/ui/ogien.py`. Tła ekwipunku i skrzyni, ramki, papier i smugę krwi rysuje `tools/ui/panels.py`, logo, napis po śmierci i ikonę gry `tools/ui/logo.py`, a czcionki składa `tools/ui/font.py`. Przegródki w `panels.py` muszą się zgadzać z prostokątami w `scripts/ui.gd`.
 
 ### Test
 
@@ -213,6 +215,7 @@ godot --headless --path . --fixed-fps 30 res://tests/combat.tscn     # 30 walk: 
 godot --headless --path . --fixed-fps 30 res://tests/weapons.tscn    # nóż, rura, siekiera, obie strzelby, odrzut, dzielenie obrażeń i zmęczenie
 godot --headless --path . --fixed-fps 30 res://tests/monsters.tscn   # wieprz, rzeźnik, ścierwo i pająk: wytrzymałość, ataki, uniki, chodzenie po ścianach
 godot --headless --path . --fixed-fps 30 res://tests/drink.tscn      # whisky: trzy butelki, zdrowie, chwiejny krok, trzeźwienie i przerwane picie
+godot --headless --path . --fixed-fps 30 res://tests/molotov.tscn    # łączenie przedmiotów, rzut, płonący przeciwnicy i ogień na ziemi
 godot --headless --path . --fixed-fps 30 res://tests/console.tscn    # wpisuje polecenia w konsoli i sprawdza skutki
 godot --headless --path . --fixed-fps 30 res://tests/monkey.tscn     # 260 wędrowców szuka miejsc, w których można utknąć
 ```

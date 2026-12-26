@@ -26,9 +26,9 @@ func update(world: World, here: Vector3, delta: float) -> void:
 		var d2 := maxf(here.distance_squared_to(p), 0.4)
 		if l["power"] / d2 < 0.12:
 			continue
-		if look:
+		if look and not l.get("fire", false):
 			_seen[p] = 1.0 if l.get("fill", false) or world.sees(here, p) else 0.0
-		var target: float = _seen.get(p, 0.0)
+		var target: float = 1.0 if l.get("fire", false) else _seen.get(p, 0.0)  # ogień się rusza, więc nie ma stałego miejsca do sprawdzenia
 		var shown: float = l.get_or_add(key, target)
 		shown = move_toward(shown, target, delta * 5.0)
 		l[key] = shown

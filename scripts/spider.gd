@@ -709,6 +709,18 @@ func go_home() -> void:
 	_blocked = 1.0
 
 
+func _tinder() -> Array:
+	return ["hips", "belly", "mid1.L", "mid1.R", "mid3.L", "mid3.R"]
+
+
+func touched_by(p: Vector3) -> bool:
+	return not dead() and p.distance_to(bone_position(heart)) < 0.65
+
+
+func touches_ground() -> bool:
+	return not perched()
+
+
 func lying() -> bool:
 	return state in [State.FALL, State.DOWN, State.DEAD]
 

@@ -8,6 +8,9 @@ const BG_SHADER := preload("res://shaders/background.gdshader")
 const BG_PATH := "res://assets/backgrounds/%s.png"
 const MAP_ORIGIN := Vector2(644, 638)  # fontanna, środek świata
 const MAP_SCALE := 0.16                # metry na piksel mapy
+const FIRES := 6         # tyle ognisk naraz zna shader tła
+const BURNS := 8.0       # tyle sekund płonie ten, w kogo trafiła butelka
+const HEAT := 1.0        # i tyle życia traci na sekundę
 const SHADOWS := 6
 const AWAKE_RANGE := 30.0              # dalsze postacie stoją w miejscu
 const RIFLE := 6.0                     # tyle strzałów z rewolweru jest warta kula ze strzelby myśliwskiej
@@ -34,6 +37,7 @@ var player: Player
 var enemies: Array[Enemy] = []
 var unseen := false     # konsola: przeciwnicy nie widzą gracza
 var gibs: Array[Gib] = []
+var blazes: Array[Blaze] = []  # ogień na ziemi
 var stains := Stains.new()  # krew na ścianach, podłodze i meblach
 var spots: Array[Dictionary] = []
 
@@ -46,6 +50,8 @@ var _flicker_target := 1.0
 var _flicker_timer := 0.0
 var _flash := 0.0
 var _flash_pos := Vector3.ZERO
+var _fires: Array[Dictionary] = []
+var _pulse := 0.0
 var _sparks := {}
 var _paths := {}  # którędy da się przejść: siatka miasteczka pod "", siatki pokoi pod ich nazwami
 var _props := {}
@@ -263,6 +269,7 @@ func add_player(at: Vector3, yaw: float) -> void:
 	player.hold(Game.weapon)
 	player.fired.connect(_on_fired)
 	player.struck.connect(_on_struck)
+	player.threw.connect(func(from: Vector3, to: Vector3) -> void: Firebomb.toss(self, from, to))
 	player.died.connect(func() -> void: player_died.emit())
 	_choose_camera()
 
@@ -433,7 +440,33 @@ func actors() -> Array[Actor]:
 
 # ------------------------------------------------------------------ światło ---
 func active_lights() -> Array[Dictionary]:
-	return _lights
+	return _lights + _fires
+
+
+## Ogień na ziemi i płonący przeciwnicy oświetlają tło i postacie. Shader tła zna najwyżej kilka takich miejsc, więc dostaje najbliższe kamery.
+func _firelight(delta: float) -> void:
+	for e in enemies:
+		e.smoulder(delta)
+	_fires.clear()
+	var loud := 0.0
+	for b in blazes:
+		_fires.append({"pos": b.global_position + Vector3(0, 0.55, 0), "power": b.strength})
+		loud = maxf(loud, b.strength * clampf(1.15 - b.global_position.distance_to(player.global_position) / 14.0, 0.0, 1.0))
+	for e in enemies:
+		if e.burning > 0.0:
+			_fires.append({"pos": e.bone_position(e.heart) + Vector3(0, 0.2, 0), "power": clampf(e.burning, 0.0, 1.0) * 0.55})
+			loud = maxf(loud, 0.6 * clampf(1.15 - e.global_position.distance_to(player.global_position) / 10.0, 0.0, 1.0))
+	Sfx.blaze(loud)
+	_fires.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["pos"].distance_squared_to(camera.global_position) < b["pos"].distance_squared_to(camera.global_position))
+	_pulse += delta
+	var shown: Array[Vector4] = []
+	for i in _fires.size():
+		var f := _fires[i]
+		var k: float = f["power"] * (0.86 + 0.10 * sin(_pulse * 11.0 + i * 2.1) + 0.08 * sin(_pulse * 23.0 + i))
+		shown.append(Vector4(f["pos"].x, f["pos"].y, f["pos"].z, k))
+		f.merge({"color": Vector3(1.0, 0.50, 0.17), "power": 75.0 * k, "flicker": false, "fire": true}, true)
+	shown.resize(FIRES)
+	_bg.set_shader_parameter("fires", PackedVector4Array(shown))
 
 
 func sees(from: Vector3, to: Vector3) -> bool:
@@ -459,6 +492,7 @@ func _physics_process(delta: float) -> void:
 	if player == null:
 		return
 	_choose_camera()
+	_firelight(delta)
 	var shadows: Array[Vector4] = []
 	for l in _lights:
 		if l["flicker"]:
@@ -736,6 +770,64 @@ func _hit_wall(from: Vector3, reach: float) -> void:
 		for z in enemies:  # brzęk słychać w okolicy, ale nie tak daleko jak strzał
 			if z.global_position.distance_to(from) < 6.0:
 				z.hear()
+
+
+## Butelka rozbija się w miejscu at. Kto dostał nią prosto, ten staje w płomieniach na długo, a na ziemi zostaje ogień.
+func explode(at: Vector3, hit: Enemy, way: Vector3) -> void:
+	_flash = 1.0
+	_flash_pos = at + Vector3(0, 0.3, 0)
+	Sfx.play("smash", -2.0, randf_range(0.94, 1.06))
+	Sfx.play("burst", 0.0, randf_range(0.94, 1.05))
+	for look: Array in [[14, 0.03, Color(0.30, 0.15, 0.05), 0.7, 3.4], [22, 0.035, Color(1.0, 0.62, 0.18), 0.6, 4.2], [12, 0.022, Color(1.0, 0.85, 0.45), 1.0, 3.0]]:  # szkło, płonące krople i iskry
+		var p := _puff(at, look[0], look[1], look[2], look[3])
+		p.direction = Vector3.UP
+		p.spread = 75.0
+		p.initial_velocity_min = look[4] * 0.3
+		p.initial_velocity_max = look[4]
+		p.gravity = Vector3(0, -7.0, 0)
+		p.emitting = true
+	for z in enemies:
+		if z.global_position.distance_to(at) < 14.0:
+			z.hear()
+	if hit:
+		hit.knock_over(way)
+		hit.ignite(BURNS, HEAT)
+		hit._singe(1.5)
+	var floor_at := Vector3(at.x, 0, at.z)
+	if not fits(floor_at):  # na stole, w murze albo nad wodą: spływa na najbliższe wolne miejsce
+		floor_at = free_spot(floor_at)
+	if floor_at == Vector3.INF or floor_at.distance_to(Vector3(at.x, 0, at.z)) > 1.7:
+		return
+	pool_of_blood(floor_at, Blaze.RADIUS * 1.1, false, "sadza")
+	var b := Blaze.new()
+	b.world = self
+	b.position = floor_at
+	add_child(b)
+	blazes.append(b)
+
+
+func _exit_tree() -> void:
+	Sfx.blaze(0.0)
+
+
+## Ciemny dym nad ogniem.
+func soot_smoke(at: Vector3) -> void:
+	var s := Sprite3D.new()
+	s.texture = _smoke_texture()
+	s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	s.shaded = false
+	s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	s.modulate = Color(0.07, 0.06, 0.055, 0.0)
+	s.pixel_size = 0.014
+	s.position = at
+	add_child(s)
+	var life := randf_range(1.3, 1.9)
+	var t := s.create_tween().set_parallel()
+	t.tween_property(s, "pixel_size", randf_range(0.032, 0.045), life)
+	t.tween_property(s, "position", at + Vector3(randf_range(-0.2, 0.2), randf_range(1.1, 1.6), randf_range(-0.2, 0.2)), life)
+	t.tween_property(s, "modulate:a", 0.38, life * 0.25)
+	t.tween_property(s, "modulate:a", 0.0, life * 0.7).set_delay(life * 0.3)
+	t.chain().tween_callback(s.queue_free)
 
 
 ## Obłok dymu z luf: kilka miękkich kłębów, które rosną, unoszą się i znikają.

@@ -7,6 +7,7 @@ var _pool: Array[AudioStreamPlayer] = []
 var _next := 0
 var _ambience: AudioStreamPlayer
 var _music: AudioStreamPlayer
+var _fire: AudioStreamPlayer
 var _cache := {}
 
 
@@ -16,6 +17,7 @@ func _ready() -> void:
 		_pool.append(_player())
 	_ambience = _player()
 	_music = _player()
+	_fire = _player()
 
 
 func _player() -> AudioStreamPlayer:
@@ -39,6 +41,17 @@ func play(sound: String, volume_db := 0.0, pitch := 1.0) -> void:
 	p.volume_db = volume_db
 	p.pitch_scale = pitch
 	p.play()
+
+
+## Huk pobliskiego ognia. amount: od 0, czyli cisza, do 1.
+func blaze(amount: float) -> void:
+	if amount <= 0.01:
+		_fire.stop()
+		return
+	if not _fire.playing:
+		_fire.stream = _stream("fire", true)
+		_fire.play()
+	_fire.volume_db = linear_to_db(amount)
 
 
 ## Przytłumia wszystko, jakby głowa była pod wodą. amount: od 0 do 1.

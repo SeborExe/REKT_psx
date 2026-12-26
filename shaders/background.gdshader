@@ -6,6 +6,7 @@ render_mode unshaded, cull_disabled, depth_draw_always, fog_disabled, shadows_di
 
 const int SHADOWS = 6;
 const int STAINS = 64;
+const int FIRES = 6;
 
 uniform sampler2D image_on : filter_nearest, repeat_disable;
 uniform sampler2D image_off : filter_nearest, repeat_disable;
@@ -14,6 +15,7 @@ uniform float far = 200.0;
 uniform float flicker = 1.0;
 uniform vec4 shadows[SHADOWS]; // xyz: stopy postaci, w: promień
 uniform vec4 flash;            // xyz: wylot lufy, w: siła błysku
+uniform vec4 fires[FIRES];     // xyz: środek ognia, w: jak mocno świeci
 uniform float mist = 0.35;
 uniform float water_level = -0.9;
 uniform int stain_count = 0;
@@ -156,6 +158,16 @@ void fragment() {
 			vec3 d = flash.xyz - wp;
 			c = min(c * (1.0 + flash.w * vec3(5.0, 3.6, 2.0) / (1.0 + dot(d, d) * 0.55)), vec3(1.0));
 		}
+	}
+	if (!sky) {
+		vec3 glow = vec3(0.0);
+		for (int i = 0; i < FIRES; i++) {
+			if (fires[i].w > 0.0) {
+				vec3 d = fires[i].xyz - wp;
+				glow += fires[i].w * vec3(1.0, 0.52, 0.17) / (1.0 + dot(d, d) * (0.6 + 0.03 * dot(d, d)));
+			}
+		}
+		c = min(c * (1.0 + 3.6 * glow) + 0.05 * glow, vec3(1.0));
 	}
 	// snująca się mgła, gęstsza przy ziemi i w głębi
 	vec2 q = (sky ? uv * vec2(9.0, 5.0) : wp.xz * 0.28) + vec2(TIME * 0.10, TIME * 0.045);

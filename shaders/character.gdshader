@@ -12,6 +12,7 @@ uniform vec3 light_col[LIGHTS]; // kolor razy moc w watach, jak w Blenderze
 uniform vec3 moon_dir = vec3(0.0, 1.0, 0.0);
 uniform vec3 moon_col = vec3(0.0);
 uniform vec3 ambient = vec3(0.02);
+uniform float charred = 0.0; // 1: zwęglony
 uniform vec2 snap = vec2(160.0, 120.0);
 
 varying vec3 lit;
@@ -43,6 +44,7 @@ void fragment() {
 		discard; // końcówki włosów
 	}
 	vec3 tex = to_linear(texel.rgb);
+	tex = mix(tex, vec3(dot(tex, vec3(0.3, 0.55, 0.15))) * vec3(0.13, 0.11, 0.10), charred * 0.92);
 	vec3 c = mix(tex * lit, fog_color, fog_amount(view_depth));
 	ALBEDO = grade(tonemap_srgb(c));
 }

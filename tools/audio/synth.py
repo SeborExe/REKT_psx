@@ -686,6 +686,52 @@ def gulp():
     return reverb(x, .35, .10)
 
 
+def lighter():
+    """Krzesiwo zapalniczki i bandaż, który zajmuje się ogniem."""
+    x = np.zeros(int(.9 * SR))
+    for at in (0, .13):
+        put(x, filt(noise(.05), 2400, 8000) * env(int(.05 * SR), .002, .012), at, .8); put(x, click(3300, .004), at, .4)
+    n = int(.6 * SR); put(x, filt(noise(.6), 180, 1500) * np.minimum(1, np.arange(n) / (.05 * SR)) * np.exp(-np.arange(n) / (.16 * SR)), .16, 1.0)
+    return x
+
+
+def smash():
+    """Butelka rozbija się o ziemię albo o czyjeś ciało."""
+    x = np.zeros(int(.9 * SR)); put(x, filt(noise(.12), 1800, 9000) * env(int(.12 * SR), .0004, .018), 0, 1.2)
+    for _ in range(26):
+        f = rng.uniform(2600, 8200); q = T(.16)
+        put(x, np.sin(2 * np.pi * f * q) * np.exp(-q / rng.uniform(.008, .03)), rng.exponential(.09), rng.uniform(.08, .32))
+    return reverb(x, .6, .15)
+
+
+def burst():
+    """Rozlany alkohol zajmuje się od razu: głuche uderzenie powietrza i huk płomieni, który opada."""
+    x = np.zeros(int(2.4 * SR)); t = T(.6)
+    put(x, np.sin(2 * np.pi * (46 * t + 5 * (1 - np.exp(-t / .05)))) * np.minimum(1, t / .02) * np.exp(-t / .16), 0, 1.5)
+    n = int(2.2 * SR); k = np.arange(n) / SR; rough = .6 + .4 * filt(noise(2.2), 0, 16) / .05
+    put(x, filt(noise(2.2), 60, 900) * np.minimum(1, k / .05) * np.exp(-k / .42) * np.clip(rough, .1, 1.8), 0, 1.7)
+    put(x, filt(noise(1.2), 900, 4200) * np.minimum(1, T(1.2) / .03) * np.exp(-T(1.2) / .16), 0, .55)
+    return reverb(x, .9, .18)
+
+
+def fire_loop():
+    """Ogień na ziemi: niski szum, który faluje, i trzaski."""
+    d = 7.0
+    x = filt(noise(d + 1), 70, 520) * (.55 + slow(d + 1, 7, 0, .75)) + filt(noise(d + 1), 700, 3600) * slow(d + 1, 9, .02, .14)
+    for _ in range(130):
+        n = int(.05 * SR); put(x, filt(noise(.05), rng.uniform(700, 2200), 7000) * env(n, .0005, rng.uniform(.002, .009)), rng.uniform(0, d + .9), rng.uniform(.12, .9) ** 1.6)
+    return loop(x, 1)
+
+
+def tie():
+    """Bandaż wciskany w szyjkę: szelest płótna i stuknięcie szkła."""
+    x = np.zeros(int(1.1 * SR))
+    for at, d, g in ((0, .22, .7), (.24, .16, 1.0), (.46, .30, .8)):
+        n = int(d * SR); put(x, filt(noise(d), 900, 4800) * np.sin(np.pi * np.linspace(0, 1, n)) ** .7 * (.5 + .5 * np.abs(np.sin(np.arange(n) * .011))), at, g)
+    put(x, metal_hit([(1850, 1), (3100, .5)], .3, .03), .80, .30)
+    return reverb(x, .4, .10)
+
+
 def amb_house():
     """Pusty dom: wiatr w kominie, trzeszczące deski i kroki kogoś, kogo nie widać."""
     d = 28.0
@@ -838,7 +884,7 @@ SOUNDS = {
     **{"step_wood%d" % i: (lambda: step("wood"), .5) for i in (1, 2, 3)}, **{"step_stone%d" % i: (lambda: step("stone"), .5) for i in (1, 2, 3)},
     "gunshot": (gunshot, .97), "empty": (lambda: click(2600), .4), "bite": (bite, .7), "thud": (thud, .8), "impact": (impact, .7), "rip": (rip, .85), "bell": (bell, .85), "sting": (sting, .8),
     "reload": (reload, .55), "long_reload": (break_reload, .6), "shells_in": (lambda: np.concatenate([latch(.9)[:int(.25 * SR)], shell_in(), shell_in(), latch(.72)]), .5), "shotgun": (shotgun, .98),
-    "swing": (swing, .5), "stab": (stab, .75), "heave": (heave, .55), "clang": (clang, .7), **{"club%d" % (i + 1): (lambda k=k: club(k), .85) for i, k in enumerate((1.0, .93, 1.08))}, "draw": (draw, .45), "rifle": (rifle, .98), "rifle_reload": (rifle_reload, .6), "boards": (boards, .95), **{"chop%d" % (i + 1): (lambda k=k: chop(k), .9) for i, k in enumerate((1.0, .9))}, "pencil": (pencil, .4), "quill": (quill, .45), "cork": (cork, .6), "gulp": (gulp, .65),
+    "swing": (swing, .5), "stab": (stab, .75), "heave": (heave, .55), "clang": (clang, .7), **{"club%d" % (i + 1): (lambda k=k: club(k), .85) for i, k in enumerate((1.0, .93, 1.08))}, "draw": (draw, .45), "rifle": (rifle, .98), "rifle_reload": (rifle_reload, .6), "boards": (boards, .95), **{"chop%d" % (i + 1): (lambda k=k: chop(k), .9) for i, k in enumerate((1.0, .9))}, "pencil": (pencil, .4), "quill": (quill, .45), "cork": (cork, .6), "gulp": (gulp, .65), "lighter": (lighter, .55), "smash": (smash, .8), "burst": (burst, .95), "fire": (fire_loop, .6), "tie": (tie, .55),
     **{"pant%d" % (i + 1): (lambda q=q: breath(*q), .55) for i, q in enumerate(((.36, .50, .04, .55, 118), (.32, .56, .03, .75, 112), (.40, .46, .05, .40, 124), (.34, .60, .04, .65, 108)))},
     **{"wheeze%d" % (i + 1): (lambda q=q: breath(*q), .55) for i, q in enumerate(((.70, .95, .10, .80, 104, .5), (.60, 1.10, .08, .90, 98, .7), (.80, .85, .14, .70, 110, .6)))},
     **{"pig_grunt%d" % (i + 1): (lambda q=q: pig_grunt(*q), .7) for i, q in enumerate(((78, 58), (92, 66), (68, 50)))}, "pig_snort": (pig_snort, .85), "pig_hurt": (lambda: pig_squeal(.5, [420, 760, 520, 300]), .85), "crash": (crash, .95),
@@ -867,7 +913,7 @@ def main():
         x = fn()
         assert np.isfinite(x).all(), name
         x = x / (np.abs(x).max() + 1e-9) * peak
-        if not name.startswith(("amb", "music")):
+        if not name.startswith(("amb", "music", "fire")):
             k = min(len(x), 400); x[-k:] *= np.linspace(1, 0, k)
         tmp = "/tmp/_%s.wav" % name
         with wave.open(tmp, "wb") as w:
