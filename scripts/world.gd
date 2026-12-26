@@ -294,6 +294,7 @@ func add_player(at: Vector3, yaw: float) -> void:
 	player = Player.new()
 	add_child(player)
 	player.setup("hero", self)
+	player.grime = Grime.new(player)
 	player.position = at
 	player.yaw = yaw
 	player.play("idle")
@@ -982,6 +983,8 @@ func wound(at: Vector3, amount: int, direction: Vector3, size := 0.036, color :=
 
 
 func stain(at: Vector3, amount: int, direction: Vector3, green := false) -> void:
+	if player:
+		player.grime.splash(at, amount, direction, green)
 	var way := Vector3(direction.x, clampf(direction.y, -0.6, 0.15), direction.z)
 	if Vector2(way.x, way.z).length() < 0.05:
 		way = Vector3.DOWN

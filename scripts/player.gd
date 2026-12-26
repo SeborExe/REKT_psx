@@ -48,6 +48,7 @@ const TOUGHER := 0.9       # po alkoholu ciosy bolą odrobinę mniej
 const TIRELESS := 0.8      # a zmęczenie przychodzi wolniej
 ## Picie w sekundach animacji: kiedy widać butelkę, kiedy słychać korek i łyki i kiedy alkohol zaczyna działać.
 const BOTTLE := [0.38, 2.50]
+const DRINKS := ["bottle", "medicine"]
 const SIPS := [[0.70, "cork"], [1.14, "gulp"], [1.42, "gulp"], [1.70, "gulp"]]
 const THROWN := 0.30       # po tylu sekundach zamachu butelka wylatuje z ręki
 const THROW_RANGE := 10.0  # tak daleko sama szuka celu
@@ -60,6 +61,7 @@ signal threw(from: Vector3, to: Vector3)
 signal struck(target: Enemy, blow: String)  # cios dosięga celu albo jego miejsca
 
 var state := State.FREE
+var grime: Grime           # krew na ubraniu
 var struggle := 0.0
 var grace := 0.0           # chwila spokoju po wyrwaniu się z uścisku
 
@@ -82,6 +84,7 @@ var _sideways := ""        # zwykły zamach, na który wtedy czeka
 var _shove := Vector3.ZERO # pęd po uderzeniu czegoś ciężkiego
 var _step := Vector3.ZERO  # krok ku celowi podczas ciosu
 var _tired := 0.0          # 0: wypoczęty, 1: bez tchu
+var _cup := "bottle"       # z czego pije
 var _sip := 0              # ile dźwięków z SIPS już było
 var _daze := 0.0           # zegar chwiejnego kroku
 var _release := 0.0        # za ile sekund butelka wyleci z ręki
@@ -126,6 +129,7 @@ func _physics_process(delta: float) -> void:
 	animate(delta)
 	_footsteps()
 	_breathe(delta)
+	grime.dry(delta)
 	_show_rounds()
 	_light_wick(delta)
 
@@ -137,11 +141,13 @@ func _show_rounds() -> void:
 		var t := anim.current_animation_position if loading else 0.0
 		var seen: bool = part == "revolver_brass" and not loading or loading and ROUNDS[part].any(func(w: Array) -> bool: return t >= w[0] and t < w[1])
 		_parts[part].visible = seen and part.begins_with(Game.weapon) and Game.weapon != ""
-	_parts["bottle"].visible = state == State.DRINK and anim.current_animation_position >= BOTTLE[0] and anim.current_animation_position < BOTTLE[1]
+	for part: String in DRINKS:
+		_parts[part].visible = part == _cup and state == State.DRINK and anim.current_animation_position >= BOTTLE[0] and anim.current_animation_position < BOTTLE[1]
 
 
 ## Wyciąga butelkę i pije. Kto przerwie mu przed ostatnim łykiem, ten ratuje butelkę, ale nie zdrowie.
-func drink() -> void:
+func drink(what := "bottle") -> void:
+	_cup = what
 	state = State.DRINK
 	_sip = 0
 	play(_carry("drink"), 1.0, 0.12, true)
@@ -153,7 +159,7 @@ func _drink() -> void:
 		Sfx.play(SIPS[_sip][1], -3.0, randf_range(0.94, 1.06))
 		_sip += 1
 		if _sip == SIPS.size():
-			Game.drink()
+			Game.drink(_cup)
 			_tired = maxf(0.0, _tired - 0.25)
 	if _timer == 0.0:
 		state = State.FREE

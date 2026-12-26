@@ -161,6 +161,7 @@ func _physics_process(delta: float) -> void:
 				_bite = length_of("bite")
 				Sfx.play("bite", -2.0, randf_range(0.9, 1.1))
 				world.blood(global_position.lerp(player.global_position, 0.6) + Vector3(0, 1.42, 0), 7)
+				player.grime.splash(player.global_position + Vector3(0, 1.42, 0), 9)
 				player.damage(BITE_DAMAGE, false)
 			if player.state == Player.State.DEAD:
 				state = State.CHASE

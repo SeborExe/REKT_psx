@@ -410,6 +410,29 @@ def flask(b):
     b.loft([(-.085, 0, 0, .030, .030), (-.080, 0, 0, .035, .035), (.030, 0, 0, .036, .036), (.060, 0, 0, .030, .030), (.085, 0, 0, .015, .015), (.150, 0, 0, .0125, .0125), (BOTTLE, 0, 0, .0145, .0145)], 10, (0, 0, 48, 48))
 
 
+def remedy():
+    """Malowana butelka z apteki: granatowe szkło, korek i biała etykieta z czerwonym krzyżem."""
+    im = np.zeros((48, 64, 3))
+    y, x = np.mgrid[0:48, 0:64]
+    im[:] = np.array([26, 58, 128]) * (.50 + 1.0 * np.exp(-((y - 11) / 6.0) ** 2))[..., None]
+    im[:, :6] *= .6
+    im[:, 55:] = np.array([150, 108, 66]) * (.75 + .1 * ((x + y * 3) % 5 < 2))[:, 55:, None]  # korek
+    paper = (x > 8) & (x < 34) & (y > 2) & (y < 46)
+    im[paper] = (206, 200, 178)
+    im[paper & ((x < 11) | (x > 31))] = (150, 26, 20)
+    red = (abs(x - 17) < 3) & (abs(y - 24) < 9) | (abs(x - 17) < 5) & (abs(y - 24) < 4)
+    im[red & paper] = (170, 22, 18)
+    im[paper & (x > 23) & (x < 31) & (x % 3 < 1) & (abs(y - 24) < 16)] = (60, 48, 40)
+    return im
+
+
+def medicine(left, w):
+    """Lekarstwo w lewej ręce: płaska butelka z apteki, trzymana tak samo jak whisky."""
+    b = Lathe(left, Image.fromarray(np.clip(remedy() + np.random.default_rng(10).normal(0, 3, (48, 64, 1)), 0, 255).astype(np.uint8)), (np.array([0, -1., 0]), np.array([0, 0, -1.])))
+    b.loft([(-.085, 0, 0, .022, .034), (-.080, 0, 0, .027, .040), (.044, 0, 0, .027, .040), (.060, 0, 0, .021, .030), (.072, 0, 0, .0135, .0135), (.112, 0, 0, .0130, .0130), (.114, 0, 0, .0165, .0165), (.124, 0, 0, .0165, .0165), (.125, 0, 0, .0110, .0110), (.146, 0, 0, .0125, .0125)], 12, (0, 0, 64, 48))
+    return b.part(w)
+
+
 def molotov(at, w):
     """Koktajl Mołotowa w prawej ręce: ta sama butelka, a z szyjki zwisa nasączony bandaż."""
     im = np.zeros((48, 96, 3))

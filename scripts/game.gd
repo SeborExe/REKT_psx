@@ -16,6 +16,7 @@ const WEAPONS := {
 }
 ## Co z czego powstaje. Kolejność nie ma znaczenia, a z każdej kupki schodzi jedna sztuka.
 const RECIPES := [["bandage", "bottle", "molotov"]]
+const HEALS := {"bandage": 40, "medicine": 100, "bottle": 15}  # mała apteczka, duża i whisky, która krzepi tylko trochę
 const DRUNK := 45.0       # ile sekund szumi w głowie po jednej butelce
 const POCKETS := 8        # miejsca w ekwipunku na początku gry
 const MOST_POCKETS := 12  # i po wszystkich powiększeniach
@@ -71,6 +72,7 @@ var checkpoint := {}
 var box := {}             # skrzynia, wspólna dla wszystkich bezpiecznych pokojów: przedmiot: ile
 var played := 0.0         # czas gry w sekundach
 var drunk := 0.0          # ile sekund bohater będzie jeszcze pijany
+var grime := []           # krew na ubraniu, opisuje ją Grime
 var god := false          # konsola: nic nie rani gracza
 var endless := false      # konsola: naboje się nie kończą
 var save_path := "user://zapis_%d.sav"
@@ -148,11 +150,12 @@ func reset() -> void:
 	box = {}
 	played = 0.0
 	drunk = 0.0
+	grime = []
 
 
 ## Punkt, do którego wraca się po śmierci. Bez zapisu na dysku.
 func save_checkpoint(at: Vector3, yaw: float, least_hp := 60) -> void:
-	checkpoint = {"at": at, "yaw": yaw, "hp": maxi(hp, least_hp), "weapon": weapon, "loaded": loaded.duplicate(), "items": items.duplicate(), "pockets": pockets, "counts": counts.duplicate(), "docs": docs.duplicate(), "flags": flags.duplicate(), "box": box.duplicate(), "played": played}
+	checkpoint = {"at": at, "yaw": yaw, "hp": maxi(hp, least_hp), "weapon": weapon, "loaded": loaded.duplicate(), "items": items.duplicate(), "pockets": pockets, "counts": counts.duplicate(), "docs": docs.duplicate(), "flags": flags.duplicate(), "box": box.duplicate(), "played": played, "grime": grime.duplicate(true)}
 
 
 func restore_checkpoint() -> void:
@@ -166,6 +169,7 @@ func restore_checkpoint() -> void:
 	flags = checkpoint["flags"].duplicate()
 	box = checkpoint["box"].duplicate()
 	played = checkpoint["played"]
+	grime = checkpoint.get("grime", []).duplicate(true)
 	drunk = 0.0
 
 
@@ -341,11 +345,12 @@ func spend() -> bool:
 	return true
 
 
-## Łyk z butelki: trochę zdrowia i szum w głowie. Druga butelka go wydłuża, ale nie bez końca.
-func drink() -> void:
-	take("bottle")
-	hp = mini(MAX_HP, hp + 15)
-	drunk = minf(DRUNK * 2.0, drunk + DRUNK)
+## Wypija lekarstwo albo whisky. Po whisky szumi w głowie, a druga butelka to wydłuża, ale nie bez końca.
+func drink(what := "bottle") -> void:
+	take(what)
+	hp = mini(MAX_HP, hp + HEALS[what])
+	if what == "bottle":
+		drunk = minf(DRUNK * 2.0, drunk + DRUNK)
 
 
 ## Jak bardzo jest pijany: 0 wcale, 1 najmocniej, po dwóch butelkach. Przez ostatnie sekundy trzeźwieje.

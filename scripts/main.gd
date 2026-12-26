@@ -133,7 +133,7 @@ func _title() -> bool:
 	var harbour := Harbour.new()
 	ui.add_child(harbour)
 	ui.art(ui, "res://assets/ui/logo.png", Rect2(6, 5, 200, 90))
-	ui.label(ui, "demo 2.0", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
+	ui.label(ui, "demo 2.1", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
 	ui.label(ui, "Strzałki: wybór     {ok}: zatwierdź", Rect2(16, 224, 200, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_LEFT, 10)
 	fade(1.0, 1.5)
 	var fresh := true
@@ -718,11 +718,11 @@ func _map() -> void:
 
 func _inventory() -> void:
 	_busy = true
-	var thirsty := false
+	var sip := ""
 	_freeze()
 	while true:
 		var tab := await ui.inventory()
-		thirsty = tab == "drink"
+		sip = tab if tab in Player.DRINKS else ""
 		if tab == "docs":
 			await ui.documents()
 		elif tab == "map":
@@ -730,8 +730,8 @@ func _inventory() -> void:
 		else:
 			break
 	await _thaw()
-	if thirsty:
-		world.player.drink()
+	if sip != "":
+		world.player.drink(sip)
 	_busy = false
 
 
@@ -781,7 +781,7 @@ func _on_interact(spot: Dictionary) -> void:
 	elif spot.has("notebook"):
 		await _notebook(spot)
 	elif spot.has("doc"):
-		await _document(id, id if spot["doc"] is bool else spot["doc"])
+		await _document(spot)
 	elif spot.has("clock"):
 		await _clock()
 	elif spot.has("slab"):
@@ -848,7 +848,9 @@ func _enter(spot: Dictionary) -> void:
 		await _congregation()
 
 
-func _document(id: String, doc: String) -> void:
+func _document(spot: Dictionary) -> void:
+	var id: String = spot["id"]
+	var doc: String = id if spot["doc"] is bool else spot["doc"]
 	if Game.flags.get(id, false):
 		await ui.say(Story.LOOK[id + "_empty"])
 		return
@@ -858,9 +860,10 @@ func _document(id: String, doc: String) -> void:
 		Game.docs.append(doc)
 		Sfx.play("pickup", -6.0)
 		ui.toast("Dokument trafia do teczki.")
-	if id == "letter" and not Game.fits("shop_key"):  # klucz spod listu poczeka, aż będzie na niego miejsce
-		await ui.say(Story.LOOK["letter_take"])
-		await ui.no_room("shop_key")
+	var gift: String = spot.get("gives", "")
+	if gift != "" and not Game.fits(gift):  # to, co leży obok, poczeka, aż będzie na nie miejsce
+		await ui.say(Story.LOOK[id + "_take"])
+		await ui.no_room(gift)
 		return
 	_done(id)
 	if Story.PENS.has(id):
@@ -871,9 +874,11 @@ func _document(id: String, doc: String) -> void:
 	if id == "letter":
 		_add_late("letter")
 		await ui.say(Story.LOOK["letter_take"])
-		Game.give("shop_key")
+	if gift != "":
+		await ui.say(Story.LOOK[id + "_take"])
+		Game.give(gift)
 		Sfx.play("pickup")
-		ui.toast(Ui.ITEMS["shop_key"]["name"])
+		ui.toast(Ui.ITEMS[gift]["name"])
 
 
 func _item(spot: Dictionary) -> void:

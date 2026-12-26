@@ -4,6 +4,8 @@ Survival horror w stylu Resident Evil 2 (1998) i Silent Hill (1999). Gracz przyp
 
 Gra obejmuje całe Salt Town z zewnątrz, odtworzone z mapy oryginalnego REKT z Minecrafta: 17 lokacji, plac z fontanną, park, altanka, pola, mostek i wyspa, na którą pływa się łódką. Do kilku budynków można wejść, reszta otworzy się w następnych etapach.
 
+Wersja 2.1 brudzi bohatera i otwiera większą stodołę. Krew trafionego z bliska przeciwnika zostaje na ubraniu, rękach i twarzy, tak samo własna. Przez 80 sekund ciemnieje i zasycha, ale już nie schodzi, więc po wielu walkach widać je wszystkie, także na postaci w ekwipunku i po wczytaniu zapisu. Pająki brudzą na zielono. Doszła duża apteczka: lekarstwo w granatowej butelce, które bohater wypija na oczach gracza i które leczy do końca. Bandaż jest teraz małą apteczką i oddaje 40 punktów zamiast 60. Klucza do sklepu nie ma już przy liście brata: leży w jego walizce w save roomie, razem z zapiskami, a obok drzwi stoi metalowa rura. Siekiera jest w większej stodole na polach, zamkniętej na kłódkę, razem z pająkiem i lekarstwem.
+
 Wersja 2.0 zmniejsza ekwipunek do 8 miejsc i wzmacnia koktajl. Cztery kolejne miejsca są zaślepione blachą i czekają na powiększenie ekwipunku (`Game.add_pockets()`, a do prób komenda `kieszenie 12` w konsoli). Naboje znalezione razem z bronią, na które nie ma miejsca, czekają tam, gdzie leżały. Przy łączeniu niebieska ramka znaczy, że rzeczy do siebie pasują, a czerwona, że nie, i od razu widać, co powstanie. Trafiony koktajlem traci teraz 1,7 punktu życia na sekundę, więc zwykły wieprz pada, zanim ogień zgaśnie, a rzeźnik ledwo to przeżywa. Ogień na ziemi też jest mocniejszy, ale nadal zabiera mniej niż połowę tego. Pająk nie klinuje się już między ławkami a ścianą kościoła, tylko przez nie przeskakuje.
 
 Wersja 1.9 dodaje łączenie przedmiotów i koktajl Mołotowa. W menu przedmiotu jest teraz „Połącz”: bandaż i whisky dają koktajl. Bierze się go do ręki jak broń (klawisz 7), a po naciśnięciu akcji leci łukiem do najbliższego celu i rozbija się o pierwszą rzecz, której dotknie. Trafiony przeciwnik płonie przez 8 sekund i traci po jednym punkcie życia na sekundę, czyli tyle, ile zabiera kula z rewolweru. Na ziemi przez 9 sekund zostaje ogień. Kto w niego wejdzie, płonie 3 sekundy i traci mniej niż połowę tego. Ogień parzy też bohatera. Kto spłonął, już nie wstaje.
@@ -38,13 +40,13 @@ Wersja 0.5 dodała save room: łóżko do zapisu gry, skrzynię na przedmioty i 
 
 Wersja 0.4 poprawiła wygląd i walkę: nowe drzewa i altanka, chód i bieg z nagrań ruchu prawdziwych ludzi, strzały, które szarpią trafioną częścią ciała, oraz zombie, którym można odstrzelić rękę albo nogę. Bez nogi zombie się czołga.
 
-<img src="docs/port.png" width="24%" alt="Molo i chata rybacka"> <img src="docs/altanka.png" width="24%" alt="Altanka przy kościele"> <img src="docs/wyspa.png" width="24%" alt="Krzyż na wyspie"> <img src="docs/saveroom.png" width="24%" alt="Save room przy zboczu"> <img src="docs/sklep.png" width="24%" alt="Za ladą sklepu"> <img src="docs/kosciol.png" width="24%" alt="Walka w kościele"> <img src="docs/dwururka.png" width="24%" alt="Strzał z dwururki"> <img src="docs/mapa.png" width="24%" alt="Znaki na mapie"> <img src="docs/rura.png" width="24%" alt="Cios rurą znad głowy"> <img src="docs/wieprz.png" width="24%" alt="Wieprz w altance"> <img src="docs/scierwo.png" width="24%" alt="Ścierwo nurkuje"> <img src="docs/rzeznik.png" width="24%" alt="Rzeźnik wychodzi z zaplecza sklepu"> <img src="docs/mysliwska.png" width="24%" alt="Strzelba myśliwska"> <img src="docs/siekiera.png" width="24%" alt="Cios siekierą"> <img src="docs/pajak.png" width="24%" alt="Pająk na ścianie pluje kwasem">
+<img src="docs/port.png" width="24%" alt="Molo i chata rybacka"> <img src="docs/altanka.png" width="24%" alt="Altanka przy kościele"> <img src="docs/wyspa.png" width="24%" alt="Krzyż na wyspie"> <img src="docs/saveroom.png" width="24%" alt="Save room przy zboczu"> <img src="docs/sklep.png" width="24%" alt="Za ladą sklepu"> <img src="docs/kosciol.png" width="24%" alt="Walka w kościele"> <img src="docs/dwururka.png" width="24%" alt="Strzał z dwururki"> <img src="docs/mapa.png" width="24%" alt="Znaki na mapie"> <img src="docs/rura.png" width="24%" alt="Cios rurą znad głowy"> <img src="docs/wieprz.png" width="24%" alt="Wieprz w altance"> <img src="docs/scierwo.png" width="24%" alt="Ścierwo nurkuje"> <img src="docs/rzeznik.png" width="24%" alt="Rzeźnik wychodzi z zaplecza sklepu"> <img src="docs/mysliwska.png" width="24%" alt="Strzelba myśliwska"> <img src="docs/siekiera.png" width="24%" alt="Cios siekierą"> <img src="docs/pajak.png" width="24%" alt="Pająk na ścianie pluje kwasem"> <img src="docs/stodola.png" width="24%" alt="Pająk w większej stodole">
 
 ## Jak zagrać (Windows 11)
 
 ### Najprościej: gotowy plik, bez Godota
 
-1. Weź plik `REKT-demo-2.0-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`.
+1. Weź plik `REKT-demo-2.1-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`.
 2. Windows może pokazać niebieskie okno „System Windows ochronił ten komputer”, bo plik nie jest podpisany cyfrowo. Kliknij **Więcej informacji**, a potem **Uruchom mimo to**.
 
 ### Z kodu źródłowego, w Godocie
@@ -118,6 +120,7 @@ Klawisz `~` (nad Tabem) albo F1 zatrzymuje grę i otwiera konsolę. Tab dopowiad
 | `tempo 0.5`, `info` | zwolnione tempo, podgląd położenia, kamery i liczby klatek |
 | `flagi`, `flaga nazwa 1`, `mapa` | stan zagadek i zdarzeń, odkrycie mapy |
 | `dzwiek pig_squeal` | odtwarza dźwięk z gry |
+| `krew 10`, `krew 0` | brudzi ubranie bohatera i czyści je |
 | `punkt`, `restart` | zapamiętuje punkt powrotu i wraca do niego |
 
 <details>
@@ -125,11 +128,12 @@ Klawisz `~` (nad Tabem) albo F1 zatrzymuje grę i otwiera konsolę. Tab dopowiad
 
 Droga do końca dema:
 
-- Metalowa rura stoi przy drabinie, pod ścianą chaty rybackiej.
 - Rewolwer ma doker pod chatą rybacką. W chacie, nad warsztatem, wisi łom. Bez niego nie otworzysz skrzyni z nabojami do dwururki w sklepie ani płyty w kościele.
-- W domu przy placu wejdź po schodach. Na biurku brata leży list i klucz do sklepu. Gdy zejdziesz z powrotem, na ścianie salonu będzie siedział pająk.
+- W domu przy placu wejdź po schodach. Na biurku brata leży list. Gdy zejdziesz z powrotem, na ścianie salonu będzie siedział pająk.
+- W save roomie na piętrze domu przy zboczu, w kącie za kufrem, leży walizka brata, a w niej zapiski i klucz do sklepu. Między drzwiami a walizką stoi metalowa rura.
 - Na ladzie sklepu leży dwururka, a w kasie obok wskazówka zegara. Człowiek, który leży za ladą, wcale nie jest martwy. Gdy ze wskazówką ruszysz do wyjścia, z zaplecza wyjdzie rzeźnik.
-- Siekiera stoi oparta o ścianę domu przy parku, na lewo od drzwi. Strzelba myśliwska stoi przy kominku burmistrza, a naboje do niej są też za książkami w jego salonie i na ścieżce w polu pszenicy.
+- Klucz do stodoły wisi w sklepie na haku, między mięsem. Otwiera większą stodołę na polach (numer 13). W pieńku tkwi tam siekiera, na warsztacie pod poddaszem stoi lekarstwo, a na ścianie czeka pająk. Do ukończenia dema nie jest potrzebna.
+- Strzelba myśliwska stoi przy kominku burmistrza, a naboje do niej są też za książkami w jego salonie i na ścieżce w polu pszenicy.
 - Zegar stoi w salonie burmistrza. Trzeba ustawić godzinę, o której wszystko stanęło. Pokazuje ją ratusz: 3:07.
 - W kościele płyta jest za ołtarzem. Podniesiesz ją, gdy w promieniu czterech metrów nikt nie stoi. Zombie można odciągnąć między ławki i obiec.
 
@@ -137,8 +141,8 @@ Reszta miasteczka:
 
 1. Rewolwer ma martwy doker pod południową ścianą chaty rybackiej, tuż obok miejsca startu.
 2. Naboje: wózek na placu, kapliczka w parku, hałda soli przy kopalni, świeży grób na cmentarzu, mieszkaniec w altance.
-3. Bandaże: stragan na placu i sterta siana przy większej stodole. Whisky: przy fotelu w save roomie, na łóżku w chacie rybackiej i na ladzie w sklepie.
-4. Po miasteczku krąży siedem zombie, a po ważnych wydarzeniach przybywa następnych. Dwa ścierwa i wieprz czekają na głównej drodze, pozostałe pilnują basenu, kopalni, mostku i willi. Jeden pająk czeka w domu przy placu, drugi w kościele, a trzeci przy kopalni. Na jednego schodzi średnio sześć nabojów, więc na wszystkich ich nie starczy. Od większości można uciec. Kto szybko wyrwie się z uścisku, ten przewraca napastnika.
+3. Bandaże: stragan na placu, łóżko brata i sterta siana przy większej stodole. Lekarstwo: warsztat w większej stodole i ławka pod ścianą kościoła. Whisky: przy fotelu w save roomie, na łóżku w chacie rybackiej i na ladzie w sklepie.
+4. Po miasteczku krąży siedem zombie, a po ważnych wydarzeniach przybywa następnych. Dwa ścierwa i wieprz czekają na głównej drodze, pozostałe pilnują basenu, kopalni, mostku i willi. Jeden pająk czeka w domu przy placu, drugi w kościele, trzeci w większej stodole, a czwarty przy kopalni. Na jednego schodzi średnio sześć nabojów, więc na wszystkich ich nie starczy. Od większości można uciec. Kto szybko wyrwie się z uścisku, ten przewraca napastnika.
 5. Łódka na wyspę stoi przy małym pomoście na południe od chaty.
 6. Save room jest na piętrze domu przy zboczu. Wejdź po schodach od wschodniej strony, między domem a kościołem.
 7. Nazwa miejsca trafia na mapę, gdy podejdziesz do jego drzwi. Obejście wszystkich siedemnastu nie jest potrzebne do ukończenia dema.
@@ -217,6 +221,7 @@ godot --headless --path . --fixed-fps 30 res://tests/combat.tscn     # 30 walk: 
 godot --headless --path . --fixed-fps 30 res://tests/weapons.tscn    # nóż, rura, siekiera, obie strzelby, odrzut, dzielenie obrażeń i zmęczenie
 godot --headless --path . --fixed-fps 30 res://tests/monsters.tscn   # wieprz, rzeźnik, ścierwo i pająk: wytrzymałość, ataki, uniki, chodzenie po ścianach
 godot --headless --path . --fixed-fps 30 res://tests/drink.tscn      # whisky: trzy butelki, zdrowie, chwiejny krok, trzeźwienie i przerwane picie
+godot --headless --path . --fixed-fps 30 res://tests/grime.tscn      # krew na ubraniu, zasychanie, zapis plam, bandaż i lekarstwo
 godot --headless --path . --fixed-fps 30 res://tests/molotov.tscn    # łączenie przedmiotów, rzut, płonący przeciwnicy i ogień na ziemi
 godot --headless --path . --fixed-fps 30 res://tests/console.tscn    # wpisuje polecenia w konsoli i sprawdza skutki
 godot --headless --path . --fixed-fps 30 res://tests/monkey.tscn     # 260 wędrowców szuka miejsc, w których można utknąć

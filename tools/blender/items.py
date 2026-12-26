@@ -1,9 +1,10 @@
 """Przedmioty do ekwipunku: ikony 120x72 i arkusze obrotu do oglądania (24 klatki po 320x240, 6 w rzędzie).
 
-    python items.py [revolver ammo knife pipe axe shotgun shells rifle slugs book bandage crowbar shop_key church_key clock_hand] [--ikony]
+    python items.py [revolver ammo knife pipe axe shotgun shells rifle slugs book bandage medicine crowbar shop_key barn_key church_key clock_hand] [--ikony]
 """
 import math
 import os
+import random
 import sys
 import tempfile
 
@@ -185,6 +186,28 @@ def bottle(corked=True):
             v.co = (.4285 * math.sin(q.x / .4285), -.4285 * math.cos(q.x / .4285), q.z)
 
 
+def medicine():
+    """Lekarstwo z apteki, takie samo jak w ręce bohatera: płaska granatowa butelka, korek i etykieta z krzyżem."""
+    g, w, p = flat((0.012, 0.045, 0.22), .08, .05, .5), flat((0.30, 0.19, 0.10), .9, .5, .5), flat((0.60, 0.57, 0.47), .95, .3, .3)
+    r, ink = flat((0.38, 0.018, 0.015), .9, .2, .3), flat((0.07, 0.05, 0.045), .9, .2, .3)
+    ob = lathe((0, 0, -1.0), [(0, 0), (.50, 0), (.57, .05), (.585, .14), (.585, 1.16), (.54, 1.30), (.40, 1.42), (.22, 1.49), (.18, 1.56), (.175, 1.84), (.235, 1.85), (.235, 1.97), (.17, 1.98)], g, 36)
+    for v in ob.data.vertices:  # spłaszczona, ale szyjka zostaje okrągła
+        q = math.hypot(v.co.x, v.co.y)
+        if q > .3:
+            v.co.y *= .66
+    lathe((0, 0, .97), [(.15, 0), (.165, .16), (.14, .20), (0, .20)], w, 18)
+    at = lambda a, z, k=1.0: (.59 * k * math.sin(a), -.392 * k * math.cos(a), z)
+    span = [math.radians(a) for a in range(-66, 67, 6)]
+    n = len(span)
+    strip = lambda z0, z1, m, k: kit.mesh([at(a, z, k) for z in (z0, z1) for a in span], [(i, i + 1, i + 1 + n, i + n) for i in range(n - 1)], m, "etykieta", True)
+    strip(-.80, .08, p, 1.006); strip(-.80, -.74, r, 1.012); strip(.02, .08, r, 1.012)
+    a, b = .075, .21
+    cross = [(-a, -b), (a, -b), (a, -a), (b, -a), (b, a), (a, a), (a, b), (-a, b), (-a, a), (-b, a), (-b, -a), (-a, -a)]
+    marks = [kit.mesh([(x, -.404, z - .24) for x, z in cross], [tuple(range(12))], r, "krzyz"), text("LEKARSTWO", (0, -.408, -.60), .115, ink, "S")]
+    for ob in marks:
+        ob.visible_shadow = False
+
+
 def molotov():
     """Ta sama butelka, ale zamiast korka ma wciśnięty w szyjkę bandaż, na końcu osmalony."""
     bottle(False)
@@ -242,7 +265,24 @@ def clock_hand():
     lathe((-.72, -.05, 0), [(.13, 0), (.15, .03), (.15, .07), (.13, .10)], metal((0.42, 0.29, 0.09), .72, .3), 20, (0, 1, 0)); lathe((-.72, -.056, 0), [(.05, 0), (.05, .01)], flat((0.01, 0.01, 0.01)), 12, (0, 1, 0))
 
 
-ITEMS = {"molotov": (molotov, 14, 2.9), "bottle": (bottle, 14, 2.6), "crowbar": (crowbar, 12, 2.5), "shop_key": (shop_key, 16, 2.5), "church_key": (church_key, 16, 2.4), "clock_hand": (clock_hand, 14, 2.5), "revolver": (revolver, 14, 2.75), "shotgun": (shotgun, 14, 3.1), "shells": (shells, 24, 2.4), "rifle": (rifle, 14, 3.35), "slugs": (slugs, 24, 2.4), "axe": (axe, 14, 3.0), "knife": (knife, 14, 2.6), "pipe": (pipe, 14, 3.75), "ammo": (ammo, 28, 2.5), "book": (book, 22, 2.35), "pen": (pen, 10, 2.5), "bandage": (bandage, 24, 2.2)}
+def barn_key():
+    old_key((0.24, 0.13, 0.08), plain_bow, ((.56, .34), (.74, .22), (.84, .34)))
+    y = flat((0.40, 0.29, 0.11), .95, .6, .5)
+    rr = random.Random(3)
+    for i in range(11):  # źdźbła słomy wplątane w kółko
+        a, l, x = rr.uniform(-2.5, -.7), rr.uniform(.16, .40), rr.uniform(-.98, -.66)
+        p = Vector((x, -.02 - .012 * i, -.27 + rr.uniform(-.04, .06)))
+        q = p + Vector((math.cos(a), 0, math.sin(a))) * l
+        rod(p - Vector((math.cos(a), 0, math.sin(a))) * .10, q, .013, y, 5); rod(q, q + Vector((math.cos(a + .5), -.1, math.sin(a + .5))) * l * .45, .011, y, 5)
+
+
+def plain_bow(m):
+    """Kuty uchwyt w kształcie podkowy."""
+    pts = [(-.40, 0, 0), (-.62, 0, .30), (-.92, 0, .30), (-1.06, 0, 0), (-.92, 0, -.30), (-.62, 0, -.30)]
+    sweep(pts, .11, .10, m, (0, 1, 0), True)
+
+
+ITEMS = {"medicine": (medicine, 14, 2.6), "barn_key": (barn_key, 16, 2.5), "molotov": (molotov, 14, 2.9), "bottle": (bottle, 14, 2.6), "crowbar": (crowbar, 12, 2.5), "shop_key": (shop_key, 16, 2.5), "church_key": (church_key, 16, 2.4), "clock_hand": (clock_hand, 14, 2.5), "revolver": (revolver, 14, 2.75), "shotgun": (shotgun, 14, 3.1), "shells": (shells, 24, 2.4), "rifle": (rifle, 14, 3.35), "slugs": (slugs, 24, 2.4), "axe": (axe, 14, 3.0), "knife": (knife, 14, 2.6), "pipe": (pipe, 14, 3.75), "ammo": (ammo, 28, 2.5), "book": (book, 22, 2.35), "pen": (pen, 10, 2.5), "bandage": (bandage, 24, 2.2)}
 TURNS, COLS = 24, 6
 ICON, ROOM = (120, 72), (110, 62)  # rozmiar ikony i miejsce, które ma w niej zająć przedmiot
 VIEW = (320, 240)

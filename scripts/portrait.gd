@@ -6,6 +6,7 @@ const LIGHTS := [[Vector3(-1.5, 2.6, 1.9), Vector3(1.0, 0.86, 0.66) * 165.0], [V
 
 var _view := SubViewport.new()
 var _hero := Actor.new()
+var _grime: Grime
 var _clock := 0.0
 
 
@@ -30,6 +31,7 @@ func _ready() -> void:
 	camera.look_at_from_position(Vector3(0.0, 1.36, 2.62), Vector3(0.0, 1.20, 0.0))
 	_view.add_child(_hero)
 	_hero.setup("hero", null, false)
+	_grime = Grime.new(_hero)
 	var pos := PackedVector3Array()
 	var col := PackedVector3Array()
 	for i in Lit.LIGHTS:
@@ -44,6 +46,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	_grime.paint()
 	_hero.yaw = 0.42 + 0.20 * sin(_clock * 0.45)
 	_hero.hold(Game.weapon)
 	_hero.play(("long_" if Game.two_handed() else "") + ("idle_hurt" if Game.condition() > 0 else "idle"), 1.0, 0.25)

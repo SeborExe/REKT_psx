@@ -1,4 +1,4 @@
-"""Domy, do których wchodzi się w demie: chata rybacka, dom przy placu z pokojem brata, sklep, dom burmistrza, kościół i wyrobisko pod nim.
+"""Domy, do których wchodzi się w demie: chata rybacka, dom przy placu z pokojem brata, sklep, dom burmistrza, kościół, wyrobisko pod nim i większa stodoła.
 
 Zasady jak w rooms.py. Meble stawia placed(): każdy buduje się przodem na południe wokół (0, 0), a potem trafia na swoje miejsce.
 """
@@ -880,4 +880,258 @@ def wyrobisko():
         "sol_oko": dict(pos=(3.55, .30, 1.35), at=(5.10, -.05, 1.62), fov=48, zone=[], hold=[], stan=1)})
 
 
-ROOMS = {"chata": chata, "dom": dom, "pokoj": pokoj, "sklep": sklep, "burmistrz": burmistrz, "kosciol": kosciol, "wyrobisko": wyrobisko}
+# -------------------------------------------------------------------- 13 ---
+@material
+def straw(g):
+    """Słoma: każde źdźbło ma inny odcień."""
+    one, nz = g.n("NewGeometry").outputs["Random Per Island"], g.noise(g.pos(), 2.0, 5.0, .7)
+    g.out(g.mix(1.0, g.mix(one, (0.13, 0.085, 0.030), (0.36, 0.26, 0.105)), g.mix(nz, (.45, .42, .40), (1.1, 1.05, 1.0)), "MULTIPLY"), .95, g.bump(nz, .6, .03))
+
+
+def scatter(place, n, seed=0, L=.16, w=.007):
+    """Rozrzucone źdźbła. place(rr) podaje środek i wektor prostopadły do podłoża."""
+    rr, v, f = random.Random(seed), [], []
+    for i in range(n):
+        c, up = place(rr)
+        c, up = Vector(c), Vector(up).normalized()
+        a = up.orthogonal().normalized()
+        a.rotate(Matrix.Rotation(rr.uniform(0, 6.283), 3, up))
+        d, b = (a + up * rr.uniform(-.05, .35)).normalized() * L * rr.uniform(.4, 1.2) / 2, up.cross(a) * w * rr.uniform(.6, 1.4)
+        c = c + up * .012
+        v += [c - d - b, c - d + b, c + d]
+        f.append((3 * i, 3 * i + 1, 3 * i + 2))
+    return mesh(v, f, straw(), "zdzbla")
+
+
+def bale(x, y, z, rot, seed=0, L=.95, W=.48, H=.40):
+    """Kostka siana przewiązana sznurkiem."""
+    M = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(rot), 4, "Z")
+    soft((x, y, z), (L, W, H), flat((0.17, 0.115, 0.042), .95, 1.0, .7), rot, .06)
+    tw = flat((0.055, 0.040, 0.022), .95)
+    for u in (-.22 * L, .22 * L):
+        sweep([M @ Vector((u, a * (W / 2 + .004), b)) for a, b in ((-1, .02), (-1, H - .03), (-.9, H + .004), (.9, H + .004), (1, H - .03), (1, .02))], .014, .010, tw, (1, 0, 0))
+
+    def side(rr):
+        k, a, b = rr.choice((0, 0, 1, 2, 3)), rr.uniform(-.5, .5), rr.uniform(.05, .95)
+        p, n = {0: ((a * L, (rr.random() - .5) * W, H), (0, 0, 1)), 1: ((a * L, -W / 2, b * H), (0, -1, 0)), 2: ((a * L, W / 2, b * H), (0, 1, 0)), 3: ((rr.choice((-.5, .5)) * L, a * W, b * H), (1, 0, 0))}[k]
+        if k == 3 and p[0] < 0:
+            n = (-1, 0, 0)
+        return M @ Vector(p), M.to_3x3() @ Vector(n)
+    scatter(side, 420, seed, .15, .008)
+
+
+def hay_heap(x, y, z, r, h, seed=0):
+    heap((x, y, z), r, h, flat((0.16, 0.108, 0.040), .95, 1.0, .7), seed)
+
+    def top(rr):
+        t, a = math.sqrt(rr.random()), rr.uniform(0, 6.283)
+        return (x + r * t * math.cos(a), y + r * t * math.sin(a), z + h * (1 - t * t) * .92), (math.cos(a) * t, math.sin(a) * t, .8)
+    scatter(top, int(1500 * r * r), seed, .22, .008)
+
+
+@material
+def silk(g):
+    nz = g.noise(g.pos(), 9.0, 6.0, .7)
+    dirt = g.step(g.noise(g.pos(), 2.6, 5.0, .7), .42, .66)
+    g.out(g.mix(g.math("MULTIPLY", dirt, .75), g.mix(nz, (0.15, 0.15, 0.135), (0.42, 0.42, 0.38)), (0.085, 0.040, 0.030)), .8, g.bump(nz, 1.0, .05))
+
+
+def web(c, a, b, n=7, rings=6, seed=0):
+    """Pajęczyna w kącie: c to róg, a i b końce skrajnych nici. Między nimi biegną promienie, a po nich łuki."""
+    rr, c, a, b = random.Random(seed), Vector(c), Vector(a), Vector(b)
+    m = silk()
+    spokes = []
+    for i in range(n):
+        t = i / (n - 1)
+        e = a.lerp(b, t)
+        spokes.append(c + (e - c) * (rr.uniform(.80, 1.0) if 0 < i < n - 1 else 1.0))
+        rod(c, spokes[-1], .0035, m, 4)
+    for j in range(1, rings + 1):
+        for p, q in zip(spokes, spokes[1:]):
+            if rr.random() < .12:
+                continue
+            k = j / (rings + .4) * rr.uniform(.96, 1.04)
+            u, v = c.lerp(p, k), c.lerp(q, k)
+            mid = u.lerp(v, .5).lerp(c, .10)
+            rod(u, mid, .0028, m, 4); rod(mid, v, .0028, m, 4)
+
+
+def cocoon(x, y, z, L, seed=0):
+    """Człowiek owinięty pajęczyną, głową w dół. z to miejsce, w którym nić trzyma się belki."""
+    rr = random.Random(seed)
+    rod((x, y, z), (x, y, z - .5), .012, silk(), 6)
+    top = z - .45
+    body = lambda t: next(a[1] + (b[1] - a[1]) * (t - a[0]) / (b[0] - a[0]) for a, b in zip(prof, prof[1:]) if t <= b[0])
+    prof = [(0, .03), (.05, .07), (.12, .065), (.26, .085), (.34, .080), (.50, .115), (.57, .125), (.66, .115), (.76, .150), (.80, .130), (.835, .055), (.87, .070), (.93, .085), (1.0, .045)]
+    flat_ = lambda t: 1.55 if .45 < t < .82 else 1.15
+    balls = []
+    for i in range(34):
+        t = i / 33
+        k = body(t) * L / 1.7
+        for a in (-1, 1):  # dwie nogi, dwa barki, a między nimi tułów
+            balls.append((x + a * k * (flat_(t) - .72), y + .02 * math.sin(t * 9 + seed), top - L * t, k * .92))
+    for a in (-1, 1):  # ręce skrzyżowane na piersi
+        for i in range(7):
+            t = i / 6
+            balls.append((x + a * (.20 - .30 * t) * L / 1.7, y - (.09 + .05 * math.sin(3.1 * t)) * L / 1.7, top - L * (.60 + .07 * t), .048 * L / 1.7))
+    growth(balls, .032, .55, silk())
+    for i in range(30):  # nici, którymi go obwiązano
+        t0, tilt, ph = rr.uniform(.05, .97), rr.uniform(-.07, .07), rr.uniform(0, 6.28)
+        pts = []
+        for k in range(21):
+            a = 2 * math.pi * k / 20
+            t = min(.985, max(.02, t0 + tilt * math.sin(a + ph)))
+            q = body(t) * L / 1.7 * 1.06 + .012
+            pts.append((x + q * flat_(t) * math.cos(a), y + q * 1.02 * math.sin(a), top - L * t))
+        for p, q in zip(pts, pts[1:]):
+            rod(p, q, .0045, silk(), 4)
+    for k in range(7):  # i te, które rozpięto do belek
+        a = rr.uniform(0, 6.28)
+        rod((x, y, top - L * rr.uniform(.05, .55)), (x + .8 * math.cos(a), y + .5 * math.sin(a), z + rr.uniform(-.2, .05)), .004, silk(), 4)
+
+
+def moon_window(f, u, z, w=.8, h=.9, power=16):
+    """Małe okno bez firan, przez które wpada księżyc."""
+    fr = timber((0.12, 0.085, 0.055), "z")
+    f.box(u - w / 2, u + w / 2, -.02, .008, z, z + h, rooms.night())
+    for a, b, c, d in ((u - w / 2 - .07, u - w / 2, z - .07, z + h + .07), (u + w / 2, u + w / 2 + .07, z - .07, z + h + .07), (u - w / 2, u + w / 2, z - .07, z), (u - w / 2, u + w / 2, z + h, z + h + .07), (u - .02, u + .02, z, z + h), (u - w / 2, u + w / 2, z + h * .5 - .02, z + h * .5 + .02)):
+        f.box(a, b, 0, .05, c, d, fr)
+    if power:
+        lamp(f.p(u, .55, z + h * .4), (0.42, 0.58, 1.0), power, .35)
+
+
+def chopping_block(x, y, r=.27, h=.46):
+    lathe((x, y, 0), [(r * 1.08, 0), (r, .05), (r * .97, h - .03), (r * .94, h)], kit.bark(), 18)
+    lathe((x, y, h - .004), [(r * .93, 0), (r * .90, .008), (.005, .009)], flat((0.24, 0.155, 0.085), .9, .7, .5), 18)
+    rr = random.Random(5)
+    for i in range(9):
+        a, d, t = rr.uniform(0, 3.14), rr.uniform(-.13, .13), rr.uniform(.05, .10)
+        box((x + d * math.cos(a), y + d * math.sin(a), h + .003), (t * 2, .008, .004), flat((0.05, 0.03, 0.02), .95), math.degrees(a) + 90)
+
+
+def stodola():
+    """Większa stodoła (13). Wrota od południa, na zachodzie poddasze z sianem, a na wschodzie haki, na które sklepikarz przeniósł mięso."""
+    x0, x1, y0, y1, h = -4.5, 4.5, -3.4, 3.4, 3.2
+    wall, dk, bm = planks((0.105, 0.070, 0.042), .22, "z"), timber((0.080, 0.050, 0.030), "z"), timber((0.095, 0.058, 0.034), "y")
+    s = Shell(x0, x1, y0, y1, h, wall, planks((0.090, 0.062, 0.040), .26, "x", .95), None, None)
+    # dach
+    top = 5.3
+    for a in (-1, 1):
+        e, k = a * (y1 + .35), h - .25
+        mesh([(x0 - .3, e, k), (x1 + .3, e, k), (x1 + .3, 0, top), (x0 - .3, 0, top), (x0 - .3, e, k + .2), (x1 + .3, e, k + .2), (x1 + .3, 0, top + .2), (x0 - .3, 0, top + .2)], kit.BOX_F, planks((0.070, 0.046, 0.029), .22, "x"), "dach")
+    for f in (s.W, s.E):
+        f.box(y0 - .3, y1 + .3, -.25, 0, h, top + .1, wall)
+    for x in (-3.9, -2.05, 0.0, 2.05, 3.9):
+        beam((x, y0, h - .10), (x, y1, h - .10), .17, bm)
+        beam((x, 0, h - .1), (x, 0, top - .1), .12, dk)
+        for a in (-1, 1):
+            beam((x, a * (y1 - .02), h - .12), (x, 0, top - .10), .14, bm); beam((x, a * 1.7, h - .1), (x, a * .1, h + 1.1), .09, bm)
+            f = s.N if a > 0 else s.S
+            if abs(x) > .1 or a > 0:
+                f.box(x - .09, x + .09, 0, .12, 0, h, dk)
+    for f in (s.N, s.S):
+        for a, b in ((x0, -1.75), (1.75, x1)) if f is s.S else ((x0, x1),):
+            f.box(a, b, 0, .07, 1.05, 1.18, timber((0.080, 0.050, 0.030), "x"))
+    s.W.box(y0, y1, 0, .07, 1.05, 1.18, timber((0.080, 0.050, 0.030), "y")); s.E.box(y0, y1, 0, .07, 1.05, 1.18, timber((0.080, 0.050, 0.030), "y"))
+    # wrota od środka
+    pale = timber((0.150, 0.110, 0.070), "z")
+    s.S.box(-1.6, 1.6, 0, .06, 0, 2.75, planks((0.125, 0.082, 0.050), .20, "z"))
+    s.S.box(-1.75, 1.75, 0, .14, 2.75, 2.92, timber((0.080, 0.050, 0.030), "x"))
+    for a, b in ((-1.75, -1.60), (1.60, 1.75), (-.07, .07)):
+        s.S.box(a, b, 0, .12, 0, 2.8, pale if a == -.07 else dk)
+    for a in (-1, 1):
+        for z in (.30, 1.35, 2.45):
+            s.S.box(a * .09, a * 1.58, .06, .10, z, z + .13, pale)
+        s.S.beam(a * .14, .42, a * 1.52, 1.36, .12, pale, .09); s.S.beam(a * 1.52, 1.47, a * .14, 2.46, .12, pale, .09)
+    for z in (.9, 1.75):
+        lathe(s.S.p(.16, .11, z), [(.03, 0), (.03, .02)], IRON(), 10, (0, 1, 0))
+    s.S.beam(-.42, 1.02, .42, 1.06, .07, IRON(), .15)
+    # poddasze na zachodzie
+    L, lx = 2.40, -2.05
+    bx(x0, y0, L, lx, y1, L + .06, planks((0.105, 0.070, 0.042), .20, "x"))
+    for y in (-3.3, -2.0, -.7, .6, 1.9, 3.25):
+        beam((x0, y, L - .07), (lx + .05, y, L - .07), .12, timber((0.080, 0.050, 0.030), "x"))
+    bx(lx - .02, y0, L - .16, lx + .10, y1, L + .02, bm)
+    for y in (-1.35, 1.35):
+        beam((lx + .02, y, 0), (lx + .02, y, h), .17, dk); block(lx - .11, y - .13, lx + .15, y + .13)
+        for a in (-1, 1):
+            beam((lx + .02, y, L - .62), (lx + .02, y + a * .55, L - .10), .09, dk)
+    hay_heap(-3.4, -1.9, L + .05, 1.25, .75, 3); hay_heap(-3.3, 1.7, L + .05, 1.35, .85, 8)
+    bale(-2.45, -.1, L + .06, 86, 1); bale(-2.55, -1.15, L + .06, 97, 2); bale(-2.5, -.6, L + .46, 80, 3)
+
+    def hang(rr):  # siano zwisa z krawędzi
+        return (lx + .11 + rr.uniform(0, .02), rr.uniform(y0, y1), L + rr.uniform(-.22, .10)), (1, 0, .25)
+    scatter(hang, 900, 11, .30, .008)
+    # drabina
+    for a in (-.21, .21):
+        beam((-1.42, .25 + a, 0), (lx + .13, .25 + a, 3.05), .055, timber(OAK, "z"), .075)
+    for i in range(9):
+        t = (i + .8) / 10
+        rod((-1.42 + (lx + 1.55) * t, .04, 3.05 * t), (-1.42 + (lx + 1.55) * t, .46, 3.05 * t), .020, timber(OAK, "y"), 8)
+    block(-2.0, .0, -1.30, .50)
+    # warsztat pod poddaszem
+    def bench():
+        w, d, z = 2.0, .62, .86
+        t, l = planks((0.165, 0.112, 0.066), .21, "x"), timber((0.105, 0.066, 0.038), "z")
+        bx(-w / 2, -d, z - .06, w / 2, 0, z, t); bx(-w / 2 + .05, -d + .06, .22, w / 2 - .05, -.03, .25, t)
+        for a in (-1, 1):
+            for b in (-d + .07, -.07):
+                beam((a * (w / 2 - .08), b, 0), (a * (w / 2 - .08), b, z - .06), .09, l)
+        kit.sack(-.55, -.32, .25, 15, .8); kit.crate(.45, -.33, .25, .38, 6)
+        metal_ = metal((0.13, 0.13, 0.14), .62, .4)
+        bx(.62, -d - .06, z, .80, -.22, z + .10, metal_); bx(.60, -d - .10, z + .02, .82, -d - .06, z + .15, metal_); rod((.55, -d - .13, z + .06), (.87, -d - .13, z + .06), .010, metal_)
+        oil_lamp(-.74, -.28, z, 20, .9)
+        tin(-.50, -.14, z, .055, .12, (0.16, 0.10, 0.05)); tin(-.38, -.12, z, .045, .09, (0.10, 0.12, 0.11)); jar(.28, -.13, z, .055, .15, flat((0.20, 0.13, 0.04), .6))
+        paper(.38, -.40, z + .004, 14); heap((-.15, -.13, z), .10, .035, salt(), 4)
+        shelf(1.7, 1.52, .22, timber((0.105, 0.066, 0.038), "x"))
+        for i, (x, r, q) in enumerate(((-.70, .06, .14), (-.52, .05, .11), (-.33, .065, .17), (.10, .05, .12), (.25, .06, .10), (.62, .055, .15))):
+            (tin if i % 2 else jar)(x, -.11, 1.55, r, q, (0.12, 0.09, 0.05) if i % 2 else flat((0.22, 0.10, 0.04) if i < 3 else (0.30, 0.29, 0.26), .7))
+    placed(x0, .15, 90, bench); block(x0, -.90, -3.80, 1.20)
+    # narzędzia na zachodniej ścianie i w kącie
+    ir, hf = metal((0.14, 0.14, 0.15), .60, .38), timber((0.20, 0.135, 0.080), "z")
+    rod((-4.36, -1.75, .02), (-4.42, -1.72, 1.62), .017, hf)  # widły
+    for k in (-.09, 0, .09):
+        sweep([(-4.42, -1.72 + k * .5, 1.60), (-4.42, -1.72 + k, 1.70), (-4.41, -1.72 + k, 1.98)], .012, .012, ir, (1, 0, 0))
+    rod((-4.32, -2.35, .02), (-4.42, -2.25, 1.75), .018, hf)  # kosa
+    sweep([(-4.42, -2.25, 1.72), (-4.40, -2.45, 1.80), (-4.38, -2.72, 1.76), (-4.36, -2.98, 1.62)], .010, .075, ir, (0, 0, 1), cut=.1)
+    kit.barrel(-4.05, 2.85, 0, .33, .95); block(x0, 2.45, -3.68, y1); kit.coil(-4.05, 2.85, .95, .26, 3)
+    kit.crate(-3.05, 2.95, 0, .66, 8, (0.15, 0.10, 0.06)); block(-3.45, 2.55, -2.65, y1)
+    hay_heap(-3.35, -2.75, 0, .75, .34, 21)
+    # polana pod północną ścianą i pieniek
+    rooms.logs(-1.05, 2.95, 8); rooms.logs(-.58, 2.96, 7); rooms.logs(-.10, 2.94, 5); block(-1.45, 2.55, .40, y1)
+    chopping_block(.55, 1.55); block(.30, 1.30, .80, 1.80)
+    rr = random.Random(12)
+    for i in range(26):  # drzazgi
+        a, d = rr.uniform(0, 6.28), rr.uniform(.34, .95)
+        box((.55 + d * math.cos(a), 1.55 + d * math.sin(a), .002), (rr.uniform(.04, .11), rr.uniform(.015, .035), .012), flat((0.26, 0.175, 0.10), .9, .5, .4), rr.uniform(0, 180), rr.uniform(-6, 6))
+    for x, y, a in ((1.05, 1.95, 30), (.02, 1.15, 115)):
+        c, d = math.cos(math.radians(a)) * .19, math.sin(math.radians(a)) * .19
+        rod((x - c, y - d, .062), (x + c, y + d, .062), .062, kit.bark(), 10); lathe((x + c, y + d, .062), [(.058, 0), (.0, .003)], flat((0.24, 0.155, 0.085), .9), 10, (c, d, 0))
+    # przegroda i boks na wschodzie
+    pt = planks((0.115, 0.076, 0.046), .22, "x")
+    bx(2.35, -.95, 0, x1, -.87, 1.15, pt); bx(2.30, -.98, 1.13, x1, -.84, 1.21, timber((0.095, 0.058, 0.034), "x"))
+    beam((2.30, -.91, 0), (2.30, -.91, 1.45), .15, dk); block(2.20, -1.02, x1, -.80)
+    bale(3.85, -2.95, 0, 2, 5); bale(2.95, -2.98, 0, -6, 6); bale(3.55, -2.94, .40, 8, 7); block(2.42, -3.4, x1, -2.65)
+    hay_heap(3.75, -1.75, 0, .72, .22, 31)
+    # haki z mięsem, a dalej to, co zawisło obok niego
+    beam((3.05, .1, 2.62), (3.05, y1, 2.62), .09, ir); beam((3.05, .2, 2.62), (3.05, .2, h), .05, ir); beam((3.05, 2.9, 2.62), (3.05, 2.9, h), .05, ir)
+    carcass(3.05, .62, 2.40, .20, 1.0, 3); carcass(3.05, 1.45, 2.40, .15, .62, 9)
+    for y in (1.05, 1.92):
+        sweep([(3.05, y, 2.60), (3.05, y, 2.42), (3.09, y, 2.36), (3.05, y, 2.30), (3.00, y, 2.35)], .014, .014, ir, (0, 1, 0))
+    cocoon(2.28, 2.70, 3.05, 1.85, 2); cocoon(3.75, 2.60, 3.05, 1.30, 6); block(2.02, 2.45, 2.56, 2.95); block(3.45, 2.35, x1, y1)
+    web((x1, y1, 2.9), (x1 - 2.0, y1 - .02, 3.0), (x1 - .02, y1 - .1, .9), 8, 7, 1); web((x1, y1, 3.1), (x1 - .02, y1 - 2.3, 3.0), (x1 - .05, y1 - .1, 1.2), 8, 7, 2); web((x1, y1, 2.2), (2.42, 2.95, 2.4), (3.05, 1.1, 2.6), 7, 6, 3)
+    web((-1.95, y1, 3.05), (-.25, y1 - .03, 3.05), (-1.90, y1 - .03, 1.75), 7, 6, 4); web((x0, y1, 2.35), (x0 + 1.2, y1 - .05, 2.3), (x0 + .03, y1 - .1, 1.2), 6, 5, 5); web((2.05, y0, 3.0), (3.6, y0 + .03, 3.05), (2.1, y0 + .05, 1.7), 7, 6, 6)
+    smear((.3, -2.3), (2.2, .55), .30, 5); smear((2.2, .55), (3.5, 2.2), .30, 12); blood(3.55, 2.35, .42, 8); blood(.95, 1.1, .22, 4)
+    # słoma na podłodze
+    scatter(lambda r_: ((r_.uniform(x0, x1), r_.uniform(y0, y1), .002), (0, 0, 1)), 2300, 40, .20, .008)
+    scatter(lambda r_: ((r_.gauss(-2.2, .7), r_.gauss(-.3, 1.4), .002), (0, 0, 1)), 1300, 41, .20, .008)
+    # światło
+    moon_window(s.N, -2.95, 1.35); moon_window(s.N, .95, 1.75, .8, .9, 26); moon_window(s.W, 2.0, 1.35, .7, .8, 9); moon_window(s.E, -2.05, 1.55, .8, .9, 22)
+    hanging_lamp(-.35, .55, 2.32, h, 120); lamp((2.6, 1.9, 2.9), (0.42, 0.58, 1.0), 14, .5)
+    return dict(offset=(180, -220, 0), map=(630, 312), ambient=(0.034, 0.033, 0.030), fire=False, solid=list(SOLID), start=(0, -2.6), cameras={
+        "stod_wrota": dict(cam((1.75, 2.55, 2.75), (-.35, -2.35, .75), 62, (lx + .1, y0, x1, -.75)), fill=[((.6, -.9, 2.7), (1.0, .76, .50), 30)]),
+        "stod_srodek": cam((-1.05, -3.05, 2.60), (1.15, 1.75, 1.05), 64, (lx + .1, -.75, x1, y1)),
+        "stod_warsztat": dict(cam((-2.45, -3.10, 2.12), (-3.45, .85, .72), 66, (x0, y0, lx + .1, y1)), fill=[((-2.7, -2.5, 2.2), (.9, .80, .66), 12)])})
+
+
+ROOMS = {"chata": chata, "dom": dom, "pokoj": pokoj, "sklep": sklep, "burmistrz": burmistrz, "kosciol": kosciol, "wyrobisko": wyrobisko, "stodola": stodola}

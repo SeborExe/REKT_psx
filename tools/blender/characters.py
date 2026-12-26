@@ -850,9 +850,9 @@ def dress(o, h):
     if o.get("armed"):
         at, left = SKELETON["hand.R"][1], SKELETON["hand.L"][1]
         stock, tubes = figure.shotgun(at, h.bones)
-        arms = {**figure.revolver(at, left, h.bones), "shotgun": stock, "shotgun_barrel": tubes, "pipe": figure.pipe(at, h.bones), "knife": figure.knife(at, h.bones), **figure.rifle(at, left, h.bones), "axe": figure.axe(at, h.bones), "bottle": figure.bottle(left, h.bones), "molotov": figure.molotov(at, h.bones)}
+        arms = {**figure.revolver(at, left, h.bones), "shotgun": stock, "shotgun_barrel": tubes, "pipe": figure.pipe(at, h.bones), "knife": figure.knife(at, h.bones), **figure.rifle(at, left, h.bones), "axe": figure.axe(at, h.bones), "bottle": figure.bottle(left, h.bones), "medicine": figure.medicine(left, h.bones), "molotov": figure.molotov(at, h.bones)}
         for n, part in arms.items():
-            atlas.add(part, {"revolver": 40, "revolver_drum": 30, "revolver_brass": 20, "revolver_round": 24, "rifle_round": 24, "knife": 24, "pipe": 40, "axe": 44, "rifle": 62, "bottle": 34, "molotov": 44}.get(n, 56))
+            atlas.add(part, {"revolver": 40, "revolver_drum": 30, "revolver_brass": 20, "revolver_round": 24, "rifle_round": 24, "knife": 24, "pipe": 40, "axe": 44, "rifle": 62, "bottle": 34, "medicine": 38, "molotov": 44}.get(n, 56))
     stumps = {}
     if o.get("limbs"):
         for s in (".L", ".R"):
@@ -865,7 +865,7 @@ def dress(o, h):
     atlas.pack()
     body = figure.finished(figure.mesh(skin, h, "body"))
     arms = {n: figure.mesh(p, h, n) for n, p in arms.items()}
-    for n, bone in {"shotgun_barrel": "barrel", "revolver_drum": "drum", "revolver_brass": "drum", "revolver_round": "hand.L", "rifle_round": "hand.L", "bottle": "hand.L"}.items():
+    for n, bone in {"shotgun_barrel": "barrel", "revolver_drum": "drum", "revolver_brass": "drum", "revolver_round": "hand.L", "rifle_round": "hand.L", "bottle": "hand.L", "medicine": "hand.L"}.items():
         if n in arms:
             arms[n].vertex_groups[0].name = bone
     return body, arms, atlas, {n: (at, d, figure.mesh(p, h, "stump_" + n.replace(".", "_"))) for n, (at, d, p) in stumps.items()}
@@ -949,7 +949,8 @@ def main(only):
             for n in ("pipe", "rifle", "axe"):
                 lying(n, arms[n], axes={"axe": figure.HEFT, "rifle": figure.STOCK}.get(n, (figure.AHEAD, figure.OVER)))
             lying("molotov", arms["molotov"], axes=(np.array([0, -1., 0]), np.array([0, 0, -1.])))
-            lying("bottle", arms["bottle"], axes=(np.array([0, -1., 0]), np.array([0, 0, -1.])), hand="hand.L")
+            for n in ("bottle", "medicine"):
+                lying(n, arms[n], axes=(np.array([0, -1., 0]), np.array([0, 0, -1.])), hand="hand.L")
         print(name, "trójkąty:", len(body.data.polygons), "animacje:", len(arm.animation_data.nla_tracks), flush=True)
 
 

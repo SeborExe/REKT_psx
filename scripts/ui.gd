@@ -33,8 +33,10 @@ const ITEMS := {
 		"look": ["Strzelba z dwiema lufami i kurkami na wierzchu. Kolba wytarta od lat noszenia.", "Mieści dwa naboje i oba wypala naraz. Kto stoi obok, też dostanie swoją część."]},
 	"shells": {"name": "Naboje do dwururki", "about": "Czerwone, śrutowe. Jeden strzał to dwa.",
 		"look": ["Tekturowe łuski z mosiężną spłonką. Suche, mimo że wszystko dookoła chłonie wilgoć."]},
-	"bandage": {"name": "Bandaż", "about": "Czysty opatrunek. Przywraca siły.",
+	"bandage": {"name": "Bandaż", "about": "Mała apteczka. Opatruje, ale nie leczy do końca.",
 		"look": ["Zwinięty opatrunek z czerwonym krzyżem. Taki sam widziałem na kocach przy kopalni."]},
+	"medicine": {"name": "Lekarstwo", "about": "Duża apteczka. Stawia na nogi po każdej ranie.",
+		"look": ["Granatowa butelka z apteki. Na etykiecie jest krzyż i jedno słowo: „LEKARSTWO”.", "Pachnie solą i miętą. Jeden łyk rozgrzewa aż do kości."]},
 	"bottle": {"name": "Butelka whisky", "about": "Krzepi i rozgrzewa, ale potem szumi w głowie.",
 		"look": ["Ciemne szkło i pożółkła etykieta. Pod korkiem chlupocze jeszcze sporo.", "Brat nigdy nie pił. Reszta miasteczka chyba nadrabiała za niego."]},
 	"molotov": {"name": "Koktajl Mołotowa", "short": "Koktajl", "about": "Butelka z bandażem w szyjce. Rzuć i odejdź.",
@@ -45,6 +47,8 @@ const ITEMS := {
 		"look": ["Stary łom z odpryskami czerwonej farby.", "Na zagiętym końcu zaschło coś ciemnego. To nie rdza."]},
 	"shop_key": {"name": "Klucz do sklepu", "about": "Na sznurku wisi kartonik z napisem.",
 		"look": ["Zwykły żelazny klucz. Na kartoniku ktoś napisał: „SKLEP”.", "Pismo brata. Poznałbym je wszędzie."]},
+	"barn_key": {"name": "Klucz do stodoły", "about": "Kuty klucz od kłódki, ze słomą w kółku.",
+		"look": ["Ciężki, kowalska robota. W kółko wplątało się kilka źdźbeł słomy.", "Pachnie mięsem. Długo musiał wisieć między połciami."]},
 	"clock_hand": {"name": "Wskazówka zegara", "about": "Duża wskazówka od zegara szafkowego.",
 		"look": ["Czarna stalowa wskazówka z mosiężną tulejką.", "Pokazywała minuty. Zegar bez niej nie zna całej prawdy."]},
 	"church_key": {"name": "Klucz do kościoła", "about": "Mosiężny, z uchwytem w kształcie krzyża.",
@@ -766,8 +770,8 @@ func inventory() -> String:
 			Sfx.play("ui_ok")
 			var choice := await _item_menu(current, spot.call(cell_of(selected)))
 			if choice == 0:
-				if current == "bottle" and Game.drunk <= Game.DRUNK:  # pije dopiero po zamknięciu ekwipunku, na oczach gracza
-					result = "drink"
+				if current == "bottle" and Game.drunk <= Game.DRUNK or current == "medicine" and Game.hp < Game.MAX_HP:  # pije dopiero po zamknięciu ekwipunku, na oczach gracza
+					result = current
 					break
 				var answer := _use(current)
 				rebuild = true
@@ -1221,9 +1225,11 @@ func _use(item: String) -> String:
 		"bandage":
 			if Game.hp >= Game.MAX_HP:
 				return "Nic mi nie jest. Szkoda bandaża."
-			Game.hp = mini(Game.MAX_HP, Game.hp + 60)
+			Game.hp = mini(Game.MAX_HP, Game.hp + Game.HEALS["bandage"])
 			Game.take("bandage")
 			Sfx.play("pickup")
+		"medicine":
+			return "Nic mi nie jest. Szkoda lekarstwa."
 		"bottle":
 			return "Jeszcze jedna i nie ustoję na nogach."
 		"knife", "pipe", "axe", "revolver", "shotgun", "rifle", "molotov":

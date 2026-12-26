@@ -9,11 +9,11 @@ extends Node
 const LIMIT := 2400.0
 const CELL := 0.25
 ## Całość: najpierw zamknięty sklep, potem wszystko, co się da, a kościół na końcu.
-const ROUTE := ["journal", "pipe", "sailor", "hut", "ladder", "hatch", "shop", "house5", "cart", "house4", "pool", "shop", "town_hall", "stall", "house8", "axe", "townsman", "shrine", "mayor", "barn11",
-	"mine", "salt", "field", "house16", "bridge", "barn13", "hay", "well", "priest", "chained", "stairs", "villa", "grave", "boat", "tomb", "cross", "boat_back", "church"]
+const ROUTE := ["journal", "sailor", "hut", "ladder", "hatch", "shop", "house5", "stairs", "cart", "house4", "pool", "shop", "town_hall", "stall", "house8", "townsman", "shrine", "mayor", "barn11",
+	"mine", "salt", "field", "house16", "bridge", "barn13", "hay", "well", "priest", "chained", "villa", "grave", "boat", "tomb", "cross", "boat_back", "church"]
 ## Najkrótsza droga gracza, który nie zagląda wszędzie: --quick.
-const QUICK := ["pipe", "sailor", "hut", "house5", "cart", "shop", "town_hall", "stall", "axe", "mayor", "stairs", "church"]
-const NEEDED := ["revolver", "ammo", "crowbar", "shop_key", "clock_hand", "church_key", "shotgun", "shells"]  # po te rzeczy bot wróci, gdy nie ma na nie miejsca
+const QUICK := ["sailor", "hut", "house5", "stairs", "shop", "town_hall", "stall", "barn13", "mayor", "church"]
+const NEEDED := ["revolver", "ammo", "crowbar", "shop_key", "barn_key", "clock_hand", "church_key", "shotgun", "shells"]  # po te rzeczy bot wróci, gdy nie ma na nie miejsca
 const KEY_THINGS := ["revolver", "crowbar", "shop_key", "clock_hand", "church_key"]  # bez tych nie ma przejścia
 const GUNS := ["revolver", "shotgun", "rifle"]
 const INSIDE := {
@@ -23,6 +23,7 @@ const INSIDE := {
 	"sklep": ["shotgun", "shop_crate", "shop_meat", "shop_scales", "shop_back", "ledger", "hand"],
 	"burmistrz": ["rifle", "mayor_portrait", "mayor_gate", "mayor_books", "mayor_letter", "mayor_ammo", "clock"],
 	"kosciol": ["church_ammo", "church_bandage", "prayer", "font", "altar", "flesh_cross", "slab"],
+	"stodola": ["axe", "barn_medicine", "barn_tools", "barn_ladder", "barn_cocoon", "barn_meat"],
 	"wyrobisko": ["mine_ladder", "mine_helmet"],
 }
 
@@ -468,10 +469,11 @@ func _finish_off() -> void:
 
 
 func _heal() -> void:
-	if Game.hp < 45 and Game.has("bandage"):
-		Game.take("bandage")
-		Game.hp = mini(100, Game.hp + 60)
-		print("bandaż, HP %d, zostało %d" % [Game.hp, Game.counts.get("bandage", 0)])
+	for cure: String in ["bandage", "medicine"]:
+		if Game.hp < 45 and Game.has(cure):
+			Game.take(cure)
+			Game.hp = mini(100, Game.hp + Game.HEALS[cure])
+			print("%s, HP %d, zostało %d" % [cure, Game.hp, Game.counts.get(cure, 0)])
 
 
 ## Z pustym bębnem odbiega tam, gdzie do najbliższego zombie jest najdalej, żeby zdążyć przeładować.
@@ -540,7 +542,7 @@ func _errand() -> void:
 	var things := _surplus()
 	var room := World.room_name(main.world.player.position)
 	print("do skrzyni z %s: %s" % [room, things])
-	if things.is_empty() or room not in ["chata", "sklep", "burmistrz", ""]:
+	if things.is_empty() or room not in ["chata", "sklep", "burmistrz", "stodola", ""]:
 		return
 	if room != "":
 		await _pass(main.world.spots.filter(func(s: Dictionary) -> bool: return s.get("room", "") == room and s.has("exit"))[0]["id"])
@@ -603,8 +605,8 @@ func visit(id: String) -> void:
 	var taken: bool = Game.flags.get(id, false)
 	if s.has("item") and not taken:
 		await _make_room(s["item"])
-	if id == "letter" and not taken:
-		await _make_room("shop_key")
+	if s.has("gives") and not taken:
+		await _make_room(s["gives"])
 	for i in 4:  # po drodze mogło coś przeszkodzić
 		await use(at)
 		await wait(0.3)
@@ -778,7 +780,7 @@ func _refuge(room: String) -> void:
 	_build_nav(room)
 	await shot("pokoj")
 	await check(not World.room_at(main.world.player.position).is_empty(), "wejście do pokoju")
-	for id: String in [] if quick or not tour.is_empty() else ["suitcases", "books", "stove", "armchair", "radio", "bed"]:
+	for id: String in [] if not tour.is_empty() else ["suitcases", "pipe"] if quick else ["suitcases", "pipe", "books", "stove", "armchair", "radio", "bed"]:
 		await visit(id)
 	# skrzynia: przekłada pierwszą rzecz tam i z powrotem
 	if Game.fits("bandage"):
@@ -1052,7 +1054,7 @@ func _menus() -> void:
 	await tap("right")
 	await tap("action")
 	await tap("action")
-	await check(Game.hp == 85 and not Game.has("bandage"), "bandaż leczy")
+	await check(Game.hp == 65 and not Game.has("bandage"), "bandaż leczy")
 	await tap("action")
 	await tap("action")
 	await check(Game.weapon == "revolver" and Game.rounds() == 0, "użycie rewolweru bierze go do ręki")
@@ -1102,7 +1104,7 @@ func _menus() -> void:
 		await tap("action")
 		await wait(0.1)
 	await wait(1.2)
-	await check(Game.hp == 85 and main.world.player.position.distance_to(Game.checkpoint["at"]) < 1.0 and not Game.flags.get("awake", false), "powrót do punktu kontrolnego")
+	await check(Game.hp == 65 and main.world.player.position.distance_to(Game.checkpoint["at"]) < 1.0 and not Game.flags.get("awake", false), "powrót do punktu kontrolnego")
 	while not Game.flags.get("awake", false) or main._busy:
 		await wait(0.1)
 	await tap("cancel")
