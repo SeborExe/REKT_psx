@@ -1,6 +1,6 @@
 """Przedmioty do ekwipunku: ikony 120x72 i arkusze obrotu do oglądania (24 klatki po 320x240, 6 w rzędzie).
 
-    python items.py [revolver ammo knife pipe axe shotgun shells rifle slugs book bandage medicine antidote backpack crowbar shop_key barn_key church_key clock_hand] [--ikony]
+    python items.py [revolver ammo knife pipe axe shotgun shells rifle slugs book bandage medicine antidote backpack crowbar shop_key barn_key church_key clock_hand medal] [--ikony]
 """
 import math
 import os
@@ -309,6 +309,21 @@ def church_key():
     old_key((0.46, 0.31, 0.09), cross_bow, ((.48, .30), (.66, .20), (.82, .36)))
 
 
+def medal():
+    """Medalion spod kościoła, taki sam jak na tle: krążek z brązu i krzyż głową w dół."""
+    br, dk = metal((0.50, 0.33, 0.12), .66, .30), metal((0.05, 0.033, 0.018), .7, .5)
+    for s in (1, -1):
+        d = (0, -s, 0)
+        lathe((0, 0, 0), [(1.0, 0), (1.04, .05), (1.04, .09), (.97, .13), (.86, .11), (.84, .07), (.0, .07)], br, 64, d)
+        for i in range(28):
+            a = 2 * math.pi * i / 28
+            lathe((.73 * math.cos(a), -s * .07, .73 * math.sin(a)), [(.045, 0), (.035, .035), (.0, .045)], dk, 8, d)
+    bx(-.085, -.13, -.58, .085, -.05, .58, br); bx(-.34, -.128, -.34, .34, -.05, -.17, br)
+    for x, z, r in ((0, .34, .20), (-.22, -.10, .20), (.22, -.10, .20)):  # na odwrocie trzy koła
+        pts = [(x + r * math.cos(2 * math.pi * i / 28), .085, z - .10 + r * math.sin(2 * math.pi * i / 28)) for i in range(28)]
+        sweep(pts, .045, .05, br, (0, 1, 0), True)
+
+
 def clock_hand():
     m = metal((0.16, 0.19, 0.28), .9, .3)
     pts = [(-1.0, .0), (-.90, .05), (-.55, .045), (-.35, .14), (-.18, .16), (-.05, .05), (.90, .022), (1.18, 0), (.90, -.022), (-.05, -.05), (-.18, -.16), (-.35, -.14), (-.55, -.045), (-.90, -.05)]
@@ -334,7 +349,7 @@ def plain_bow(m):
     sweep(pts, .11, .10, m, (0, 1, 0), True)
 
 
-ITEMS = {"antidote": (antidote, 14, 2.5), "backpack": (backpack, 24, 2.75), "medicine": (medicine, 14, 2.6), "barn_key": (barn_key, 16, 2.5), "molotov": (molotov, 14, 2.9), "bottle": (bottle, 14, 2.6), "crowbar": (crowbar, 12, 2.5), "shop_key": (shop_key, 16, 2.5), "church_key": (church_key, 16, 2.4), "clock_hand": (clock_hand, 14, 2.5), "revolver": (revolver, 14, 2.75), "shotgun": (shotgun, 14, 3.1), "shells": (shells, 24, 2.4), "rifle": (rifle, 14, 3.35), "slugs": (slugs, 24, 2.4), "axe": (axe, 14, 3.0), "knife": (knife, 14, 2.6), "pipe": (pipe, 14, 3.75), "ammo": (ammo, 28, 2.5), "book": (book, 22, 2.35), "pen": (pen, 10, 2.5), "bandage": (bandage, 24, 2.2)}
+ITEMS = {"medal": (medal, 16, 2.5), "antidote": (antidote, 14, 2.5), "backpack": (backpack, 24, 2.75), "medicine": (medicine, 14, 2.6), "barn_key": (barn_key, 16, 2.5), "molotov": (molotov, 14, 2.9), "bottle": (bottle, 14, 2.6), "crowbar": (crowbar, 12, 2.5), "shop_key": (shop_key, 16, 2.5), "church_key": (church_key, 16, 2.4), "clock_hand": (clock_hand, 14, 2.5), "revolver": (revolver, 14, 2.75), "shotgun": (shotgun, 14, 3.1), "shells": (shells, 24, 2.4), "rifle": (rifle, 14, 3.35), "slugs": (slugs, 24, 2.4), "axe": (axe, 14, 3.0), "knife": (knife, 14, 2.6), "pipe": (pipe, 14, 3.75), "ammo": (ammo, 28, 2.5), "book": (book, 22, 2.35), "pen": (pen, 10, 2.5), "bandage": (bandage, 24, 2.2)}
 TURNS, COLS = 24, 6
 ICON, ROOM = (120, 72), (110, 62)  # rozmiar ikony i miejsce, które ma w niej zająć przedmiot
 VIEW = (320, 240)

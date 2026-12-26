@@ -4,6 +4,8 @@ Survival horror w stylu Resident Evil 2 (1998) i Silent Hill (1999). Gracz przyp
 
 Gra obejmuje całe Salt Town z zewnątrz, odtworzone z mapy oryginalnego REKT z Minecrafta: 17 lokacji, plac z fontanną, park, altanka, pola, mostek i wyspa, na którą pływa się łódką. Do kilku budynków można wejść, reszta otworzy się w następnych etapach.
 
+Wersja 2.4 układa demo według fabuły. Bohater ma imię, a w teczce od początku leży jego stara przepustka. Klapa obok wieży rybackiej jest otwarta: na dole jest brudne pomieszczenie, a w pękniętej ścianie tablica i trzy puste miejsca na medaliony. Pod ołtarzem kościoła jest teraz korytarz, z jednej strony zawalony, i dwa pomieszczenia: z beczkami i ze znakami na ścianach. Tam leży pierwszy medalion, a po jego zdobyciu demo się kończy. Po liście, wskazówce i kluczu do kościoła w miasteczku wyrasta za każdym razem odwrócony krzyż z mięsa, a dom przy placu po wizycie w sklepie gnije od środka. Radio w save roomie mówi coraz więcej, za deskami w sklepie ktoś się kłóci, zza drzwi willi słychać płacz, a przy każdej butelce bohater ma nową wymówkę. Głosy są tymczasowe, robi je syntezator (`tools/audio/synth.py`), i zastąpią je nagrania. Piwnice powstają w `tools/blender/cellars.py`, a ujęcia z krzyżami po poleceniu `render.py --cross`.
+
 Wersja 2.3.1 usuwa rzeźnika sprzed wielkiej willi. Pierwszy raz spotyka się go teraz w sklepie, gdy wychodzi z zaplecza. Przy willi zostało samo ścierwo.
 
 Wersja 2.3 dodaje krwawe ślady butów i naprawia bicie leżących. Kto wdepnie w kałużę krwi albo w świeży bryzg na ziemi, temu brudzą się buty i przez kilkanaście kroków zostawia odciski, każdy słabszy od poprzedniego. Po krwi pająka są zielone. Każdy ślad jest wyraźny przez 22 sekundy, a potem przez 8 blednie. Naraz jest ich najwyżej 64 i wszystkie rysują się jednym poleceniem (`scripts/footprints.gd`, `shaders/footprint.gdshader`). Zombie, wieprz i rzeźnik trafieni w chwili, gdy dopiero podnoszą się z ziemi, opadają teraz z powrotem tą samą drogą. Wcześniej każdy cios zaczynał animację od pozycji stojącej, więc w jednej klatce znajdowali się na nogach. Uderzony na ziemi nie zaczyna też od razu wstawać, a kto żerował na klęczkach, ten pada z klęczek.
@@ -52,7 +54,7 @@ Wersja 0.4 poprawiła wygląd i walkę: nowe drzewa i altanka, chód i bieg z na
 
 ### Najprościej: gotowy plik, bez Godota
 
-1. Weź plik `REKT-demo-2.3.1-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`.
+1. Weź plik `REKT-demo-2.4-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`.
 2. Windows może pokazać niebieskie okno „System Windows ochronił ten komputer”, bo plik nie jest podpisany cyfrowo. Kliknij **Więcej informacji**, a potem **Uruchom mimo to**.
 
 ### Z kodu źródłowego, w Godocie
@@ -120,7 +122,7 @@ Klawisz `~` (nad Tabem) albo F1 zatrzymuje grę i otwiera konsolę. Tab dopowiad
 | `dodaj zombie 3`, `dodaj wieprz`, `dodaj rzeznik`, `dodaj scierwo 2`, `dodaj pajak` | stawia przeciwników przed bohaterem, a pająka w domu na ścianie |
 | `zabij`, `zabij wieprz`, `czysto`, `wrogowie` | zabija w okolicy, usuwa wszystkich, pokazuje listę |
 | `idz 9`, `idz kosciol`, `idz clock` | przenosi do miejsca z mapy, pokoju albo przedmiotu |
-| `etap port`, `dom`, `sklep`, `burmistrz`, `kosciol` | zaczyna demo od tego momentu, z pasującym ekwipunkiem |
+| `etap port`, `dom`, `sklep`, `burmistrz`, `kosciol`, `podziemia` | zaczyna demo od tego momentu, z pasującym ekwipunkiem |
 | `scenka wieprz`, `scenka rzeznik`, `scenka scierwo`, `scenka pajak` | powtarza pierwsze spotkanie |
 | `scenka zaplecze` | rzeźnik wchodzi do sklepu |
 | `tempo 0.5`, `info` | zwolnione tempo, podgląd położenia, kamery i liczby klatek |
@@ -145,6 +147,8 @@ Droga do końca dema:
 - Strzelba myśliwska stoi przy kominku burmistrza, a naboje do niej są też za książkami w jego salonie i na ścieżce w polu pszenicy.
 - Zegar stoi w salonie burmistrza. Trzeba ustawić godzinę, o której wszystko stanęło. Pokazuje ją ratusz: 3:07.
 - W kościele płyta jest za ołtarzem. Podniesiesz ją, gdy w promieniu czterech metrów nikt nie stoi. Zombie można odciągnąć między ławki i obiec.
+- Pod kościołem idź w stronę świec. Medalion stoi na kamieniu w ostatnim pomieszczeniu. Drabiną można wrócić na górę.
+- Pod wieżę, przez klapę obok niej, da się zejść od początku gry. Do ukończenia dema nie jest to potrzebne, ale tam widać, do czego służą medaliony.
 
 Reszta miasteczka:
 
@@ -170,7 +174,7 @@ To propozycje. Każdą można zmienić.
 | Skala | Jeden piksel zdjęcia z lotu ptaka to 16 cm | Ulice mają szerokość do walki i ucieczki, a przejście całości nie nuży. |
 | Teren | Miasteczko jest płaskie, wzgórza zaczynają się za płotami | Przy stałych kamerach schody terenu z Minecrafta utrudniałyby chodzenie. |
 | Czas akcji | Październik 1987 | Brak telefonów komórkowych, pasuje do klimatu. |
-| Bohater | Bezimienny mężczyzna, szuka brata, który pracował w kopalni | Potrzebny był powód, żeby wejść do pustego miasta. |
+| Bohater | Szuka brata, który pracował w kopalni | Potrzebny był powód, żeby wejść do pustego miasta. |
 | Motyw soli | Ludzie sypali sól pod drzwi, „coś było pod solą” | Rozwija pomysł z kopalnią. |
 | Postacie | Około 5000 trójkątów, jedna tekstura 512x512, trzy odmiany zombie | Bliżej Resident Evil 3 niż Alone in the Dark, a nadal w stylu epoki. |
 | Śmierć | Do wyboru: ostatnio odkryte miejsce albo zapis z zeszytu | Zeszyt jest na razie jeden, więc sam zapis cofałby bardzo daleko. |

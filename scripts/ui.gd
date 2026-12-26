@@ -55,6 +55,7 @@ const ITEMS := {
 		"look": ["Ciężki, kowalska robota. W kółko wplątało się kilka źdźbeł słomy.", "Pachnie mięsem. Długo musiał wisieć między połciami."]},
 	"clock_hand": {"name": "Wskazówka zegara", "about": "Duża wskazówka od zegara szafkowego.",
 		"look": ["Czarna stalowa wskazówka z mosiężną tulejką.", "Pokazywała minuty. Zegar bez niej nie zna całej prawdy."]},
+	"medal": {"name": "Medalion", "about": "Pierwszy z trzech. Krzyż jest odwrócony.", "look": ["Ciężki krążek z brązu. Pośrodku krzyż, głową w dół.", "Na odwrocie wyryto trzy koła, takie same jak na klapie pod wieżą."]},
 	"church_key": {"name": "Klucz do kościoła", "about": "Mosiężny, z uchwytem w kształcie krzyża.",
 		"look": ["Ciężki mosiężny klucz. Uchwyt tworzą trzy kółka ułożone w krzyż.", "Jest ciepły, chociaż wisiał w zimnej skrytce."]},
 }

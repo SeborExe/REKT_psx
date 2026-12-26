@@ -25,6 +25,7 @@ const GOALS := [
 	["hand", 6, "Znajdź wskazówkę zegara w sklepie."],
 	["church_key", 9, "Uruchom zegar w domu burmistrza."],
 	["slab", 10, "Wejdź do kościoła i zajrzyj za ołtarz."],
+	["medal", 10, "Sprawdź, co jest pod kościołem."],
 ]
 const START := Vector2(488, 640)
 const PIER := Vector2(520, 678)
@@ -32,9 +33,13 @@ const LANDING := Vector2(402, 748)
 
 ## Dokumenty, które zostają w teczce.
 const DOCS := {
+	"pass": {"title": "PRZEPUSTKA", "pages": [
+		"Kopalnia węgla.\n\nModrzycky, Mark.\n\nPrzepustka straciła ważność.",
+	]},
 	"journal": {"title": "DZIENNIK KAPITANA PORTU", "pages": [
 		"3 października\n\nZ kopalni znów wywieźli ludzi na noszach. Doktor mówi, że to zatrucie. Przykryli ich płótnem, ale widziałem, że jeden poruszał ręką.",
 		"7 października\n\nBurmistrz kazał zamknąć domy na klucz. Ludzie sypią sól pod drzwiami. Pytam po co. Nie odpowiadają.",
+		"8 października\n\nStatek zabrał dziś jedenaście kilogramów.\n\nKto wysyła statek po jedenaście kilogramów soli?",
 		"9 października\n\nW nocy bił dzwon w kościele. Nikt nie przyznał się, że dzwonił. Rano ktoś widział łódkę płynącą na wyspę.",
 		"11 października\n\nOni nie śpią. Stoją w altance i patrzą w stronę kościoła. Jeśli to czytasz, zostaw łódkę tam, gdzie stoi.",
 	]},
@@ -42,7 +47,7 @@ const DOCS := {
 		"Józef,\n\nłom wisi nad warsztatem. Weź go, jeśli będziesz musiał otworzyć skrzynię w sklepie. Schowałem w niej naboje, zanim zabili ją gwoździami.\n\nNie strzelaj, kiedy nie musisz. Hałas ich budzi. A jak upadną, poczekaj, aż przestaną się ruszać.\n\nNie zawsze przestają.",
 	]},
 	"letter": {"title": "LIST BRATA", "pages": [
-		"Bracie,\n\njeśli to czytasz, to znaczy, że nie posłuchałeś i przypłynąłeś.\n\nOd komory 307 idzie chodnik, którego nie ma na planach. Kończy się pod kościołem. Ksiądz zamknął wejście płytą za ołtarzem.",
+		"Marku,\n\njeśli to czytasz, to znaczy, że nie posłuchałeś i przypłynąłeś.\n\nOd komory 307 idzie chodnik, którego nie ma na planach. Kończy się pod kościołem. Ksiądz zamknął wejście płytą za ołtarzem.",
 		"Klucz do kościoła burmistrz trzyma w zegarze w swoim salonie. Zegar otwiera się o jednej jedynej godzinie. O tej, o której wszystko stanęło. Ratusz ci ją pokaże.\n\nWyjąłem z zegara dużą wskazówkę, żeby nikt nie zszedł tam po mnie. Leży w sklepie, w kasie.",
 		"Klucz do sklepu mam w walizce. Przeniosłem się do domu przy zboczu, na samą górę. Schody są z tyłu, od strony zbocza.\n\nTutaj już nie śpię. W nocy coś chodzi po ścianach.",
 		"Zejdę pod kościół jeszcze raz. Słyszę, jak ktoś woła mnie po imieniu. Poznaję ten głos.\n\nTo twój głos.",
@@ -71,7 +76,7 @@ const DOCS := {
 const PLACES := {
 	1: {"name": "Port i chata rybacka", "map": Vector2(563, 626), "state": "otwarta"},
 	2: {"name": "Wyspa", "map": Vector2(338, 748), "state": "grobowiec na kłódkę"},
-	3: {"name": "Wieża rybacka", "map": Vector2(545, 742), "state": "zabita deskami"},
+	3: {"name": "Wieża rybacka", "map": Vector2(545, 742), "state": "klapa obok wieży otwarta"},
 	4: {"name": "Większy dom", "map": Vector2(598, 905), "state": "drzwi zastawione"},
 	5: {"name": "Dom przy placu", "map": Vector2(638, 742), "state": "otwarty"},
 	6: {"name": "Sklep", "map": Vector2(747, 786), "state": "zamknięty na klucz"},
@@ -98,7 +103,7 @@ const SPOTS := [
 	{"id": "cross", "px": Vector2(326, 748), "r": 3.1, "place": 2},
 	{"id": "tomb", "px": Vector2(349, 748), "r": 2.4, "sound": true, "place": 2},
 	{"id": "tower", "px": Vector2(561, 730), "r": 1.6, "sound": true, "place": 3},
-	{"id": "hatch", "px": Vector2(569, 748), "r": 1.6, "sound": true, "place": 3},
+	{"id": "hatch", "px": Vector2(569, 748), "r": 1.75, "place": 3, "door": "pod_wieza", "stairs": true, "mark": false},
 	{"id": "house4", "px": Vector2(587, 846), "r": 1.9, "sound": true, "place": 4},
 	{"id": "pool", "px": Vector2(547, 929), "r": 3.4, "place": 4},
 	{"id": "house5", "px": Vector2(636, 701), "r": 1.5, "place": 5, "door": "dom"},
@@ -170,7 +175,8 @@ const ROOMS := {
 		{"id": "house_table", "at": Vector2(0.15, 0.35), "r": 1.65},
 		{"id": "house_fire", "at": Vector2(-0.6, -2.2), "r": 1.5},
 		{"id": "house_books", "at": Vector2(-3.6, -1.15), "r": 1.4},
-		{"id": "house_photos", "at": Vector2(1.95, 2.6), "r": 1.3},
+		{"id": "house_photos", "at": Vector2(1.95, 2.6), "r": 1.3, "camera": "dom_zdjecie"},
+		{"id": "house_dog", "at": Vector2(-0.45, 2.55), "r": 1.15},
 	], "zombies": [
 		{"at": Vector2(-1.15, -1.35), "yaw": 0.0, "mode": "still", "model": 2},
 	]},
@@ -241,9 +247,22 @@ const ROOMS := {
 	], "zombies": [
 		{"kind": "spider", "at": Vector2(0.9, 3.36), "yaw": 0.0, "mode": "wall"},
 	]},
-	"wyrobisko": {"name": "Pod kościołem", "yaw": PI / 2.0, "stone": true, "ambience": "amb_mine", "spots": [
-		{"id": "mine_ladder", "at": Vector2(-6.6, 0.0), "r": 1.2},
-		{"id": "mine_helmet", "at": Vector2(-3.6, 1.05), "r": 1.1},
+	"podziemia": {"name": "Pod kościołem", "yaw": PI / 2.0, "stone": true, "ambience": "amb_mine", "spots": [
+		{"id": "crypt_ladder", "at": Vector2(-4.6, -0.55), "r": 1.15, "door": "kosciol", "enter": Vector2(6.5, 1.35), "enter_yaw": PI, "stairs": true},
+		{"id": "crypt_rubble", "at": Vector2(-6.4, 0.0), "r": 1.25},
+		{"id": "crypt_brine", "at": Vector2(-2.85, 3.15), "r": 1.35},
+		{"id": "crypt_table", "at": Vector2(1.5, 2.7), "r": 1.4, "spark": true, "height": 0.95, "item": "shells", "amount": 4},
+		{"id": "crypt_signs", "at": Vector2(5.45, 2.7), "r": 1.4},
+		{"id": "medal", "at": Vector2(7.9, 0.0), "r": 1.35, "spark": true, "height": 1.15, "item": "medal", "camera": "pod_medalion"},
+	], "zombies": [
+		{"at": Vector2(0.75, 3.55), "yaw": 200.0, "mode": "still", "model": 1},
+	]},
+	"pod_wieza": {"name": "Pod wieżą", "back": Vector2(577.5, 748), "back_yaw": PI / 2.0, "yaw": PI / 2.0, "stone": true, "ambience": "amb_house", "spots": [
+		{"id": "den_ladder", "at": Vector2(-2.05, -0.95), "r": 1.2, "exit": true, "stairs": true},
+		{"id": "board", "at": Vector2(2.6, 0.15), "r": 1.35, "camera": "nora_tablica"},
+		{"id": "den_claws", "at": Vector2(2.6, 1.35), "r": 1.0},
+		{"id": "den_bed", "at": Vector2(-1.3, 1.5), "r": 1.35},
+		{"id": "den_crates", "at": Vector2(1.75, -1.5), "r": 1.25, "spark": true, "height": 0.75, "item": "ammo", "amount": 6},
 	]},
 }
 
@@ -305,11 +324,10 @@ const LINES := {
 	"clock_done": ["Zegar znów chodzi. Skrytka jest pusta."],
 	"slab_stuck": ["Płyta z żelaznym kółkiem. Dookoła ktoś usypał krąg z soli.", "Drgnęła o włos. Gołymi rękami jej nie podniosę. Przydałby się łom."],
 	"slab_open": ["Płyta z żelaznym kółkiem. Dookoła ktoś usypał krąg z soli.", "Łom wchodzi w szczelinę."],
-	"slab_down": ["Drabina. Z dołu bije ciepło.", "I ktoś tam mówi. Cicho, jakby do siebie."],
-	"brother_1": ["To ja. Przypłynąłem po ciebie."],
-	"brother_2": ["Słyszysz? Oddycha.", "Sól je trzymała. A my ją wywoziliśmy. Tona po tonie."],
-	"brother_3": ["Chodź. Łódka czeka przy pomoście."],
-	"brother_4": ["Po co? Ono zna drogę do domu.", "Powiedziałem mu, gdzie mieszkasz."],
+	"slab_down": ["Drabina. Z dołu bije ciepło.", "Pachnie woskiem i czymś słodkim."],
+	"medal_known": ["Pasuje do tablicy pod wieżą. Są tam trzy takie miejsca."],
+	"medal_dark": ["Pierwszy.", "Nie wiem, skąd to wiem. Są jeszcze dwa."],
+	"rot": ["Nie było mnie tu najwyżej godzinę.", "Ściany zgniły, jakby minęły lata."],
 }
 
 ## Dokumenty, przy których leży pióro.
@@ -321,7 +339,7 @@ const LOOK := {
 	"cross": ["Krzyż wysoki jak dom. Nie jest z drewna.", "To mięso. Ciepłe.\nWydaje mi się, że oddycha."],
 	"tomb": ["Kamienne płyty, a pod nimi zejście do grobowca.", "Zamknięte na mosiężną kłódkę. Klucza nigdzie nie widać."],
 	"tower": ["Wieża rybacka. Na górze wciąż pali się lampa, ale drzwi zabito deskami."],
-	"hatch": ["Drewniana klapa w ziemi. Prowadzi pod wieżę.", "Ktoś wyrył na deskach trzy koła. Nie ma ani uchwytu, ani zamka."],
+	"hatch": ["Klapa w ziemi, tuż obok wieży. Otwarta.", "Ktoś wyrył na deskach trzy koła. Z dołu dochodzi cichy skowyt."],
 	"house4": ["Duży dom z balkonem. Drzwi zastawiono od środka meblami."],
 	"pool": ["Basen w ogrodzie. Woda jest czarna i zimna.", "Na dnie majaczy krata. Najpierw trzeba by spuścić wodę."],
 	"house5": ["Dom przy placu. To tutaj brat wynajmował pokój.", "Drzwi są otwarte. W środku ktoś zostawił światło."],
@@ -345,6 +363,9 @@ const LOOK := {
 	"armchair": ["Wytarty fotel. Aż kusi, żeby usiąść.", "Zegar nad nim stanął na 3:07."],
 	"armchair_take": ["Obok, na stosie książek, stoi butelka whisky.\nKtoś próbował tu zapomnieć."],
 	"radio": ["Radio. Na każdej stacji ten sam szum.", "Kiedy podkręcam głośność, szum zaczyna oddychać."],
+	"radio_letter": ["W szumie słychać czyjś głos. Równy, jakby czytał z kartki.", "„…sąsiedzi nic nie słyszeli…”"],
+	"radio_hand": ["Ten sam głos. Teraz trochę wyraźniejszy.", "„…drzwi były zamknięte od środka…”"],
+	"radio_church_key": ["Głos na chwilę milknie, jakby odwracał kartkę.", "„…wciąż nie chce otworzyć…”"],
 	"shelf": ["Półka z puszkami. Etykiety dawno odpadły."],
 	"shelf_take": ["Na brzegu stoi wąska fiolka z pająkiem na etykiecie. Antidotum."],
 	"suitcases": ["Walizki. Na jednej są inicjały mojego brata."],
@@ -352,7 +373,7 @@ const LOOK := {
 	"suitcases_empty": ["Walizka brata. Spakował się, ale nigdzie nie wyjechał."],
 	"priest": ["Dom księdza. Zamknięty.", "Na balkonie leży porzucona sutanna."],
 	"house16": ["Dom za mostkiem. Zamknięty na głucho."],
-	"villa": ["Wielka willa. Okna ciemne, a przy drzwiach palą się lampy.", "Zamknięte. Ale ktoś je dla mnie zapalił."],
+	"villa": ["Wielka willa. Okna ciemne, a przy drzwiach palą się lampy.", "Zamknięte. Za drzwiami ktoś płacze. Cicho, żeby nikt nie usłyszał."],
 	"boat": ["Łódka. Wiosła leżą w środku."],
 	"boat_back": ["Łódka. Mogę wrócić do miasteczka."],
 	"pipe": ["O ścianę obok drzwi stoi oparta metalowa rura."],
@@ -378,7 +399,7 @@ const LOOK := {
 	"cart_take": ["Pod plandeką są naboje."],
 	"shrine": ["Kapliczka. Świece palą się od niedawna."],
 	"shrine_take": ["Zamiast kwiatów ktoś zostawił naboje."],
-	"salt": ["Sól z kopalni. Biała, czysta."],
+	"salt": ["Sól z kopalni. Biała i drobna.", "Za drobna jak na sól."],
 	"salt_take": ["W soli zakopano pudełko nabojów."],
 	"hay": ["Sterta siana."],
 	"hay_take": ["Ktoś tu spał. Zostawił bandaż."],
@@ -396,10 +417,14 @@ const LOOK := {
 	"hut_bed": ["Pościel jest zimna i sztywna od soli."],
 	"hut_bed_take": ["Między kocami leży butelka whisky. Prawie pełna."],
 	"hut_net": ["Zwinięta sieć. Zaplątało się w nią kilka zębów."],
-	"house_table": ["Kolacja na cztery osoby. Nikt nie zdążył zjeść.", "Pośrodku stoi słoik soli."],
+	"house_table": ["Kolacja na pięć osób. Nikt nie zdążył zjeść.", "Jedno krzesło leży na podłodze, jakby ktoś wstał w złości."],
+	"house_table_hand": ["Jedzenie porosło pleśnią. Godzinę temu było jeszcze ciepłe.", "Krzesła nikt nie podniósł."],
 	"house_fire": ["Ogień jeszcze się pali. Ktoś dołożył niedawno."],
+	"house_fire_hand": ["Ogień się pali, ale nie grzeje."],
+	"house_dog": ["Dwie miski i smycz na haku. Woda w misce jest świeża.", "Psa nigdzie nie ma."],
+	"house_dog_hand": ["Dwie miski i smycz na haku. Woda zrobiła się czarna.", "Psa nigdzie nie ma."],
 	"house_books": ["Powieści, kalendarze, stare roczniki gazety.", "Wszystkie numery z października wyjęto."],
-	"house_photos": ["Rodzina na tle kopalni. Cztery osoby.", "Na ostatnim zdjęciu nikt już nie patrzy w obiektyw."],
+	"house_photos": ["Rodzina i pies. Twarz ojca ktoś zamazał."],
 	"letter": ["Biurko brata. Na wierzchu leży koperta z moim imieniem."],
 	"letter_empty": ["Biurko brata. Lampa wciąż ciepła."],
 	"letter_take": ["Dom przy zboczu. To na górze miasteczka, zaraz za parkiem."],
@@ -464,8 +489,20 @@ const LOOK := {
 	"font_take": ["W soli tkwi fiolka antidotum. Wbita jak świeca."],
 	"altar": ["Ołtarz jest mokry. To nie wino."],
 	"flesh_cross": ["Taki sam krzyż jak ten na wyspie. Ciepły.", "Kiedy podchodzę, wszystkie świece pochylają się w jego stronę."],
-	"mine_ladder": ["Płyta nad drabiną się zamknęła. Nie ma odwrotu."],
-	"mine_helmet": ["Kask górnika. Pasek przegryziono."],
+	"crypt_rubble": ["Korytarz się zawalił. Tędy szło się do kopalni.", "Spod kamieni wysypała się sól. Ktoś próbował się przekopać. Od tamtej strony."],
+	"crypt_brine": ["Beczki z mętną solanką. Z trzech ktoś zdjął wieka.", "Dłonie. Ktoś zakonserwował je starannie, jak zapasy na zimę."],
+	"crypt_table": ["Piła, nóż i słoje. Wszystko ułożone równo, jak w porządnym domu."],
+	"crypt_table_take": ["Pod szmatą leżą cztery naboje do dwururki."],
+	"crypt_table_empty": ["Piła, nóż i słoje. Etykiety są puste."],
+	"crypt_signs": ["Znaki namalowane krwią. Nie znam ich.", "A jednak ręka sama chce je dokończyć."],
+	"medal": ["Na kamieniu, w misce z solą, stoi medalion z brązu.", "Pośrodku jest krzyż. Głową w dół, jak ten na ścianie."],
+	"medal_take": ["Świece pochylają się w jego stronę."],
+	"board": ["W pęknięciu tkwi kamienna tablica.", "„Trzy medaliony by zejść na dno”.", "Nad napisem są trzy okrągłe miejsca. Wszystkie puste."],
+	"den_claws": ["Zadrapania. Nisko, na wysokości kolan.", "Coś bardzo chciało wejść w tę szczelinę. Albo z niej wyjść."],
+	"den_bed": ["Materac i puste butelki. Ktoś sypiał tu częściej niż w domu."],
+	"den_crates": ["Skrzynie po rybach. Drewno jest miękkie od wilgoci."],
+	"den_crates_take": ["Między deskami leży pudełko nabojów."],
+	"den_crates_empty": ["Skrzynie po rybach. Drewno jest miękkie od wilgoci."],
 	"fountain": ["Pomnik górnika. Tabliczka: „Sól nas karmi, sól nas chroni”.", "Słowo „chroni” ktoś zadrapał do gołego kamienia."],
 	"well": ["Studnia. Wiadro wisi suche.", "Z dołu słychać powolne kapanie."],
 	"well_take": ["Na cembrowinie leży gęsie pióro. Suche, jakby ktoś odłożył je przed chwilą."],
@@ -477,7 +514,17 @@ const LOOK := {
 }
 
 const ALL_FOUND := ["Obszedłem całe Salt Town. Siedemnaście miejsc.", "Większość drzwi wciąż jest zamknięta. Na razie."]
-const THE_END := "Ciąg dalszy nastąpi."
+const THE_END := "Pierwszy medalion z trzech. Ciąg dalszy nastąpi."
+
+## Co bohater mówi sobie przy kolejnych butelkach. Dalej powtarza ostatnie.
+const EXCUSES := ["Na rozgrzewkę.", "Ostatnia.", "Tym razem naprawdę ostatnia."]
+
+## Głosy zza zamkniętych drzwi i spod ziemi: pokój ("" to miasteczko) i miejsce w nim, z jak daleka słychać, dźwięki i co ile sekund.
+const VOICES := [
+	{"room": "", "px": Vector2(1107, 352), "r": 9.0, "sounds": ["placz1", "placz2", "placz1", "zostaw_mnie"], "every": 7.0},
+	{"room": "", "px": Vector2(569, 748), "r": 7.0, "sounds": ["skomlenie1", "skomlenie2"], "every": 8.0},
+	{"room": "pod_wieza", "at": Vector2(3.0, 0.15), "r": 6.0, "sounds": ["skomlenie1", "skomlenie2"], "every": 11.0},
+]
 
 const CONTROLS_TANK := [["W / S", "do przodu i do tyłu"], ["A / D", "obrót"], ["Shift", "bieg"], ["Q", "zwrot w tył"], ["E, Spacja", "akcja, strzał, cios"], ["Ctrl, prawy przycisk", "celowanie"],
 	["R", "przeładowanie"], ["F, 1-6", "wybór broni"], ["M", "mapa"], ["Tab", "ekwipunek"], ["Esc", "pauza, wstecz"]]
@@ -485,6 +532,14 @@ const CONTROLS_PAD := [["Strzałki, gałka", "ruch i obrót"], ["□", "bieg"], 
 	["Create", "pauza"], ["R1", "przeładowanie"], ["L1", "zmiana broni"], ["L2", "zwrot w tył"]]
 const CONTROLS_MODERN := [["WSAD", "ruch względem kamery"], ["Shift", "bieg"], ["Q", "zwrot w tył"], ["E, Spacja", "akcja, strzał, cios"], ["Ctrl, prawy przycisk", "celowanie"],
 	["R", "przeładowanie"], ["F, 1-6", "wybór broni"], ["M", "mapa"], ["Tab", "ekwipunek"], ["Esc", "pauza, wstecz"]]
+
+
+## Klucz tekstu, który pasuje do tego, co już się wydarzyło, na przykład "radio_hand". Liczy się ostatnie ze zdarzeń.
+static func look_now(id: String) -> String:
+	for event: String in ["church_key", "hand", "letter"]:
+		if Game.flags.get(event, false) and LOOK.has("%s_%s" % [id, event]):
+			return "%s_%s" % [id, event]
+	return id
 
 
 ## Pierwszy niezałatwiony cel z GOALS albo pusta tablica.

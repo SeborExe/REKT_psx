@@ -18,13 +18,14 @@ const KEY_THINGS := ["revolver", "crowbar", "shop_key", "clock_hand", "church_ke
 const GUNS := ["revolver", "shotgun", "rifle"]
 const INSIDE := {
 	"chata": ["crowbar", "note", "hut_ammo", "hut_ladder", "hut_bed", "hut_net"],
-	"dom": ["house_table", "house_fire", "house_books", "house_photos", "house_stairs"],
+	"dom": ["house_table", "house_fire", "house_books", "house_photos", "house_dog", "house_stairs"],
 	"pokoj": ["letter", "attic_plan", "attic_bed", "attic_helmet", "attic_wardrobe"],
 	"sklep": ["shotgun", "shop_crate", "shop_meat", "shop_scales", "shop_back", "ledger", "hand"],
 	"burmistrz": ["backpack", "rifle", "mayor_portrait", "mayor_gate", "mayor_books", "mayor_letter", "mayor_ammo", "clock"],
 	"kosciol": ["church_ammo", "church_bandage", "prayer", "font", "altar", "flesh_cross", "slab"],
 	"stodola": ["axe", "barn_medicine", "barn_tools", "barn_ladder", "barn_cocoon", "barn_meat"],
-	"wyrobisko": ["mine_ladder", "mine_helmet"],
+	"podziemia": ["crypt_rubble", "crypt_brine", "crypt_table", "crypt_signs", "medal"],
+	"pod_wieza": ["board", "den_claws", "den_bed", "den_crates"],
 }
 
 var main: Control
@@ -345,6 +346,7 @@ func fight() -> void:
 	var last: Enemy = null
 	var outcome := ""
 	var fled := -9.0
+	var waited := _t
 	while pl.state != Player.State.DEAD:
 		var z: Enemy = main.world.closest_enemy(pl.position, Player.AUTO_RANGE)
 		if pl.state == Player.State.GRABBED:
@@ -365,6 +367,11 @@ func fight() -> void:
 			break
 		last = z
 		var gun := _best_gun()
+		if gun != "" or z.position.distance_to(pl.position) < 2.5:
+			waited = _t
+		elif _t > waited + 12.0:  # czołgający się utknął za ławką, więc nie ma na co czekać
+			outcome = "nie podchodzi"
+			break
 		if gun == "" and _club_name() != "knife":
 			await _club(z)
 			continue
@@ -663,7 +670,7 @@ func visit(id: String) -> void:
 			await _inside(s["door"])
 
 
-## Zwiedza pokój i wraca tam, skąd przyszedł. Z wyrobiska nie ma powrotu.
+## Zwiedza pokój i wraca tam, skąd przyszedł. Pod kościołem demo się kończy.
 func _inside(room: String) -> void:
 	while World.room_name(main.world.player.position) != room:
 		await wait(0.05)
@@ -678,7 +685,7 @@ func _inside(room: String) -> void:
 	_build_nav(room)
 	await shot("wnetrze_" + room)
 	for id: String in INSIDE[room]:
-		if quick and not (spot(id).has("item") or spot(id).has("doc") or spot(id).has("door") or id in ["clock", "slab"]):
+		if quick and not (spot(id).has("item") or spot(id).has("doc") or spot(id).has("door") or id in ["clock", "slab", "medal"]):
 			continue
 		await visit(id)
 	if room == "kosciol":
@@ -729,9 +736,56 @@ func _solve_clock() -> void:
 	await _settle()
 
 
-## Zejście pod kościół, brat i ekran końcowy.
+## Zejście pod kościół, medalion i ekran końcowy.
 func _bottom() -> void:
-	while World.room_name(main.world.player.position) != "wyrobisko":
+	await _descend()
+	await shot("podziemia")
+	for id: String in INSIDE["podziemia"]:
+		if id != "medal":
+			await visit(id)
+	await travel(spot("crypt_ladder")["at"])  # drabiną da się wrócić do kościoła
+	await use(spot("crypt_ladder")["at"])
+	while World.room_name(main.world.player.position) != "kosciol":
+		await wait(0.05)
+	await _settle()
+	_build_nav("kosciol")
+	await shot("powrot_do_kosciola")
+	await _descend()
+	var medal: Vector2 = spot("medal")["at"]
+	while not Game.flags.get("medal", false):
+		if not main._busy and main.world.in_danger(8.0):
+			if _best_gun() != "":
+				await fight()
+			else:
+				await _retreat(48)
+			await wait(0.1)
+			continue
+		if not main._busy and here().distance_to(medal) > 1.1:
+			await travel(medal)
+			await turn_to(medal)
+			await shot("medalion")
+		await tap("action")
+		await wait(0.2)
+	await check(Game.has("medal"), "pierwszy medalion")
+	release()
+	var last := ""
+	while main._leave != "end":
+		var now: String = main.world.camera_name
+		if now != last:
+			last = now
+			await wait(0.8)
+			await shot("final_" + now)
+		await tap("action")
+		await wait(0.1)
+	while main.world != null:
+		await wait(0.1)
+	await wait(1.6)
+	await shot("koniec_dema")
+
+
+## Podchodzi do płyty za ołtarzem i schodzi pod kościół.
+func _descend() -> void:
+	while World.room_name(main.world.player.position) != "podziemia":
 		if not main._busy and main.world.in_danger(4.0):
 			if _best_gun() != "":
 				await fight()
@@ -745,30 +799,7 @@ func _bottom() -> void:
 		await tap("action")
 		await wait(0.2)
 	await _settle()
-	_build_nav("wyrobisko")
-	await shot("wyrobisko")
-	for id: String in INSIDE["wyrobisko"]:
-		await visit(id)
-	travel(World.in_room("wyrobisko", Vector2(1.0, 0)))
-	while not main._busy:
-		await wait(0.05)
-	release()
-	var last := ""
-	while main._leave != "end":
-		var now: String = main.world.camera_name
-		if now != last:
-			last = now
-			await wait(1.4)
-			await shot("final_" + now)
-			if now == "sol_twarz":
-				await wait(1.6)
-				await shot("final_twarz_2")
-		await tap("action")
-		await wait(0.1)
-	while main.world != null:
-		await wait(0.1)
-	await wait(1.6)
-	await shot("koniec_dema")
+	_build_nav("podziemia")
 
 
 ## Czeka, aż gracz znów może chodzić, i zagląda po drodze za drzwi.

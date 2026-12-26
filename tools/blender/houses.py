@@ -1,4 +1,4 @@
-"""Domy, do których wchodzi się w demie: chata rybacka, dom przy placu z pokojem brata, sklep, dom burmistrza, kościół, wyrobisko pod nim i większa stodoła.
+"""Domy, do których wchodzi się w demie: chata rybacka, dom przy placu z pokojem brata, sklep, dom burmistrza, kościół i większa stodoła.
 
 Zasady jak w rooms.py. Meble stawia placed(): każdy buduje się przodem na południe wokół (0, 0), a potem trafia na swoje miejsce.
 """
@@ -16,8 +16,8 @@ from rooms import BRASS, DARK, FIRE, LAMP, OAK, PINE, cloth, curtain, frame, oil
 SOLID = []
 
 
-def block(*r):
-    SOLID.append(r)
+def block(x0, y0, x1, y1):
+    SOLID.append((min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1)))
 
 
 def cam(pos, at, fov, *zone, grow=.3):
@@ -298,6 +298,115 @@ def chata():
 
 
 # --------------------------------------------------------------------- 5 ---
+@material
+def rotten(g):
+    """Ta sama tapeta, gdy dom zacznie gnić: czarna pleśń, mokre zacieki i odchodzące płaty."""
+    s = g.n("SeparateXYZ", {0: g.pos()})
+    u = g.math("ADD", s.outputs[0], s.outputs[1])
+    stripe = g.step(g.math("SINE", g.math("MULTIPLY", u, 2 * math.pi / .24)), -.12, .12)
+    col = g.mix(stripe, (0.105, 0.078, 0.046), (0.135, 0.108, 0.062))
+    big, small, run = g.noise(g.pos(), 1.3, 8, .72), g.noise(g.pos(), 9, 7, .75), g.noise(g.scaled(g.pos(), (5, 5, .28)), 1.4, 6, .7)
+    col = g.mix(g.step(run, .46, .66, 0, .85), col, (0.040, 0.020, 0.010))
+    peel = g.step(big, .60, .615)
+    col = g.mix(peel, col, g.mix(small, (0.050, 0.036, 0.026), (0.115, 0.088, 0.060)))
+    mould = g.step(g.math("ADD", g.math("MULTIPLY", big, .75), g.math("MULTIPLY", small, .45)), .52, .64)
+    col = g.mix(mould, col, g.mix(small, (0.006, 0.008, 0.006), (0.030, 0.036, 0.022)))
+    g.out(col, g.step(run, .45, .65, .9, .28), g.bump(g.math("ADD", g.math("MULTIPLY", small, .7), peel), .7, .025))
+
+
+@material
+def rotten_wood(g):
+    """Deski, które zmiękły i poczerniały."""
+    big, small = g.noise(g.pos(), 1.6, 8, .72), g.noise(g.scaled(g.pos(), (7, 7, 1.2)), 1.6, 6, .7)
+    col = g.mix(small, (0.014, 0.010, 0.007), (0.075, 0.050, 0.030))
+    col = g.mix(g.step(big, .52, .66), col, (0.022, 0.028, 0.015))
+    g.out(col, g.step(big, .42, .60, .75, .22), g.bump(g.math("ADD", big, small), .9, .04))
+
+
+def family_photo():
+    """Stara fotografia: dwoje starszych ludzi, kobieta, dziewczynka, mężczyzna i pies. Twarz mężczyzny ktoś zamazał."""
+    from PIL import Image, ImageDraw, ImageFilter
+    im = Image.new("L", (520, 400), 118)
+    d = ImageDraw.Draw(im)
+    d.rectangle((0, 285, 520, 400), fill=84); d.rectangle((40, 40, 210, 250), fill=92); d.rectangle((60, 60, 190, 235), fill=150); d.line((125, 60, 125, 235), fill=92, width=8); d.rectangle((330, 20, 500, 290), fill=100)
+
+    def person(x, y, k, coat, hair, dress=False, seated=False):
+        """x, y: środek twarzy, k: jej promień."""
+        bottom = y + k * (6.0 if seated else 9.4 if dress else 8.6)
+        d.polygon([(x - k * 1.0, y + k * 1.5), (x + k * 1.0, y + k * 1.5), (x + k * 2.05, y + k * 2.6), (x + k * (2.6 if dress else 1.7), bottom), (x - k * (2.6 if dress else 1.7), bottom), (x - k * 2.05, y + k * 2.6)], fill=coat)
+        for s in (-1, 1):
+            d.line((x + s * k * 1.85, y + k * 2.6, x + s * k * 2.1, y + k * 5.0, x + s * k * 1.0, y + k * 5.8), fill=max(0, coat - 12), width=round(k * .85), joint="curve"); d.ellipse((x + s * k * .95 - k * .36, y + k * 5.5, x + s * k * .95 + k * .36, y + k * 6.2), fill=186)
+        if hair is not None and dress:
+            d.ellipse((x - k * 1.30, y - k * 1.40, x + k * 1.30, y + k * 1.55), fill=hair)
+        d.rectangle((x - k * .42, y + k * .7, x + k * .42, y + k * 1.7), fill=168)
+        d.ellipse((x - k * .92, y - k * 1.15, x + k * .92, y + k * 1.2), fill=198)
+        if hair is not None:
+            d.pieslice((x - k * 1.0, y - k * 1.32, x + k * 1.0, y + k * .55), 180, 360, fill=hair)
+        for s in (-1, 1):
+            d.ellipse((x + s * k * .38 - k * .17, y - k * .10, x + s * k * .38 + k * .17, y + k * .12), fill=52); d.line((x + s * k * .60, y - k * .30, x + s * k * .18, y - k * .26), fill=110, width=2)
+        d.line((x, y + k * .05, x - k * .08, y + k * .42), fill=150, width=3); d.line((x - k * .32, y + k * .70, x + k * .32, y + k * .70), fill=104, width=3)
+    person(330, 92, 27, 46, 40); person(208, 112, 24, 122, 48, True)
+    person(110, 182, 25, 62, 205, False, True); person(425, 186, 24, 98, 214, True, True); person(268, 226, 19, 176, 78, True)
+    d.ellipse((318, 312, 412, 372), fill=138); d.ellipse((306, 274, 352, 322), fill=146); d.polygon([(308, 292), (300, 262), (322, 280)], fill=92); d.polygon([(350, 292), (356, 262), (336, 280)], fill=92); d.ellipse((318, 298, 340, 320), fill=182); d.ellipse((325, 300, 333, 307), fill=20)
+    for x in (326, 344, 386, 402):
+        d.rectangle((x - 6, 345, x + 6, 384), fill=130)
+    d.line((408, 336, 436, 304), fill=130, width=9)
+    im = im.filter(ImageFilter.GaussianBlur(3.6))
+    rr = random.Random(2)
+    grain = Image.effect_noise(im.size, 26)
+    im = Image.blend(im, grain, .16)
+    im = Image.merge("RGB", [im.point(lambda v, k=k: int(max(0, v - 10) * k)) for k in (1.0, .84, .60)])
+    d = ImageDraw.Draw(im)
+    for _ in range(46):  # ktoś skrobał po twarzy, aż został sam papier
+        a, r = rr.uniform(0, math.pi), rr.uniform(18, 37)
+        x, y = 330 + rr.uniform(-9, 9), 92 + rr.uniform(-9, 9)
+        d.line((x - r * math.cos(a), y - r * math.sin(a), x + r * math.cos(a), y + r * math.sin(a)), fill=rr.choice(((22, 16, 12), (14, 10, 8), (196, 182, 150))), width=rr.randint(2, 5))
+    path = "/tmp/rodzina.png"
+    im.save(path)
+    return path
+
+
+def decay(s, h):
+    """Gnijąca wersja domu przy placu: widać ją tylko w ujęciach ze "stan" równym 1."""
+    x0, x1, y0, y1 = s.box
+    before = set(bpy.data.objects)
+    wet, wood = rotten(), rotten_wood()
+    for f, a, b in ((s.N, x0, x1), (s.S, x0, x1), (s.W, y0, y1), (s.E, y0, y1)):
+        f.box(a, b, 0, .006, .95, h, wet); f.box(a, b, 0, .026, .12, .96, wood)
+    bx(x0, y0, h - .006, x1, y1, h, wood); bx(x0, y0, 0, x1, y1, .004, wood)
+    rr = random.Random(12)
+    for f, u, z, w, L in ((s.N, -2.75, 2.35, .34, .95), (s.N, -.45, 2.45, .30, 1.1), (s.N, 1.62, 2.55, .22, .6), (s.W, 2.35, 2.4, .36, 1.0), (s.W, .30, 2.5, .30, .75), (s.S, 1.55, 2.4, .36, 1.05), (s.S, 2.35, 2.55, .24, .7), (s.S, -2.9, 2.45, .30, .9)):  # płaty tapety zwisają do środka
+        n, v = 14, []
+        for i in range(n + 1):
+            t = i / n
+            for k in (-1, 0, 1):
+                v.append(f.p(u + k * w / 2 * (1 - .15 * t) + .03 * math.sin(t * 5 + u), .012 + .30 * t ** 2.2 + .02 * abs(k), z - L * t * (1 - .12 * t)))
+        q = mesh(v, [(3 * i + k, 3 * i + k + 1, 3 * i + k + 4, 3 * i + k + 3) for i in range(n) for k in (0, 1)], wet, "plat", True)
+        q.modifiers.new("t", "SOLIDIFY").thickness = .004
+    # mięso, z którego jest krzyż na wyspie, wychodzi z kątów i spod stołu
+    balls = []
+    for i in range(26):
+        t = i / 25
+        balls += [(x0 + .08 + .10 * rr.random(), y1 - .10 - .10 * rr.random(), .2 + 2.4 * t, .20 - .05 * t + .05 * rr.random()), (x0 + .15 + 1.3 * t, y1 - .06, 2.52 - .25 * t * t, .15 * (1.15 - t))]
+    for a in (-.2, .35, .9, 1.35):
+        for i in range(12):
+            t = i / 11
+            balls.append((x0 + .2 + 1.5 * t * math.cos(a), y1 - .2 - 1.5 * t * math.sin(a) + .06 * math.sin(i), .03, .15 * (1.1 - t)))
+    for i in range(20):
+        t = i / 19
+        balls.append((2.62 - .9 * t, y0 + .10 + .05 * math.sin(i), 1.2 + 1.35 * t + .1 * math.sin(i * .9), .16 - .06 * t))
+    growth(balls, .05)
+    for x, y in ((-.45, .10), (.65, .12), (-.35, .68), (.75, .62), (1.0, .36)):  # to, co zostało na talerzach
+        growth([(x + rr.uniform(-.05, .05), y + rr.uniform(-.05, .05), .79 + rr.uniform(0, .03), rr.uniform(.030, .05)) for _ in range(7)], .02, .45, flat((0.050, 0.065, 0.034), .9, 1.0, .7))
+    black = flat((0.010, 0.009, 0.007), .06, .05, .3)
+    for x, y, r in ((-2.6, 1.5, .55), (1.75, 1.75, .42), (-1.3, -.7, .36), (2.1, -1.6, .45)):
+        pts = [(x + r * (1 + .25 * math.sin(3 * a + x) + .12 * math.sin(7 * a)) * math.cos(a), y + r * .75 * (1 + .2 * math.sin(2 * a + y)) * math.sin(a), .017) for a in (2 * math.pi * i / 30 for i in range(30))]
+        mesh([(x, y, .018)] + pts, [(0, i + 1, (i + 1) % 30 + 1) for i in range(30)], black, "maz")
+    lamp((.15, .42, 1.02), (1.0, 0.52, 0.18), 13, .05, export=False)
+    for o in set(bpy.data.objects) - before:
+        o["stan"] = 1
+
+
 def dom():
     """Dom przy placu (5), parter: duży kominek, stół, książki. Drzwi od północy, schody na górę przy wschodniej ścianie."""
     x0, x1, y0, y1, h = -3.8, 3.8, -2.9, 2.9, 2.7
@@ -312,8 +421,12 @@ def dom():
     placed(x0, -1.15, 90, lambda: rooms.bookcase(-.95, .95, 0, seed=9)); block(x0, -2.15, x0 + .38, -.15)
     # stół po przerwanej kolacji
     placed(.15, .35, 0, table_set, 1.9, 1.0); block(-.85, -.20, 1.15, .90)
+    before = set(bpy.data.objects)
     oil_lamp(.15, .42, .76, 34)
-    for x, y in ((-.45, .10), (.65, .12), (-.35, .68), (.75, .62)):
+    for o in set(bpy.data.objects) - before:
+        if o.type == "LIGHT":
+            o["stan"] = 0  # gdy dom gnije, lampa ledwo się tli
+    for x, y in ((-.45, .10), (.65, .12), (-.35, .68), (.75, .62), (1.0, .36)):
         plate(x, y, .76); lathe((x, y, .775), [(.05, 0), (.03, .02), (.005, .03)], flat((0.08, 0.06, 0.03), .9), 10)
     bottle(.42, .30, .76); jar(-.02, .16, .76, .045, .12, salt())
     rooms.chair(-.45, -.42, 175); rooms.chair(.72, 1.20, -12); block(-.68, -.66, -.2, -.1); block(.5, .9, .95, 1.42)
@@ -341,13 +454,22 @@ def dom():
         plate(1.6 + i * .22, y1 - .14, .92 + .012 * i, .10)
     tin(2.3, y1 - .22, .92, .05, .15, (0.06, 0.10, 0.08)); jar(1.5, y1 - .28, .92, .06, .17, salt())
     old = flat((0.26, 0.21, 0.14), .6, .3, .8)
-    frame(s.N, 1.75, 1.45, .28, .36, old); frame(s.N, 2.2, 1.52, .22, .28, old); frame(s.W, .25, 1.45, .30, .38, old)
+    frame(s.N, 1.80, 1.36, .52, .40, rooms.picture(family_photo())); frame(s.N, 2.35, 1.52, .20, .26, old); frame(s.W, .25, 1.45, .30, .38, old)
     placed(x0 + .62, 2.25, 45, rooms.armchair, 0, 0, 0); block(x0, 1.75, x0 + 1.1, y1)
     blood(-2.0, .2, .30, 4); smear((-2.0, .2), (-2.55, 1.35), .28, 2)
+    # po psie: miska pod ścianą i smycz na haku
+    lathe((-.55, 2.60, 0), [(.15, 0), (.13, .055), (.115, .058), (.10, .012), (.0, .010)], metal((0.24, 0.24, 0.25), .62, .4), 24); lathe((-.24, 2.66, 0), [(.12, 0), (.105, .05), (.09, .052), (.08, .012), (.0, .010)], metal((0.20, 0.05, 0.035), .55, .45), 24)
+    rod(s.N.p(-.45, .03, 1.52), s.N.p(-.45, .10, 1.55), .010, IRON()); tan = flat((0.17, 0.075, 0.03), .55, .3, .5)
+    sweep([s.N.p(*q) for q in ((-.45, .085, 1.54), (-.40, .075, 1.42), (-.36, .07, 1.20), (-.41, .07, 1.02), (-.49, .07, 1.00), (-.54, .07, 1.14), (-.51, .075, 1.36), (-.46, .085, 1.535))], .022, .012, tan, (0, 1, 0))
+    sweep([s.N.p(*q) for q in ((-.44, .09, 1.54), (-.33, .08, 1.44), (-.31, .08, .90), (-.33, .08, .74))], .018, .010, tan, (0, 1, 0)); lathe(s.N.p(-.33, .08, .68), [(.022, 0), (.026, .02), (.012, .06)], BRASS(), 10)
+    decay(s, h)
     return dict(offset=(120, -150, 0), map=(638, 742), ambient=(0.050, 0.038, 0.028), fire=True, solid=list(SOLID), start=(-1.6, 2.2), cameras={
         "dom_wejscie": cam((2.35, -2.35, 2.36), (-1.55, 1.35, .72), 60, (x0, .60, 1.35, y1)),
         "dom_schody": cam((-3.25, 2.30, 2.40), (2.00, -.75, .75), 56, (1.20, y0, x1, y1)),
-        "dom_kominek": cam((1.75, 2.40, 2.42), (-1.35, -1.45, .65), 58, (x0, y0, 1.20, .60))})
+        "dom_kominek": cam((1.75, 2.40, 2.42), (-1.35, -1.45, .65), 58, (x0, y0, 1.20, .60)),
+        "dom_wejscie_po": dict(cam((2.35, -2.35, 2.36), (-1.55, 1.35, .72), 60), stan=1), "dom_schody_po": dict(cam((-3.25, 2.30, 2.40), (2.00, -.75, .75), 56), stan=1),
+        "dom_kominek_po": dict(cam((1.75, 2.40, 2.42), (-1.35, -1.45, .65), 58), stan=1),
+        "dom_zdjecie": dict(pos=(1.72, 2.05, 1.60), at=(1.81, 2.88, 1.555), fov=34, zone=[], hold=[], fill=[((1.35, 1.75, 1.95), (1.0, .84, .62), 14)])})
 
 
 def pokoj():
@@ -766,7 +888,7 @@ def growth(balls, res=.055, threshold=.45, mat=None):
 
 @material
 def rock_salt(g):
-    """Ściana wyrobiska: brudna sól z ciemnymi żyłami."""
+    """Sól prosto ze ściany wyrobiska: brudna, z ciemnymi żyłami."""
     pos = g.pos()
     big, small = g.noise(pos, .9, 8, .7), g.noise(pos, 7, 6, .7)
     band = g.noise(g.scaled(pos, (.35, .35, 3.2)), 1.3, 5, .6)
@@ -774,110 +896,6 @@ def rock_salt(g):
     col = g.mix(g.step(band, .52, .64, 0, .7), col, (0.17, 0.085, 0.055))
     col = g.mix(g.step(small, .60, .70), col, (0.62, 0.61, 0.58))
     g.out(col, .48, g.bump(g.math("ADD", big, g.math("MULTIPLY", small, .5)), .9, .05))
-
-
-def eye(x, y, z, r, seed=0):
-    """Oko w ścianie mięsa, patrzy na zachód. Bryły ze "stan" równym 1 widać tylko w ujęciach stan=1, powieki tylko w pozostałych."""
-    before = set(bpy.data.objects)
-    lathe((x + r * .15, y, z), [(r * math.sin(math.pi * i / 12), -r * math.cos(math.pi * i / 12)) for i in range(1, 12)], flat((0.42, 0.36, 0.27), .08, .1, .5), 28, (-1, 0, 0))
-    at = lambda k: x + r * .15 - r * k
-    lathe((at(.86), y, z), [(r * .52, 0), (r * .50, r * .06), (r * .2, r * .14)], glow((1.0, 0.13, 0.012), .42), 28, (-1, 0, 0))
-    q = lathe((at(.99), y, z), [(r * .40, 0), (r * .30, r * .035)], flat((0.004, 0.002, 0.002), .95, 0, 0), 20, (-1, 0, 0))
-    q.scale = (.30, 1, 1) if seed % 2 == 0 else (1, .30, 1)
-    for o in set(bpy.data.objects) - before:
-        o["stan"] = 1
-    rr = random.Random(seed)
-    ring = [(x + r * .05, y + r * 1.05 * math.cos(a), z + r * .92 * math.sin(a), r * rr.uniform(.24, .34)) for a in (2 * math.pi * i / 22 for i in range(22))]
-    growth(ring, r * .11)
-    lid = growth([(x + r * .10 - r * .52 * math.sin(math.pi * (i + 1) / 10) * math.cos(t), y + r * .95 * math.cos(math.pi * (i + 1) / 10), z + r * .62 * math.sin(t), r * .36) for i in range(9) for t in (-1.0, -.45, .45, 1.0)], r * .11)
-    lid["stan"] = 0
-
-
-def wyrobisko():
-    """Pod kościołem: chodnik w soli, a na jego końcu ściana mięsa."""
-    x0, x1, y0, y1 = -7.0, 6.2, -2.3, 2.3
-    SOLID.clear()
-    mat, n, m = rock_salt(), 60, 26
-    v, f = [], []
-    for i in range(n + 1):  # tunel: przekrój wędruje po łuku od podłogi do podłogi
-        x = x0 + (x1 + 1.2 - x0) * i / n
-        wide = 1.75 + .95 / (1 + math.exp(-(x - 1.2) * 1.6))
-        for j in range(m + 1):
-            a = math.pi * j / m
-            y, z = -wide * math.cos(a) * (1.06 if math.sin(a) < .4 else 1), (2.75 + .5 / (1 + math.exp(-(x - 1.2)))) * max(0.0, math.sin(a)) ** .62
-            p = Vector((x, y, z))
-            d = noise.noise(p * .8) * .34 + noise.noise(p * 2.3) * .14 + noise.noise(p * 5.5) * .05
-            q = Vector((0, -y, 1.0 - z)).normalized() * d
-            v.append((x + .15 * noise.noise(p * 1.7 + Vector((9, 0, 0))), y + q.y, max(-.02, z + q.z)))
-    for i in range(n):
-        for j in range(m):
-            k = i * (m + 1) + j
-            f.append((k, k + 1, k + m + 2, k + m + 1))
-    mesh(v, f, mat, "chodnik", True)
-    vv, ff, a, b = [], [], 70, 26
-    for i in range(a + 1):
-        for j in range(b + 1):
-            x, y = x0 - .2 + (x1 + 1.6 - x0) * i / a, -3.4 + 6.8 * j / b
-            vv.append((x, y, .035 * noise.noise(Vector((x * 1.4, y * 1.4, 3))) - .02))
-    for i in range(a):
-        for j in range(b):
-            k = i * (b + 1) + j
-            ff.append((k, k + b + 1, k + b + 2, k + 1))
-    mesh(vv, ff, kit.flat((0.23, 0.215, 0.195), .75, .8, .5), "spag", True)
-    bx(x0 - .5, -3, 0, x0 - .1, 3, 3.6, mat)
-    # stemple i tory
-    for i, x in enumerate((-5.2, -2.9, -.6)):
-        w = 1.52 if x < 1 else 2.05
-        for s in (-1, 1):
-            beam((x, s * w, 0), (x + .05 * s, s * (w - .12), 2.28), .20, timber((0.115, 0.072, 0.04), "z"))
-        beam((x, -w - .15, 2.32), (x, w + .15, 2.32), .22, timber((0.115, 0.072, 0.04), "y"))
-    ir = metal((0.10, 0.075, 0.06), .45, .5)
-    for s in (-1, 1):
-        beam((x0 + 1.9, s * .33, .05), (3.0, s * .33, .05), .05, ir, .07)
-    for i in range(15):
-        box((x0 + 2.0 + i * .52, 0, .0), (.16, .95, .045), timber((0.10, 0.068, 0.042), "y"), 3 * math.sin(i * 2.2))
-    # drabina, którą się schodzi
-    for a in (-.26, .26):
-        beam((-6.55, a, 0), (-6.80, a, 3.2), .06, timber(PINE, "z"))
-    for i in range(9):
-        rod((-6.57 - i * .024, -.26, .28 + i * .30), (-6.57 - i * .024, .26, .28 + i * .30), .018, timber(OAK, "y"))
-    # rzeczy górników
-    def helmet(x, y, z, r):
-        o = lathe((0, 0, 0), [(.17, 0), (.15, .012), (.14, .05), (.10, .12), (.03, .15)], metal((0.36, 0.25, 0.05), .62, .5), 16)
-        o.matrix_world = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(r), 4, "X")
-    helmet(-3.6, 1.12, .02, 0); helmet(-1.7, -1.10, .16, 115); helmet(.6, 1.45, .02, 20)
-    beam((-4.4, -1.45, 0), (-4.25, -1.30, 1.0), .035, timber(OAK, "z")); sweep([(-4.52, -1.50, .86), (-4.27, -1.32, 1.0), (-4.02, -1.18, .90)], .04, .05, ir)
-    lathe((-4.9, 1.20, 0), [(.10, 0), (.11, .02), (.06, .05), (.06, .16), (.09, .18), (.02, .24)], BRASS(), 12); lathe((-4.9, 1.20, .055), [(.055, 0), (.055, .11)], glow((1.0, 0.60, 0.22), 9.0), 12).visible_shadow = False; lamp((-4.9, 1.10, .45), LAMP, 30, .06)
-    for i, (x, y, r) in enumerate(((-5.9, -1.35, .5), (-2.0, 1.40, .55), (.4, -1.55, .6), (2.6, 2.05, .6), (2.9, -2.1, .7))):
-        heap((x, y, 0), r, r * .7, mat, i + 3); block(x - r * .6, y - r * .6, x + r * .6, y + r * .6)
-    lathe((-1.55, 1.30, 1.95), [(.03, 0), (.05, .04), (.045, .10), (.03, .14)], glow((1.0, 0.62, 0.26), 9.0), 10).visible_shadow = False; lamp((-1.55, 1.05, 1.95), LAMP, 42, .06)
-    # ściana mięsa, która rozpycha sól, i korzenie na podłodze
-    rr, balls = random.Random(8), []
-    for i in range(150):
-        y, z = rr.uniform(-2.8, 2.8), rr.uniform(0, 3.3)
-        balls.append((5.95 + .10 * (y * y) * -.35 + rr.uniform(-.25, .25), y, z, rr.uniform(.28, .55)))
-    for i in range(13):
-        a0, l = rr.uniform(-1.05, 1.05), rr.uniform(1.6, 3.4)
-        y, sidey = rr.uniform(-2.1, 2.1), rr.choice((0, 0, 1))
-        for k in range(14):
-            t = k / 13
-            balls.append((5.6 - l * t * math.cos(a0 * .5), y + l * t * math.sin(a0 * .5) + .12 * math.sin(k * .8 + i), .10 * (1 - t) if not sidey else 2.3 * (1 - t) ** 2, .26 * (1 - .7 * t)))
-    growth(balls, .07)
-    for k, (y, z, r) in enumerate(((.0, 1.62, .36), (-1.25, 2.25, .15), (1.35, 1.15, .18), (1.0, 2.45, .12), (-1.5, .95, .13), (-.75, .75, .10))):
-        eye(5.16 + .06 * abs(y), y, z, r, k)
-    lamp((4.35, 0, 1.75), (1.0, 0.20, 0.09), 24, .35, True); lamp((4.4, -1.6, 2.3), (1.0, 0.20, 0.09), 12, .3)
-    lamp((1.6, .8, 2.5), (0.55, 0.62, 0.85), 12, .5)
-    for r in ((x0 - 1, -4, -6.35, 4), (4.55, -4, 8, 4), (x0 - 1, -4, 1.0, -1.38), (x0 - 1, 1.38, 1.0, 4), (1.0, -4, 8, -2.0), (1.0, 2.0, 8, 4)):
-        block(*r)
-    return dict(offset=(120, -220, 0), map=(870, 520), ambient=(0.040, 0.034, 0.034), fire=True, solid=list(SOLID), start=(-5.9, 0), cameras={
-        "sol_drabina": cam((-2.55, -.75, 2.05), (-6.10, .30, .85), 54, (x0, -3, -4.3, 3)),
-        "sol_chodnik": cam((-6.15, .85, 1.95), (1.30, -.20, 1.05), 50, (-4.3, -3, 1.0, 3)),
-        "sol_sciana": cam((-.25, -1.05, 1.75), (4.60, .45, 1.25), 56, (1.0, -3, 5, 3)),
-        "sol_brat": dict(pos=(4.55, -1.05, 1.62), at=(3.10, .10, 1.42), fov=42, zone=[], hold=[]),
-        "sol_twarz": dict(pos=(2.05, .62, 1.62), at=(3.15, .02, 1.58), fov=32, zone=[], hold=[]),
-        "sol_bohater": dict(pos=(3.05, .75, 1.35), at=(.80, -.15, 1.45), fov=38, zone=[], hold=[]),
-        "sol_powieki": dict(pos=(3.55, .30, 1.35), at=(5.10, -.05, 1.62), fov=48, zone=[], hold=[]),
-        "sol_oko": dict(pos=(3.55, .30, 1.35), at=(5.10, -.05, 1.62), fov=48, zone=[], hold=[], stan=1)})
 
 
 # -------------------------------------------------------------------- 13 ---
@@ -1134,4 +1152,4 @@ def stodola():
         "stod_warsztat": dict(cam((-2.45, -3.10, 2.12), (-3.45, .85, .72), 66, (x0, y0, lx + .1, y1)), fill=[((-2.7, -2.5, 2.2), (.9, .80, .66), 12)])})
 
 
-ROOMS = {"chata": chata, "dom": dom, "pokoj": pokoj, "sklep": sklep, "burmistrz": burmistrz, "kosciol": kosciol, "wyrobisko": wyrobisko, "stodola": stodola}
+ROOMS = {"chata": chata, "dom": dom, "pokoj": pokoj, "sklep": sklep, "burmistrz": burmistrz, "kosciol": kosciol, "stodola": stodola}

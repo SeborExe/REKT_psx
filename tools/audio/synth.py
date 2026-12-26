@@ -878,7 +878,101 @@ def roar():
     return reverb(np.concatenate([x, np.zeros(SR)]), 3.4, .5, 2200)
 
 
+# Głosy tymczasowe: zastąpią je nagrania. Mowę czyta espeak-ng (apt install espeak-ng), a reszta to przeróbki.
+def speech(text, pitch, speed, person="pl+m3"):
+    """Zdanie wypowiedziane przez syntezator mowy."""
+    raw = subprocess.run(["espeak-ng", "-v", person, "-p", str(pitch), "-s", str(speed), "-a", "180", "--stdout", text], check=True, capture_output=True).stdout
+    data = np.frombuffer(raw[raw.index(b"data") + 8:], "<i2").astype(float) / 32768
+    return np.interp(np.arange(0, len(data) / 22050, 1 / SR), np.arange(len(data)) / 22050, data)
+
+
+def behind_door(x, hi=900, room=1.1, wet=.35):
+    """Dźwięk zza drzwi: bez wysokich tonów, z pogłosem pomieszczenia."""
+    return reverb(filt(x, 90, hi, .5), room, wet, 1400)
+
+
+def sob(d, f0):
+    """Jeden szloch: urywany głos, który opada i drży, a po nim wciągnięte powietrze."""
+    x = voice(d, [f0 * .92, f0 * 1.12, f0 * .98, f0 * .80], [E_, A_, A_, U_], .45, .25)
+    n = len(x); k = np.linspace(0, 1, n)
+    x *= np.sin(np.pi * k ** .6) * (.62 + .38 * np.sin(2 * np.pi * np.cumsum(np.interp(k, [0, 1], [7.5, 5.0])) / SR))
+    sniff = filt(noise(.24), 700, 3600) * np.hanning(int(.24 * SR)) * .30
+    return np.concatenate([x, np.zeros(int(.05 * SR)), sniff])
+
+
+def crying(seed_, d=5.2):
+    """Dziewczynka płacze za zamkniętymi drzwiami."""
+    r = np.random.default_rng(seed_); x = np.zeros(int((d + 1.5) * SR)); at = .05
+    while at < d - 1.0:
+        s = sob(r.uniform(.45, 1.05), r.uniform(330, 430)); put(x, s, at, r.uniform(.6, 1.0)); at += len(s) / SR + r.uniform(.08, .45)
+    return behind_door(x, 1500)
+
+
+def leave_me():
+    """„Zostaw mnie”, powiedziane przez płacz."""
+    s = speech("zostaw mnie", 92, 118, "pl+f4")
+    s = np.interp(np.arange(0, len(s), 1.10), np.arange(len(s)), s)  # wyżej i trochę szybciej, jak u dziecka
+    s = s / np.abs(s).max() * (.75 + .25 * np.sin(2 * np.pi * 6.5 * np.arange(len(s)) / SR)) + .10 * filt(noise(len(s) / SR + .01)[:len(s)], 1500, 5000) * np.abs(s)
+    x = np.zeros(int(4.6 * SR)); a = sob(.6, 380); b = sob(.9, 350)
+    put(x, a, .05, .6 / np.abs(a).max()); put(x, s, 1.15, .9); put(x, b, 1.15 + len(s) / SR + .15, .7 / np.abs(b).max())
+    return behind_door(x, 1700)
+
+
+def whimper(seed_):
+    """Pies skomli pod ziemią: kilka cienkich, opadających pisków."""
+    r = np.random.default_rng(seed_); x = np.zeros(int(4.2 * SR)); at = .1
+    for _ in range(r.integers(4, 7)):
+        d = r.uniform(.22, .62); n = int(d * SR); k = np.linspace(0, 1, n); top = r.uniform(780, 1080)
+        f = top * np.interp(k, [0, .25, .7, 1], [.72, 1.0, .90, .60]) * (1 + .018 * np.sin(2 * np.pi * 11 * k * d))
+        ph = 2 * np.pi * np.cumsum(f) / SR
+        put(x, (np.sin(ph) + .35 * np.sin(2 * ph) + .16 * np.sin(3 * ph) + .10 * noise(d + .01)[:n]) * np.sin(np.pi * k ** .7) ** 1.3, at, r.uniform(.5, 1.0)); at += d + r.uniform(.10, .45)
+    return behind_door(x, 1900, 1.6, .45)
+
+
+def dish(k=1.0):
+    """Talerz rozbija się o ścianę albo o podłogę."""
+    x = np.zeros(int(1.0 * SR)); put(x, filt(noise(.2), 700, 7000) * env(int(.2 * SR), .0005, .03), 0, 1.2)
+    for _ in range(18):
+        f = rng.uniform(1300, 4200) * k; q = T(.16)
+        put(x, np.sin(2 * np.pi * f * q) * np.exp(-q / rng.uniform(.008, .03)), rng.exponential(.12), rng.uniform(.1, .4))
+    return x
+
+
+def quarrel():
+    """Kłótnia za deskami: krzyk mężczyzny, płacz kobiety, tłuczone naczynia, uderzenie i cisza. Słów nie da się zrozumieć."""
+    x = np.zeros(int(6.6 * SR))
+    def shout(text, at, pitch, g):
+        s = speech(text, pitch, 205, "pl+m7"); s = np.interp(np.arange(0, len(s), .90), np.arange(len(s)), s)
+        put(x, np.tanh(s / np.abs(s).max() * 3.2), at, g)
+    shout("gdzie byłaś! mów do mnie!", .10, 34, .75); shout("cisza! powiedziałem cisza!", 2.35, 42, .95)
+    s = speech("przestań, proszę", 70, 190, "pl+f2"); put(x, s / np.abs(s).max(), 1.62, .45)
+    put(x, dish(), 2.05, .9); put(x, dish(.8), 3.55, 1.0); put(x, dish(1.15), 3.80, .7)
+    a = sob(.7, 300); put(x, a / np.abs(a).max(), 3.95, .45)
+    put(x, thud(), 4.75, 1.7); put(x, dish(.7), 4.82, .6)
+    return behind_door(x, 1150, .9, .28)
+
+
+def radio(text):
+    """Szum między stacjami, a w nim urywek zdania spikera."""
+    d = 4.2; n = int(d * SR)
+    x = filt(noise(d), 350, 3800) * slow(d, 3, .12, .30) + filt(noise(d), 1000, 2200) * slow(d, 14, 0, .16)
+    s = speech(text, 30, 140, "pl+m1"); s = np.tanh(filt(s / np.abs(s).max(), 420, 2300, .2) * 3)
+    s = np.concatenate([np.zeros(int(.7 * SR)), s, np.zeros(n)])[:n]
+    q = np.arange(n) / SR
+    x += s * slow(d, 5, .35, 1.0) * .8 + .05 * np.sin(2 * np.pi * (1650 + 260 * np.sin(2 * np.pi * .31 * q)) * q) * slow(d, 2, 0, 1)
+    return x * np.minimum(1, np.minimum(q / .05, (d - q) / .5))
+
+
+def snuffed():
+    """Wszystkie świece gasną naraz: podmuch, po nim syk knotów."""
+    d = 1.7; n = int(d * SR); k = np.linspace(0, 1, n)
+    x = filt(noise(d), 60, 700) * np.interp(k, [0, .10, .28, 1], [0, 1, .3, 0]) * 1.4 + filt(noise(d), 2500, 6500) * np.interp(k, [0, .12, .2, .8, 1], [0, 0, .20, .02, 0])
+    return reverb(x, 1.6, .35)
+
+
 SOUNDS = {
+    "placz1": (lambda: crying(3), .55), "placz2": (lambda: crying(11), .55), "zostaw_mnie": (leave_me, .6), "skomlenie1": (lambda: whimper(5), .5), "skomlenie2": (lambda: whimper(8), .5),
+    "klotnia": (quarrel, .9), "radio_letter": (lambda: radio("sąsiedzi nic nie słyszeli"), .5), "radio_hand": (lambda: radio("drzwi były zamknięte od środka"), .5), "radio_church_key": (lambda: radio("wciąż nie chce otworzyć"), .5), "gasna": (snuffed, .7),
     "amb_house": (amb_house, .45), "amb_church": (amb_church, .5), "amb_mine": (amb_mine, .6), "unlock": (unlock, .6), "pry": (pry, .75), "slab": (slab, .8),
     "glass": (glass, .75), "tick": (tick, .5), "chime": (chime, .6), "roar": (roar, .95),
     **{"step_wood%d" % i: (lambda: step("wood"), .5) for i in (1, 2, 3)}, **{"step_stone%d" % i: (lambda: step("stone"), .5) for i in (1, 2, 3)},

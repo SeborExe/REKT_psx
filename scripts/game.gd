@@ -25,7 +25,7 @@ const POISON_LEAVES := 5  # ale sama nie zabija
 const POCKETS := 8        # miejsca w ekwipunku na początku gry
 const MOST_POCKETS := 12  # i po wszystkich powiększeniach
 const BAGS := {"backpack": 2}  # powiększenia ekwipunku: nosi się je na sobie i nie zajmują miejsca
-const LOOSE := ["pen"]    # drobiazgi, które leżą w teczce i nie zajmują miejsca
+const LOOSE := ["pen", "medal"]  # drobiazgi, które leżą w teczce i nie zajmują miejsca
 const SLOTS := 4          # miejsca na zapis gry
 const SAVE_VERSION := 3
 
@@ -150,7 +150,7 @@ func reset() -> void:
 	counts = {"knife": 1}
 	pockets = POCKETS
 	weapon = "knife"
-	docs = []
+	docs = ["pass"]  # przepustkę bohater ma w teczce od początku
 	flags = {}
 	checkpoint = {}
 	box = {}
@@ -173,6 +173,8 @@ func restore_checkpoint() -> void:
 	pockets = maxi(checkpoint.get("pockets", POCKETS), mini(items.size(), MOST_POCKETS))  # starsze zapisy miały 12 miejsc i nic z nich nie przepada
 	counts = checkpoint["counts"].duplicate()
 	docs.assign(checkpoint["docs"])
+	if "pass" not in docs:  # w starszych zapisach jej nie było
+		docs.push_front("pass")
 	flags = checkpoint["flags"].duplicate()
 	box = checkpoint["box"].duplicate()
 	played = checkpoint["played"]

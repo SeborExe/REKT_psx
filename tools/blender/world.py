@@ -455,10 +455,21 @@ def houses():
         t = (i + .5) / 20
         beam((x1 - .3 - .45 * t, cy - .25, .3 + 6.4 * t), (x1 - .3 - .45 * t, cy + .25, .3 + 6.4 * t), .04, wd)
     hx, hy = P2(569, 748)
-    bx(hx - .75, hy - .7, 0, hx + .75, hy + .7, .10, st); box((hx, hy, .10), (1.2, 1.1, .07), planks((0.13, 0.085, 0.05), .18, "y"))
-    for d in (-.35, .35):
-        box((hx, hy + d, .165), (1.2, .08, .02), IRON())
-    lathe((hx + .35, hy, .18), [(.09, 0), (.09, .02), (.06, .02), (.06, 0)], IRON(), 12)
+    for q in ((-.75, -.7, .75, -.52), (-.75, .52, .75, .7), (-.75, -.52, -.58, .52), (.58, -.52, .75, .52)):  # cembrowina, a w środku ciemność i drabina
+        bx(hx + q[0], hy + q[1], 0, hx + q[2], hy + q[3], .16, st)
+    bx(hx - .58, hy - .52, .0, hx + .58, hy + .52, .015, flat((0.004, 0.004, 0.005), .95))
+    for d in (-.22, .22):
+        beam((hx - .38, hy + d, .0), (hx - .50, hy + d, .52), .06, wd)
+    for z in (.10, .36):
+        rod((hx - .38 - .12 * z / .52, hy - .22, z), (hx - .38 - .12 * z / .52, hy + .22, z), .02, wd)
+    lid = Matrix.Translation((hx, hy + .66, .14)) @ Matrix.Rotation(math.radians(104), 4, "X")  # klapa odchylona na zawiasach, na niej trzy koła
+    ww = planks((0.13, 0.085, 0.05), .18, "y")
+    parts = [bx(-.60, 0, 0, .60, 1.08, .06, ww)] + [bx(-.60, a, .06, .60, a + .08, .08, IRON()) for a in (.12, .88)] + [bx(-.60, a, -.02, .60, a + .08, .0, IRON()) for a in (.12, .88)]
+    for a, b in ((-.24, .40), (.24, .40), (0, .70)):
+        parts.append(lathe((a, b, -.006), [(.19, .006), (.19, .0), (.155, .0), (.155, .006)], flat((0.40, 0.34, 0.24), .9), 24))
+    for o in parts:
+        o.matrix_world = lid @ o.matrix_world
+    cr(hx - .75, hy - .7, hx + .75, hy + .85)
     # 4: większy dom z tarasem i ogrodem
     q, s, n, w, e = cottage("4", 6.0, pl(.40, .37, .30), SLATE("y"), "y", 3.6)
     limb(n, q[0], q[2], 2.9, 6.0); n.door(X(587), 1.2, 2.2, DOOR(GREEN)); dress(n, q[0], q[2], 2, (X(587),), 2.6, (3,), (), DOOR(GREEN))
@@ -715,6 +726,60 @@ def meat_cross(c, y):
     bpy.data.objects.remove(tmp)
     m.materials.clear(); m.materials.append(flesh()); m.shade_smooth()
     put(m, c, y)
+
+
+# Odwrócone krzyże z tego samego mięsa, które wyrastają w miasteczku. Po każdym z tych zdarzeń przybywa jeden: gdzie (piksele mapy), którą stroną do ściany, wysokość.
+CROSSES = {"letter": ((631, 652), None, 4.4), "hand": ((555, 463), "W", 4.2), "church_key": ((808, 545), "E", 5.4)}
+
+
+def rotten_cross(event):
+    """Krzyż głową w dół: długi trzon idzie w górę, a ramiona są nisko."""
+    (px, py), side, h = CROSSES[event]
+    x, y = P2(px, py)
+    rr = random.Random(len(event))
+    arm, low, balls = h * .31, h * .34, []
+    for i in range(30):
+        t = i / 29
+        balls.append((rr.uniform(-.05, .05), rr.uniform(-.05, .05), h * .93 * t, .27 - .11 * t + rr.uniform(-.04, .05)))
+    for i in range(21):
+        t = i / 20 * 2 - 1
+        balls.append((rr.uniform(-.04, .04), arm * t, low + rr.uniform(-.05, .05), .21 - .05 * abs(t) + rr.uniform(-.03, .04)))
+    for _ in range(int(h * 7)):
+        a = rr.uniform(0, 6.28)
+        balls.append((.20 * math.cos(a), .20 * math.sin(a), rr.uniform(.1, h * .9), rr.uniform(.08, .15)))
+    for i in range(9):  # korzenie: po ziemi, a na ścianie także w bok
+        a, l = i * .7 + rr.uniform(-.2, .2), rr.uniform(.9, 1.7)
+        for k in range(12):
+            t = k / 11
+            balls.append((l * t * math.cos(a + t * .6), l * t * math.sin(a + t * .6), .10 * (1 - t), .24 * (1 - .75 * t)))
+    if side:
+        for i in range(7):
+            a, l, z = rr.choice((-1, 1)) * rr.uniform(.2, 1.1), rr.uniform(.8, 1.6), rr.uniform(h * .4, h * .95)
+            s_ = rr.choice((-1, 1))
+            for k in range(12):
+                t = k / 11
+                balls.append((0, s_ * l * t * math.cos(a), z + l * t * math.sin(a) + .06 * math.sin(k), .15 * (1 - .8 * t)))
+    me = bpy.data.metaballs.new("odwrocony")
+    me.resolution, me.threshold = .07, .45
+    for bx_, by_, bz_, r in balls:
+        e = me.elements.new()
+        e.co, e.radius = (bx_, by_, bz_), r * 1.6
+    tmp = bpy.data.objects.new("odwrocony", me)
+    bpy.context.scene.collection.objects.link(tmp)
+    bpy.context.view_layer.update()
+    m = bpy.data.meshes.new_from_object(tmp.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    bpy.data.objects.remove(tmp)
+    m.materials.clear(); m.materials.append(flesh()); m.shade_smooth()
+    o = bpy.data.objects.new("odwrocony", m)
+    o.location, o["zdarzenie"] = (x, y, .3 if side is None else 0), event
+    if side is None:
+        o.rotation_euler = (0, 0, math.radians(90))
+    bpy.context.scene.collection.objects.link(o)
+    wd = timber((0.075, 0.042, 0.022), "z")  # belki, na których to urosło, wystają spod mięsa
+    for q in (box((0, 0, 0), (.24, .24, h), wd), box((0, 0, low - .12), (.22, arm * 2.3, .24), wd)):
+        q.parent = o
+    bpy.context.view_layer.update()
+    return o
 
 
 def island():

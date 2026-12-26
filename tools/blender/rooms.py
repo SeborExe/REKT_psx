@@ -1,4 +1,4 @@
-"""Buduje i renderuje wnętrza, każde osobno, i zapisuje data/rooms.json. Tu są wspólne meble i bezpieczny pokój, reszta domów w houses.py.
+"""Buduje i renderuje wnętrza, każde osobno, i zapisuje data/rooms.json. Tu są wspólne meble i bezpieczny pokój, reszta domów w houses.py, a to, co pod ziemią, w cellars.py.
 
   python rooms.py                       wszystkie pokoje
   python rooms.py --rooms schronienie --cams schron_drzwi --samples 8 --out /tmp/podglad
@@ -505,9 +505,10 @@ def main():
     a.add_argument("--json-only", action="store_true")
     a.add_argument("--out", default=os.path.join(ROOT, "assets", "backgrounds"))
     a = a.parse_args()
+    import cellars
     import houses
     data = dict(rooms={}, cameras={}, lights=[], colliders=[], occluders=[])
-    for room, build in {**ROOMS, **houses.ROOMS}.items():
+    for room, build in {**ROOMS, **houses.ROOMS, **cellars.ROOMS}.items():
         bpy.ops.wm.read_factory_settings(use_empty=True)
         kit._mats.clear(); kit.FONT.clear(); kit.LIGHTS.clear()
         d = build()
@@ -518,6 +519,7 @@ def main():
         data["rooms"][room] = dict(offset=render.g3(o), map=d["map"], ambient=d["ambient"], fire=d["fire"], start=[round(d["start"][0] + o.x, 3), round(-d["start"][1] - o.y, 3)])
         data["lights"] += [dict(l, pos=g(l["pos"])) for l in kit.LIGHTS]
         data["colliders"] += [["r", *rect(r)] for r in d["solid"]]
+        data["occluders"] += [rect(r) for r in d.get("occluders", [])]
         for name, c in d["cameras"].items():
             c.update(room=room, fill=c.get("fill", []))
             m = render.cam_matrix(c)

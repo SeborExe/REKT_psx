@@ -7,7 +7,7 @@ const LINES := 400
 const KINDS := {"zombie": "zombie", "z": "zombie", "wieprz": "pig", "swinia": "pig", "pig": "pig", "rzeznik": "butcher", "butcher": "butcher", "scierwo": "meat", "mieso": "meat", "latajacy": "meat", "meat": "meat", "pajak": "spider", "spider": "spider"}
 ## Nazwy rzeczy po polsku, żeby nie trzeba było znać tych z kodu.
 const THINGS := {"noz": "knife", "rura": "pipe", "siekiera": "axe", "mysliwska": "rifle", "rewolwer": "revolver", "strzelba": "shotgun", "dwururka": "shotgun", "naboje": "ammo", "srut": "shells", "kule": "slugs", "bandaz": "bandage", "lekarstwo": "medicine", "lek": "medicine", "antidotum": "antidote", "plecak": "backpack", "butelka": "bottle", "whisky": "bottle", "alkohol": "bottle", "koktajl": "molotov", "molotow": "molotov", "pioro": "pen", "lom": "crowbar",
-	"klucz_sklep": "shop_key", "klucz_stodola": "barn_key", "wskazowka": "clock_hand", "klucz_kosciol": "church_key"}
+	"klucz_sklep": "shop_key", "klucz_stodola": "barn_key", "wskazowka": "clock_hand", "klucz_kosciol": "church_key", "medalion": "medal"}
 const AMOUNTS := {"ammo": 24, "shells": 12, "slugs": 9, "bandage": 3, "medicine": 2, "antidote": 2, "bottle": 2, "molotov": 3, "pen": 3}
 ## Etapy demo: miejsce startu, co już załatwione i co jest w kieszeniach.
 const STAGES := {
@@ -16,6 +16,7 @@ const STAGES := {
 	"sklep": {"room": "sklep", "flags": ["awake", "letter", "suitcases", "pipe", "open_shop"], "items": {"revolver": 1, "ammo": 14, "pipe": 1, "crowbar": 1, "bandage": 1}},
 	"burmistrz": {"room": "burmistrz", "flags": ["awake", "letter", "suitcases", "pipe", "open_shop", "shotgun", "hand", "shop_crate", "shop_meat", "open_barn13", "axe"], "items": {"revolver": 1, "ammo": 14, "pipe": 1, "crowbar": 1, "bandage": 2, "shotgun": 1, "shells": 10, "axe": 1, "clock_hand": 1}},
 	"kosciol": {"room": "", "at": Vector2(564, 477), "yaw": PI / 2.0, "flags": ["awake", "letter", "suitcases", "pipe", "open_shop", "shotgun", "hand", "shop_crate", "shop_meat", "open_barn13", "axe", "rifle", "clock_hand_in", "clock_open", "church_key", "window"], "items": {"revolver": 1, "ammo": 14, "pipe": 1, "crowbar": 1, "bandage": 2, "shotgun": 1, "shells": 12, "axe": 1, "rifle": 1, "slugs": 6, "church_key": 1, "backpack": 1}},
+	"podziemia": {"room": "podziemia", "flags": ["awake", "letter", "suitcases", "pipe", "open_shop", "shotgun", "hand", "backroom", "met_butcher", "dead_rzeznik", "shop_crate", "shop_meat", "open_barn13", "axe", "rifle", "clock_hand_in", "clock_open", "church_key", "window", "open_church", "congregation", "slab_moved", "slab"], "items": {"revolver": 1, "ammo": 14, "pipe": 1, "crowbar": 1, "bandage": 2, "shotgun": 1, "shells": 12, "axe": 1, "rifle": 1, "slugs": 6, "backpack": 1}},
 }
 
 var is_open := false

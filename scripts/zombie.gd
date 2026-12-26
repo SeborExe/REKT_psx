@@ -635,9 +635,13 @@ func _armless() -> bool:
 
 ## Traci nogę i wali się na ziemię, ale to jeszcze nie koniec.
 func _topple(limb: String, direction: Vector3) -> void:
+	var low := _kneeling()
 	_go_down(false)
 	var left := limb == "thigh.L" if limb.begins_with("thigh") else "thigh.L" in _lost
-	play("fall_leg_left" if left else "fall_leg_right", 1.0, 0.04, true)
+	if low:
+		_tip_over()
+	else:
+		play("fall_leg_left" if left else "fall_leg_right", 1.0, 0.04, true)
 	_push = direction * 1.2
 	_timer = 1.0
 	if _life <= 0 and randf() < 0.5:

@@ -3,6 +3,7 @@
   python render.py                      wszystkie ujęcia w pełnej jakości
   python render.py --cams zaulek,port_brama --preview
   python render.py --json-only          tylko kolizje, kamery i światła
+  python render.py --cross hand         ujęcia z krzyżem, który wyrasta po zdarzeniu
 """
 import argparse
 import json
@@ -167,7 +168,7 @@ def develop(rgb, z, c, flick):
     k = 0.5 * hh / math.tan(math.radians(c["fov"]) / 2)
     X, Y = np.meshgrid(np.arange(ww), np.arange(hh))
     for l in kit.LIGHTS:
-        if l["flicker"] and not flick:
+        if l["flicker"] and not flick or l.get("stan", c.get("stan", 0)) != c.get("stan", 0):
             continue
         p = m @ Vector(l["pos"])
         d = -p.z
@@ -191,10 +192,7 @@ def develop(rgb, z, c, flick):
     return Image.fromarray((x * 255 + 0.5).astype(np.uint8))
 
 
-def take(s, name, c, out):
-    """Jedno ujęcie: tło, w razie potrzeby wersja z przygaszonym światłem, i mapa głębi."""
-    t = time.time()
-    os.makedirs(out, exist_ok=True)
+def aim(s, c):
     cam = bpy.data.objects.get("cam")
     if cam is None:
         cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
@@ -204,6 +202,14 @@ def take(s, name, c, out):
     cam.data.sensor_fit = "VERTICAL"
     cam.data.angle_y = math.radians(c["fov"])
     cam.data.clip_end = 400
+    return cam
+
+
+def take(s, name, c, out, ending=""):
+    """Jedno ujęcie: tło, w razie potrzeby wersja z przygaszonym światłem, i mapa głębi. ending: końcówka nazwy wersji po zdarzeniu."""
+    t = time.time()
+    os.makedirs(out, exist_ok=True)
+    cam = aim(s, c)
     near = crowns_in_the_way(cam.matrix_world.translation)
     for o in near:
         o.visible_camera = False
@@ -214,17 +220,39 @@ def take(s, name, c, out):
         rgb, z = shoot(s, "/tmp/%s.exr" % name)
         rgb = rgb.reshape(H, SS, W, SS, 3).mean((1, 3))
         z = z.reshape(H, SS, W, SS).min((1, 3))
-        develop(rgb, z, c, variant).save(os.path.join(out, name + ("" if variant else "_off") + ".png"))
+        develop(rgb, z, c, variant).save(os.path.join(out, name + ending + ("" if variant else "_off") + ".png"))
     for o in flicker_lamps():
         o.hide_render = False
     for o in fills:
         bpy.data.objects.remove(o)
     for o in near:
         o.visible_camera = True
+    name += ending
     d = np.clip(np.log2(1 + np.minimum(z, FAR)) / math.log2(1 + FAR), 0, 1) * 65535
     d = d.astype(np.uint16)
     Image.fromarray(np.stack([d >> 8, d & 255, d * 0], -1).astype(np.uint8)).save(os.path.join(out, name + "_depth.png"))
     print("%s %.1fs" % (name, time.time() - t), flush=True)
+
+
+def witnesses(s, o):
+    """Ujęcia, w których widać dany krzyż: tylko one potrzebują drugiej wersji. Rozstrzyga szybki próbny render z krzyżem i bez niego."""
+    out, samples = {}, s.cycles.samples
+    pts = [o.matrix_world @ Vector(p) for p in o.bound_box] + [o.matrix_world.translation + Vector((0, 0, z)) for z in (1, 2, 3)]
+    s.cycles.samples = 1
+    for name, c in world.CAMERAS.items():
+        m, half = cam_matrix(c).inverted(), math.tan(math.radians(c["fov"]) / 2)
+        if not any(-45 < q.z < -.3 and abs(q.x / q.z) < half * W / H and abs(q.y / q.z) < half for q in (m @ p for p in pts)):
+            continue
+        aim(s, c)
+        z = []
+        for hidden in (True, False):
+            o.hide_render = hidden
+            z.append(shoot(s, "/tmp/%s_%d_probka.exr" % (name, os.getpid()))[1])
+        share = float((np.abs(z[0] - z[1]) > .05).mean())
+        if share > .003:  # kilka pikseli we mgle nikt nie zauważy
+            out[name] = round(share, 4)
+    s.cycles.samples = samples
+    return out
 
 
 def main():
@@ -233,6 +261,7 @@ def main():
     a.add_argument("--samples", type=int, default=16)
     a.add_argument("--preview", action="store_true")
     a.add_argument("--json-only", action="store_true")
+    a.add_argument("--cross", default="", help="zdarzenie z world.CROSSES: renderuje ujęcia, w których widać wyrosły po nim krzyż")
     a.add_argument("--out", default=os.path.join(ROOT, "assets", "backgrounds"))
     a = a.parse_args()
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -244,6 +273,13 @@ def main():
     if a.json_only:
         return
     s = setup(24 if a.preview else a.samples)
+    if a.cross:
+        cross = world.rotten_cross(a.cross)
+        seen = a.cams.split(",") if a.cams else witnesses(s, cross)
+        print("krzyż widać w:", seen, flush=True)
+        for name in seen:
+            take(s, name, world.CAMERAS[name], a.out, "_krzyz")
+        return
     for name in (a.cams.split(",") if a.cams else list(world.CAMERAS)):
         if name in world.CAMERAS:
             take(s, name, world.CAMERAS[name], a.out)
