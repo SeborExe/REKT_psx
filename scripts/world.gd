@@ -41,6 +41,8 @@ var gibs: Array[Gib] = []
 var blazes: Array[Blaze] = []  # ogień na ziemi
 var stains := Stains.new()  # krew na ścianach, podłodze i meblach
 var spots: Array[Dictionary] = []
+var pools: Array[Sprite3D] = []  # kałuże krwi, w które można wdepnąć
+var footprints: Footprints
 
 var _bg: ShaderMaterial
 var _room := {}  # pokój, który pokazuje kamera, pusty na dworze
@@ -133,6 +135,8 @@ func build() -> void:
 	_build_camera()
 	_build_colliders(d["colliders"], d["occluders"])
 	_build_paths(d["colliders"])
+	footprints = Footprints.new(self)
+	add_child(footprints)
 
 
 func _build_camera() -> void:
@@ -1028,6 +1032,9 @@ func pool_of_blood(at: Vector3, size: float, growing: bool, picture := "blood") 
 	s.rotation.y = randf() * TAU
 	s.render_priority = -10
 	add_child(s)
+	if picture in ["blood", "ichor"]:
+		s.set_meta("green", picture == "ichor")
+		pools.append(s)
 	if growing:
 		s.scale = Vector3.ONE * 0.15
 		create_tween().tween_property(s, "scale", Vector3.ONE, 5.0)

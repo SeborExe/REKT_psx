@@ -3,6 +3,8 @@ extends Actor
 ## Wspólna część przeciwników: skąd się biorą, jak przyjmują ciosy i o co może ich zapytać świat, gracz i konsola.
 
 const ROAM := 1.8
+const KNEES := 0.42      # w tej sekundzie upadku na twarz postać jest na kolanach
+const SINK := 0.95       # tyle sekund opadałby ten, kogo cios zastał pod sam koniec wstawania
 
 var id := ""
 var kind := ""
@@ -188,6 +190,40 @@ func dead() -> bool:
 
 func dangerous() -> bool:
 	return false
+
+
+## Dopiero zaczął się podnosić, więc wciąż jest przy ziemi. Upadek i zachwianie zaczynają się od pozycji stojącej, dlatego tu nie pasują.
+func _half_risen() -> bool:
+	return getting_up() and anim.current_animation.begins_with("rise_") and anim.current_animation_position < 0.72 * anim.current_animation_length
+
+
+## Klęczy nad zdobyczą albo dopiero się znad niej podnosi.
+func _kneeling() -> bool:
+	return anim.current_animation in ["feed", "turn_head"] or anim.current_animation == "rise" and anim.current_animation_position < 0.55 * anim.current_animation_length
+
+
+## Pada na twarz prosto z klęczek. Upadek ma w tym miejscu gotową pozę, więc zaczyna się od niej, a nie od stania.
+func _tip_over() -> void:
+	play("fall_front", 1.0, 0.15)
+	anim.seek(KNEES)
+
+
+## Opada z powrotem tą samą drogą, którą się podnosił. Zwraca, po ilu sekundach leży.
+func _sink() -> float:
+	var speed := anim.current_animation_length / SINK
+	var seconds := anim.current_animation_position / speed
+	anim.speed_scale = -speed
+	collision_layer = 0
+	collision_mask = 1
+	get_tree().create_timer(seconds).timeout.connect(func() -> void: Sfx.play("thud", -4.0))
+	return seconds
+
+
+## Leżący drga od ciosu, ale nie rusza się z miejsca.
+func _flinch(force: float) -> void:
+	for bone: String in ["head", "arm.L", "arm.R", "shin.L", "shin.R"]:
+		if randf() < 0.75:
+			kick(bone, Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)), Vector3.UP, randf_range(3.0, 6.0) * force)
 
 
 ## Krótka nazwa tego, co robi, dla testów i konsoli.

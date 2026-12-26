@@ -72,6 +72,7 @@ func _clean(weapon: String, yaw := PI) -> void:
 	for a: String in ["aim", "action", "forward", "run", "left", "right"]:
 		Input.action_release(a)
 	Game.hp = 100
+	Game.poison = 0.0  # jad z poprzedniej próby zabierałby zdrowie w tej
 	Game.weapon = weapon
 	Game.loaded = {"revolver": 6, "shotgun": 2}
 	var at := World.px(PLACE)

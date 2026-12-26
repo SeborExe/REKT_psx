@@ -503,6 +503,7 @@ func _clear(_args: Array) -> void:
 		w.enemies.clear()
 		w.stains.clear()
 		w.stains.paint(w._bg)
+		w.footprints.clear()
 
 
 func _enemies(_args: Array) -> void:

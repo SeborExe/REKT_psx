@@ -38,6 +38,7 @@ var _rush := 0.0
 var _halt := 0.0
 var _rest := 0.0       # przerwa między skokami
 var _on_back := true
+var _slump := SLUMP    # o ile leżące ciało jest za jego miejscem
 var _lurks := false    # leży i czeka, aż gracz podejdzie
 var _patience := 0.0
 var _snatched := false
@@ -341,7 +342,7 @@ func shot(damage: int, direction: Vector3) -> void:
 		State.FALL, State.DOWN, State.ROLL:
 			Sfx.play("zombie_hit", -6.0, randf_range(0.8, 0.95))
 			if state == State.DOWN:
-				play("twitch_back" if _on_back else "twitch_front", 1.0, 0.0, true)
+				_writhe()
 			if state != State.ROLL and (_life <= 0 or randf() < 0.4):
 				_die()
 		State.CRAWL:
@@ -351,7 +352,10 @@ func shot(damage: int, direction: Vector3) -> void:
 		State.FEEDING:
 			rise()
 		State.RISING:
-			if _legless():
+			if _half_risen():
+				if _life <= 0 or _legless():
+					_drop_back()
+			elif _legless():
 				_topple(part, direction)
 		_:
 			if state == State.BITE and (torn or _nerve <= 0 or _life <= 0):
@@ -428,8 +432,11 @@ func _suffer(part: String, direction: Vector3, worth: float, fells: float, stops
 	elif state == State.BITE:
 		return
 	elif state == State.RISING:  # kto właśnie wstaje, tego łatwo posłać z powrotem na ziemię
-		if _life <= 0.0 or randf() < maxf(0.6, fells):
-			_fall(direction, _life > 0.0)
+		if _life <= 0.0 or worth >= HEAVY or randf() < maxf(0.6, fells):
+			if _half_risen():
+				_drop_back()
+			else:
+				_fall(direction, _life > 0.0)
 	elif _nerve <= 0.0 or _life <= 0.0:
 		_fall(direction)
 	elif randf() < fells:
@@ -461,7 +468,7 @@ func stab(direction: Vector3, blunt := false) -> void:
 		return
 	_lurks = false
 	if state == State.DOWN:
-		play("twitch_back" if _on_back else "twitch_front", 1.0, 0.0, true)
+		_writhe()
 	if state != State.ROLL and (_life <= 0.0 or randf() < (0.8 if blunt else 0.5)):
 		Sfx.play("zombie_death", -9.0, randf_range(0.75, 0.85))  # tym razem słychać, że to koniec
 		_die()
@@ -489,9 +496,14 @@ func blast(damage: float, direction: Vector3, force: float) -> void:
 	if lying():
 		_push = direction * (1.0 + 2.0 * force)
 		if state == State.DOWN:
-			play("twitch_back" if _on_back else "twitch_front", 1.0, 0.0, true)
+			_writhe()
 		if state != State.ROLL and (_life <= 0.0 or randf() < 0.4 + 0.5 * force):
 			_die()
+	elif _half_risen():
+		_push = direction * (1.0 + 2.0 * force)
+		if randf() < 0.4 + 0.5 * force:
+			_life = 0.0
+		_drop_back()
 	elif crawling():
 		_push = direction * (1.0 + 3.0 * force)
 		Sfx.play("zombie_hit", -3.0, randf_range(0.85, 1.0))
@@ -511,11 +523,15 @@ func blast(damage: float, direction: Vector3, force: float) -> void:
 
 ## Odlatuje do tyłu i pada. Kto przeżył, po chwili się podnosi.
 func _fly(direction: Vector3, force: float) -> void:
-	var from_front := direction.dot(facing()) < 0.2
+	var low := _kneeling()
+	var from_front := not low and direction.dot(facing()) < 0.2
 	_go_down(from_front, false, 0.46 if from_front else 0.7)
 	if from_front:
 		yaw = atan2(-direction.x, -direction.z)
-	play("blast" if from_front else "fall_front", 1.0, 0.0, true)
+	if low:
+		_tip_over()
+	else:
+		play("blast" if from_front else "fall_front", 1.0, 0.0, true)
 	_push = direction * lerpf(2.6, 7.0, force)
 	_flight = 0.46
 	_timer = 1.4
@@ -537,7 +553,7 @@ func _bowl_over() -> void:
 
 
 func knock_over(direction: Vector3) -> void:
-	if state not in [State.BITE, State.RISING]:
+	if state not in [State.BITE, State.RISING] and upright():
 		_fall(direction, true)
 
 
@@ -678,9 +694,13 @@ func _crawl(player: Player, dist: float, delta: float) -> void:
 ## brief: strzał tylko zwalił go z nóg, zaraz się pozbiera.
 func _fall(direction: Vector3, brief := false) -> void:
 	var from_front := direction.dot(facing()) < 0.2
-	var on_back := state != State.LEAP and randf() < (0.8 if from_front else 0.1)
+	var low := _kneeling()
+	var on_back := not low and state != State.LEAP and randf() < (0.8 if from_front else 0.1)
 	_go_down(on_back)
-	play("death" if _on_back else "fall_front", 1.25 if brief else 1.0, 0.05, true)
+	if low:
+		_tip_over()
+	else:
+		play("death" if _on_back else "fall_front", 1.25 if brief else 1.0, 0.05, true)
 	_push = direction * 1.6
 	if brief:
 		state = State.FALL
@@ -702,9 +722,29 @@ func _fall(direction: Vector3, brief := false) -> void:
 	_patience = randf_range(9.0, 20.0) if _lurks else (randf_range(0.6, 2.5) if randf() < 0.5 else randf_range(4.0, 9.0))
 
 
+## Oberwał, zanim się podniósł, więc osuwa się z powrotem i zostaje na ziemi.
+func _drop_back() -> void:
+	_timer = _sink()
+	state = State.FALL
+	_patience = randf_range(0.6, 1.6)
+	if _life <= 0.0:
+		Sfx.play("zombie_death", -3.0, randf_range(0.8, 0.95))
+		world.enemy_fell(self)
+		_die()
+	else:
+		Sfx.play("zombie_hit", -4.0, randf_range(0.8, 0.95))
+
+
+## Drga od ciosu i przez chwilę nie zbiera się do wstawania.
+func _writhe() -> void:
+	_timer = maxf(_timer, 0.6)
+	_flinch(1.0)
+
+
 func _go_down(on_back: bool, silent := false, thud := 0.85) -> void:
 	state = State.FALL
 	_on_back = on_back
+	_slump = SLUMP
 	_snatched = false
 	_lurks = false
 	collision_layer = 0
@@ -742,9 +782,17 @@ func perish() -> void:
 	if crawling():
 		_end_crawl()
 		return
+	if _half_risen():
+		_life = 0.0
+		_drop_back()
+		return
 	if upright():
-		_go_down(true)
-		play("death", 1.0, 0.05, true)
+		var low := _kneeling()
+		_go_down(not low)
+		if low:
+			_tip_over()
+		else:
+			play("death", 1.0, 0.05, true)
 		world.enemy_fell(self)
 	_die()
 
@@ -781,13 +829,16 @@ func _get_up() -> void:
 	if _legless():
 		if _on_back:
 			state = State.ROLL
+			position += facing() * (SLUMP - _slump)
+			_slump = SLUMP
 			_timer = length_of("roll_over")
 			play("roll_over", 1.0, 0.0, true)
 		else:
 			_start_crawl()
 		return
 	if _on_back:
-		move_and_collide(-facing() * SLUMP)
+		move_and_collide(-facing() * _slump)
+		_slump = 0.0
 	collision_mask = 5
 	state = State.RISING
 	_mood = randf_range(0.2, 0.9)
@@ -802,7 +853,7 @@ func _get_up() -> void:
 
 
 func aim_point() -> Vector3:
-	return global_position - facing() * (SLUMP + 0.35) if lying() and _on_back else (global_position + facing() * 0.35 if lying() else global_position)
+	return global_position - facing() * (_slump + 0.35) if lying() and _on_back else (global_position + facing() * 0.35 if lying() else global_position)
 
 
 ## Leżący zajmuje miejsce od nóg po głowę.

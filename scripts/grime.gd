@@ -65,6 +65,29 @@ func splash(from: Vector3, amount: int, direction := Vector3.ZERO, green := fals
 	paint()
 
 
+## Wdepnął w kałużę: brudzi się sam but, a kolejne kroki odświeżają te same dwie plamy, na nosku i na pięcie.
+func soak_shoe(left: bool, green: bool) -> void:
+	for at: Vector3 in _shoe(left):
+		var old: Array = Game.grime.filter(func(s: Dictionary) -> bool: return at.distance_to(s["at"]) < 0.03)
+		if old:
+			old[0]["wet"] = 1.0
+			old[0]["green"] = green
+		elif Game.grime.size() < MOST:
+			Game.grime.append({"at": at, "size": 0.05, "wet": 1.0, "green": green})
+	paint()
+
+
+## Czubek i pięta buta w pozie spoczynkowej, tuż nad podeszwą. +X to lewa strona.
+func _shoe(left: bool) -> Array[Vector3]:
+	var toe := Vector3(0, 0, -INF)
+	var heel := Vector3(0, 0, INF)
+	for v in _skin:
+		if v.y < 0.08 and (v.x > 0.0) == left:
+			toe = v if v.z > toe.z else toe
+			heel = v if v.z < heel.z else heel
+	return [toe.lerp(heel, 0.15), heel]
+
+
 ## Miejsce na ciele po stronie side i mniej więcej na wysokości height.
 func _spot(side: Vector3, height: float) -> Vector3:
 	var best := Vector3(0, height, 0)

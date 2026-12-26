@@ -602,4 +602,5 @@ func _footsteps() -> void:
 	if (_last_phase > 0.75 and phase < 0.5) or (_last_phase < 0.5 and phase >= 0.5):
 		var wood := world.on_wood(position)
 		Sfx.play_any("step_wood" if wood else "step_stone", 3, -5.0 if velocity.length() > 2.0 else -10.0)
+		world.footprints.step(self)
 	_last_phase = phase

@@ -432,16 +432,19 @@ func blast(damage: float, direction: Vector3, force: float) -> void:
 	Sfx.play("impact", -1.0, randf_range(0.65, 0.8))
 	if dead():
 		return
-	if lying():
+	if lying() or _half_risen():
 		_life -= damage
-		_writhe()
+		if lying():
+			_writhe()
+		else:
+			_drop_back()
 		return
 	_push = direction * (1.0 + 3.0 * force)
 	_suffer(damage, direction, 1.0 if force > 0.45 else 0.0, 1.0)
 
 
 func knock_over(direction: Vector3) -> void:
-	if state not in [State.CHARGE, State.STUN, State.RISING] and not dead():
+	if state not in [State.CHARGE, State.STUN, State.RISING] and not lying():
 		_push = direction * 2.5
 		_stagger()
 
@@ -455,6 +458,10 @@ func _suffer(worth: float, direction: Vector3, fells: float, stops: float) -> vo
 	_life -= worth
 	if lying():
 		_writhe()
+		return
+	if _half_risen():
+		if _life <= 0.0 or randf() < maxf(0.6 * steady, stops):
+			_drop_back()
 		return
 	_nerve -= worth
 	if _life <= 0.0:
@@ -479,6 +486,10 @@ func _suffer(worth: float, direction: Vector3, fells: float, stops: float) -> vo
 func _stagger() -> void:
 	if state == State.STUN:  # oszołomiony i tak już stoi
 		return
+	if _kneeling():
+		if state != State.RISING:
+			rise()
+		return
 	state = State.HIT
 	_roared = true
 	_timer = length_of("hit")
@@ -488,14 +499,19 @@ func _stagger() -> void:
 
 
 func _fall(direction: Vector3) -> void:
-	_on_back = direction.dot(facing()) < 0.2 and state != State.CHARGE
+	var low := _kneeling()
+	_on_back = not low and direction.dot(facing()) < 0.2 and state != State.CHARGE
 	var clip := "fall_back" if _on_back else "fall_front"
 	state = State.FALL
 	_roared = true
 	_timer = length_of(clip)
 	collision_layer = 0
 	collision_mask = 1
-	play(clip, 1.0, 0.05, true)
+	if low:
+		_tip_over()
+		_timer -= KNEES
+	else:
+		play(clip, 1.0, 0.05, true)
 	get_tree().create_timer(0.6 if _on_back else 0.85).timeout.connect(func() -> void: Sfx.play("thud", 1.0, 0.8))
 	if _life <= 0.0:
 		_voice("pig_death", 0.0, randf_range(0.94, 1.04))
@@ -505,15 +521,29 @@ func _fall(direction: Vector3) -> void:
 		_voice("pig_hurt", 0.0, 0.8)
 
 
+## Oberwał, zanim się podniósł, więc wali się z powrotem na ziemię.
+func _drop_back() -> void:
+	_timer = _sink()
+	state = State.FALL
+	if _life <= 0.0:
+		_voice("pig_death", 0.0, randf_range(0.94, 1.04))
+		_die()
+		world.enemy_fell(self)
+	else:
+		_voice("pig_hurt", 0.0, 0.8)
+
+
 func _writhe() -> void:
+	var landed := state != State.FALL
 	if _life <= 0.0:
 		_voice("pig_death", -2.0, randf_range(0.9, 1.0))
 		_die()
 		world.enemy_fell(self)
 	elif state == State.DOWN:
 		_voice("pig_hurt", -3.0, randf_range(0.8, 0.95))
-	if state != State.FALL and _timer < length_of("twitch_back"):
-		play("twitch_back" if _on_back else "twitch_front", 1.0, 0.0, true)
+	if landed:
+		_timer = maxf(_timer, 0.6)
+		_flinch(1.0)
 
 
 func _get_up() -> void:
@@ -537,6 +567,8 @@ func perish() -> void:
 		_life = 0.0
 		if lying():
 			_writhe()
+		elif _half_risen():
+			_drop_back()
 		else:
 			_fall(-facing())
 

@@ -108,5 +108,14 @@ def main():
     k = np.clip(1.5 - r / (.35 + .42 * np.abs(np.cos(a * 2.5 + .4)) ** 3), 0, 1)
     Image.fromarray(np.dstack([255 * np.ones_like(k), 190 + 65 * np.clip(1 - r * 2, 0, 1), 90 + 150 * np.clip(1 - r * 2.4, 0, 1), k * 255]).astype(np.uint8)).save(os.path.join(OUT, "flash.png"))
 
+    # odcisk podeszwy, czubkiem do góry; kolor krwi dokłada scripts/footprints.gd
+    y, x = np.mgrid[0:1:40j, -1:1:18j]
+    wide = np.interp(y, [0, .06, .22, .42, .58, .70, .92, 1], [.30, .66, .86, .74, .50, .60, .62, .25])  # nos, przodostopie, talia, obcas
+    k = np.clip((wide - np.abs(x + .10 * np.sin(y * 3.1) - .05)) * 7, 0, 1)
+    k *= np.where((y > .57) & (y < .64), .0, 1) * np.where((np.floor(y * 40) % 4 == 3) & (np.abs(x) < wide - .16) & (y < .55), .5, 1)  # szpara przed obcasem i bieżnik
+    k *= np.clip(1.75 - 1.5 * grain(rng, 40, 9, 2)[:, :18], .25, 1)
+    v = 200 + 55 * grain(rng, 40, 9, 2)[:, :18]
+    Image.fromarray(np.dstack([v, v, v, k * 235]).astype(np.uint8)).save(os.path.join(OUT, "slad.png"))
+
 
 main()
