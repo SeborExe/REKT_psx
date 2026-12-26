@@ -507,8 +507,9 @@ def main():
     a = a.parse_args()
     import cellars
     import houses
+    import villa
     data = dict(rooms={}, cameras={}, lights=[], colliders=[], occluders=[])
-    for room, build in {**ROOMS, **houses.ROOMS, **cellars.ROOMS}.items():
+    for room, build in {**ROOMS, **houses.ROOMS, **cellars.ROOMS, "willa": villa.willa}.items():
         bpy.ops.wm.read_factory_settings(use_empty=True)
         kit._mats.clear(); kit.FONT.clear(); kit.LIGHTS.clear()
         d = build()

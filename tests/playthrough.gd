@@ -19,13 +19,14 @@ const GUNS := ["revolver", "shotgun", "rifle"]
 const INSIDE := {
 	"chata": ["crowbar", "note", "hut_ammo", "hut_ladder", "hut_bed", "hut_net"],
 	"dom": ["house_table", "house_fire", "house_books", "house_photos", "house_dog", "house_stairs"],
-	"pokoj": ["letter", "attic_plan", "attic_bed", "attic_helmet", "attic_wardrobe"],
+	"pokoj": ["letter", "attic_plan", "attic_bed", "attic_helmet", "attic_window", "attic_wardrobe"],
 	"sklep": ["shotgun", "shop_crate", "shop_meat", "shop_scales", "shop_back", "ledger", "hand"],
 	"burmistrz": ["backpack", "rifle", "mayor_portrait", "mayor_gate", "mayor_books", "mayor_letter", "mayor_ammo", "clock"],
 	"kosciol": ["church_ammo", "church_bandage", "prayer", "font", "altar", "flesh_cross", "slab"],
 	"stodola": ["axe", "barn_medicine", "barn_tools", "barn_ladder", "barn_cocoon", "barn_meat"],
 	"podziemia": ["crypt_rubble", "crypt_brine", "crypt_table", "crypt_signs", "medal"],
 	"pod_wieza": ["board", "den_claws", "den_bed", "den_crates"],
+	"willa": ["servant", "villa_stairs", "villa_portrait", "villa_night", "villa_belt", "villa_dresser", "villa_bath", "villa_pram"],
 }
 
 var main: Control

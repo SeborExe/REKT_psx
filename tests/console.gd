@@ -108,6 +108,11 @@ func _ready() -> void:
 			await snap("scenka_" + kind)
 		await wait(2.0)
 		check(not main._busy and w.enemies[0].dangerous(), "scenka %s się kończy, a potwór rusza (%s)" % [kind, w.enemies[0].state_name()])
+	await run("pokoj krypta")
+	check(World.room_name(w.player.position) == "podziemia", "pokoj krypta")
+	await run("pokoj pokój brata")
+	check(World.room_name(w.player.position) == "pokoj", "pokoj pokój brata")
+	await _first_meetings()
 	for stage: String in Console.STAGES:
 		if main.world.player.state == Player.State.DEAD:
 			break
@@ -118,6 +123,37 @@ func _ready() -> void:
 		check(main.world.player != null, "etap " + stage)
 	print("OK, konsola" if failed == 0 else "BŁĄD: konsola, niespełnione: %d" % failed)
 	get_tree().quit(mini(failed, 1))
+
+
+## Każde pierwsze spotkanie zaczyna się tam, gdzie w demie, a przeciwnik jest w pobliżu.
+func _first_meetings() -> void:
+	for kind: String in ["zombie", "wieprz", "rzeznik", "scierwo", "pajak", "niemy"]:
+		while main._busy or main.world == null:
+			await wait(0.1)
+		console.run("spotkanie " + kind)
+		await wait(0.2)
+		while main.world == null or main.world.player == null or main._fade < 1.0:
+			await wait(0.1)
+		var w: World = main.world
+		var real: String = Console.KINDS[kind]
+		var where := World.room_name(w.player.position)
+		var near := w.enemies.filter(func(e: Enemy) -> bool: return e.kind == real and e.position.distance_to(w.player.position) < 13.0)
+		check(real == "butcher" or near.size() > 0, "spotkanie %s: przeciwnik jest na miejscu, pokój „%s”" % [kind, where])
+		var t := 0.0
+		while not main._busy and t < 1.5:
+			await wait(0.1)
+			t += 0.1
+		await snap("spotkanie_" + kind)
+		if kind == "niemy":
+			check(where == "willa" and not main._busy, "Niemy w willi, bez scenki")
+			w.move_player(World.in_room("willa", Vector2(1.5, 1.9)), -2.4)
+			await wait(2.0)
+			await snap("niemy")
+			check(not main._busy and near[0].state_name() == "WAIT", "i w sypialni też bez scenki (%s)" % near[0].state_name())
+		elif kind == "rzeznik":
+			check(where == "sklep" and main._busy, "rzeźnik wchodzi do sklepu")
+		while main._busy:
+			await wait(0.1)
 
 
 func _ready_again() -> void:

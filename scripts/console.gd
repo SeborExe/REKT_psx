@@ -4,7 +4,7 @@ extends CanvasLayer
 
 const FONT_SIZE := 18
 const LINES := 400
-const KINDS := {"zombie": "zombie", "z": "zombie", "wieprz": "pig", "swinia": "pig", "pig": "pig", "rzeznik": "butcher", "butcher": "butcher", "scierwo": "meat", "mieso": "meat", "latajacy": "meat", "meat": "meat", "pajak": "spider", "spider": "spider"}
+const KINDS := {"zombie": "zombie", "z": "zombie", "wieprz": "pig", "swinia": "pig", "pig": "pig", "rzeznik": "butcher", "butcher": "butcher", "scierwo": "meat", "mieso": "meat", "latajacy": "meat", "meat": "meat", "pajak": "spider", "spider": "spider", "niemy": "mute", "mute": "mute"}
 ## Nazwy rzeczy po polsku, żeby nie trzeba było znać tych z kodu.
 const THINGS := {"noz": "knife", "rura": "pipe", "siekiera": "axe", "mysliwska": "rifle", "rewolwer": "revolver", "strzelba": "shotgun", "dwururka": "shotgun", "naboje": "ammo", "srut": "shells", "kule": "slugs", "bandaz": "bandage", "lekarstwo": "medicine", "lek": "medicine", "antidotum": "antidote", "plecak": "backpack", "butelka": "bottle", "whisky": "bottle", "alkohol": "bottle", "koktajl": "molotov", "molotow": "molotov", "pioro": "pen", "lom": "crowbar",
 	"klucz_sklep": "shop_key", "klucz_stodola": "barn_key", "wskazowka": "clock_hand", "klucz_kosciol": "church_key", "medalion": "medal"}
@@ -18,6 +18,19 @@ const STAGES := {
 	"kosciol": {"room": "", "at": Vector2(564, 477), "yaw": PI / 2.0, "flags": ["awake", "letter", "suitcases", "pipe", "open_shop", "shotgun", "hand", "shop_crate", "shop_meat", "open_barn13", "axe", "rifle", "clock_hand_in", "clock_open", "church_key", "window"], "items": {"revolver": 1, "ammo": 14, "pipe": 1, "crowbar": 1, "bandage": 2, "shotgun": 1, "shells": 12, "axe": 1, "rifle": 1, "slugs": 6, "church_key": 1, "backpack": 1}},
 	"podziemia": {"room": "podziemia", "flags": ["awake", "letter", "suitcases", "pipe", "open_shop", "shotgun", "hand", "backroom", "met_butcher", "dead_rzeznik", "shop_crate", "shop_meat", "open_barn13", "axe", "rifle", "clock_hand_in", "clock_open", "church_key", "window", "open_church", "congregation", "slab_moved", "slab"], "items": {"revolver": 1, "ammo": 14, "pipe": 1, "crowbar": 1, "bandage": 2, "shotgun": 1, "shells": 12, "axe": 1, "rifle": 1, "slugs": 6, "backpack": 1}},
 }
+
+## Pierwsze spotkania: like to etap, z którego bierze się reszta, plus: co jeszcze już się stało, gives: co jeszcze jest w kieszeniach.
+const MEETINGS := {
+	"zombie": {"like": "port", "at": Vector2(700, 552), "yaw": PI / 2.0},
+	"spider": {"like": "dom", "room": "dom", "at": Vector2(3.2, -2.35), "yaw": -PI / 2.0, "plus": ["letter", "attic_window"], "gives": {"antidote": 1}},
+	"butcher": {"like": "sklep", "room": "sklep", "at": Vector2(-1.4, -0.2), "yaw": -PI / 2.0, "plus": ["shotgun", "hand"], "gives": {"shotgun": 1, "shells": 8, "clock_hand": 1}},
+	"meat": {"like": "burmistrz", "room": "", "at": Vector2(655, 715), "yaw": PI, "plus": ["backroom", "dead_rzeznik"]},
+	"pig": {"like": "kosciol", "at": Vector2(700, 552), "yaw": PI / 2.0},
+	"mute": {"like": "kosciol", "room": "willa"},
+}
+const ENEMIES := "zombie|wieprz|rzeznik|scierwo|pajak|niemy"
+## Inne nazwy pokojów, pod którymi można ich szukać w poleceniu „pokoj”.
+const ROOM_NAMES := {"brat": "pokoj", "pokoj_brata": "pokoj", "bezpieczny": "schronienie", "zapis": "schronienie", "krypta": "podziemia", "nora": "pod_wieza", "wieza": "pod_wieza", "villa": "willa", "port": "chata"}
 
 var is_open := false
 var overlay := false       # podgląd położenia, kamery i liczby klatek
@@ -281,13 +294,15 @@ func _register() -> void:
 		"kieszenie": [["pockets"], "<8 do 12>", "ustawia liczbę miejsc w ekwipunku", _pockets, []],
 		"daj": [["give"], "<rzecz|bron|wszystko> [ile]", "dokłada rzecz do ekwipunku", _give, things],
 		"zabierz": [["take"], "<rzecz|wszystko>", "zabiera rzecz z ekwipunku", _remove, things],
-		"dodaj": [["spawn"], "<zombie|wieprz|rzeznik|scierwo|pajak> [ile]", "stawia przeciwnika przed bohaterem", _spawn, kinds],
-		"zabij": [["kill"], "[zombie|wieprz|rzeznik|scierwo|pajak]", "zabija przeciwników w okolicy 25 m", _kill, kinds],
+		"dodaj": [["spawn"], "<%s> [ile]" % ENEMIES, "stawia przeciwnika przed bohaterem", _spawn, kinds],
+		"zabij": [["kill"], "[%s]" % ENEMIES, "zabija przeciwników w okolicy 25 m", _kill, kinds],
 		"trucizna": [["poison", "jad"], "", "zatruwa bohatera albo go leczy", _poison, none],
 		"krew": [["blood", "brud"], "[0-20]", "brudzi bohatera krwią, 0 czyści ubranie", _bloody, none],
 		"czysto": [["clear"], "", "usuwa wszystkich przeciwników i ślady krwi", _clear, none],
 		"wrogowie": [["enemies", "ai"], "", "lista przeciwników w pobliżu i co robią", _enemies, none],
 		"idz": [["goto", "tp"], "<1-17|pokoj|miejsce>", "przenosi do miejsca z mapy, pokoju albo przedmiotu", _goto, places],
+		"pokoj": [["room", "teleport"], "<nazwa>", "przenosi do dowolnego pokoju; bez nazwy pokazuje listę", _room, func() -> Array: return Story.ROOMS.keys()],
+		"spotkanie": [["meet"], "<%s>" % ENEMIES, "zaczyna w miejscu, w którym gracz pierwszy raz spotyka tego przeciwnika", _first, func() -> Array: return Array(ENEMIES.split("|"))],
 		"etap": [["stage"], "<%s>" % "|".join(STAGES.keys()), "zaczyna demo od wybranego momentu", _stage, func() -> Array: return STAGES.keys()],
 		"scenka": [["scene"], "<wieprz|rzeznik|scierwo|pajak|zaplecze>", "powtarza pierwsze spotkanie z potworem albo wejście rzeźnika do sklepu", _meeting, func() -> Array: return ["wieprz", "rzeznik", "scierwo", "pajak", "zaplecze"]],
 		"flagi": [["flags"], "[fragment nazwy]", "pokazuje, co gra już zapamiętała", _flags, none],
@@ -461,7 +476,7 @@ func _spawn(args: Array) -> void:
 		return
 	var kind: String = KINDS.get(args[0] if args else "zombie", "")
 	if kind == "":
-		bad("Do wyboru: zombie, wieprz, rzeznik, scierwo, pajak")
+		bad("Do wyboru: " + ENEMIES.replace("|", ", "))
 		return
 	var p := w.player
 	var n := clampi(int(_number(args, 1, 1)), 1, 12)
@@ -549,6 +564,43 @@ func _goto(args: Array) -> void:
 	bad("Nie znam tego miejsca. Samo „idz” pokaże listę.")
 
 
+func _room(args: Array) -> void:
+	if args.is_empty():
+		for r: String in Story.ROOMS:
+			say("%s  %s" % [r, Story.ROOMS[r]["name"]])
+		return
+	var to := "_".join(args)
+	to = ROOM_NAMES.get(to, to)
+	if Story.ROOMS.has(to):
+		_goto([to])
+	else:
+		bad("Nie znam takiego pokoju. Do wyboru: " + ", ".join(Story.ROOMS.keys()))
+
+
+## Miejsce, w którym demo pierwszy raz stawia tego przeciwnika na drodze gracza.
+func _first(args: Array) -> void:
+	var kind: String = KINDS.get(args[0] if args else "", "")
+	if _world() == null:
+		return
+	if kind == "":
+		bad("Do wyboru: " + ENEMIES.replace("|", ", "))
+		return
+	var m: Dictionary = MEETINGS[kind]
+	var stage: Dictionary = STAGES[m["like"]].duplicate(true)
+	for k: String in ["room", "at", "yaw"]:
+		if m.has(k):
+			stage[k] = m[k]
+	if m.has("room") and not m.has("at"):
+		stage.erase("at")
+		stage.erase("yaw")
+	stage["flags"] += m.get("plus", [])
+	for other: String in MEETINGS:  # scenki pozostałych już były, więc żadna się nie wtrąci
+		if other != kind:
+			stage["flags"].append("met_" + other)
+	stage["items"].merge(m.get("gives", {}), true)
+	_begin(stage)
+
+
 func _stage(args: Array) -> void:
 	if _world() == null:
 		return
@@ -556,6 +608,11 @@ func _stage(args: Array) -> void:
 	if stage.is_empty():
 		bad("Do wyboru: " + ", ".join(STAGES.keys()))
 		return
+	_begin(stage)
+
+
+## Zaczyna od podanego etapu, tak jakby wszystko przed nim już się wydarzyło.
+func _begin(stage: Dictionary) -> void:
 	Game.reset()
 	for f: String in stage["flags"]:
 		Game.flags[f] = true
@@ -568,8 +625,8 @@ func _stage(args: Array) -> void:
 	var yaw: float = stage.get("yaw", 0.0)
 	if stage["room"] != "":
 		var start: Array = World.data()["rooms"][stage["room"]]["start"]
-		at = Vector2(start[0], start[1])
-		yaw = Story.ROOMS[stage["room"]]["yaw"]
+		at = World.in_room(stage["room"], stage["at"]) if stage.has("at") else Vector2(start[0], start[1])
+		yaw = stage.get("yaw", Story.ROOMS[stage["room"]]["yaw"])
 	else:
 		at = World.px(stage["at"])
 	Game.save_checkpoint(Vector3(at.x, 0, at.y), yaw)

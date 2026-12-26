@@ -515,6 +515,55 @@ def pig_squeal(d, f):
     return reverb((x + .5 * y) * e, 1.2, .3)
 
 
+def mute_air(d, shape, bands, rattle=0.0):
+    """Samo powietrze przepchnięte przez gardło, które nie umie już wydać głosu. shape: głośność w czasie, bands: środki pasm na początku i na końcu."""
+    n = int(d * SR); k = np.linspace(0, 1, n); x = np.zeros(n)
+    for a, b, g in bands:  # pasmo wędruje, więc przejście składa się z kilku nakładających się kawałków
+        for i in range(8):
+            f = a + (b - a) * i / 7
+            x += g * filt(noise(d)[:n], f * .82, f * 1.2) * np.clip(1 - np.abs(k * 7 - i), 0, 1)
+    if rattle:  # luźna krtań klekocze
+        f = 24 + 16 * slow(d, 5)[:n]
+        x *= 1 - rattle + rattle * 1.8 * np.clip(np.sin(2 * np.pi * np.cumsum(f) / SR), 0, 1) ** 3
+    return x * np.interp(k, *shape)
+
+
+def mute_breath():
+    """Oddech przez zaciśnięte na ustach palce."""
+    x = np.zeros(int(1.9 * SR))
+    put(x, mute_air(.62, ([0, .5, 1], [0, 1, 0]), [(520, 760, 1.0), (1500, 1900, .30)]), .02, .75)
+    put(x, mute_air(.95, ([0, .15, .5, 1], [0, 1, .55, 0]), [(560, 330, 1.0), (1300, 800, .35)], .45), .78, 1.0)
+    return reverb(x, .5, .12, 2200)
+
+
+def mute_call():
+    """Krzyk bez głosu: syk, klekot krtani i głuche dudnienie, które czuć bardziej, niż słychać."""
+    d = 1.7; x = np.zeros(int(2.3 * SR)); t = T(d)
+    put(x, mute_air(d, ([0, .10, .55, 1], [0, 1, .85, 0]), [(700, 1500, 1.0), (2300, 3300, .75), (420, 520, .8)], .70), .0, 1.3)
+    put(x, np.sin(2 * np.pi * np.cumsum(44 + 7 * np.sin(2 * np.pi * 5.5 * t)) / SR) * np.interp(t / d, [0, .12, .6, 1], [0, 1, .7, 0]), 0, .55)
+    whistle = 1180 + 160 * slow(d, 7)[:len(t)] + 260 * t
+    put(x, np.sin(2 * np.pi * np.cumsum(whistle) / SR) * slow(d, 14)[:len(t)] ** 2 * np.interp(t / d, [0, .2, .7, 1], [0, 1, .6, 0]), 0, .16)
+    for i in range(26):  # zęby
+        put(x, click(rng.uniform(1700, 3400), .004), .25 + i * .043 + rng.uniform(-.012, .012), rng.uniform(.15, .55))
+    return reverb(np.tanh(1.2 * x), 1.9, .42)
+
+
+def mute_hurt(d=.55, drop=.6):
+    x = np.zeros(int((d + .35) * SR))
+    put(x, mute_air(d, ([0, .05, .4, 1], [0, 1, .5, 0]), [(900, 900 * drop, 1.0), (2400, 1500, .55)], .55), 0, 1.2)
+    for i in range(5):
+        put(x, click(rng.uniform(1500, 2800), .004), .02 + i * .03, rng.uniform(.2, .5))
+    return reverb(np.tanh(x), .8, .2)
+
+
+def mute_step():
+    """Bosa stopa przesunięta po deskach."""
+    x = np.zeros(int(.42 * SR)); d = rng.uniform(.17, .24); n = int(d * SR)
+    put(x, filt(noise(d), 260, 1300) * np.sin(np.pi * np.linspace(0, 1, n)) ** 1.5, 0, .55)
+    put(x, filt(noise(.10), 70, 420) * env(int(.10 * SR), .003, .022), d * .85, 1.6)
+    return x
+
+
 def crash():
     """Pół tony mięsa uderza w mur."""
     x = np.zeros(int(1.0 * SR)); t = T(.5)
@@ -973,6 +1022,7 @@ def snuffed():
 SOUNDS = {
     "placz1": (lambda: crying(3), .55), "placz2": (lambda: crying(11), .55), "zostaw_mnie": (leave_me, .6), "skomlenie1": (lambda: whimper(5), .5), "skomlenie2": (lambda: whimper(8), .5),
     "klotnia": (quarrel, .9), "radio_letter": (lambda: radio("sąsiedzi nic nie słyszeli"), .5), "radio_hand": (lambda: radio("drzwi były zamknięte od środka"), .5), "radio_church_key": (lambda: radio("wciąż nie chce otworzyć"), .5), "gasna": (snuffed, .7),
+    "mute_breath": (mute_breath, .5), "mute_call": (mute_call, .95), "mute_hurt": (mute_hurt, .75), "mute_death": (lambda: mute_hurt(2.1, .3), .8), "mute_step1": (mute_step, .45), "mute_step2": (mute_step, .45),
     "amb_house": (amb_house, .45), "amb_church": (amb_church, .5), "amb_mine": (amb_mine, .6), "unlock": (unlock, .6), "pry": (pry, .75), "slab": (slab, .8),
     "glass": (glass, .75), "tick": (tick, .5), "chime": (chime, .6), "roar": (roar, .95),
     **{"step_wood%d" % i: (lambda: step("wood"), .5) for i in (1, 2, 3)}, **{"step_stone%d" % i: (lambda: step("stone"), .5) for i in (1, 2, 3)},

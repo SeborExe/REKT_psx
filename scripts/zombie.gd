@@ -39,6 +39,7 @@ var _halt := 0.0
 var _rest := 0.0       # przerwa między skokami
 var _on_back := true
 var _slump := SLUMP    # o ile leżące ciało jest za jego miejscem
+var _called := 0.0     # przez ile sekund idzie za wołaniem, omijając ściany
 var _lurks := false    # leży i czeka, aż gracz podejdzie
 var _patience := 0.0
 var _snatched := false
@@ -220,7 +221,8 @@ func _chase(player: Player, dist: float, delta: float) -> void:
 	if _detour == 0.0 and _blocked > 0.6:
 		_detour = randf_range(0.8, 1.6)
 		_way = [-1.0, 1.0].pick_random()
-	var goal := player.global_position
+	_called = maxf(0.0, _called - delta)
+	var goal := _way_to(player.global_position, delta) if _called > 0.0 else player.global_position
 	if _detour > 0.0:
 		goal = global_position + (goal - global_position).rotated(Vector3.UP, 1.2 * _way)
 	var off := turn_towards(goal, TURN * (1.8 if _rush > 0.0 else 1.0) * delta)
@@ -801,7 +803,17 @@ func perish() -> void:
 	_die()
 
 
+## Zwołany przez Niemego wstaje, nawet jeśli udawał martwego, i przez jakiś czas zna drogę do gracza.
+func summon() -> void:
+	super()
+	_called = 12.0
+	if _lurks:
+		_lurks = false
+		_timer = minf(_timer, randf_range(0.3, 1.4))
+
+
 func release() -> void:
+	_called = 0.0
 	if state == State.BITE:
 		state = State.CHASE
 

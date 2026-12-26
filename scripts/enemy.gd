@@ -46,6 +46,12 @@ func hear() -> void:
 	pass
 
 
+## Niemy zwołuje wszystkich z okolicy, także tych, którzy leżą albo żerują.
+func summon() -> void:
+	provoke()
+	hear()
+
+
 ## Ciosy, każdy w kierunku lotu kuli albo ręki.
 func shot(_damage: int, _direction: Vector3) -> void:
 	pass

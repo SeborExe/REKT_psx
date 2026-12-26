@@ -496,10 +496,14 @@ func bounce() -> void:
 	kick("chest", Vector3.UP, -facing(), 2.5)
 
 
+func running() -> bool:
+	return state == State.FREE and _speed > WALK * 1.15
+
+
 ## Po długim biegu albo kilku zamachach rurą brakuje mu tchu, aż odetchnie. Słychać to tylko przy włączonym PANTING.
 func _breathe(delta: float) -> void:
 	var worn := Game.condition()
-	if state == State.FREE and _speed > WALK * 1.15:
+	if running():
 		_tired = minf(1.0, _tired + delta / WINDED * (1.0 + 0.4 * worn) * (TIRELESS if Game.drunk > 0.0 else 1.0))
 	elif _cooldown == 0.0:  # w trakcie ciosu nie odpoczywa
 		_tired = maxf(0.0, _tired - delta / RECOVERY)

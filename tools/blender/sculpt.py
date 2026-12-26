@@ -83,7 +83,7 @@ def lumps(p, size, seed):
     return out / 3.5
 
 
-SIDED = ("arm", "fore", "hand", "thigh", "shin", "foot", "flap")
+SIDED = ("arm", "fore", "hand", "thigh", "shin", "foot", "flap", "wing", "wingfore", "winghand")
 
 
 class Clay:

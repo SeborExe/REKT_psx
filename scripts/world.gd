@@ -312,9 +312,9 @@ func add_player(at: Vector3, yaw: float) -> void:
 	_choose_camera()
 
 
-## kind: "zombie", "pig", "butcher", "meat" albo "spider", mode: patrz Enemy.begin, model: który z zombie.
+## kind: "zombie", "pig", "butcher", "meat", "spider" albo "mute", mode: patrz Enemy.begin, model: który z zombie.
 func add_enemy(kind: String, id: String, at: Vector2, yaw_deg: float, mode := "wander", model := 0) -> Enemy:
-	var e: Enemy = {"zombie": Zombie, "pig": Pig, "butcher": Butcher, "meat": Meat, "spider": Spider}[kind].new()
+	var e: Enemy = {"zombie": Zombie, "pig": Pig, "butcher": Butcher, "meat": Meat, "spider": Spider, "mute": Mute}[kind].new()
 	add_child(e)
 	e.setup(Zombie.MODELS[model % Zombie.MODELS.size()] if kind == "zombie" else kind, self)
 	e.kind = kind

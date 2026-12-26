@@ -101,6 +101,8 @@ def assign():
         for i in np.nonzero(ok)[0]:
             a = sum(sees(bvh, p, Vector((*P[i], z))) for z in (1.6, 1.1))
             score[n, J[i], I[i]] = s[i] * (0, .4, 1)[a]
+    for name, (x0, y0, x1, y1) in world.CLAIMS.items():
+        score[names.index(name)][~((xs > world.X(x0)) & (xs < world.X(x1)) & (ys < world.Y(y0)) & (ys > world.Y(y1)))] = 0
     lab = np.where(score.max(0) > 0, score.argmax(0), -1)
     from scipy.ndimage import uniform_filter
     for _ in range(14):  # sąsiednie pola ciągną do tej samej kamery, żeby strefy były zwarte
@@ -118,6 +120,9 @@ def assign():
                         if (score[o][m] > 0).mean() > .85:
                             lab[m & (score[o] > 0)] = o
                             break
+    for name in world.CLAIMS:
+        n = names.index(name)
+        lab[score[n] > 0] = n
     return names, f, xs, ys, score, np.where(f, lab, -1)
 
 

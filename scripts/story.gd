@@ -57,6 +57,13 @@ const DOCS := {
 		"15 października\n\nRzeczy trzymam w kufrze. Wieczorem zapisuję w zeszycie na biurku, co robiłem w ciągu dnia. Inaczej rano nie pamiętam.\n\nWczoraj znalazłem tam wpis, którego nie pisałem.",
 		"16 października\n\nSchowałem wskazówkę w kasie i zamknąłem sklep na klucz.\n\nNie po to, żeby nikt nie wszedł. Po to, żeby to z zaplecza nie wyszło.",
 	]},
+	"servant": {"title": "ZESZYT GOSPODYNI", "pages": [
+		"3 września\n\nPani zeszła na śniadanie w szalu, choć było gorąco. Nie zapytałam.",
+		"19 września\n\nMała spadła ze schodów. Trzeci raz w tym miesiącu. Pan prosił, żeby nie wzywać doktora.",
+		"2 października\n\nW nocy słyszałam wszystko. Wszyscy słyszeliśmy. Rano nikt nie podniósł oczu znad talerza.",
+		"9 października\n\nPan zapłacił mi za dwa miesiące z góry i zapytał, czy dobrze sypiam.\n\nPowiedziałam, że dobrze.",
+		"12 października\n\nKtoś stoi w sypialni i zakrywa twarz. Rąk ma więcej, niż powinien.\n\nNie rusza się, póki na niego patrzę. Chodzę przy nim powoli i jestem cicho. To akurat umiem.",
+	]},
 	"ledger": {"title": "ZESZYT SKLEPOWY", "pages": [
 		"8 października\n\nMięso z wtorku. Świeże, a pachnie jak z zeszłego miesiąca. Wieszam, bo nic innego nie przywieźli.",
 		"10 października\n\nMięso rośnie. Zważyłem ten sam połeć rano i wieczorem. Cztery kilo więcej.\n\nNikomu nie mówię. Ludzie i tak kupują.",
@@ -90,7 +97,7 @@ const PLACES := {
 	14: {"name": "Dom przy zboczu", "map": Vector2(760, 432), "state": "góra otwarta"},
 	15: {"name": "Dom księdza", "map": Vector2(746, 322), "state": "zamknięty"},
 	16: {"name": "Dom za mostkiem", "map": Vector2(745, 115), "state": "zamknięty"},
-	17: {"name": "Wielka willa", "map": Vector2(1110, 255), "state": "zamknięta"},
+	17: {"name": "Wielka willa", "map": Vector2(1110, 255), "state": "parter otwarty"},
 }
 
 ## place: numer lokacji (odkrywa się z bliska), look: klucz tekstu, sound: dźwięk klamki,
@@ -119,7 +126,7 @@ const SPOTS := [
 	{"id": "stairs", "px": Vector2(774, 474), "r": 1.9, "place": 14, "door": "schronienie"},
 	{"id": "priest", "px": Vector2(745, 361), "r": 1.6, "sound": true, "place": 15},
 	{"id": "house16", "px": Vector2(740, 188), "r": 1.6, "sound": true, "place": 16},
-	{"id": "villa", "px": Vector2(1107, 352), "r": 1.6, "sound": true, "place": 17},
+	{"id": "villa", "px": Vector2(1107, 352), "r": 1.6, "place": 17, "door": "willa"},
 
 	{"id": "sailor", "px": Vector2(566, 648), "r": 1.6, "spark": true, "height": 0.35, "item": "revolver"},
 	{"id": "journal", "px": Vector2(511, 631), "r": 1.5, "spark": true, "height": 1.0, "doc": true},
@@ -187,6 +194,7 @@ const ROOMS := {
 		{"id": "attic_plan", "at": Vector2(-0.75, 1.95), "r": 1.4},
 		{"id": "attic_bed", "at": Vector2(1.45, 1.5), "r": 1.6, "spark": true, "height": 0.65, "item": "bandage"},
 		{"id": "attic_helmet", "at": Vector2(1.05, -1.75), "r": 1.2},
+		{"id": "attic_window", "at": Vector2(2.3, 0.1), "r": 1.25, "spark": true, "height": 1.0, "item": "antidote", "prop": [0.845, 90.0, -90.0, 0.0], "on": Vector2(2.47, 0.12)},
 		{"id": "attic_wardrobe", "at": Vector2(-0.35, -1.7), "r": 1.45, "spark": true, "height": 1.2, "item": "pen"},
 	]},
 	"sklep": {"name": "Sklep", "back": Vector2(702, 785), "back_yaw": -PI / 2.0, "yaw": PI / 2.0,
@@ -217,6 +225,21 @@ const ROOMS := {
 	], "zombies": [
 		{"at": Vector2(-3.7, 0.9), "yaw": -80.0, "mode": "still", "model": 0},
 		{"at": Vector2(-1.7, -1.5), "yaw": 200.0, "mode": "wander", "model": 1},
+	]},
+	"willa": {"name": "Wielka willa", "back": Vector2(1107, 361), "back_yaw": 0.0, "yaw": PI, "spots": [
+		{"id": "villa_door", "at": Vector2(-1.3, -4.8), "r": 1.35, "exit": true},
+		{"id": "servant", "at": Vector2(-3.05, -4.35), "r": 1.35, "spark": true, "height": 0.9, "doc": true},
+		{"id": "villa_stairs", "at": Vector2(-3.1, -2.4), "r": 1.25},
+		{"id": "villa_portrait", "at": Vector2(3.7, 0.4), "r": 1.6},
+		{"id": "villa_bath", "at": Vector2(-1.62, 4.75), "r": 1.25, "sound": true},
+		{"id": "villa_pram", "at": Vector2(-2.0, 2.0), "r": 1.2},
+		{"id": "villa_belt", "at": Vector2(3.6, 1.7), "r": 1.0},
+		{"id": "villa_dresser", "at": Vector2(0.35, 4.45), "r": 1.35, "spark": true, "height": 1.0, "item": "shells", "amount": 6},
+		{"id": "villa_night", "at": Vector2(3.85, 2.4), "r": 1.35, "spark": true, "height": 0.7, "item": "ammo", "amount": 10},
+	], "zombies": [
+		{"kind": "mute", "at": Vector2(-0.95, 3.45), "yaw": 60.0, "mode": "still"},
+		{"at": Vector2(2.7, -1.9), "yaw": 160.0, "mode": "lurk", "model": 4},
+		{"at": Vector2(-2.0, -0.35), "yaw": 80.0, "mode": "lurk", "model": 2},
 	]},
 	"kosciol": {"name": "Kościół", "back": Vector2(799, 524), "back_yaw": -PI / 2.0, "yaw": PI / 2.0, "stone": true, "ambience": "amb_church",
 		"walls": [[Vector2(-7.4, 4.36), Vector2(3.4, 4.36), 2.6], [Vector2(-5.8, -4.36), Vector2(5.2, -4.36), 2.6]], "spots": [
@@ -373,7 +396,20 @@ const LOOK := {
 	"suitcases_empty": ["Walizka brata. Spakował się, ale nigdzie nie wyjechał."],
 	"priest": ["Dom księdza. Zamknięty.", "Na balkonie leży porzucona sutanna."],
 	"house16": ["Dom za mostkiem. Zamknięty na głucho."],
-	"villa": ["Wielka willa. Okna ciemne, a przy drzwiach palą się lampy.", "Zamknięte. Za drzwiami ktoś płacze. Cicho, żeby nikt nie usłyszał."],
+	"villa": ["Wielka willa. Okna ciemne, a przy drzwiach palą się lampy.", "Za drzwiami ktoś płacze. Cicho, żeby nikt nie usłyszał."],
+	"servant": ["Telefon z odłożoną słuchawką i plik nieotwartych listów.", "Pod nimi leży zeszyt gospodyni."],
+	"servant_empty": ["Słuchawka zdjęta z widełek. Ktoś zaczął dzwonić po pomoc i się rozmyślił."],
+	"villa_stairs": ["Schody zastawiono szafą i zabito deskami. Od dołu.", "Tędy na górę nie wejdę."],
+	"villa_portrait": ["Portret rodziny. Ojcu ktoś wydłubał twarz, aż do ściany."],
+	"villa_bath": ["Drzwi do łazienki. W szparze pali się światło.", "Zasuwy są po tej stronie, a drzwi i tak nie puszczają. Ktoś trzyma je od środka."],
+	"villa_pram": ["Wózek. W środku leży worek soli, starannie przykryty kocem."],
+	"villa_belt": ["Pas przewieszony przez krzesło. Tak, żeby był pod ręką."],
+	"villa_dresser": ["Komoda. Lustro stłuczono jednym uderzeniem."],
+	"villa_dresser_take": ["W górnej szufladzie, pod dziecięcymi skarpetkami, leżą naboje do dwururki."],
+	"villa_dresser_empty": ["Komoda. Lustro stłuczono jednym uderzeniem."],
+	"villa_night": ["Szafka nocna. Po tej stronie łóżka nikt dawno nie spał."],
+	"villa_night_take": ["W szufladzie leżą naboje, a między nimi mleczny ząb."],
+	"villa_night_empty": ["Szafka nocna. Po tej stronie łóżka nikt dawno nie spał."],
 	"boat": ["Łódka. Wiosła leżą w środku."],
 	"boat_back": ["Łódka. Mogę wrócić do miasteczka."],
 	"pipe": ["O ścianę obok drzwi stoi oparta metalowa rura."],
@@ -433,6 +469,9 @@ const LOOK := {
 	"attic_bed_take": ["Pod poduszką leży zwinięty bandaż."],
 	"attic_bed_empty": ["Niepościelone łóżko. Pod poduszką nic już nie ma."],
 	"attic_helmet": ["Zapasowy kask. Lampka nie działa.", "Swój musiał zabrać ze sobą."],
+	"attic_window": ["Okno na plac. Parapet jest zasypany solą."],
+	"attic_window_take": ["W soli stoi antidotum. Na etykiecie pismo brata: „na pająki”."],
+	"attic_window_empty": ["Okno na plac. Parapet jest zasypany solą."],
 	"attic_wardrobe": ["Robocze ubrania i jedna odprasowana koszula. Na powrót do domu."],
 	"attic_wardrobe_take": ["Z kieszeni koszuli wystaje pióro. Obiecał, że będzie pisał."],
 	"shop_crate": ["Skrzynia z napisem „SÓL”. Coś w niej grzechocze, ale to nie sól.", "Wieko zabito gwoździami. Bez łomu nie dam rady."],
@@ -522,6 +561,7 @@ const EXCUSES := ["Na rozgrzewkę.", "Ostatnia.", "Tym razem naprawdę ostatnia.
 ## Głosy zza zamkniętych drzwi i spod ziemi: pokój ("" to miasteczko) i miejsce w nim, z jak daleka słychać, dźwięki i co ile sekund.
 const VOICES := [
 	{"room": "", "px": Vector2(1107, 352), "r": 9.0, "sounds": ["placz1", "placz2", "placz1", "zostaw_mnie"], "every": 7.0},
+	{"room": "willa", "at": Vector2(-1.62, 5.0), "r": 9.5, "sounds": ["placz1", "placz2", "zostaw_mnie"], "every": 9.0},
 	{"room": "", "px": Vector2(569, 748), "r": 7.0, "sounds": ["skomlenie1", "skomlenie2"], "every": 8.0},
 	{"room": "pod_wieza", "at": Vector2(3.0, 0.15), "r": 6.0, "sounds": ["skomlenie1", "skomlenie2"], "every": 11.0},
 ]

@@ -28,6 +28,7 @@ var steady := 1.0          # przez tyle mnoży się szansa, że cios go zatrzyma
 var charge_damage := 22
 var claw_damage := 13
 var claw_range := 1.35
+var charges := true        # umie szarżować
 var combo := 0.4           # szansa na następny cios od razu po pierwszym
 var breather := Vector2(0.7, 1.3)  # od ilu do ilu sekund odpoczywa po ciosie
 var voice := 1.0           # niższy głos to mniejsza liczba
@@ -203,7 +204,7 @@ func _chase(player: Player, dist: float, delta: float) -> void:
 		play("idle", 1.3, 0.2)
 		return
 	var open := _open(player)
-	if open and _detour == 0.0 and not around and _rest == 0.0 and dist > 2.8 and dist < 8.5 and off < 0.25 and _notices(dist, 9.0) and _clear_way(dist):
+	if charges and open and _detour == 0.0 and not around and _rest == 0.0 and dist > 2.8 and dist < 8.5 and off < 0.25 and _notices(dist, 9.0) and _clear_way(dist):
 		state = State.SNORT
 		_timer = length_of("snort")
 		play("snort", 1.0, 0.1, true)

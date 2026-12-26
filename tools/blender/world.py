@@ -999,6 +999,7 @@ SHOTS = {
     "wyspa_brzeg": ((404, 772, 3.0), (376, 745, 1.2), 54), "wyspa_krzyz": ((372, 800, 2.4), (326, 745, 4.0), 60), "wyspa_grob": ((358, 712, 4.2), (344, 752, .6), 54), "wyspa_polnoc": ((300, 688, 4.4), (328, 730, .8), 54), "wyspa_poludnie": ((304, 806, 4.4), (336, 775, .8), 54),
     "aleja_wschod": ((775, 480, 4.2), (738, 500, .8), 54),
     "plac_poludnie_2": ((696, 701, 2.5), (650, 684, 1.0), 54),
+    "piatka": ((658, 660, 3.7), (634, 698, 1.2), 56),
     "siano": ((622, 381, 3.4), (585, 374, .8), 54),
     "podjazd": ((1128, 440, 4.8), (1107, 396, .8), 52),
     "altanka_zblizenie": ((774.2, 535.2, .72), (762.4, 543.6, .95), 42),
@@ -1012,4 +1013,5 @@ def shot(name):
 
 CAMERAS = {k: shot(k) for k in SHOTS}
 CAMERAS["altanka_zblizenie"]["fill"] = [((20.6, 14.2, 2.6), COLD, 60)]
+CLAIMS = {"piatka": (618, 676, 652, 706)}  # przed tymi drzwiami ma działać właśnie ta kamera, bo z innych ich nie widać: x0, y0, x1, y1 na mapie
 CUTS = ("altanka_zblizenie", "wyspa_krzyz")  # ujęcia tylko do scenek, bez stref

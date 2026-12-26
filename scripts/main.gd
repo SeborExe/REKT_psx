@@ -140,7 +140,7 @@ func _title() -> bool:
 	var harbour := Harbour.new()
 	ui.add_child(harbour)
 	ui.art(ui, "res://assets/ui/logo.png", Rect2(6, 5, 200, 90))
-	ui.label(ui, "demo 2.4", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
+	ui.label(ui, "demo 2.5", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
 	ui.label(ui, "Strzałki: wybór     {ok}: zatwierdź", Rect2(16, 224, 200, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_LEFT, 10)
 	fade(1.0, 1.5)
 	var fresh := true
@@ -430,7 +430,7 @@ func _meet_zombie() -> void:
 ## Potwór nowego rodzaju, który żeruje w pobliżu i nikt go jeszcze nie widział.
 func _new_monster() -> Enemy:
 	for e in world.enemies:
-		if e.kind != "zombie" and not Game.flags.get("met_" + e.kind, false) and not e.dead():
+		if e.kind not in ["zombie", "mute"] and not Game.flags.get("met_" + e.kind, false) and not e.dead():
 			var far := e.global_position.distance_to(world.player.global_position)
 			if far < (5.0 if e.kind == "meat" else 7.5) and world.player.state == Player.State.FREE and world.sees(e.global_position + Vector3.UP, world.player.global_position + Vector3.UP):
 				return e
