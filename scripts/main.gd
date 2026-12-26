@@ -18,6 +18,9 @@ var _view: SubViewport
 var _screen: TextureRect
 var _shader: ShaderMaterial
 var _fade := 0.0
+var _woozy := 0.0    # jak bardzo obraz pływa po alkoholu
+var _muffled := 0.0
+var _swim := 0.0
 var _busy := false
 var _unplugged := false  # pad się rozłączył, więc gra sama robi pauzę
 var _leave := ""  # "dead", "title", "end" albo "jump", gdy konsola zaczyna od innego miejsca
@@ -68,6 +71,7 @@ func _fit() -> void:
 func _process(delta: float) -> void:
 	_shader.set_shader_parameter("fade", _fade)
 	_shader.set_shader_parameter("crt", Game.crt)
+	_reel(delta)
 	_view.scaling_3d_scale = 1.0 if Game.sharp else 0.5  # napisy i ekwipunek zawsze są w 640x480
 	if world and _leave == "":
 		Game.played += delta
@@ -83,6 +87,17 @@ func _process(delta: float) -> void:
 		elif Input.is_action_just_pressed("pause") or _unplugged:
 			_unplugged = false
 			_pause()
+
+
+## Pijany widzi podwójnie, obraz faluje, a dźwięki są stłumione. Przy napisach i w ekwipunku wzrok się wyostrza.
+func _reel(delta: float) -> void:
+	var want := Game.tipsy() if world and world.player and _leave == "" else 0.0
+	_woozy = move_toward(_woozy, 0.0 if ui.modal else want, delta * (2.5 if ui.modal else 0.5))
+	_muffled = move_toward(_muffled, want, delta * 0.5)
+	_swim += delta
+	_shader.set_shader_parameter("drunk", smoothstep(0.0, 1.0, _woozy))
+	_shader.set_shader_parameter("clock", _swim)
+	Sfx.muffle(_muffled)
 
 
 func fade(to: float, seconds: float) -> void:
@@ -118,7 +133,7 @@ func _title() -> bool:
 	var harbour := Harbour.new()
 	ui.add_child(harbour)
 	ui.art(ui, "res://assets/ui/logo.png", Rect2(6, 5, 200, 90))
-	ui.label(ui, "demo 1.7", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
+	ui.label(ui, "demo 1.8", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
 	ui.label(ui, "Strzałki: wybór     {ok}: zatwierdź", Rect2(16, 224, 200, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_LEFT, 10)
 	fade(1.0, 1.5)
 	var fresh := true
@@ -294,7 +309,8 @@ func _add_spot(spot: Dictionary, at: Vector2, room := "") -> void:
 	world.add_spot(s)
 	if s.has("prop") and not Game.flags.get(s["id"], false):
 		var p: Array = s["prop"]  # wysokość, obrót w poziomie i pochylenie
-		world.add_prop(s["id"], s["item"], Transform3D(Basis.from_euler(Vector3(deg_to_rad(p[2]), deg_to_rad(p[1]), deg_to_rad(p[3]))), Vector3(at.x, p[0], at.y)))
+		var on := at if not s.has("on") else World.in_room(room, s["on"])
+		world.add_prop(s["id"], s["item"], Transform3D(Basis.from_euler(Vector3(deg_to_rad(p[2]), deg_to_rad(p[1]), deg_to_rad(p[3]))), Vector3(on.x, p[0], on.y)))
 
 
 ## Tła miejsc, w których coś się już zmieniło.
@@ -702,9 +718,11 @@ func _map() -> void:
 
 func _inventory() -> void:
 	_busy = true
+	var thirsty := false
 	_freeze()
 	while true:
 		var tab := await ui.inventory()
+		thirsty = tab == "drink"
 		if tab == "docs":
 			await ui.documents()
 		elif tab == "map":
@@ -712,6 +730,8 @@ func _inventory() -> void:
 		else:
 			break
 	await _thaw()
+	if thirsty:
+		world.player.drink()
 	_busy = false
 
 

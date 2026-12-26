@@ -650,7 +650,7 @@ func _crawl(player: Player, dist: float, delta: float) -> void:
 		if _strike > 0.0:
 			turn_towards(player.global_position, 1.2 * delta)
 			_strike = maxf(0.0, _strike - delta)
-			if _strike == 0.0 and dist < 1.35 and player.grace == 0.0 and player.state in [Player.State.FREE, Player.State.AIM, Player.State.RELOAD]:
+			if _strike == 0.0 and dist < 1.35 and player.grace == 0.0 and player.state in [Player.State.FREE, Player.State.AIM, Player.State.RELOAD, Player.State.DRINK]:
 				Sfx.play("zombie_attack", 0.0, 1.15)
 				player.damage(SNATCH_DAMAGE)
 		return
@@ -765,7 +765,7 @@ func _lie(player: Player, dist: float) -> void:
 		_timer = minf(_timer, randf_range(0.05, 0.5))
 	if _timer > 0.0 or player.state == Player.State.DEAD:
 		return
-	if not _on_back and dist < 1.6 and dist > 0.5 and facing().dot((player.global_position - global_position).normalized()) > 0.7 and player.state in [Player.State.FREE, Player.State.AIM] and not _snatched:
+	if not _on_back and dist < 1.6 and dist > 0.5 and facing().dot((player.global_position - global_position).normalized()) > 0.7 and player.state in [Player.State.FREE, Player.State.AIM, Player.State.DRINK] and not _snatched:
 		# łapie za kostkę, zanim wstanie
 		_snatched = true
 		play("snatch", 1.0, 0.0, true)

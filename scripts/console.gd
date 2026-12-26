@@ -6,9 +6,9 @@ const FONT_SIZE := 18
 const LINES := 400
 const KINDS := {"zombie": "zombie", "z": "zombie", "wieprz": "pig", "swinia": "pig", "pig": "pig", "rzeznik": "butcher", "butcher": "butcher", "scierwo": "meat", "mieso": "meat", "latajacy": "meat", "meat": "meat", "pajak": "spider", "spider": "spider"}
 ## Nazwy rzeczy po polsku, żeby nie trzeba było znać tych z kodu.
-const THINGS := {"noz": "knife", "rura": "pipe", "siekiera": "axe", "mysliwska": "rifle", "rewolwer": "revolver", "strzelba": "shotgun", "dwururka": "shotgun", "naboje": "ammo", "srut": "shells", "kule": "slugs", "bandaz": "bandage", "pioro": "pen", "lom": "crowbar",
+const THINGS := {"noz": "knife", "rura": "pipe", "siekiera": "axe", "mysliwska": "rifle", "rewolwer": "revolver", "strzelba": "shotgun", "dwururka": "shotgun", "naboje": "ammo", "srut": "shells", "kule": "slugs", "bandaz": "bandage", "butelka": "bottle", "whisky": "bottle", "alkohol": "bottle", "pioro": "pen", "lom": "crowbar",
 	"klucz_sklep": "shop_key", "wskazowka": "clock_hand", "klucz_kosciol": "church_key"}
-const AMOUNTS := {"ammo": 24, "shells": 12, "slugs": 9, "bandage": 3, "pen": 3}
+const AMOUNTS := {"ammo": 24, "shells": 12, "slugs": 9, "bandage": 3, "bottle": 2, "pen": 3}
 ## Etapy demo: miejsce startu, co już załatwione i co jest w kieszeniach.
 const STAGES := {
 	"port": {"room": "", "at": Story.START, "yaw": PI / 2.0, "flags": [], "items": {}},
@@ -370,7 +370,7 @@ func _give(args: Array) -> void:
 		return
 	var list: Array = [_thing(args[0])]
 	if args[0] in ["wszystko", "all"]:
-		list = Game.WEAPONS.keys() + ["ammo", "shells", "slugs", "bandage", "crowbar", "pen"]
+		list = Game.WEAPONS.keys() + ["ammo", "shells", "slugs", "bandage", "bottle", "crowbar", "pen"]
 	elif args[0] in ["bron", "weapons"]:
 		list = Game.WEAPONS.keys() + ["ammo", "shells", "slugs"]
 	for item: String in list:

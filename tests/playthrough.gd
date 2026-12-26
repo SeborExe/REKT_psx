@@ -506,12 +506,22 @@ func spot(id: String) -> Dictionary:
 	return main.world.spots.filter(func(q: Dictionary) -> bool: return q["id"] == id)[0]
 
 
+## Kto zebrał wszystko, ma pełne kieszenie. Najłatwiej zwolnić miejsce, wypijając whisky.
+func _make_room(item: String) -> void:
+	while not Game.fits(item) and Game.has("bottle") and main.world.player.state == Player.State.FREE:
+		main.world.player.drink()
+		await wait(3.2)
+		print("whisky na zwolnienie miejsca, zostało %d" % Game.counts.get("bottle", 0))
+
+
 func visit(id: String) -> void:
 	var s := spot(id)
 	var at: Vector2 = s["at"]
 	await travel(at)
 	await shot(id)
 	var taken: bool = Game.flags.get(id, false)
+	if s.has("item") and not taken:
+		await _make_room(s["item"])
 	for i in 4:  # po drodze mogło coś przeszkodzić
 		await use(at)
 		await wait(0.3)

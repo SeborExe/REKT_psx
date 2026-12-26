@@ -41,6 +41,14 @@ func play(sound: String, volume_db := 0.0, pitch := 1.0) -> void:
 	p.play()
 
 
+## Przytłumia wszystko, jakby głowa była pod wodą. amount: od 0 do 1.
+func muffle(amount: float) -> void:
+	if AudioServer.get_bus_effect_count(0) == 0:
+		AudioServer.add_bus_effect(0, AudioEffectLowPassFilter.new())
+	(AudioServer.get_bus_effect(0, 0) as AudioEffectLowPassFilter).cutoff_hz = 10000.0 * pow(0.14, amount)
+	AudioServer.set_bus_effect_enabled(0, 0, amount > 0.01)
+
+
 ## Losowy wariant, np. play_any("step_wood", 3) wybiera step_wood1..3.
 func play_any(sound: String, variants: int, volume_db := 0.0) -> void:
 	play("%s%d" % [sound, randi_range(1, variants)], volume_db, randf_range(0.93, 1.07))

@@ -13,6 +13,7 @@ const WEAPONS := {
 	"shotgun": {"holds": 2, "ammo": "shells", "uses": 2, "clips": "long_"},
 	"rifle": {"holds": 3, "ammo": "slugs", "uses": 1, "clips": "long_", "shoot": "rifle_shoot", "reload": "rifle_reload"},
 }
+const DRUNK := 45.0       # ile sekund szumi w głowie po jednej butelce
 const POCKETS := 12       # miejsca w ekwipunku
 const LOOSE := ["pen"]    # drobiazgi, które leżą w teczce i nie zajmują miejsca
 const SLOTS := 4          # miejsca na zapis gry
@@ -64,6 +65,7 @@ var flags := {}
 var checkpoint := {}
 var box := {}             # skrzynia, wspólna dla wszystkich bezpiecznych pokojów: przedmiot: ile
 var played := 0.0         # czas gry w sekundach
+var drunk := 0.0          # ile sekund bohater będzie jeszcze pijany
 var god := false          # konsola: nic nie rani gracza
 var endless := false      # konsola: naboje się nie kończą
 var save_path := "user://zapis_%d.sav"
@@ -139,6 +141,7 @@ func reset() -> void:
 	checkpoint = {}
 	box = {}
 	played = 0.0
+	drunk = 0.0
 
 
 ## Punkt, do którego wraca się po śmierci. Bez zapisu na dysku.
@@ -156,6 +159,7 @@ func restore_checkpoint() -> void:
 	flags = checkpoint["flags"].duplicate()
 	box = checkpoint["box"].duplicate()
 	played = checkpoint["played"]
+	drunk = 0.0
 
 
 ## Zapisuje bieżący stan w podanym miejscu. Zwraca, czy się udało.
@@ -293,6 +297,18 @@ func spend() -> bool:
 	if not endless:
 		loaded[weapon] = rounds() - uses
 	return true
+
+
+## Łyk z butelki: trochę zdrowia i szum w głowie. Druga butelka go wydłuża, ale nie bez końca.
+func drink() -> void:
+	take("bottle")
+	hp = mini(MAX_HP, hp + 15)
+	drunk = minf(DRUNK * 2.0, drunk + DRUNK)
+
+
+## Jak bardzo jest pijany: 0 wcale, 1 najmocniej, po dwóch butelkach. Przez ostatnie sekundy trzeźwieje.
+func tipsy() -> float:
+	return clampf(drunk / 12.0, 0.0, 1.0) * lerpf(0.75, 1.0, clampf(drunk / DRUNK - 1.0, 0.0, 1.0))
 
 
 func condition() -> int:

@@ -4,6 +4,8 @@ Survival horror w stylu Resident Evil 2 (1998) i Silent Hill (1999). Gracz przyp
 
 Gra obejmuje całe Salt Town z zewnątrz, odtworzone z mapy oryginalnego REKT z Minecrafta: 17 lokacji, plac z fontanną, park, altanka, pola, mostek i wyspa, na którą pływa się łódką. Do kilku budynków można wejść, reszta otworzy się w następnych etapach.
 
+Wersja 1.8 dodaje butelkę whisky i jeszcze raz poprawia chwyt strzelb. Lewa ręka trzyma łoże od spodu, z prostym nadgarstkiem i łokciem obok tułowia. Butelkę pije się z ekwipunku. Przywraca 15 punktów zdrowia i na 45 sekund upija bohatera: obraz faluje i się dwoi, dźwięki są stłumione, a krok znosi na boki. Pijany męczy się o 20% wolniej, a ciosy zabierają mu o 10% mniej zdrowia. Druga butelka wydłuża ten stan do półtorej minuty. Kto przerwie bohaterowi przed ostatnim łykiem, ten nie zmarnuje mu butelki. Trzy butelki leżą w save roomie, w chacie rybackiej i w sklepie.
+
 Wersja 1.7 poprawia chwyt strzelb i dodaje pad z PlayStation 5. Lewa ręka bohatera idzie teraz obok tułowia, a nie przez niego: przy dwururce, strzelbie myśliwskiej, ich ładowaniu i przy rurze. Układ przycisków jest jak w starych Resident Evil, a podpowiedzi na ekranie same zmieniają się na przyciski pada, gdy gracz go dotknie. Odłączenie pada zatrzymuje grę.
 
 Wersja 1.6 zamienia menu główne w ruchomą scenę burzy. Bohater stoi na spękanym, zakrwawionym pomoście, wiatr szarpie latarnią, łodzią, trawą i szmatami na krzyżu, a morze się przewala. Pada ulewa, pędzą chmury, a co kilka sekund uderza jeden z trzech piorunów. W pierwszym widać kogoś na wyspie, w drugim w wodzie, w trzecim tuż przy pomoście. Wyspa jest teraz ze skał i błota, z grobami i martwymi drzewami.
@@ -38,7 +40,7 @@ Wersja 0.4 poprawiła wygląd i walkę: nowe drzewa i altanka, chód i bieg z na
 
 ### Najprościej: gotowy plik, bez Godota
 
-1. Weź plik `REKT-demo-1.7-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`.
+1. Weź plik `REKT-demo-1.8-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`.
 2. Windows może pokazać niebieskie okno „System Windows ochronił ten komputer”, bo plik nie jest podpisany cyfrowo. Kliknij **Więcej informacji**, a potem **Uruchom mimo to**.
 
 ### Z kodu źródłowego, w Godocie
@@ -131,7 +133,7 @@ Reszta miasteczka:
 
 1. Rewolwer ma martwy doker pod południową ścianą chaty rybackiej, tuż obok miejsca startu.
 2. Naboje: wózek na placu, kapliczka w parku, hałda soli przy kopalni, świeży grób na cmentarzu, mieszkaniec w altance.
-3. Bandaże: stragan na placu i sterta siana przy większej stodole.
+3. Bandaże: stragan na placu i sterta siana przy większej stodole. Whisky: przy fotelu w save roomie, na łóżku w chacie rybackiej i na ladzie w sklepie.
 4. Po miasteczku krąży siedem zombie, a po ważnych wydarzeniach przybywa następnych. Dwa ścierwa i wieprz czekają na głównej drodze, pozostałe pilnują basenu, kopalni, mostku i willi. Jeden pająk czeka w domu przy placu, drugi w kościele, a trzeci przy kopalni. Na jednego schodzi średnio sześć nabojów, więc na wszystkich ich nie starczy. Od większości można uciec. Kto szybko wyrwie się z uścisku, ten przewraca napastnika.
 5. Łódka na wyspę stoi przy małym pomoście na południe od chaty.
 6. Save room jest na piętrze domu przy zboczu. Wejdź po schodach od wschodniej strony, między domem a kościołem.
@@ -210,6 +212,7 @@ godot --headless --path . --fixed-fps 30 res://tests/pad.tscn        # od ekranu
 godot --headless --path . --fixed-fps 30 res://tests/combat.tscn     # 30 walk: trafienia, upadki, powroty, skoki, oderwane kończyny
 godot --headless --path . --fixed-fps 30 res://tests/weapons.tscn    # nóż, rura, siekiera, obie strzelby, odrzut, dzielenie obrażeń i zmęczenie
 godot --headless --path . --fixed-fps 30 res://tests/monsters.tscn   # wieprz, rzeźnik, ścierwo i pająk: wytrzymałość, ataki, uniki, chodzenie po ścianach
+godot --headless --path . --fixed-fps 30 res://tests/drink.tscn      # whisky: trzy butelki, zdrowie, chwiejny krok, trzeźwienie i przerwane picie
 godot --headless --path . --fixed-fps 30 res://tests/console.tscn    # wpisuje polecenia w konsoli i sprawdza skutki
 godot --headless --path . --fixed-fps 30 res://tests/monkey.tscn     # 260 wędrowców szuka miejsc, w których można utknąć
 ```

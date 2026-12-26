@@ -35,6 +35,8 @@ const ITEMS := {
 		"look": ["Tekturowe łuski z mosiężną spłonką. Suche, mimo że wszystko dookoła chłonie wilgoć."]},
 	"bandage": {"name": "Bandaż", "about": "Czysty opatrunek. Przywraca siły.",
 		"look": ["Zwinięty opatrunek z czerwonym krzyżem. Taki sam widziałem na kocach przy kopalni."]},
+	"bottle": {"name": "Butelka whisky", "about": "Krzepi i rozgrzewa, ale potem szumi w głowie.",
+		"look": ["Ciemne szkło i pożółkła etykieta. Pod korkiem chlupocze jeszcze sporo.", "Brat nigdy nie pił. Reszta miasteczka chyba nadrabiała za niego."]},
 	"pen": {"name": "Pióro", "about": "Zapis w zeszycie zużywa jedno pióro.",
 		"look": ["Gęsie pióro z zaostrzoną stalówką. Wystarczy na jeden wpis."]},
 	"crowbar": {"name": "Łom", "about": "Otworzy to, czego nie otworzy klucz.",
@@ -657,7 +659,7 @@ func inventory() -> String:
 				_cell(grid, spot.call(k), Game.items[k], Game.counts.get(Game.items[k], 0))
 		_aim(marker, tab.call(-1 - selected) if selected < 0 else spot.call(selected))
 		var c := Game.condition()
-		state.text = ["DOBRY", "UWAGA", "ZAGROŻENIE"][c]
+		state.text = "PIJANY" if Game.drunk > 0.0 and c == 0 else ["DOBRY", "UWAGA", "ZAGROŻENIE"][c]
 		state.add_theme_color_override("font_color", STATE[c])
 		held.text = ITEMS[Game.weapon].get("short", ITEMS[Game.weapon]["name"]) if Game.weapon != "" else "Gołe ręce"
 		ammo.text = _load_text(Game.weapon)
@@ -702,6 +704,9 @@ func inventory() -> String:
 			Sfx.play("ui_ok")
 			var choice := await _item_menu(current, spot.call(selected))
 			if choice == 0:
+				if current == "bottle" and Game.drunk <= Game.DRUNK:  # pije dopiero po zamknięciu ekwipunku, na oczach gracza
+					result = "drink"
+					break
 				var answer := _use(current)
 				rebuild = true
 				if answer != "":
@@ -1124,6 +1129,8 @@ func _use(item: String) -> String:
 			Game.hp = mini(Game.MAX_HP, Game.hp + 60)
 			Game.take("bandage")
 			Sfx.play("pickup")
+		"bottle":
+			return "Jeszcze jedna i nie ustoję na nogach."
 		"knife", "pipe", "axe", "revolver", "shotgun", "rifle":
 			if Game.weapon != item:
 				Game.weapon = item

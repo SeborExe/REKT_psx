@@ -42,7 +42,7 @@ func setup(model: String, owner_world: World, solid := true) -> void:
 		m.material_override = material
 		m.extra_cull_margin = 2.0
 		_parts[String(m.name)] = m
-		m.visible = not m.name.begins_with("stump")
+		m.visible = not (m.name.begins_with("stump") or m.name == "bottle")
 	hold("")
 	lit = Lit.new(material)
 	skeleton = scene.find_children("*", "Skeleton3D", true, false)[0]

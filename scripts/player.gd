@@ -2,7 +2,7 @@ class_name Player
 extends Actor
 ## Bohater. Domyślnie sterowanie "czołgowe" jak w Resident Evil 2: lewo i prawo obracają postać.
 
-enum State { FREE, AIM, RELOAD, GRABBED, PUSH, HURT, DEAD, SCRIPTED }
+enum State { FREE, AIM, RELOAD, GRABBED, PUSH, HURT, DEAD, SCRIPTED, DRINK }
 
 const WALK := 1.35
 const RUN := 3.1
@@ -44,6 +44,11 @@ const ROUNDS := {
 const MUZZLE := {"shotgun": 0.66, "rifle": 0.98}  # jak daleko od dłoni kończy się lufa
 const WINDED := 13.0       # po tylu sekundach biegu brakuje mu tchu
 const RECOVERY := 11.0     # a tyle trwa, zanim odetchnie
+const TOUGHER := 0.9       # po alkoholu ciosy bolą odrobinę mniej
+const TIRELESS := 0.8      # a zmęczenie przychodzi wolniej
+## Picie w sekundach animacji: kiedy widać butelkę, kiedy słychać korek i łyki i kiedy alkohol zaczyna działać.
+const BOTTLE := [0.38, 2.50]
+const SIPS := [[0.70, "cork"], [1.14, "gulp"], [1.42, "gulp"], [1.70, "gulp"]]
 const PANTING := false     # głośny oddech wyłączony, dopóki nie będzie lepszego nagrania
 
 signal died
@@ -73,6 +78,8 @@ var _sideways := ""        # zwykły zamach, na który wtedy czeka
 var _shove := Vector3.ZERO # pęd po uderzeniu czegoś ciężkiego
 var _step := Vector3.ZERO  # krok ku celowi podczas ciosu
 var _tired := 0.0          # 0: wypoczęty, 1: bez tchu
+var _sip := 0              # ile dźwięków z SIPS już było
+var _daze := 0.0           # zegar chwiejnego kroku
 var _breath := 0.0         # za ile sekund następny oddech, który słychać
 
 
@@ -80,6 +87,8 @@ func _physics_process(delta: float) -> void:
 	_timer = maxf(0.0, _timer - delta)
 	_cooldown = maxf(0.0, _cooldown - delta)
 	grace = maxf(0.0, grace - delta)
+	Game.drunk = maxf(0.0, Game.drunk - delta)
+	_daze += delta
 	velocity = Vector3.ZERO
 	if state != State.FREE:
 		_speed = 0.0
@@ -91,6 +100,7 @@ func _physics_process(delta: float) -> void:
 			if _timer == 0.0:
 				Game.reload()
 				state = State.AIM if Input.is_action_pressed("aim") else State.FREE
+		State.DRINK: _drink()
 		State.GRABBED:
 			play("grabbed")
 			for a in ["action", "left", "right", "forward", "back", "aim"]:
@@ -119,6 +129,31 @@ func _show_rounds() -> void:
 		var t := anim.current_animation_position if loading else 0.0
 		var seen: bool = part == "revolver_brass" and not loading or loading and ROUNDS[part].any(func(w: Array) -> bool: return t >= w[0] and t < w[1])
 		_parts[part].visible = seen and part.begins_with(Game.weapon) and Game.weapon != ""
+	_parts["bottle"].visible = state == State.DRINK and anim.current_animation_position >= BOTTLE[0] and anim.current_animation_position < BOTTLE[1]
+
+
+## Wyciąga butelkę i pije. Kto przerwie mu przed ostatnim łykiem, ten ratuje butelkę, ale nie zdrowie.
+func drink() -> void:
+	state = State.DRINK
+	_sip = 0
+	play(_carry("drink"), 1.0, 0.12, true)
+	_timer = length_of(_carry("drink"))
+
+
+func _drink() -> void:
+	if _sip < SIPS.size() and anim.current_animation_position >= SIPS[_sip][0]:
+		Sfx.play(SIPS[_sip][1], -3.0, randf_range(0.94, 1.06))
+		_sip += 1
+		if _sip == SIPS.size():
+			Game.drink()
+			_tired = maxf(0.0, _tired - 0.25)
+	if _timer == 0.0:
+		state = State.FREE
+
+
+## Chwiejny krok: wolna, nierówna fala od -1 do 1, tym większa, im bardziej jest pijany.
+func _stagger(shift := 0.0) -> float:
+	return (sin(_daze * 1.15 + shift) + 0.6 * sin(_daze * 1.9 + 1.0 + shift)) / 1.6 * Game.tipsy()
 
 
 ## Ostatnia deska ratunku: jeśli gracz chce iść, a nie może ruszyć w żadną stronę, przestawia go na najbliższe wolne miejsce.
@@ -156,6 +191,8 @@ func _free(delta: float) -> void:
 		speed = _tank_input(delta, hurt)
 	_speed = move_toward(_speed, speed, (SPEED_UP if absf(speed) > absf(_speed) else SLOW_DOWN) * delta)
 	velocity = facing() * _speed
+	if Game.tank():  # po alkoholu znosi go na boki
+		yaw += _stagger() * 0.55 * clampf(absf(_speed) / WALK, 0.0, 1.0) * delta
 	if _speed > WALK * 1.15 and not hurt:
 		play(_carry("run"), clampf(_speed / RUN, 0.75, 1.0) * 0.9, 0.18)
 	elif _speed > 0.15:
@@ -214,7 +251,7 @@ func _modern_input(delta: float, hurt: bool) -> float:
 		_move_basis = world.camera.global_basis
 	var right := _move_basis.x
 	var ahead := Vector3.UP.cross(right)
-	var dir := (right * v.x - ahead * v.y).normalized()
+	var dir := (right * v.x - ahead * v.y).normalized().rotated(Vector3.UP, _stagger() * 0.35)
 	var diff := turn_towards(global_position + dir, MOVE_TURN * delta)
 	if diff > 1.9:
 		return 0.01
@@ -316,7 +353,7 @@ func _begin(blow: String, skip := 0.0) -> void:
 	_cooldown = (b["wait"] - skip) / pace
 	_strike = (b["hits"] - skip) / pace
 	_charge = 0.0
-	_tired = minf(1.0, _tired + b["effort"])
+	_tired = minf(1.0, _tired + b["effort"] * (TIRELESS if Game.drunk > 0.0 else 1.0))
 	_step = Vector3.ZERO
 	if _target:
 		var gap := _target.near_point(global_position) - global_position
@@ -357,7 +394,7 @@ func bounce() -> void:
 func _breathe(delta: float) -> void:
 	var worn := Game.condition()
 	if state == State.FREE and _speed > WALK * 1.15:
-		_tired = minf(1.0, _tired + delta / WINDED * (1.0 + 0.4 * worn))
+		_tired = minf(1.0, _tired + delta / WINDED * (1.0 + 0.4 * worn) * (TIRELESS if Game.drunk > 0.0 else 1.0))
 	elif _cooldown == 0.0:  # w trakcie ciosu nie odpoczywa
 		_tired = maxf(0.0, _tired - delta / RECOVERY)
 	_breath = maxf(0.0, _breath - delta)
@@ -396,10 +433,13 @@ func _tilt(delta: float) -> void:
 	if state == State.AIM and _target and not Game.melee():  # nóż i rura mają osobny ruch w dół
 		want = clampf(atan2(1.35 - _target.aim_height(), _target.aim_point().distance_to(global_position)), -0.5, 0.8)
 	_pitch = move_toward(_pitch, want, delta * 4.0)
-	bend("arm.L", Vector3(_pitch * 0.85, 0, 0))
-	bend("arm.R", Vector3(_pitch * 0.9, 0, 0))
-	bend("chest", Vector3(_pitch * 0.12, 0, 0))
-	bend("head", Vector3(_pitch * 0.45, 0, 0))
+	var sway := _stagger(0.8) if state in [State.FREE, State.AIM, State.RELOAD] else 0.0  # pijany kołysze tułowiem, a broń pływa mu w rękach
+	var arms := Vector3(0.05 * _stagger(2.0), 0.05 * sway, 0) if state == State.AIM else Vector3.ZERO
+	bend("arm.L", Vector3(_pitch * 0.85, 0, 0) + arms)
+	bend("arm.R", Vector3(_pitch * 0.9, 0, 0) + arms)
+	bend("spine", Vector3(0.05 * absf(sway), 0, 0.10 * sway))
+	bend("chest", Vector3(_pitch * 0.12, 0, 0.05 * sway))
+	bend("head", Vector3(_pitch * 0.45 + 0.10 * absf(sway), 0, -0.22 * sway))
 
 
 func muzzle() -> Vector3:
@@ -427,6 +467,8 @@ func damage(amount: int, stagger := true, push := Vector3.ZERO) -> void:
 	if state == State.DEAD or Game.god:
 		return
 	_shove = push
+	if Game.drunk > 0.0:
+		amount = ceili(amount * TOUGHER)
 	Game.hp = maxi(0, Game.hp - amount)
 	if Game.hp == 0:
 		state = State.DEAD

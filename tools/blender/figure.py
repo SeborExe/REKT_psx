@@ -329,6 +329,7 @@ def stock(tilt, roll):
 
 STOCK = stock(26, 18)
 PINCH = np.array([-.044, -.008, -.150])  # między palcami lewej dłoni, licząc od nadgarstka: stąd wystaje trzymany nabój
+BOTTLE = .165  # od środka dłoni do ust butelki
 CRANE, DRUM = (.060, .036, .012), (.060, .063, 0)  # zawias i oś bębna w rewolwerze: do przodu, w górę, w lewo
 
 
@@ -383,6 +384,21 @@ class Lathe:
         W = np.zeros((len(self.v), len(w)), np.float32)
         W[:, w.index("wrist.R")] = 1
         return human.Part(np.array(self.v), self.faces, self.faces, np.array(self.uv), W, self.im)
+
+
+def bottle(left, w):
+    """Butelka whisky w lewej ręce: szyjka wychodzi przy kciuku, więc przy piciu wskazuje usta."""
+    im = np.zeros((48, 48, 3))
+    y, x = np.mgrid[0:48, 0:48]
+    im[:] = np.array([112, 58, 16]) * (.55 + .9 * np.exp(-((y - 12) / 7.0) ** 2))[..., None]  # bursztyn za szkłem
+    im[:, :9] *= .55
+    im[:, 40:] = np.array([40, 34, 26]) * (.7 + .5 * np.exp(-((y[:, 40:] - 12) / 7.0) ** 2))[..., None]
+    paper = (x > 11) & (x < 26) & (y > 3) & (y < 40)
+    im[paper] = np.array([188, 172, 132]) * .82
+    im[paper & (y % 7 < 2) & (x > 13) & (x < 24)] = (62, 40, 28)
+    b = Lathe(left, Image.fromarray(np.clip(im + np.random.default_rng(8).normal(0, 3, (48, 48, 1)), 0, 255).astype(np.uint8)), (np.array([0, -1., 0]), np.array([0, 0, -1.])))
+    b.loft([(-.085, 0, 0, .030, .030), (-.080, 0, 0, .035, .035), (.030, 0, 0, .036, .036), (.060, 0, 0, .030, .030), (.085, 0, 0, .015, .015), (.150, 0, 0, .0125, .0125), (BOTTLE, 0, 0, .0145, .0145)], 10, (0, 0, 48, 48))
+    return b.part(w)
 
 
 def revolver_paint():

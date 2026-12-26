@@ -443,6 +443,7 @@ def text(s, loc, size, mat, face="S", serif=True, depth=0.01):
     ob.location = loc
     ob.rotation_euler = (math.pi / 2, 0, {"S": 0, "E": math.pi / 2, "N": math.pi, "W": -math.pi / 2}[face])
     bpy.context.scene.collection.objects.link(ob)
+    return ob
 
 
 # ---------------------------------------------------------------- światła ---

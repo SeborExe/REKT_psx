@@ -159,6 +159,31 @@ def bandage():
     bx(.35, -.22, -.17, .5, -.2, .17, r); bx(.255, -.22, -.075, .595, -.2, .075, r)
 
 
+def bottle():
+    """Butelka whisky, taka sama jak w ręce bohatera: ciemne szkło, korek i pożółkła etykieta."""
+    g, w, p = flat((0.085, 0.030, 0.006), .10, .05, .5), flat((0.26, 0.16, 0.08), .9, .5, .5), flat((0.44, 0.37, 0.24), .95, .3, .35)
+    lathe((0, 0, -1.0), [(.0, 0), (.36, 0), (.41, .04), (.42, .12), (.42, 1.20), (.40, 1.32), (.30, 1.46), (.18, 1.56), (.155, 1.66), (.15, 2.02), (.18, 2.03), (.18, 2.12), (.14, 2.13)], g, 28)
+    lathe((0, 0, 1.12), [(.13, 0), (.14, .13), (.12, .16), (0, .16)], w, 18)
+    front = [(.427 * math.sin(a / 5.6), -.427 * math.cos(a / 5.6)) for a in range(-7, 8)]
+    n = len(front)
+    kit.mesh([(x, y, z) for z in (-.72, .10) for x, y in front], [(i, i + 1, i + 1 + n, i + n) for i in range(n - 1)], p, "etykieta", True)
+    ink = flat((0.10, 0.025, 0.015), .9, .2, .3)
+    marks = [text("WHISKY", (0, 0, -.24), .19, ink, "S"), text("1979", (0, 0, -.47), .13, ink, "S")] + [bx(-.26, -.004, z, .26, 0, z + .022, ink) for z in (-.02, -.60)]
+    for ob in marks:  # druk przylega do szkła, więc trzeba go owinąć dookoła butelki
+        bpy.ops.object.select_all(action="DESELECT")
+        bpy.context.view_layer.objects.active = ob
+        ob.select_set(True)
+        bpy.ops.object.convert(target="MESH")
+        ob.modifiers.new("gęściej", "SUBSURF").subdivision_type = "SIMPLE"
+        ob.modifiers[0].levels = ob.modifiers[0].render_levels = 3
+        bpy.ops.object.convert(target="MESH")
+        turn = ob.matrix_world.copy()
+        ob.matrix_world.identity()
+        for v in ob.data.vertices:
+            q = turn @ v.co
+            v.co = (.4285 * math.sin(q.x / .4285), -.4285 * math.cos(q.x / .4285), q.z)
+
+
 def crowbar():
     m = flat((0.21, 0.026, 0.018), .42, .3, .6)
     sweep([(-1.15, 0, -.42), (-1.0, 0, -.36), (-.8, 0, -.30), (.62, 0, .20), (.82, 0, .30), (.92, 0, .46), (.86, 0, .62), (.70, 0, .66)], .13, .12, m, (0, 1, 0))
@@ -206,7 +231,7 @@ def clock_hand():
     lathe((-.72, -.05, 0), [(.13, 0), (.15, .03), (.15, .07), (.13, .10)], metal((0.42, 0.29, 0.09), .72, .3), 20, (0, 1, 0)); lathe((-.72, -.056, 0), [(.05, 0), (.05, .01)], flat((0.01, 0.01, 0.01)), 12, (0, 1, 0))
 
 
-ITEMS = {"crowbar": (crowbar, 12, 2.5), "shop_key": (shop_key, 16, 2.5), "church_key": (church_key, 16, 2.4), "clock_hand": (clock_hand, 14, 2.5), "revolver": (revolver, 14, 2.75), "shotgun": (shotgun, 14, 3.1), "shells": (shells, 24, 2.4), "rifle": (rifle, 14, 3.35), "slugs": (slugs, 24, 2.4), "axe": (axe, 14, 3.0), "knife": (knife, 14, 2.6), "pipe": (pipe, 14, 3.75), "ammo": (ammo, 28, 2.5), "book": (book, 22, 2.35), "pen": (pen, 10, 2.5), "bandage": (bandage, 24, 2.2)}
+ITEMS = {"bottle": (bottle, 14, 2.6), "crowbar": (crowbar, 12, 2.5), "shop_key": (shop_key, 16, 2.5), "church_key": (church_key, 16, 2.4), "clock_hand": (clock_hand, 14, 2.5), "revolver": (revolver, 14, 2.75), "shotgun": (shotgun, 14, 3.1), "shells": (shells, 24, 2.4), "rifle": (rifle, 14, 3.35), "slugs": (slugs, 24, 2.4), "axe": (axe, 14, 3.0), "knife": (knife, 14, 2.6), "pipe": (pipe, 14, 3.75), "ammo": (ammo, 28, 2.5), "book": (book, 22, 2.35), "pen": (pen, 10, 2.5), "bandage": (bandage, 24, 2.2)}
 TURNS, COLS = 24, 6
 ICON, ROOM = (120, 72), (110, 62)  # rozmiar ikony i miejsce, które ma w niej zająć przedmiot
 VIEW = (320, 240)
@@ -214,11 +239,14 @@ SLANT = 21
 
 
 def frame_up(s, cam, path):
-    """Kadruje ikonę tak, żeby przedmiot wypełnił ją od brzegu do brzegu. Długą broń kładzie na ukos."""
+    """Kadruje ikonę tak, żeby przedmiot wypełnił ją od brzegu do brzegu. Długą broń i butelkę kładzie na ukos."""
     seen = lambda: bpy.ops.render.render(write_still=True) and Image.open(path).getchannel("A").point(lambda v: 255 if v > 40 else 0).getbbox()
     x0, y0, x1, y1 = seen()
     if x1 - x0 > 2.4 * (y1 - y0):
         cam.matrix_world = cam.matrix_world @ Matrix.Rotation(math.radians(-SLANT), 4, "Z")
+        x0, y0, x1, y1 = seen()
+    elif y1 - y0 > 2.2 * (x1 - x0):  # wysoką butelkę też, bo stojąca byłaby w przegródce bardzo mała
+        cam.matrix_world = cam.matrix_world @ Matrix.Rotation(math.radians(52), 4, "Z")
         x0, y0, x1, y1 = seen()
     cam.data.shift_x += ((x0 + x1) / 2 - ICON[0] / 2) / ICON[0]
     cam.data.shift_y -= ((y0 + y1) / 2 - ICON[1] / 2) / ICON[0]
