@@ -234,6 +234,7 @@ func _climbing() -> void:
 	await wait(0.2)
 	for dodge: bool in [false, true]:
 		Game.hp = 100
+		Game.poison = 0.0  # jad z pierwszego trafienia zabierałby zdrowie także temu, kto odskoczył
 		world.player.grace = 0.0
 		world.player.state = Player.State.FREE
 		var to := world.player.position + Vector3(0, 1.15, 0)
