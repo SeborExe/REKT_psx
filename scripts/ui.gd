@@ -8,6 +8,7 @@ const CREAM := Color(0.86, 0.84, 0.76)
 const DIM := Color(0.52, 0.52, 0.50)
 const RED := Color(0.78, 0.13, 0.10)
 const GOLD := Color(0.86, 0.72, 0.47)
+const MAN := Color(0.88, 0.76, 0.52)  # mnożnik koloru kwestii przewoźnika w filmie
 const FAINT := Color(0.60, 0.61, 0.63)  # mnożnik koloru wierszy, które nie są wybrane
 const STATE := [Color(0.36, 0.86, 0.44), Color(0.92, 0.70, 0.22), Color(0.95, 0.22, 0.16)]  # dobry, uwaga, zagrożenie
 const POISONED := Color(0.72, 0.36, 0.98)  # a przy zatruciu fioletowy, bez względu na zdrowie
@@ -1174,6 +1175,44 @@ func caption(text: String, seconds: float) -> bool:
 			break
 		await frame()
 	l.queue_free()
+	return skipped
+
+
+## Film między czarnymi pasami, z napisami: [od której sekundy, do której, kto mówi, co]. Anuluj go przerywa,
+## a każdy inny przycisk przypomina, jak to zrobić. Zwraca true, gdy gracz przerwał.
+func film(path: String, lines: Array) -> bool:
+	black()
+	var v := VideoStreamPlayer.new()
+	v.stream = load(path)
+	v.expand = true
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.position = Vector2(0, 26)
+	v.size = Vector2(320, 180)
+	add_child(v)
+	var l := label(self, "", Rect2(10, 208, 300, 30), CREAM, HORIZONTAL_ALIGNMENT_CENTER, 13)
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var hint := label(self, Game.keys("{skip}: pomiń"), Rect2(200, 7, 110, 14), DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
+	var remind := 5.0
+	v.play()
+	await frame()
+	var skipped := false
+	while v.is_playing():
+		var t := v.stream_position
+		var now: Array = lines.filter(func(q: Array) -> bool: return q[0] <= t and t < q[1])
+		l.text = now[0][3] if now else ""
+		l.modulate = MAN if now and now[0][2] == "man" else Color.WHITE
+		remind -= get_process_delta_time()
+		if pressed("action") or pressed("inventory") or pressed("map"):
+			remind = 3.0
+			hint.text = Game.keys("{skip}: pomiń")
+		hint.modulate.a = clampf(remind, 0.0, 1.0)
+		if pressed("cancel"):
+			skipped = true
+			break
+		await frame()
+	l.text = ""
+	hint.text = ""
+	v.paused = true  # ostatnia klatka zostaje na czas wygaszenia
 	return skipped
 
 

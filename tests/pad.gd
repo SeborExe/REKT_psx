@@ -31,12 +31,12 @@ func _ready() -> void:
 	check(not "Options, panel" in _texts(), "kółko zamyka ekran sterowania")
 	await tap(JOY_BUTTON_DPAD_UP)
 	await tap(JOY_BUTTON_DPAD_UP)
-	for i in 80:  # nowa gra i wstęp samym krzyżykiem
-		await tap(JOY_BUTTON_A)
+	for i in 80:  # nowa gra i wstęp krzyżykiem, a film pomija kółko
+		await tap(JOY_BUTTON_B if main.ui.find_children("*", "VideoStreamPlayer", true, false) else JOY_BUTTON_A)
 		if main.world and main.world.player and _free():
 			break
 		await wait(0.25)
-	check(main.world != null and _free(), "krzyżyk zaczyna grę i przewija wstęp")
+	check(main.world != null and _free(), "krzyżyk zaczyna grę i przewija wstęp, kółko pomija film")
 	for i in 40:
 		if _free():
 			break

@@ -4,6 +4,8 @@ Survival horror w stylu Resident Evil 2 (1998) i Silent Hill (1999). Gracz przyp
 
 Gra obejmuje całe Salt Town z zewnątrz, odtworzone z mapy oryginalnego REKT z Minecrafta: 17 lokacji, plac z fontanną, park, altanka, pola, mostek i wyspa, na którą pływa się łódką. Do kilku budynków można wejść, reszta otworzy się w następnych etapach.
 
+Wersja 2.8 dopracowuje początek i zamyka to demo. Po planszach z tłem historii leci film: przewoźnik wiezie Marka łodzią przez mgłę, obok przesuwa się wyspa z krzyżem, a potem zapalają się światła miasteczka. Film trwa 70 sekund, ma napisy i własną ścieżkę dźwiękową, a pomija go Esc (na padzie ○). W teczce od początku leżą ostatni list brata i wycinek z gazety o Salt Town, a obok drzwi chaty w porcie wisi ogłoszenie burmistrza. Bohater mówi też na starcie, gdzie ma papiery i mapę.
+
 Wersja 2.7 dodaje latarkę i mrok. Latarka jest przypięta na prawej piersi bohatera i świeci tam, gdzie on stoi przodem. Jej snop oświetla prerenderowane tła, meble i ściany rzucają w nim cienie, a potwory rzucają cienie na ściany. Klawisz T (na padzie R3) ją gasi i zapala. We wszystkich wnętrzach zgasła większość lamp i świec. Przed willą wisi zakrwawiona kartka z ostrzeżeniem.
 
 Wersja 2.6 powiększa parter wielkiej willi (numer 17). Od wejścia widać duże schody pod witrażem, zastawione barykadą, a za nimi, pod galerią, są zamknięte drzwi do piwnicy. Na prawo prowadzi korytarz do pokoju z kominkiem, na lewo jest biblioteka, a z obu wychodzi się do długiej jadalni. Cały parter jest jednym wnętrzem i chodzi się po nim bez ekranu drzwi, a po bokach są drzwi zamknięte. Niemy stoi w bibliotece i może iść za bohaterem przez cały budynek. W jadalni chodzi jeden zombie. Zwłoki w bibliotece i przy kominku nie wstają same, budzi je dopiero wołanie Niemego.
@@ -60,7 +62,7 @@ Wersja 0.4 poprawiła wygląd i walkę: nowe drzewa i altanka, chód i bieg z na
 
 ### Najprościej: gotowy plik, bez Godota
 
-1. Weź plik `REKT-demo-2.7-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`.
+1. Weź plik `REKT-demo-2.8-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`. Obok leży `CZYTAJ.txt` dla testerów: sterowanie i pytania o wrażenia.
 2. Windows może pokazać niebieskie okno „System Windows ochronił ten komputer”, bo plik nie jest podpisany cyfrowo. Kliknij **Więcej informacji**, a potem **Uruchom mimo to**.
 
 ### Z kodu źródłowego, w Godocie
@@ -149,7 +151,7 @@ Klawisz `~` (nad Tabem) albo F1 zatrzymuje grę i otwiera konsolę. Tab dopowiad
 
 Droga do końca dema:
 
-- Rewolwer ma doker pod chatą rybacką. W chacie, nad warsztatem, wisi łom. Bez niego nie otworzysz skrzyni z nabojami do dwururki w sklepie ani płyty w kościele.
+- Rewolwer ma przewoźnik, który leży pod chatą rybacką. W chacie, nad warsztatem, wisi łom. Bez niego nie otworzysz skrzyni z nabojami do dwururki w sklepie ani płyty w kościele.
 - W domu przy placu wejdź po schodach. Na biurku brata leży list. Gdy zejdziesz z powrotem, na ścianie salonu będzie siedział pająk.
 - W save roomie na piętrze domu przy zboczu, w kącie za kufrem, leży walizka brata, a w niej zapiski i klucz do sklepu. Między drzwiami a walizką stoi metalowa rura.
 - Na ladzie sklepu leży dwururka, a w kasie obok wskazówka zegara. Człowiek, który leży za ladą, wcale nie jest martwy. Gdy ze wskazówką ruszysz do wyjścia, z zaplecza wyjdzie rzeźnik.
@@ -165,7 +167,7 @@ Droga do końca dema:
 
 Reszta miasteczka:
 
-1. Rewolwer ma martwy doker pod południową ścianą chaty rybackiej, tuż obok miejsca startu.
+1. Rewolwer ma martwy przewoźnik pod południową ścianą chaty rybackiej, tuż obok miejsca startu.
 2. Naboje: wózek na placu, kapliczka w parku, hałda soli przy kopalni, świeży grób na cmentarzu, mieszkaniec w altance.
 3. Bandaże: stragan na placu, łóżko brata i sterta siana przy większej stodole. Lekarstwo: warsztat w większej stodole i ławka pod ścianą kościoła. Whisky: przy fotelu w save roomie, na łóżku w chacie rybackiej i na ladzie w sklepie.
 4. Po miasteczku krąży siedem zombie, a po ważnych wydarzeniach przybywa następnych. Dwa ścierwa i wieprz czekają na głównej drodze, pozostałe pilnują basenu, kopalni, mostku i willi. Jeden pająk czeka w domu przy placu, drugi w kościele, trzeci w większej stodole, a czwarty przy kopalni. Na jednego schodzi średnio sześć nabojów, więc na wszystkich ich nie starczy. Od większości można uciec. Kto szybko wyrwie się z uścisku, ten przewraca napastnika.
@@ -188,6 +190,7 @@ To propozycje. Każdą można zmienić.
 | Teren | Miasteczko jest płaskie, wzgórza zaczynają się za płotami | Przy stałych kamerach schody terenu z Minecrafta utrudniałyby chodzenie. |
 | Czas akcji | Październik 1987 | Brak telefonów komórkowych, pasuje do klimatu. |
 | Bohater | Szuka brata, który pracował w kopalni | Potrzebny był powód, żeby wejść do pustego miasta. |
+| Przewoźnik | Ten sam człowiek leży potem martwy pod chatą, od kilku dni | Pierwszy sygnał, że z tym miejscem i z pamięcią Marka coś jest nie tak. Niczego jeszcze nie wyjaśnia. |
 | Motyw soli | Ludzie sypali sól pod drzwi, „coś było pod solą” | Rozwija pomysł z kopalnią. |
 | Postacie | Około 5000 trójkątów, jedna tekstura 512x512, trzy odmiany zombie | Bliżej Resident Evil 3 niż Alone in the Dark, a nadal w stylu epoki. |
 | Śmierć | Do wyboru: ostatnio odkryte miejsce albo zapis z zeszytu | Zeszyt jest na razie jeden, więc sam zapis cofałby bardzo daleko. |
@@ -234,6 +237,8 @@ Ulice, budynki i kamery opisuje `tools/blender/world.py`, a klocki, z których p
 
 Wnętrza buduje `tools/blender/rooms.py`, każde osobno, więc zmiana pokoju trwa kilka minut. Save room jest w tym samym pliku, pozostałe pokoje w `houses.py`, `cellars.py` i `villa.py`. Tarczę zegara z zagadki rysuje `clock.py`. Scenę otwierania drzwi renderuje `door.py`. Ekran tytułowy to 72 zapętlone klatki sztormu i 33 klatki w świetle piorunów, które renderuje `title.py` (około pół godziny). Niebo, deszcz, mgłę i same pioruny dodaje w grze `shaders/harbour.gdshader`, a kiedy uderzą, pilnuje `scripts/harbour.gd`.
 
+Film na początek renderuje `tools/blender/arrival.py` w tej samej scenie, z której są tła, więc molo i wyspa zgadzają się z grą. Cztery procesy naraz (`--part 0/4 --threads 1` i tak dalej) liczą go około godziny, a `--join` skleja klatki w `assets/video/przybycie.ogv`. Dźwięk układa `film()` w `synth.py`, a napisy z czasem są w `CROSSING` w `scripts/story.gd`. Kto zmieni długość ujęcia, musi poprawić wszystkie trzy miejsca.
+
 Płomienie i ślad po ogniu rysuje `tools/ui/ogien.py`. Tła ekwipunku i skrzyni, ramki, papier i smugę krwi rysuje `tools/ui/panels.py`, logo, napis po śmierci i ikonę gry `tools/ui/logo.py`, a czcionki składa `tools/ui/font.py`. Przegródki w `panels.py` muszą się zgadzać z prostokątami w `scripts/ui.gd`.
 
 ### Test
@@ -243,6 +248,7 @@ godot --path . --fixed-fps 30 res://tests/playthrough.tscn -- --shots=zrzuty
 godot --path . --fixed-fps 30 res://tests/playthrough.tscn -- --shots=zrzuty --menus
 godot --headless --path . --fixed-fps 30 res://tests/playthrough.tscn -- --quick    # tylko główna trasa, bez obrazu trwa kilkanaście sekund
 godot --headless --path . --fixed-fps 30 res://tests/playthrough.tscn -- --reach    # czy do każdego miejsca da się podejść
+godot --headless --path . --fixed-fps 30 res://tests/intro.tscn      # plansze, film z napisami, przybycie i pomijanie wstępu
 godot --headless --path . --fixed-fps 30 res://tests/pad.tscn        # od ekranu tytułowego do strzału samymi przyciskami pada
 godot --headless --path . --fixed-fps 30 res://tests/combat.tscn     # 30 walk: trafienia, upadki, powroty, skoki, oderwane kończyny
 godot --headless --path . --fixed-fps 30 res://tests/weapons.tscn    # nóż, rura, siekiera, obie strzelby, odrzut, dzielenie obrażeń i zmęczenie

@@ -1,0 +1,36 @@
+﻿REKT, demo 2.8
+==============
+
+URUCHOMIENIE
+Rozpakuj cały ZIP i uruchom REKT.exe. Windows może ostrzec, że nie zna tej gry, bo plik
+nie jest podpisany cyfrowo. Kliknij "Więcej informacji", a potem "Uruchom mimo to".
+
+Najlepiej grać wieczorem i w słuchawkach. Samo przejście to około pół godziny, a ze zwiedzaniem dłużej.
+W grze jest przemoc, krew i motyw przemocy domowej.
+
+STEROWANIE (klawiatura / pad PlayStation)
+W, S / strzałki          do przodu i do tyłu
+A, D / strzałki          obrót
+Shift / kwadrat          bieg
+Q / L2                   zwrot w tył
+E, Spacja / krzyżyk      akcja, a przy celowaniu strzał albo cios
+Ctrl / R2                celowanie (przytrzymaj)
+R / R1                   przeładowanie
+F / L1                   następna broń
+T / R3                   latarka
+M / trójkąt              mapa, a na niej podpowiedź, co dalej
+Tab / Options            ekwipunek i papiery
+Esc / Create             pauza
+Esc / kółko              pomija plansze i film na początku
+
+W Opcjach można włączyć sterowanie nowoczesne, wyłączyć filtr CRT i zmienić ostrość postaci.
+Grę zapisuje się piórem w zeszycie, na piętrze domu przy zboczu.
+
+CO NAS CIEKAWI
+1. Czy po wstępie było wiadomo, kim jest bohater i dokąd ma iść?
+2. Gdzie gra się zacięła albo nie było wiadomo, co robić?
+3. Co przestraszyło, a co rozśmieszyło, choć nie powinno?
+4. Czy walka była za łatwa, za trudna, czy w sam raz?
+5. Czy obraz szedł płynnie? Podaj, jaką masz kartę graficzną.
+
+Przy błędzie najbardziej pomaga zrzut ekranu i jedno zdanie, co działo się chwilę wcześniej.

@@ -417,6 +417,7 @@ def houses():
     e.door(Y(636), mat=DOOR(BLUE)); e.window(Y(616), 1.0, shutters=DOOR(BLUE)); e.window(Y(617), 3.3, h=1.1); e.window(Y(634), 3.3, h=1.1, lit=True)
     w.door(Y(628), 1.3, 2.2, DOOR(BROWN)); w.window(Y(614), 1.0, lit=True, shutters=DOOR(BLUE)); w.window(Y(640), 1.0); w.window(Y(620), 3.3, h=1.1); w.window(Y(634), 3.3, h=1.1)
     w.lantern(Y(634.5), 2.5, True, WARM, 230)
+    announcement(w, .50, 1.56)
     s.window(X(555), 1.0, shutters=DOOR(BLUE)); s.door(X(576), .9, 2.0, DOOR(BROWN)); s.window(X(560), 3.3, h=1.1)
     lad = planks((0.18, 0.13, 0.08), .2, "z")  # drabina na piętro do wędzarni
     for d in (-.25, .25):
@@ -630,6 +631,20 @@ def church():
         heap((x, y - .85, -.05), .55, .16, ground(), i, 1.5)
     dead_tree(*P2(880, 600), 6.0, 5); cc(*P2(880, 600), .35); dead_tree(*P2(800, 656), 5.4, 7); cc(*P2(800, 656), .35)
     lantern_post(X(853.5), Y(616), True, COLD, 170, rot=3.1); cc(X(853.5), Y(616), .15); lantern_post(X(838), Y(655), True, WARM, 140); cc(X(838), Y(655), .15)
+
+
+def announcement(f, u, z):
+    """Urzędowe ogłoszenie przybite obok drzwi chaty rybackiej: nagłówek, drukowane wiersze i pieczęć."""
+    tilt = math.radians(2.5)
+    at = lambda a, b, o=0.0: f.p(u + a * math.cos(tilt) - b * math.sin(tilt), .022 + o, z + a * math.sin(tilt) + b * math.cos(tilt))
+    paper, ink = flat((0.60, 0.56, 0.44), .85, .1, .3), flat((0.035, 0.030, 0.028), .8)
+    mesh([at(-.18, -.25, .012), at(.18, -.25), at(.18, .25), at(-.18, .25), at(-.18, -.25, .020), at(.18, -.25, .006), at(.18, .25, .006), at(-.18, .25, .006)], kit.BOX_F, paper, "ogloszenie")
+    beam(at(-.13, .185, .012), at(.13, .185, .012), .040, ink, .004)
+    for i, k in enumerate((.94, 1, .72, .98, 1, .9, .55)):
+        beam(at(-.135, .115 - i * .040, .013), at(-.135 + .27 * k, .115 - i * .040, .013), .011, ink, .003)
+    lathe(at(.085, -.185, .012), [(.036, 0), (.034, .004), (.001, .005)], flat((0.16, 0.02, 0.018), .6), 12, {"W": (-1, 0, 0), "S": (0, -1, 0)}[f.side])
+    for a in (-.155, .155):
+        lathe(at(a, .225, .008), [(.012, 0), (.010, .010), (.002, .013)], IRON(), 7, {"W": (-1, 0, 0), "S": (0, -1, 0)}[f.side])
 
 
 def warning(x, y, r):
