@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://46bhri8tswl8"
-path="res://.godot/imported/willa_sypialnia.png-7dc0c12b16ea3dd74ce750674c570fcd.ctex"
+uid="uid://blih68t0pwne2"
+path="res://.godot/imported/willa_jadalnia_e_off.png-d3ef619460329a49fe9a19528d48611b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/backgrounds/willa_sypialnia.png"
-dest_files=["res://.godot/imported/willa_sypialnia.png-7dc0c12b16ea3dd74ce750674c570fcd.ctex"]
+source_file="res://assets/backgrounds/willa_jadalnia_e_off.png"
+dest_files=["res://.godot/imported/willa_jadalnia_e_off.png-d3ef619460329a49fe9a19528d48611b.ctex"]
 
 [params]
 

@@ -26,7 +26,7 @@ const INSIDE := {
 	"stodola": ["axe", "barn_medicine", "barn_tools", "barn_ladder", "barn_cocoon", "barn_meat"],
 	"podziemia": ["crypt_rubble", "crypt_brine", "crypt_table", "crypt_signs", "medal"],
 	"pod_wieza": ["board", "den_claws", "den_bed", "den_crates"],
-	"willa": ["servant", "villa_stairs", "villa_portrait", "villa_night", "villa_belt", "villa_dresser", "villa_bath", "villa_pram"],
+	"willa": ["servant", "villa_stairs", "villa_cellar", "villa_pram", "villa_reading", "villa_shelves", "villa_study", "villa_maids", "villa_table", "villa_kitchen", "villa_sideboard", "villa_portrait", "villa_belt", "villa_hearth", "villa_shut"],
 }
 
 var main: Control

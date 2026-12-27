@@ -41,6 +41,7 @@ var _on_back := true
 var _slump := SLUMP    # o ile leżące ciało jest za jego miejscem
 var _called := 0.0     # przez ile sekund idzie za wołaniem, omijając ściany
 var _lurks := false    # leży i czeka, aż gracz podejdzie
+var _corpse := false   # naprawdę leży jak martwy: podniesie go dopiero wołanie Niemego
 var _patience := 0.0
 var _snatched := false
 var _flight := 0.0         # przez ile sekund leci odrzucony śrutem
@@ -66,10 +67,11 @@ func begin(mode: String) -> void:
 			state = State.FEEDING
 			wakes = 3.2
 			play("feed")
-		"lurk":
+		"lurk", "corpse":
 			_go_down(true, true)
 			state = State.DOWN
 			_lurks = true
+			_corpse = mode == "corpse"
 			_timer = INF
 			play("death")
 			anim.seek(length_of("death"), true)
@@ -122,7 +124,7 @@ func _physics_process(delta: float) -> void:
 				_blocked = 0.0
 		State.CHASE:
 			_moans(delta)
-			if dist > LOSE or _blocked > 5.0 or world.unseen:
+			if (dist > LOSE or _blocked > 5.0) and _called <= 0.0 or world.unseen:
 				state = State.WANDER
 				home = global_position
 				_target = home
@@ -806,9 +808,10 @@ func perish() -> void:
 ## Zwołany przez Niemego wstaje, nawet jeśli udawał martwego, i przez jakiś czas zna drogę do gracza.
 func summon() -> void:
 	super()
-	_called = 12.0
+	_called = 45.0
 	if _lurks:
 		_lurks = false
+		_corpse = false
 		_timer = minf(_timer, randf_range(0.3, 1.4))
 
 
@@ -825,7 +828,7 @@ func go_home() -> void:
 
 func _lie(player: Player, dist: float) -> void:
 	var near := global_position.distance_to(player.global_position) if not _on_back else player.global_position.distance_to(aim_point())
-	if _lurks and near < 1.5:
+	if _lurks and not _corpse and near < 1.5:
 		_lurks = false
 		_timer = minf(_timer, randf_range(0.05, 0.5))
 	if _timer > 0.0 or player.state == Player.State.DEAD:

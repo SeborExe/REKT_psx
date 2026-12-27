@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dgxg872uyp146"
-path="res://.godot/imported/willa_lazienka_depth.png-a5d836f6ea68495dd74a39cc93e0c049.ctex"
+uid="uid://db8ed3ueqf8bp"
+path="res://.godot/imported/willa_kominek_2_off.png-d42f204bbf0d3a216cac08159a60507d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/backgrounds/willa_lazienka_depth.png"
-dest_files=["res://.godot/imported/willa_lazienka_depth.png-a5d836f6ea68495dd74a39cc93e0c049.ctex"]
+source_file="res://assets/backgrounds/willa_kominek_2_off.png"
+dest_files=["res://.godot/imported/willa_kominek_2_off.png-d42f204bbf0d3a216cac08159a60507d.ctex"]
 
 [params]
 

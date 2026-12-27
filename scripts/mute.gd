@@ -11,7 +11,7 @@ const HEARS := 9.0         # z tylu metrów słyszy bieg
 const PATIENCE := 0.15     # i tyle sekund biegu znosi
 const LAG := 0.35          # tyle sekund po odwróceniu wzroku znów rusza
 const CONE := 0.42         # cosinus kąta, w którym Marek go widzi
-const CALLS := 16.0        # z tylu metrów przychodzą inne
+const CALLS := 16.0        # z tylu metrów przychodzą inne, a w budynku słyszą go wszyscy
 const SOUNDS := {"pig_squeal": "mute_hurt", "pig_hurt": "mute_hurt", "pig_death": "mute_death", "pig_snort": "mute_breath"}
 
 var _met := false          # Marek już go widział albo stanął tuż obok
@@ -104,8 +104,9 @@ func _physics_process(delta: float) -> void:
 ## Usta otwierają się szeroko, a słychać z nich samo powietrze. To wystarcza, żeby przyszły inne.
 func _call_out() -> void:
 	Sfx.play("mute_call", 0.0, randf_range(0.95, 1.05))
+	var here := World.room_name(global_position)
 	for e in world.enemies:
-		if e != self and not e.dead() and e.global_position.distance_to(global_position) < CALLS:
+		if e != self and not e.dead() and (e.global_position.distance_to(global_position) < CALLS or here != "" and World.room_name(e.global_position) == here):
 			e.summon()
 
 

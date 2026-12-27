@@ -597,7 +597,9 @@ func _find_places() -> void:
 
 func on_wood(p: Vector3) -> bool:
 	if not _room.is_empty():
-		return not Story.ROOMS[_room["name"]].get("stone", false)
+		var room: Dictionary = Story.ROOMS[_room["name"]]
+		var o := vec(_room["offset"])
+		return not room.get("stone", false) and not (room.get("tiles", Rect2()) as Rect2).has_point(Vector2(p.x - o.x, o.z - p.z))
 	var m := map_px(p)
 	return WOOD.any(func(r: Rect2) -> bool: return r.has_point(m))
 

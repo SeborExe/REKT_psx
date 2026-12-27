@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bn5qmouedv2ba"
-path="res://.godot/imported/willa_sypialnia_depth.png-f57e5fe6a44818f060baa27b2b3e89df.ctex"
+uid="uid://d1o3gqg3rsh76"
+path="res://.godot/imported/willa_kominek_off.png-eff6effbc1f65f5e606cb26e925bb21b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/backgrounds/willa_sypialnia_depth.png"
-dest_files=["res://.godot/imported/willa_sypialnia_depth.png-f57e5fe6a44818f060baa27b2b3e89df.ctex"]
+source_file="res://assets/backgrounds/willa_kominek_off.png"
+dest_files=["res://.godot/imported/willa_kominek_off.png-eff6effbc1f65f5e606cb26e925bb21b.ctex"]
 
 [params]
 

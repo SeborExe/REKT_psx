@@ -146,10 +146,10 @@ func _first_meetings() -> void:
 		await snap("spotkanie_" + kind)
 		if kind == "niemy":
 			check(where == "willa" and not main._busy, "Niemy w willi, bez scenki")
-			w.move_player(World.in_room("willa", Vector2(1.5, 1.9)), -2.4)
+			w.move_player(World.in_room("willa", Vector2(-5.9, -2.4)), 0.0)
 			await wait(2.0)
 			await snap("niemy")
-			check(not main._busy and near[0].state_name() == "WAIT", "i w sypialni też bez scenki (%s)" % near[0].state_name())
+			check(not main._busy and near[0].state_name() == "WAIT", "i w bibliotece też bez scenki (%s)" % near[0].state_name())
 		elif kind == "rzeznik":
 			check(where == "sklep" and main._busy, "rzeźnik wchodzi do sklepu")
 		while main._busy:

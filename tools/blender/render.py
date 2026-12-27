@@ -201,7 +201,7 @@ def aim(s, c):
     cam.matrix_world = cam_matrix(c)
     cam.data.sensor_fit = "VERTICAL"
     cam.data.angle_y = math.radians(c["fov"])
-    cam.data.clip_end = 400
+    cam.data.clip_start, cam.data.clip_end = c.get("near", .1), 400     # near: kamera stoi za ścianą i jej nie widzi
     return cam
 
 

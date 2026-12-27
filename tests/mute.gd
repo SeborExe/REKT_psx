@@ -145,33 +145,43 @@ func _blow() -> void:
 	check(m.dead() and m.lying(), "umiera")
 
 
-## Willa: czeka w sypialni, idzie za Markiem przez przejście do holu, a obudzony zwołuje obu leżących.
+## Willa: czeka w bibliotece, idzie za Markiem przez cały parter, a obudzony podnosi oba ciała i wszyscy trafiają na miejsce.
 func _villa() -> void:
 	var spots: Array = Story.ROOMS["willa"]["zombies"]
-	await _clean(World.in_room("willa", Vector2(-1.3, -3.9)))
+	await _clean(World.in_room("willa", Vector2(0.0, -7.5)))
 	var all: Array[Enemy] = []
 	for z: Dictionary in spots:
 		all.append(world.add_enemy(z.get("kind", "zombie"), "proba", World.in_room("willa", z["at"]), z["yaw"], z["mode"], 0))
 	var m := all[0]
-	await wait(4.0)
+	check(all.size() == 4 and all[1].kind == "zombie" and not all[1].lying(), "jeden zombie chodzi po jadalni")
+	await wait(3.0)
 	check(m.position == m.start, "w willi czeka na swoim miejscu, dopóki Marek go nie zobaczy")
-	world.player.position = _in(Vector2(1.5, 2.0))
+	for body: Enemy in [all[2], all[3]]:
+		world.player.position = Vector3(body.position.x, 0, body.position.z)
+		await wait(2.0)
+		check(body.lying(), "zwłoki nie wstają, gdy Marek nad nimi stoi")
+	world.player.position = _in(Vector2(-6.6, 1.6))
 	world.player.yaw = PI
-	await wait(1.0)
-	check(m.position == m.start, "i stoi, gdy Marek wchodzi do sypialni")
-	world.player.position = _in(Vector2(0.0, -2.6))
-	world.player.yaw = 0.0
-	await wait(14.0)
-	check(_gap(m) < 1.7, "przechodzi za nim do holu (%.1f m)" % _gap(m))
-	check(all[1].lying() and all[2].lying(), "leżący dalej leżą")
-	m.hear()
-	await wait(5.0)
-	check(all.all(func(e: Enemy) -> bool: return not e.lying()), "na wołanie wstają wszyscy")
+	await wait(0.5)
+	var stood := m.position
+	await wait(1.5)
+	check(m.position.distance_to(stood) < 0.02, "i stoi, gdy Marek na niego patrzy")
 	Game.hp = 100000
-	world.player.position = _in(Vector2(3.2, 2.5))
-	await wait(14.0)
+	world.player.position = _in(Vector2(3.0, -4.5))
+	world.player.yaw = PI / 2.0
+	await wait(18.0)
+	check(_gap(m) < 1.9, "przechodzi za nim z biblioteki do holu (%.1f m)" % _gap(m))
+	check(all[2].lying() and all[3].lying(), "zwłoki dalej leżą")
+	m.hear()
+	await wait(6.0)
+	check(all.all(func(e: Enemy) -> bool: return not e.lying()), "na wołanie wstają wszyscy")
+	world.player.position = _in(Vector2(6.6, 3.3))
+	for i in 45:
+		await wait(1.0)
+		if all.all(func(e: Enemy) -> bool: return _gap(e) < 2.6):
+			break
 	for e in all:
-		check(_gap(e) < 2.5, "%s trafia do sypialni (%.1f m, %s)" % [e.kind, _gap(e), e.state_name()])
+		check(_gap(e) < 2.6, "%s trafia do pokoju z kominkiem (%.1f m, %s)" % [e.kind, _gap(e), e.state_name()])
 
 
 func _in(p: Vector2) -> Vector3:

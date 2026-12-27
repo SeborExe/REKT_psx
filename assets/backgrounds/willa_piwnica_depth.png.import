@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://1b6y7nydbxao"
-path="res://.godot/imported/willa_lazienka.png-c680d59c028f7115e42394a8bc85be2e.ctex"
+uid="uid://bvsh3j2lehllg"
+path="res://.godot/imported/willa_piwnica_depth.png-8d6460e5d7448b4f749b77419422f569.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/backgrounds/willa_lazienka.png"
-dest_files=["res://.godot/imported/willa_lazienka.png-c680d59c028f7115e42394a8bc85be2e.ctex"]
+source_file="res://assets/backgrounds/willa_piwnica_depth.png"
+dest_files=["res://.godot/imported/willa_piwnica_depth.png-8d6460e5d7448b4f749b77419422f569.ctex"]
 
 [params]
 
