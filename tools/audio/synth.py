@@ -1026,7 +1026,55 @@ def snuffed():
     return reverb(x, 1.6, .35)
 
 
+def film():
+    """Ścieżka do filmu o przeprawie (tools/blender/arrival.py). Sekundy ujęć: morze 0, łódź 10, list 19,5, przewoźnik 27,5, wyspa 33, miasto 42,5, molo 51,5, odpływa 59,5."""
+    d = 71.5
+    x = np.zeros(int((d + 4) * SR))
+    starts = [0, 10, 19.5, 27.5, 33, 42.5, 51.5, 59.5, d]
+    near = [.35, 1, .8, 1, .9, .9, .6, .8]  # jak głośno słychać łódź w każdym ujęciu
+    put(x, filt(wind(d, .5, 1, .25), 0, 700) * .30 + filt(noise(d), 60, 420) * slow(d, .35, .25, 1) * .55, 0)
+    for _ in range(60):  # drobne fale o burtę
+        k = rng.uniform(.7, 1.8); n = int(k * SR)
+        put(x, filt(noise(k), 250, 1900) * np.sin(np.pi * np.linspace(0, 1, n)) ** 2, rng.uniform(0, d - 2), rng.uniform(.08, .24))
+    for i, (a, b) in enumerate(zip(starts, starts[1:])):  # wiosło: w ujęciu numer i jego zegar rusza od 40 * i, a pióro wchodzi do wody trzy czwarte sekundy po pełnym obrocie
+        t = .75 - (40 * i) % 3
+        while t < b - a - .4:
+            if t >= 0 and not (i == 6 and t > 5.6) and not (i == 7 and t > 8.6):
+                g = near[i] * (1 if i != 7 else max(.12, 1 - t / 9))
+                n = int(1.1 * SR)
+                put(x, filt(noise(1.1), 220, 2100) * np.sin(np.pi * np.linspace(0, 1, n) ** .6) ** 2 * slow(1.1, 12, .3, 1), a + t, .55 * g)
+                put(x, creak(.7, 24, 40), a + t + .15, .16 * g)
+                for _ in range(6):
+                    put(x, click(rng.uniform(500, 1300), .02), a + t + 1.35 + rng.uniform(0, .5), rng.uniform(.03, .11) * g)
+            t += 3
+    pad = np.zeros_like(x)
+    for at, length, notes, g in ((0, 21, (38, 45), .10), (18, 17, (38, 44, 50), .09), (31.5, 13, (33, 39, 46, 51), .15), (42, 12, (34, 41, 48), .11), (51, 11, (38, 45), .09), (59, 13.5, (33, 40, 45), .11)):
+        for m in notes:
+            put(pad, tone(N(m), length, 4.5, 4.5), at, g * (1.5 if m < 40 else 1))
+    mel = np.zeros_like(x)
+    for at, m in ((3, 69), (4.5, 74), (6, 77), (8.5, 76), (12.8, 74), (16, 73), (20, 72), (21.5, 75), (23.4, 74), (26.2, 68), (44, 70), (45.5, 74), (47.4, 77), (50.6, 76), (60.2, 69), (61.8, 74), (63.8, 73), (66.4, 68)):
+        put(mel, tone(N(m), 4.5, 0, 0, "piano"), at, .24); put(mel, tone(N(m - 12), 4.5, 0, 0, "piano"), at + .012, .10)
+    x = x + pad + reverb(filt(mel, 0, 2400), 3.4, .6, 1900)[:len(x)]
+    t = T(4.2); h = (np.sin(2 * np.pi * 87 * t) + .7 * np.sin(2 * np.pi * 131 * t) + .4 * np.sin(2 * np.pi * 174.5 * t)) * np.clip(np.minimum(t / .5, (4.2 - t) / .9), 0, 1)
+    put(x, reverb(filt(h, 0, 500), 3, .7, 700), .9, .20)  # syrena mgłowa
+    for i, at in enumerate((34.2, 36.9, 39.6, 41.9)):  # krzyż oddycha
+        put(x, reverb(filt(noise(1.9), 70, 420) * np.sin(np.pi * np.linspace(0, 1, int(1.9 * SR)) ** .7) ** 2, 1.8, .5, 700), at, .75 + .15 * i)
+        put(x, tone(41, .5, .01, .4), at + .2, .30)
+    put(x, reverb(bell(146.8), 1.5, .5, 1200), 43.6, .16)
+    put(x, reverb(bell(146.8), 1.5, .5, 1200), 49.4, .13)
+    put(x, thud(), 58.1, .5); put(x, creak(1.0, 18, 30), 58.3, .3)  # burta o molo
+    for i in range(3):
+        put(x, step("wood"), 59.0 + i * .42, .28)
+    q = np.ones(len(x)); a, b = int(68.1 * SR), int(68.35 * SR)  # światło gaśnie i na chwilę wszystko cichnie
+    q[a:b] = np.linspace(1, .10, b - a); q[b:] = .10
+    x = x * q
+    put(x, click(700, .03), 68.1, .5)
+    put(x, reverb(tone(N(26), 3.2, .05, 2.6) + .6 * tone(N(27), 3.2, .4, 2.4), 2.5, .5, 600), 68.5, .34)
+    return x[:int((d + 1.2) * SR)] * np.clip((d + 1.2 - np.arange(int((d + 1.2) * SR)) / SR) / 1.4, 0, 1)
+
+
 SOUNDS = {
+    "film_przybycie": (film, .8),
     "placz1": (lambda: crying(3), .55), "placz2": (lambda: crying(11), .55), "zostaw_mnie": (leave_me, .6), "skomlenie1": (lambda: whimper(5), .5), "skomlenie2": (lambda: whimper(8), .5),
     "klotnia": (quarrel, .9), "radio_letter": (lambda: radio("sąsiedzi nic nie słyszeli"), .5), "radio_hand": (lambda: radio("drzwi były zamknięte od środka"), .5), "radio_church_key": (lambda: radio("wciąż nie chce otworzyć"), .5), "gasna": (snuffed, .7),
     "mute_breath": (mute_breath, .5), "mute_call": (mute_call, .95), "mute_hurt": (mute_hurt, .75), "mute_death": (lambda: mute_hurt(2.1, .3), .8), "mute_step1": (mute_step, .45), "mute_step2": (mute_step, .45),

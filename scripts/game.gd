@@ -49,7 +49,7 @@ const PAD_AXES := {
 ## Nazwy klawiszy i przycisków w tekstach: {nazwa}: [klawiatura, pad].
 const HINTS := {
 	"ok": ["Enter", "✕"], "act": ["Akcja", "✕"], "aim": ["Ctrl lub prawy przycisk myszy", "przytrzymaj R2"], "fire": ["E, Spacja lub lewy przycisk myszy", "✕"],
-	"torch": ["T", "R3"],
+	"torch": ["T", "R3"], "bag": ["Tab", "Options"], "map": ["M", "△"], "skip": ["Esc", "○"],
 	"swap": ["klawiszem F albo 1, 2, 3, 4", "przyciskiem L1"], "swap_pipe": ["klawiszem F, a rura ma też klawisz 4", "przyciskiem L1"],
 	"swap_rifle": ["klawiszem F, a strzelba ma też klawisz 5", "przyciskiem L1"], "swap_axe": ["klawiszem F, a siekiera ma też klawisz 6", "przyciskiem L1"],
 }
@@ -152,7 +152,7 @@ func reset() -> void:
 	counts = {"knife": 1}
 	pockets = POCKETS
 	weapon = "knife"
-	docs = ["pass"]  # przepustkę bohater ma w teczce od początku
+	docs.assign(Story.BROUGHT)
 	flags = {}
 	checkpoint = {}
 	box = {}
@@ -175,8 +175,9 @@ func restore_checkpoint() -> void:
 	pockets = maxi(checkpoint.get("pockets", POCKETS), mini(items.size(), MOST_POCKETS))  # starsze zapisy miały 12 miejsc i nic z nich nie przepada
 	counts = checkpoint["counts"].duplicate()
 	docs.assign(checkpoint["docs"])
-	if "pass" not in docs:  # w starszych zapisach jej nie było
-		docs.push_front("pass")
+	for i in Story.BROUGHT.size():  # w starszych zapisach nie było wszystkich
+		if Story.BROUGHT[i] not in docs:
+			docs.insert(i, Story.BROUGHT[i])
 	flags = checkpoint["flags"].duplicate()
 	box = checkpoint["box"].duplicate()
 	played = checkpoint["played"]

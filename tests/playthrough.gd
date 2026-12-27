@@ -9,10 +9,10 @@ extends Node
 const LIMIT := 2400.0
 const CELL := 0.25
 ## Całość: najpierw zamknięty sklep, potem wszystko, co się da, a kościół na końcu.
-const ROUTE := ["journal", "sailor", "hut", "ladder", "hatch", "shop", "house5", "stairs", "cart", "house4", "pool", "shop", "town_hall", "stall", "house8", "townsman", "shrine", "mayor", "barn11",
+const ROUTE := ["journal", "notice", "sailor", "hut", "ladder", "hatch", "shop", "house5", "stairs", "cart", "house4", "pool", "shop", "town_hall", "stall", "house8", "townsman", "shrine", "mayor", "barn11",
 	"mine", "salt", "field", "house16", "bridge", "barn13", "hay", "well", "priest", "chained", "villa_note", "villa", "grave", "boat", "tomb", "cross", "boat_back", "church"]
 ## Najkrótsza droga gracza, który nie zagląda wszędzie: --quick.
-const QUICK := ["sailor", "hut", "house5", "stairs", "shop", "town_hall", "stall", "barn13", "mayor", "church"]
+const QUICK := ["notice", "sailor", "hut", "house5", "stairs", "shop", "town_hall", "stall", "barn13", "mayor", "church"]
 const NEEDED := ["revolver", "ammo", "crowbar", "shop_key", "barn_key", "clock_hand", "church_key", "shotgun", "shells"]  # po te rzeczy bot wróci, gdy nie ma na nie miejsca
 const KEY_THINGS := ["revolver", "crowbar", "shop_key", "clock_hand", "church_key"]  # bez tych nie ma przejścia
 const GUNS := ["revolver", "shotgun", "rifle"]

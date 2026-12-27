@@ -113,6 +113,13 @@ func fade(to: float, seconds: float) -> void:
 	await t.finished
 
 
+## Rozjaśnia obraz bez czekania. Kto w tym czasie pominie scenę, ten przerywa rozjaśnianie przez kill().
+func _light_up(seconds: float) -> Tween:
+	var t := create_tween()
+	t.tween_property(self, "_fade", 1.0, seconds)
+	return t
+
+
 func _clear_ui() -> void:
 	for n in ui.get_children():
 		n.queue_free()
@@ -140,7 +147,7 @@ func _title() -> bool:
 	var harbour := Harbour.new()
 	ui.add_child(harbour)
 	ui.art(ui, "res://assets/ui/logo.png", Rect2(6, 5, 200, 90))
-	ui.label(ui, "demo 2.7", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
+	ui.label(ui, "demo 2.8", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
 	ui.label(ui, "Strzałki: wybór     {ok}: zatwierdź", Rect2(16, 224, 200, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_LEFT, 10)
 	fade(1.0, 1.5)
 	var fresh := true
@@ -219,20 +226,34 @@ func _controls() -> void:
 	await ui.frame()
 
 
+## Plansze z tłem historii, a po nich film: przewoźnik wiezie Marka do portu. Anuluj pomija osobno plansze i osobno film.
 func _intro() -> void:
 	ui.black()
 	var l := ui.label(ui, "", Rect2(30, 86, 260, 80), Ui.CREAM, HORIZONTAL_ALIGNMENT_CENTER, 14)
 	Sfx.ambience("amb_port", -8.0)
 	for page: String in Story.INTRO:
 		l.text = page
-		await fade(1.0, 0.8)
+		var rise := _light_up(0.8)
 		var t := 0.0
-		while t < 1.6 + page.length() * 0.045 and not (ui.pressed("action") or ui.pressed("cancel")):
+		await ui.frame()
+		while t < 2.4 + page.length() * 0.045 and not (ui.pressed("action") or ui.pressed("cancel")):
 			t += get_process_delta_time()
 			await ui.frame()
+		rise.kill()
 		if ui.pressed("cancel"):
 			break
 		await fade(0.0, 0.5)
+	await fade(0.0, 0.3)
+	_clear_ui()
+	await ui.frame()
+	Sfx.ambience("")
+	Sfx.film("film_przybycie", -2.0)
+	var dawn := _light_up(1.4)
+	await ui.film("res://assets/video/przybycie.ogv", Story.CROSSING)
+	dawn.kill()
+	Sfx.film("")
+	Sfx.ambience("amb_port", -8.0)
+	await fade(0.0, 0.8)
 	_clear_ui()
 	await ui.frame()
 

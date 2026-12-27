@@ -8,6 +8,7 @@ var _next := 0
 var _ambience: AudioStreamPlayer
 var _music: AudioStreamPlayer
 var _fire: AudioStreamPlayer
+var _film: AudioStreamPlayer
 var _cache := {}
 
 
@@ -18,6 +19,7 @@ func _ready() -> void:
 	_ambience = _player()
 	_music = _player()
 	_fire = _player()
+	_film = _player()
 
 
 func _player() -> AudioStreamPlayer:
@@ -41,6 +43,18 @@ func play(sound: String, volume_db := 0.0, pitch := 1.0) -> void:
 	p.volume_db = volume_db
 	p.pitch_scale = pitch
 	p.play()
+
+
+## Ścieżka dźwiękowa filmu. Pusty tekst ją wycisza.
+func film(sound: String, volume_db := 0.0) -> void:
+	if sound != "":
+		_film.stream = _stream(sound)
+		_film.volume_db = volume_db
+		_film.play()
+	elif _film.playing:
+		var t := create_tween()
+		t.tween_property(_film, "volume_db", -50.0, 0.8)
+		t.tween_callback(_film.stop)
 
 
 ## Huk pobliskiego ognia. amount: od 0, czyli cisza, do 1.

@@ -5,9 +5,31 @@ class_name Story
 
 const INTRO := [
 	"Październik 1987.",
-	"Od trzech tygodni z Salt Town nie przyszedł żaden list.\nTelefony milczą. Statki z solą przestały kursować.",
-	"Mój brat pracował tam w kopalni.\nW ostatnim liście napisał tylko jedno zdanie:",
-	"„Dokopaliśmy się do czegoś, co było pod solą.”",
+	"Salt Town. Kościół, ratusz, port\ni kopalnia soli, z której żyją tu wszyscy.",
+	"Od trzech tygodni nie przyszedł stamtąd żaden list.\nTelefony milczą. Statki z solą przestały kursować.",
+	"Na posterunku usłyszałem, że nikt niczego nie zgłaszał.\nKazali mi wracać do domu i czekać.",
+	"Mój brat pracuje w tej kopalni.\nWięc nie czekałem.",
+]
+
+## Film na początek: przewoźnik wiezie Marka do portu. Każdy napis: od której sekundy, do której, kto mówi i co.
+## Bez mówiącego to myśli Marka. Długości ujęć są w tools/blender/arrival.py, a dźwięk pod nie układa film() w tools/audio/synth.py.
+const CROSSING := [
+	[1.2, 5.2, "", "Trzech przewoźników odmówiło,\nzanim skończyłem zdanie."],
+	[5.7, 9.6, "", "Czwarty nie zapytał ani o drogę, ani o pieniądze."],
+	[10.6, 13.0, "man", "Po co panu Salt Town?"],
+	[13.4, 16.2, "mark", "Mój brat tam pracuje. Przestał pisać."],
+	[16.6, 19.2, "mark", "Nikt nie odbiera telefonu."],
+	[20.3, 23.2, "", "W ostatnim liście było tylko jedno zdanie:"],
+	[23.6, 27.3, "", "„Dokopaliśmy się do czegoś, co było pod solą.”"],
+	[28.4, 32.6, "man", "Każdy, kogo tam wożę, kogoś szuka."],
+	[35.4, 37.8, "mark", "Co to za krzyż?"],
+	[38.2, 42.2, "man", "Kiedyś był mniejszy.\nLepiej na niego nie patrzeć."],
+	[44.0, 47.2, "mark", "Palą się światła. Czyli ktoś tam jest."],
+	[47.8, 50.8, "man", "Światła, tak."],
+	[52.4, 55.6, "man", "Dalej nie płynę.\nI niech pan tam nie hałasuje. Oni słyszą."],
+	[56.0, 59.0, "man", "Wrócę o świcie. Jeśli będzie po kogo."],
+	[60.6, 63.6, "man", "Powodzenia, panie Modrzycky."],
+	[69.0, 71.3, "mark", "Nie mówiłem mu, jak się nazywam."],
 ]
 
 ## Przybycie: ujęcia po kolei, każde z podpisem i czasem w sekundach.
@@ -16,7 +38,12 @@ const ARRIVAL_SHOTS := [
 	["ratusz", "W oknach światła, a na ulicach nikogo.", 4.2],
 	["kosciol", "", 4.4],
 ]
-const ARRIVAL := ["Brat pisał, że wynajmuje pokój w domu przy placu, zaraz za portem.", "Od tego zacznę. Mam mapę, ołówek i stary nóż do ryb."]
+const ARRIVAL := [
+	"Deski są białe od soli. Do świtu nikt mnie stąd nie zabierze.",
+	"Brat pisał, że wynajmuje pokój w domu przy placu, zaraz za portem. Od tego zacznę.",
+	"W teczce mam jego list i wycinek z gazety o miasteczku.\nPapiery są w ekwipunku: {bag}.",
+	"Do tego latarka, stary nóż do ryb i mapa.\nMapa podpowie, dokąd iść: {map}.",
+]
 
 ## Co dalej: flaga, po której cel jest załatwiony, numer miejsca na mapie i podpowiedź.
 const GOALS := [
@@ -31,10 +58,26 @@ const START := Vector2(488, 640)
 const PIER := Vector2(520, 678)
 const LANDING := Vector2(402, 748)
 
+## Papiery, które bohater ma w teczce od początku.
+const BROUGHT := ["pass", "last_letter", "clipping"]
 ## Dokumenty, które zostają w teczce.
 const DOCS := {
 	"pass": {"title": "PRZEPUSTKA", "pages": [
 		"Kopalnia węgla.\n\nModrzycky, Mark.\n\nPrzepustka straciła ważność.",
+	]},
+	"last_letter": {"title": "OSTATNI LIST", "pages": [
+		"Salt Town, 29 września\n\nMarku,\n\ndokopaliśmy się do czegoś, co było pod solą.\n\n\n\n(Reszta kartki jest pusta. W zagięciach zostały białe ziarenka.)",
+	]},
+	"clipping": {"title": "WYCINEK Z GAZETY", "pages": [
+		"SALT TOWN: MIASTO NA SOLI\n\nwrzesień 1987\n\nKościół, ratusz, sklep, kilkanaście domów i kopalnia. W Salt Town każdy pracuje pod ziemią albo ma tam kogoś bliskiego.",
+		"Jeszcze w tym miesiącu górnicy otworzą komorę numer 307, najgłębszą w historii zakładu.\n\n„Sól z tej głębokości jest wyjątkowo czysta” - zapewnia burmistrz. - „Wystarczy jej dla wszystkich.”",
+		"Proboszcz jest innego zdania.\n\n„Są rzeczy, które ktoś kiedyś przysypał nie bez powodu” - powiedział nam przed kościołem i poprosił, żeby tego nie drukować.",
+		"Do miasteczka dopływa się tylko łodzią. Goście zatrzymują się w domu przy placu, tuż za portem.\n\n(Na marginesie ktoś dopisał ołówkiem: tu mieszkam. Przyjedź, zanim otworzą.)",
+	]},
+	"notice": {"title": "OGŁOSZENIE", "pages": [
+		"Z ROZKAZU BURMISTRZA\n\n12 października 1987\n\nPort zamknięty do odwołania. Żaden statek nie wypływa i żaden nie przybija.\n\nKto przypłynął, niech wraca tą samą łodzią.",
+		"Po zmroku nie wychodzić z domów. Drzwi zamykać na klucz, próg wysypać solą.\n\nZnajomych spotkanych na ulicy nie wołać po imieniu.\n\nNie biegać. Nie krzyczeć. Nie strzelać bez potrzeby.",
+		"Światła w oknach zostawić zapalone.\n\nNiech myślą, że wszyscy jesteśmy w domach.",
 	]},
 	"journal": {"title": "DZIENNIK KAPITANA PORTU", "pages": [
 		"3 października\n\nZ kopalni znów wywieźli ludzi na noszach. Doktor mówi, że to zatrucie. Przykryli ich płótnem, ale widziałem, że jeden poruszał ręką.",
@@ -108,6 +151,7 @@ const PLACES := {
 ## item i amount: rzecz do zabrania, spark: błysk na przedmiocie.
 const SPOTS := [
 	{"id": "hut", "px": Vector2(541, 628), "r": 1.3, "place": 1, "door": "chata"},
+	{"id": "notice", "px": Vector2(540, 634.9), "r": 1.15, "spark": true, "height": 1.56, "doc": true},
 	{"id": "ladder", "px": Vector2(549, 648), "r": 1.2, "sound": true, "place": 1, "mark": false},
 	{"id": "boat", "px": Vector2(513, 681), "r": 1.7, "boat": true},
 	{"id": "boat_back", "px": Vector2(412, 748), "r": 1.9, "boat": true, "place": 2},
@@ -371,6 +415,8 @@ const PENS := ["note", "mayor_letter", "prayer"]
 
 const LOOK := {
 	"hut": ["Chata rybacka. Drzwi są uchylone."],
+	"notice": ["Obok drzwi ktoś przybił urzędowe ogłoszenie."],
+	"notice_empty": ["Ogłoszenie burmistrza. Światła mają się palić, nawet gdy nikogo nie ma."],
 	"ladder": ["Drabina na piętro. Klapa ani drgnie, ktoś zastawił ją od środka."],
 	"cross": ["Krzyż wysoki jak dom. Nie jest z drewna.", "To mięso. Ciepłe.\nWydaje mi się, że oddycha."],
 	"tomb": ["Kamienne płyty, a pod nimi zejście do grobowca.", "Zamknięte na mosiężną kłódkę. Klucza nigdzie nie widać."],
@@ -437,10 +483,10 @@ const LOOK := {
 	"pipe": ["O ścianę obok drzwi stoi oparta metalowa rura."],
 	"pipe_take": ["Ciężka, ze złączką na końcu. Tym można kogoś zatrzymać."],
 	"pipe_empty": ["Na podłodze została rysa. Rurą blokowano drzwi od środka."],
-	"sailor": ["Doker w sztormiaku. Nie żyje najwyżej od kilku dni.", "Na szyi ma ślady zębów. Ludzkich zębów."],
+	"sailor": ["Człowiek w żółtym sztormiaku. Na szyi ma ślady zębów. Ludzkich zębów.", "Znam tę twarz. To on mnie tu przywiózł.", "Jest zimny i sztywny. Nie żyje od kilku dni."],
 	"sailor_take": ["W zaciśniętej dłoni trzyma rewolwer.\nWystrzelił tylko raz."],
 	"sailor_empty": ["Lepiej go nie ruszać."],
-	"sailor_gone": ["Tu siedział doker. Została tylko krew.", "Ślady prowadzą w stronę kościoła."],
+	"sailor_gone": ["Tu siedział przewoźnik. Została tylko krew.", "Ślady prowadzą w stronę kościoła."],
 	"axe": ["Siekiera wbita w pieniek. Dookoła same drzazgi."],
 	"axe_take": ["Ostrze jest świeżo naostrzone. Na trzonku zostały ślady palców."],
 	"axe_empty": ["Pieniek. Nacięcia układają się w równe rzędy, jakby ktoś liczył dni."],
