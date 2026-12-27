@@ -4,6 +4,7 @@
   python render.py --cams zaulek,port_brama --preview
   python render.py --json-only          tylko kolizje, kamery i światła
   python render.py --cross hand         ujęcia z krzyżem, który wyrasta po zdarzeniu
+  python render.py --skin               tylko kolory i kierunki powierzchni, po których świeci latarka (kilka sekund na ujęcie)
 """
 import argparse
 import json
@@ -101,7 +102,8 @@ def setup(samples):
     s.render.use_persistent_data = True
     s.render.resolution_x, s.render.resolution_y = W * SS, H * SS
     s.render.resolution_percentage = 100
-    s.view_layers[0].use_pass_z = True
+    v = s.view_layers[0]
+    v.use_pass_z = v.use_pass_normal = v.use_pass_diffuse_color = v.use_pass_glossy_color = True
     s.view_settings.view_transform = "Raw"
     w = bpy.data.worlds.new("night")
     if w.node_tree is None:
@@ -133,8 +135,20 @@ def shoot(s, path):
         pick = lambda end: next(np.array(v, np.float32) for k, v in ch.items() if k.endswith(end))
         rgb = np.stack([pick("Combined." + c) for c in "RGB"], -1)
         z = pick("Depth.Z") if any(k.endswith("Depth.Z") for k in ch) else pick("Z.V" if any(k.endswith("Z.V") for k in ch) else ".Z")
+        rgb_of = lambda name, axes: np.stack([pick(name + "." + c) for c in axes], -1)
+        skin = (rgb_of("Diffuse Color", "RGB") + .6 * rgb_of("Glossy Color", "RGB"), rgb_of("Normal", "XYZ")) if any("Diffuse Color" in k for k in ch) else None
     os.remove(path)
-    return rgb, z
+    return rgb, z, skin
+
+
+def save_skin(skin, out, name):
+    """Kolor powierzchni bez światła i kierunek, w który jest zwrócona. Z nich gra liczy blask latarki, wystrzału i ognia."""
+    small = lambda a: a.reshape(H, SS, W, SS, 3).mean((1, 3))
+    col, n = small(np.clip(skin[0], 0, 1)), small(skin[1])
+    n = n / np.maximum(np.linalg.norm(n, axis=-1, keepdims=True), 1e-4)
+    n = np.stack([n[..., 0], n[..., 2], -n[..., 1]], -1)
+    for a, end in ((col ** (1 / 2.2), "_kolor"), (n * .5 + .5, "_strona")):
+        Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).save(os.path.join(out, name + end + ".png"))
 
 
 def crowns_in_the_way(eye):
@@ -205,7 +219,7 @@ def aim(s, c):
     return cam
 
 
-def take(s, name, c, out, ending=""):
+def take(s, name, c, out, ending="", only_skin=False):
     """Jedno ujęcie: tło, w razie potrzeby wersja z przygaszonym światłem, i mapa głębi. ending: końcówka nazwy wersji po zdarzeniu."""
     t = time.time()
     os.makedirs(out, exist_ok=True)
@@ -214,10 +228,14 @@ def take(s, name, c, out, ending=""):
     for o in near:
         o.visible_camera = False
     fills = [kit.lamp(p, k, e, 1.2, export=False) for p, k, e in c["fill"]]
-    for variant in ((True, False) if has_flicker(c) else (True,)):
+    for variant in ((True, False) if has_flicker(c) and not only_skin else (True,)):
         for o in flicker_lamps():
             o.hide_render = not variant
-        rgb, z = shoot(s, "/tmp/%s.exr" % name)
+        rgb, z, skin = shoot(s, "/tmp/%s_%d.exr" % (name, os.getpid()))
+        if variant:
+            save_skin(skin, out, name + ending)
+        if only_skin:
+            break
         rgb = rgb.reshape(H, SS, W, SS, 3).mean((1, 3))
         z = z.reshape(H, SS, W, SS).min((1, 3))
         develop(rgb, z, c, variant).save(os.path.join(out, name + ending + ("" if variant else "_off") + ".png"))
@@ -228,10 +246,18 @@ def take(s, name, c, out, ending=""):
     for o in near:
         o.visible_camera = True
     name += ending
+    if only_skin:
+        print("%s %.1fs" % (name, time.time() - t), flush=True)
+        return
     d = np.clip(np.log2(1 + np.minimum(z, FAR)) / math.log2(1 + FAR), 0, 1) * 65535
     d = d.astype(np.uint16)
     Image.fromarray(np.stack([d >> 8, d & 255, d * 0], -1).astype(np.uint8)).save(os.path.join(out, name + "_depth.png"))
     print("%s %.1fs" % (name, time.time() - t), flush=True)
+
+
+def skin_only(s):
+    s.cycles.samples, s.cycles.use_denoising, s.cycles.use_adaptive_sampling = 6, False, False
+    s.cycles.max_bounces = 0
 
 
 def witnesses(s, o):
@@ -261,6 +287,7 @@ def main():
     a.add_argument("--samples", type=int, default=16)
     a.add_argument("--preview", action="store_true")
     a.add_argument("--json-only", action="store_true")
+    a.add_argument("--skin", action="store_true")
     a.add_argument("--cross", default="", help="zdarzenie z world.CROSSES: renderuje ujęcia, w których widać wyrosły po nim krzyż")
     a.add_argument("--out", default=os.path.join(ROOT, "assets", "backgrounds"))
     a = a.parse_args()
@@ -273,16 +300,18 @@ def main():
     if a.json_only:
         return
     s = setup(24 if a.preview else a.samples)
+    if a.skin:
+        skin_only(s)
     if a.cross:
         cross = world.rotten_cross(a.cross)
         seen = a.cams.split(",") if a.cams else witnesses(s, cross)
         print("krzyż widać w:", seen, flush=True)
         for name in seen:
-            take(s, name, world.CAMERAS[name], a.out, "_krzyz")
+            take(s, name, world.CAMERAS[name], a.out, "_krzyz", a.skin)
         return
     for name in (a.cams.split(",") if a.cams else list(world.CAMERAS)):
         if name in world.CAMERAS:
-            take(s, name, world.CAMERAS[name], a.out)
+            take(s, name, world.CAMERAS[name], a.out, only_skin=a.skin)
 
 
 if __name__ == "__main__":

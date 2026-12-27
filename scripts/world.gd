@@ -12,6 +12,9 @@ const FIRES := 6         # tyle ognisk naraz zna shader tła
 const BURNS := 8.0       # tyle sekund płonie ten, w kogo trafiła butelka
 const HEAT := 1.7        # i tyle życia traci na sekundę
 const SHADOWS := 6
+const WALLS := 14        # tyle ścian w pobliżu latarki zna shader tła
+const BODIES := 5        # i tyle postaci, które rzucają w jej świetle cień
+const TORCH := 15.0       # siła latarki
 const AWAKE_RANGE := 30.0              # dalsze postacie stoją w miejscu
 const RIFLE := 6.0                     # tyle strzałów z rewolweru jest warta kula ze strzelby myśliwskiej
 const SPREAD := 0.24                   # pół kąta, w którym rozchodzi się śrut
@@ -55,6 +58,9 @@ var _flash := 0.0
 var _flash_pos := Vector3.ZERO
 var _fires: Array[Dictionary] = []
 var _pulse := 0.0
+var _occluders: Array[Rect2] = []
+var _torch := 0.0        # 0: zgaszona, 1: świeci; pośrodku żarówka się rozgrzewa
+var _halo: MeshInstance3D  # blask szkła, gdy latarka patrzy w kamerę
 var _sparks := {}
 var _paths := {}  # którędy da się przejść: siatka miasteczka pod "", siatki pokoi pod ich nazwami
 var _props := {}
@@ -176,6 +182,9 @@ func _build_colliders(list: Array, occluders: Array) -> void:
 			walls.add_child(shape)
 	var blockers := _body(2)  # tylko budynki zasłaniają światło i strzały
 	for r: Array in occluders:
+		var flat := Rect2(r[0], r[1], r[2] - r[0], r[3] - r[1]).abs()
+		var thin := minf(0.12, 0.35 * minf(flat.size.x, flat.size.y))  # ściana na obrazku nie zawsze stoi co do centymetra w tym samym miejscu
+		_occluders.append(flat.grow(-thin))
 		blockers.add_child(_box(r))
 
 
@@ -457,6 +466,8 @@ func set_camera(cam_name: String) -> void:
 	_bg.set_shader_parameter("image_on", load(BG_PATH % picture))
 	_bg.set_shader_parameter("image_off", load(BG_PATH % (picture + ("_off" if c["flicker"] else ""))))
 	_bg.set_shader_parameter("depth_map", load(BG_PATH % (picture + "_depth")))
+	_bg.set_shader_parameter("colour_map", load(BG_PATH % (picture + "_kolor")))
+	_bg.set_shader_parameter("side_map", load(BG_PATH % (picture + "_strona")))
 	_lights = _lights.filter(func(l: Dictionary) -> bool: return not l.get("fill", false))
 	for f: Dictionary in c["fill"]:
 		_lights.append({"pos": vec(f["pos"]), "color": vec(f["color"]), "power": f["power"], "flicker": false, "fill": true})
@@ -507,6 +518,78 @@ func _firelight(delta: float) -> void:
 	_bg.set_shader_parameter("fires", PackedVector4Array(shown))
 
 
+## Latarka na piersi bohatera. Oświetla obrazek w tle, a postacie dostają jej światło przez Lit.
+func _torchlight(delta: float) -> void:
+	_torch = move_toward(_torch, 1.0 if player.torch_lit() else 0.0, delta * 9.0)
+	var at := player.torch_point()
+	var way := player.torch_way()
+	_bg.set_shader_parameter("torch_at", Vector4(at.x, at.y, at.z, torch_power()))
+	_bg.set_shader_parameter("torch_dir", way)
+	if _halo == null:
+		_halo = _make_halo()
+	var to := camera.global_position - at
+	var glare := pow(maxf(way.dot(to.normalized()), 0.0), 3.0) * _torch
+	_halo.visible = glare > 0.02
+	_halo.global_position = at + to.normalized() * 0.05
+	_halo.scale = Vector3.ONE * (0.10 + 0.42 * glare) * (1.0 + 0.05 * to.length())
+	if _torch == 0.0:
+		return
+	var spot := Vector2(at.x, at.z)
+	var near := _occluders.filter(func(r: Rect2) -> bool: return _gap(r, spot) < 13.0)
+	near.sort_custom(func(a: Rect2, b: Rect2) -> bool: return _gap(a, spot) < _gap(b, spot))
+	var walls := PackedVector4Array()
+	for i in WALLS:
+		walls.append(Vector4(near[i].position.x, near[i].position.y, near[i].end.x, near[i].end.y) if i < near.size() else Vector4.ZERO)
+	_bg.set_shader_parameter("walls", walls)
+	_bg.set_shader_parameter("wall_count", mini(near.size(), WALLS))
+	var standing := actors().filter(func(a: Actor) -> bool: return a != player and a.visible and a.grounded and a.position.distance_to(player.position) < 9.0 and not (a is Enemy and (a as Enemy).lying()))
+	standing.sort_custom(func(a: Actor, b: Actor) -> bool: return a.position.distance_squared_to(player.position) < b.position.distance_squared_to(player.position))
+	var bodies := PackedVector4Array()
+	for i in BODIES:
+		if i >= standing.size():
+			bodies.append(Vector4.ZERO)
+			continue
+		var a: Actor = standing[i]
+		var middle := a.bone_position(a.heart)
+		var top := a.bone_position("head").y if a.bone_index("head") >= 0 else middle.y
+		bodies.append(Vector4(middle.x, 0.0, middle.z, maxf(top + 0.22, 0.5)))
+	_bg.set_shader_parameter("bodies", bodies)
+	_bg.set_shader_parameter("body_count", mini(standing.size(), BODIES))
+
+
+func torch_power() -> float:
+	return TORCH * _torch
+
+
+static func _gap(r: Rect2, p: Vector2) -> float:
+	return p.distance_to(p.clamp(r.position, r.end))
+
+
+func _make_halo() -> MeshInstance3D:
+	var fade := GradientTexture2D.new()
+	fade.fill = GradientTexture2D.FILL_RADIAL
+	fade.fill_from = Vector2(0.5, 0.5)
+	fade.fill_to = Vector2(1.0, 0.5)
+	fade.width = 32
+	fade.height = 32
+	fade.gradient = Gradient.new()
+	fade.gradient.offsets = PackedFloat32Array([0.0, 0.12, 0.35, 1.0])
+	fade.gradient.colors = PackedColorArray([Color(1, 0.97, 0.88), Color(0.95, 0.86, 0.66), Color(0.24, 0.20, 0.13), Color(0, 0, 0)])
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.billboard_keep_scale = true
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	m.disable_fog = true
+	m.albedo_texture = fade
+	var out := MeshInstance3D.new()
+	out.mesh = QuadMesh.new()
+	out.material_override = m
+	add_child(out)
+	return out
+
+
 func sees(from: Vector3, to: Vector3) -> bool:
 	var q := PhysicsRayQueryParameters3D.create(from, to, 2)
 	q.hit_from_inside = false
@@ -531,6 +614,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_choose_camera()
 	_firelight(delta)
+	_torchlight(delta)
 	var shadows: Array[Vector4] = []
 	for l in _lights:
 		if l["flicker"]:
@@ -544,6 +628,8 @@ func _physics_process(delta: float) -> void:
 			a.animate(delta)
 		a.update_lights(delta)
 		_moonlight(a.material)
+		if a == player:  # odbite światło własnej latarki
+			a.material.set_shader_parameter("bounce", Vector3(1.0, 0.92, 0.76) * 0.034 * _torch)
 		if not a.grounded:
 			continue
 		var hips := a.bone_position("hips")

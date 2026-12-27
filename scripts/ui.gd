@@ -303,7 +303,7 @@ func ask(question: String) -> bool:
 
 
 ## Dokument na papierze, strzałki przewracają strony.
-func read(heading: String, pages: Array) -> void:
+func read(heading: String, pages: Array, bloody := false) -> void:
 	modal = true
 	await frame()
 	var shade := black()
@@ -316,6 +316,8 @@ func read(heading: String, pages: Array) -> void:
 	var slide := sheet.create_tween().set_parallel().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	slide.tween_property(sheet, "modulate:a", 1.0, 0.18)
 	slide.tween_property(sheet, "rotation", 0.0, 0.25)
+	if bloody:
+		_bleed_on(sheet)
 	_on_paper(title(sheet, heading, Rect2(16, 15, 226, 18), 13, Color(0.42, 0.05, 0.03), HORIZONTAL_ALIGNMENT_CENTER))
 	var l := typed(sheet, "", Rect2(24, 38, 214, 164))
 	var n := _on_paper(title(sheet, "", Rect2(16, 204, 226, 16), 11, Color(0.32, 0.22, 0.12), HORIZONTAL_ALIGNMENT_CENTER))
@@ -339,6 +341,21 @@ func read(heading: String, pages: Array) -> void:
 	shade.queue_free()
 	await frame()
 	modal = false
+
+
+## Plamy krwi na kartce, zawsze w tych samych miejscach. Pismo zostaje czytelne.
+func _bleed_on(sheet: Control) -> void:
+	var over := Control.new()
+	over.size = sheet.size
+	sheet.add_child(over)
+	for b: Array in [[206, 196, 92, 0.3, 0.82], [180, 200, 40, 1.9, 0.7], [30, 204, 58, 2.6, 0.75], [234, 34, 50, 4.0, 0.7], [18, 40, 26, 5.1, 0.6], [92, 222, 22, 0.9, 0.6], [240, 128, 20, 2.2, 0.55]]:
+		var t := art(over, "res://assets/ui/blood.png", Rect2(b[0] - b[2] / 2.0, b[1] - b[2] / 2.0, b[2], b[2]))
+		t.pivot_offset = t.size / 2.0
+		t.rotation = b[3]
+		t.modulate = Color(0.62, 0.05, 0.04, b[4])
+	var drag := art(over, "res://assets/ui/smuga.png", Rect2(104, 158, 140, 28))
+	drag.rotation = 0.42
+	drag.modulate = Color(0.50, 0.04, 0.03, 0.38)
 
 
 ## Zmniejsza napis, aż zmieści się w podanej szerokości.
@@ -857,7 +874,7 @@ func documents() -> void:
 			break
 		elif pressed("action"):
 			Sfx.play("ui_ok")
-			await read(doc["title"], doc["pages"])
+			await read(doc["title"], doc["pages"], doc.get("blood", false))
 			modal = true
 	bg.queue_free()
 	await frame()

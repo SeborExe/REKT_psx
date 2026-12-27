@@ -52,7 +52,7 @@ def build(opened):
     cam.data.type, cam.data.ortho_scale, cam.data.sensor_fit = "ORTHO", VIEW, "VERTICAL"
     p = Vector((0, -3, MIDDLE))
     cam.matrix_world = Matrix.Translation(p) @ Vector((0, 1, 0)).to_track_quat("-Z", "Z").to_matrix().to_4x4()
-    rgb, _ = render.shoot(s, "/tmp/zegar.exr")
+    rgb, _, _ = render.shoot(s, "/tmp/zegar.exr")
     x = render.tonemap(rgb.reshape(render.H, 2, render.W, 2, 3).mean((1, 3)))
     render.Image.fromarray((x * 255 + .5).astype("uint8")).save(os.path.join(render.ROOT, "assets", "ui", "zegar_otwarty.png" if opened else "zegar.png"))
 

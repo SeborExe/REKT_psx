@@ -7,15 +7,25 @@ render_mode unshaded, cull_disabled, depth_draw_always, fog_disabled, shadows_di
 const int SHADOWS = 6;
 const int STAINS = 64;
 const int FIRES = 6;
+const int WALLS = 14;
+const int BODIES = 5;
 
 uniform sampler2D image_on : filter_nearest, repeat_disable;
 uniform sampler2D image_off : filter_nearest, repeat_disable;
 uniform sampler2D depth_map : filter_nearest, repeat_disable;
+uniform sampler2D colour_map : filter_nearest, repeat_disable; // kolor powierzchni bez światła
+uniform sampler2D side_map : filter_nearest, repeat_disable;   // i kierunek, w który jest zwrócona
 uniform float far = 200.0;
 uniform float flicker = 1.0;
 uniform vec4 shadows[SHADOWS]; // xyz: stopy postaci, w: promień
 uniform vec4 flash;            // xyz: wylot lufy, w: siła błysku
 uniform vec4 fires[FIRES];     // xyz: środek ognia, w: jak mocno świeci
+uniform vec4 torch_at;         // xyz: latarka na piersi, w: jak mocno świeci
+uniform vec3 torch_dir = vec3(0.0, 0.0, 1.0);
+uniform vec4 walls[WALLS];     // ściany w pobliżu, widziane z góry: x0, z0, x1, z1
+uniform int wall_count = 0;
+uniform vec4 bodies[BODIES];   // xyz: stopy tych, którzy rzucają cień w świetle latarki, w: wysokość
+uniform int body_count = 0;
 uniform float mist = 0.35;
 uniform float water_level = -0.9;
 uniform int stain_count = 0;
@@ -61,6 +71,57 @@ vec3 surface(vec2 uv, float z, vec3 wp, mat4 proj, mat4 inv_view) {
 	vec3 dy = abs(t - z) < abs(b - z) ? wp - world_at(uv - vec2(0.0, e.y), t, proj, inv_view) : world_at(uv + vec2(0.0, e.y), b, proj, inv_view) - wp;
 	vec3 n = normalize(cross(dy, dx));
 	return dot(n, inv_view[3].xyz - wp) < 0.0 ? -n : n;
+}
+
+// Czy ściana stoi na drodze z a do b.
+bool walled(vec2 a, vec2 b) {
+	vec2 d = b - a;
+	d = mix(d, vec2(1e-4), lessThan(abs(d), vec2(1e-4)));
+	for (int i = 0; i < wall_count; i++) {
+		vec2 p = (walls[i].xy - a) / d, q = (walls[i].zw - a) / d;
+		vec2 lo = min(p, q), hi = max(p, q);
+		if (max(max(lo.x, lo.y), 0.0) < min(min(hi.x, hi.y), 0.985)) {
+			return true;
+		}
+	}
+	return false;
+}
+
+// Cień latarki: najpierw ściany, potem postacie, a na końcu to, co widać na obrazku między tym miejscem a latarką.
+float torch_shade(vec3 wp, float grain, mat4 proj, mat4 view) {
+	vec3 from = torch_at.xyz, d = from - wp;
+	if (walled(from.xz, wp.xz)) {
+		return 0.0;
+	}
+	float shade = 1.0;
+	for (int i = 0; i < body_count; i++) {
+		vec2 b = bodies[i].xz - wp.xz;
+		float t = clamp(dot(b, d.xz) / max(dot(d.xz, d.xz), 1e-3), 0.0, 1.0);
+		if (t < 0.02 || t > 0.97) {
+			continue;
+		}
+		float y = (wp.y + d.y * t) / bodies[i].w;
+		float wide = y > 0.84 ? 0.115 : (y > 0.48 ? 0.24 : 0.17); // głowa, barki, nogi
+		float soft = 0.03 + 0.05 * (1.0 - t);
+		shade *= 1.0 - (1.0 - smoothstep(wide - soft, wide + soft, length(b - d.xz * t))) * step(0.0, y) * (1.0 - smoothstep(0.98, 1.02, y));
+	}
+	float hidden = 0.0;
+	for (int i = 0; i < 18; i++) {
+		float t = (float(i) + 0.35 + 0.65 * grain) / 18.0;
+		vec3 p = (view * vec4(wp + d * t * t * 0.97, 1.0)).xyz;
+		if (p.z > -0.12) {
+			break;
+		}
+		vec2 q = vec2(p.x * proj[0][0], p.y * abs(proj[1][1])) / -p.z * vec2(0.5, -0.5) + 0.5;
+		if (q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0) {
+			break;
+		}
+		float gap = -p.z - read_depth(q);
+		if (gap > 0.05 - 0.012 * p.z && gap < 0.55) {
+			hidden += 1.0;
+		}
+	}
+	return shade * (1.0 - min(hidden, 1.0));
 }
 
 // Pojedyncze krople: w każdym oczku siatki najwyżej jedna, za każdym razem innej wielkości.
@@ -128,6 +189,35 @@ void fragment() {
 	}
 	vec3 c = mix(texture(image_off, uv).rgb, texture(image_on, uv).rgb, flicker);
 
+	vec3 skin = to_linear(texture(colour_map, uv).rgb);
+	if (torch_at.w > 0.0) {
+		vec3 from = torch_at.xyz, eye = INV_VIEW_MATRIX[3].xyz;
+		float grain = fract(52.98 * fract(dot(floor(uv * vec2(320.0, 240.0)), vec2(0.0671, 0.00584)))); // równy wzór zamiast szumu
+		vec3 more = vec3(0.0);
+		if (!sky) {
+			vec3 to = normalize(from - wp), n = normalize(texture(side_map, uv).rgb * 2.0 - 1.0);
+			float blaze = torch_beam(wp, from, torch_dir) * max(dot(n, to), 0.0);
+			if (blaze > 0.001) {
+				blaze *= torch_shade(wp, grain, PROJECTION_MATRIX, VIEW_MATRIX);
+				float shine = pow(max(dot(n, normalize(to + normalize(eye - wp))), 0.0), 40.0);
+				more = (skin + 0.10 * shine) * blaze * (1.0 - fog_amount(z));
+			}
+		}
+		// kurz w snopie światła
+		vec3 ray = wp - eye;
+		float reach = min(length(ray), 16.0), dust = 0.0;
+		ray = normalize(ray);
+		for (int i = 0; i < 12; i++) {
+			vec3 p = eye + ray * reach * (float(i) + grain) / 12.0;
+			float k = torch_beam(p, from, torch_dir);
+			if (k > 0.02 && !walled(from.xz, p.xz)) {
+				dust += k;
+			}
+		}
+		more += vec3(dust * reach / 12.0 * 0.0026);
+		c = tonemap_srgb(light_from_srgb(c) + more * torch_at.w * vec3(1.0, 0.93, 0.78));
+	}
+
 	if (!sky && wp.y > water_level && stain_count > 0) {
 		vec3 n = surface(uv, z, wp, PROJECTION_MATRIX, INV_VIEW_MATRIX);
 		float red = 0.0, green = 0.0;
@@ -156,7 +246,8 @@ void fragment() {
 		}
 		if (flash.w > 0.0) {
 			vec3 d = flash.xyz - wp;
-			c = min(c * (1.0 + flash.w * vec3(5.0, 3.6, 2.0) / (1.0 + dot(d, d) * 0.55)), vec3(1.0));
+			vec3 burst = flash.w * vec3(5.0, 3.6, 2.0) / (1.0 + dot(d, d) * 0.55);
+			c = min(c * (1.0 + burst) + skin * burst * 0.45, vec3(1.0));
 		}
 	}
 	if (!sky) {
@@ -167,7 +258,7 @@ void fragment() {
 				glow += fires[i].w * vec3(1.0, 0.52, 0.17) / (1.0 + dot(d, d) * (0.6 + 0.03 * dot(d, d)));
 			}
 		}
-		c = min(c * (1.0 + 3.6 * glow) + 0.05 * glow, vec3(1.0));
+		c = min(c * (1.0 + 3.6 * glow) + (0.05 + 0.9 * skin) * glow, vec3(1.0));
 	}
 	// snująca się mgła, gęstsza przy ziemi i w głębi
 	vec2 q = (sky ? uv * vec2(9.0, 5.0) : wp.xz * 0.28) + vec2(TIME * 0.10, TIME * 0.045);

@@ -21,6 +21,21 @@ vec3 to_linear(vec3 c) {
 	return pow(c, vec3(2.2));
 }
 
+// Odwrotność tonemap_srgb: ile światła odpowiada kolorowi z obrazka. Dzięki temu do gotowego tła można dołożyć nowe źródło.
+vec3 light_from_srgb(vec3 c) {
+	vec3 y = clamp(pow(c, vec3(2.2)), 0.0, 0.985);
+	vec3 a = 2.51 - 2.43 * y, b = 0.03 - 0.59 * y;
+	return (-b + sqrt(max(b * b + 0.56 * a * y, vec3(0.0)))) / (2.0 * a) / exposure;
+}
+
+// Latarka: skupiony środek, miękki brzeg i słaba poświata dookoła. Zwraca blask w punkcie p, bez cieni.
+float torch_beam(vec3 p, vec3 from, vec3 dir) {
+	vec3 d = p - from;
+	float r2 = max(dot(d, d), 0.02), c = dot(d, dir) / sqrt(r2);
+	float ring = smoothstep(0.80, 0.955, c) * (0.80 + 0.35 * smoothstep(0.955, 0.985, c) - 0.18 * smoothstep(0.988, 0.998, c));
+	return (ring + 0.07 * smoothstep(0.1, 0.85, c)) / (r2 + 1.6);
+}
+
 // Wspólny kontrast: głębsze cienie nocy, bez przygaszania lamp.
 vec3 grade(vec3 c) {
 	return mix(pow(c, vec3(1.22)), c * c * (3.0 - 2.0 * c), 0.35);

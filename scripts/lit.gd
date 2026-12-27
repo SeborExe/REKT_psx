@@ -8,6 +8,8 @@ var material: ShaderMaterial
 var refresh := 0.0
 
 var _seen := {}
+var _reached := false
+var _beam := 0.0  # jak dobrze widzi to miejsce latarka
 
 
 func _init(m: ShaderMaterial) -> void:
@@ -42,3 +44,11 @@ func update(world: World, here: Vector3, delta: float) -> void:
 		col.append(found[i]["c"] if i < found.size() else Vector3.ZERO)
 	material.set_shader_parameter("light_pos", pos)
 	material.set_shader_parameter("light_col", col)
+	if world.player == null or material == world.player.material:
+		return
+	var torch := world.player.torch_point()
+	if look:
+		_reached = world.sees(torch, here)
+	_beam = move_toward(_beam, 1.0 if _reached else 0.0, delta * 8.0)
+	material.set_shader_parameter("torch_at", Vector4(torch.x, torch.y, torch.z, world.torch_power() * _beam))
+	material.set_shader_parameter("torch_dir", world.player.torch_way())

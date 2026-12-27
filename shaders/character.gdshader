@@ -12,6 +12,9 @@ uniform vec3 light_col[LIGHTS]; // kolor razy moc w watach, jak w Blenderze
 uniform vec3 moon_dir = vec3(0.0, 1.0, 0.0);
 uniform vec3 moon_col = vec3(0.0);
 uniform vec3 ambient = vec3(0.02);
+uniform vec4 torch_at; // xyz: latarka, w: jej siła, 0, gdy nic jej nie widzi
+uniform vec3 torch_dir = vec3(0.0, 0.0, 1.0);
+uniform vec3 bounce = vec3(0.0);
 uniform float charred = 0.0; // 1: zwęglony
 // krew na ubraniu bohatera: miejsce w pozie spoczynkowej i promień, a do tego jak mokra i czy zielona
 const int GRIME = 24;
@@ -67,12 +70,16 @@ vec3 soiled(vec3 cloth) {
 void vertex() {
 	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec3 n = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
-	lit = ambient * (0.75 + 0.45 * n.y) + moon_col * max(dot(n, moon_dir), 0.0) / PI;
+	lit = (ambient + bounce) * (0.75 + 0.45 * n.y) + moon_col * max(dot(n, moon_dir), 0.0) / PI;
 	for (int i = 0; i < LIGHTS; i++) {
 		vec3 d = light_pos[i] - wp;
 		float r2 = max(dot(d, d), 0.35);
 		float wrap = max((dot(n, d / sqrt(r2)) + 0.25) / 1.25, 0.0);
 		lit += light_col[i] * wrap / (4.0 * PI * PI * r2);
+	}
+	if (torch_at.w > 0.0) {
+		vec3 d = normalize(torch_at.xyz - wp);
+		lit += torch_at.w * torch_beam(wp, torch_at.xyz, torch_dir) * max((dot(n, d) + 0.12) / 1.12, 0.0) * vec3(1.0, 0.93, 0.78);
 	}
 	vec4 clip = PROJECTION_MATRIX * VIEW_MATRIX * vec4(wp, 1.0);
 	view_depth = clip.w;

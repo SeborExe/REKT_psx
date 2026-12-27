@@ -715,6 +715,13 @@ def quill():
     return reverb(x, .5, .12)
 
 
+def torch():
+    """Przełącznik latarki: dwa metaliczne pstryknięcia tuż po sobie."""
+    x = np.zeros(int(.22 * SR))
+    put(x, click(2600, .006), 0, .8); put(x, click(1500, .014), .045, 1.0); put(x, metal_hit([(2100, 1), (3300, .5)], .10, .012), .045, .25)
+    return reverb(x, .25, .08)
+
+
 def cork():
     """Korek wychodzi z szyjki: krótkie tarcie, puknięcie i echo pustego szkła."""
     x = np.zeros(int(.5 * SR))
@@ -1028,7 +1035,7 @@ SOUNDS = {
     **{"step_wood%d" % i: (lambda: step("wood"), .5) for i in (1, 2, 3)}, **{"step_stone%d" % i: (lambda: step("stone"), .5) for i in (1, 2, 3)},
     "gunshot": (gunshot, .97), "empty": (lambda: click(2600), .4), "bite": (bite, .7), "thud": (thud, .8), "impact": (impact, .7), "rip": (rip, .85), "bell": (bell, .85), "sting": (sting, .8),
     "reload": (reload, .55), "long_reload": (break_reload, .6), "shells_in": (lambda: np.concatenate([latch(.9)[:int(.25 * SR)], shell_in(), shell_in(), latch(.72)]), .5), "shotgun": (shotgun, .98),
-    "swing": (swing, .5), "stab": (stab, .75), "heave": (heave, .55), "clang": (clang, .7), **{"club%d" % (i + 1): (lambda k=k: club(k), .85) for i, k in enumerate((1.0, .93, 1.08))}, "draw": (draw, .45), "rifle": (rifle, .98), "rifle_reload": (rifle_reload, .6), "boards": (boards, .95), **{"chop%d" % (i + 1): (lambda k=k: chop(k), .9) for i, k in enumerate((1.0, .9))}, "pencil": (pencil, .4), "quill": (quill, .45), "cork": (cork, .6), "gulp": (gulp, .65), "lighter": (lighter, .55), "smash": (smash, .8), "burst": (burst, .95), "fire": (fire_loop, .6), "tie": (tie, .55),
+    "swing": (swing, .5), "stab": (stab, .75), "heave": (heave, .55), "clang": (clang, .7), **{"club%d" % (i + 1): (lambda k=k: club(k), .85) for i, k in enumerate((1.0, .93, 1.08))}, "draw": (draw, .45), "rifle": (rifle, .98), "rifle_reload": (rifle_reload, .6), "boards": (boards, .95), **{"chop%d" % (i + 1): (lambda k=k: chop(k), .9) for i, k in enumerate((1.0, .9))}, "pencil": (pencil, .4), "quill": (quill, .45), "cork": (cork, .6), "torch": (torch, .5), "gulp": (gulp, .65), "lighter": (lighter, .55), "smash": (smash, .8), "burst": (burst, .95), "fire": (fire_loop, .6), "tie": (tie, .55),
     **{"pant%d" % (i + 1): (lambda q=q: breath(*q), .55) for i, q in enumerate(((.36, .50, .04, .55, 118), (.32, .56, .03, .75, 112), (.40, .46, .05, .40, 124), (.34, .60, .04, .65, 108)))},
     **{"wheeze%d" % (i + 1): (lambda q=q: breath(*q), .55) for i, q in enumerate(((.70, .95, .10, .80, 104, .5), (.60, 1.10, .08, .90, 98, .7), (.80, .85, .14, .70, 110, .6)))},
     **{"pig_grunt%d" % (i + 1): (lambda q=q: pig_grunt(*q), .7) for i, q in enumerate(((78, 58), (92, 66), (68, 50)))}, "pig_snort": (pig_snort, .85), "pig_hurt": (lambda: pig_squeal(.5, [420, 760, 520, 300]), .85), "crash": (crash, .95),

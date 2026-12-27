@@ -33,13 +33,14 @@ const KEYS := {
 	"forward": [KEY_W, KEY_UP], "back": [KEY_S, KEY_DOWN], "left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT],
 	"run": [KEY_SHIFT], "aim": [KEY_CTRL, KEY_K], "action": [KEY_E, KEY_SPACE, KEY_ENTER], "reload": [KEY_R],
 	"turn_around": [KEY_Q], "inventory": [KEY_TAB, KEY_I], "map": [KEY_M], "cancel": [KEY_ESCAPE, KEY_BACKSPACE], "pause": [KEY_ESCAPE, KEY_BACKSPACE],
+	"torch": [KEY_T],
 	"next_weapon": [KEY_F], "knife": [KEY_1], "revolver": [KEY_2], "shotgun": [KEY_3], "pipe": [KEY_4], "rifle": [KEY_5], "axe": [KEY_6], "molotov": [KEY_7],
 }
 ## Pad opisany jak ten z PlayStation: A to krzyżyk, B kółko, X kwadrat, Y trójkąt, BACK to Create, a START to Options.
 const PAD := {
 	"forward": [JOY_BUTTON_DPAD_UP], "back": [JOY_BUTTON_DPAD_DOWN], "left": [JOY_BUTTON_DPAD_LEFT], "right": [JOY_BUTTON_DPAD_RIGHT],
 	"run": [JOY_BUTTON_X], "action": [JOY_BUTTON_A], "cancel": [JOY_BUTTON_B], "map": [JOY_BUTTON_Y],
-	"inventory": [JOY_BUTTON_START, JOY_BUTTON_TOUCHPAD], "pause": [JOY_BUTTON_BACK], "reload": [JOY_BUTTON_RIGHT_SHOULDER], "next_weapon": [JOY_BUTTON_LEFT_SHOULDER],
+	"inventory": [JOY_BUTTON_START, JOY_BUTTON_TOUCHPAD], "pause": [JOY_BUTTON_BACK], "reload": [JOY_BUTTON_RIGHT_SHOULDER], "next_weapon": [JOY_BUTTON_LEFT_SHOULDER], "torch": [JOY_BUTTON_RIGHT_STICK],
 }
 const PAD_AXES := {
 	"forward": [JOY_AXIS_LEFT_Y, -1.0], "back": [JOY_AXIS_LEFT_Y, 1.0], "left": [JOY_AXIS_LEFT_X, -1.0], "right": [JOY_AXIS_LEFT_X, 1.0],
@@ -48,6 +49,7 @@ const PAD_AXES := {
 ## Nazwy klawiszy i przycisków w tekstach: {nazwa}: [klawiatura, pad].
 const HINTS := {
 	"ok": ["Enter", "✕"], "act": ["Akcja", "✕"], "aim": ["Ctrl lub prawy przycisk myszy", "przytrzymaj R2"], "fire": ["E, Spacja lub lewy przycisk myszy", "✕"],
+	"torch": ["T", "R3"],
 	"swap": ["klawiszem F albo 1, 2, 3, 4", "przyciskiem L1"], "swap_pipe": ["klawiszem F, a rura ma też klawisz 4", "przyciskiem L1"],
 	"swap_rifle": ["klawiszem F, a strzelba ma też klawisz 5", "przyciskiem L1"], "swap_axe": ["klawiszem F, a siekiera ma też klawisz 6", "przyciskiem L1"],
 }

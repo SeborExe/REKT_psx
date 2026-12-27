@@ -557,6 +557,34 @@ def backpack(skin, bones):
     return human.Part(np.array([tuple(p) for p in v]), faces, faces, np.array(uv), np.array(w), im), (0, back + .068, 1.060)
 
 
+def torch(skin, bones):
+    """Wojskowa latarka kątowa przypięta klipsem do kurtki na prawej piersi. Światło rysuje gra, tu jest tylko obudowa i szkło."""
+    from mathutils.bvhtree import BVHTree
+    im = np.zeros((48, 96, 3))
+    y, x = np.mgrid[0:48, 0:96]
+    im[:] = np.array([64, 68, 48]) * (.62 + .75 * np.exp(-((y - 20) / 9.0) ** 2))[..., None]  # oliwkowa obudowa
+    im[:, 4:9] *= .55
+    im[:, 40:44] *= .6
+    im[:, 48:72] = np.array([112, 112, 108]) * (.45 + .9 * np.exp(-((y[:, 48:72] - 18) / 8.0) ** 2))[..., None]  # metalowy kołnierz
+    im[:, 72:] = np.array([236, 226, 190])
+    paint = Image.fromarray(np.clip(im + np.random.default_rng(5).normal(0, 4, (48, 96, 1)), 0, 255).astype(np.uint8))
+    tree = BVHTree.FromPolygons([tuple(p) for p in skin.v], [[int(i) for i in f] for f in skin.faces])
+    hit = [tree.ray_cast(Vector((-.088, -.7, z)), Vector((0, 1, 0)))[0] for z in (1.24, 1.30, 1.36)]
+    at = np.array([-.088, min(p.y for p in hit if p) - .017, 1.30])
+    up, ahead = np.array([0, 0, 1.]), np.array([0, -1., 0])
+    can = Lathe(at, paint, (up, ahead), 0)
+    can.loft([(-.066, 0, 0, .0150, .0150), (-.062, 0, 0, .0180, .0180), (-.040, 0, 0, .0180, .0180), (-.038, 0, 0, .0165, .0165), (.034, 0, 0, .0165, .0165), (.050, 0, 0, .0120, .0120)], 10, (0, 0, 48, 48))
+    can.loft([(-.030, -.014, 0, .004, .006), (.036, -.018, 0, .004, .006)], 4, (48, 0, 72, 48))  # klips
+    head = Lathe(at, paint, (ahead, up), 0)
+    head.loft([(-.016, .030, 0, .0150, .0150), (.010, .030, 0, .0170, .0170), (.022, .030, 0, .0235, .0235), (.036, .030, 0, .0245, .0245)], 12, (48, 0, 72, 48))
+    head.loft([(.0362, .030, 0, .0205, .0205), (.0385, .030, 0, .0190, .0190)], 12, (72, 0, 96, 48))
+    n = len(can.v)
+    v, faces = np.array(can.v + head.v), can.faces + [[i + n for i in f] for f in head.faces]
+    w = np.zeros((len(v), len(bones)), np.float32)
+    w[:, bones.index("spine02")] = 1
+    return human.Part(v, faces, faces, np.array(can.uv + head.uv), w, paint)
+
+
 def molotov(at, w):
     """Koktajl Mołotowa w prawej ręce: ta sama butelka, a z szyjki zwisa nasączony bandaż."""
     im = np.zeros((48, 96, 3))

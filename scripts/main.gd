@@ -140,7 +140,7 @@ func _title() -> bool:
 	var harbour := Harbour.new()
 	ui.add_child(harbour)
 	ui.art(ui, "res://assets/ui/logo.png", Rect2(6, 5, 200, 90))
-	ui.label(ui, "demo 2.6", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
+	ui.label(ui, "demo 2.7", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
 	ui.label(ui, "Strzałki: wybór     {ok}: zatwierdź", Rect2(16, 224, 200, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_LEFT, 10)
 	fade(1.0, 1.5)
 	var fresh := true
@@ -879,7 +879,7 @@ func _document(spot: Dictionary) -> void:
 		return
 	await ui.say(Story.LOOK[id])
 	if doc not in Game.docs:
-		await ui.read(Story.DOCS[doc]["title"], Story.DOCS[doc]["pages"])
+		await ui.read(Story.DOCS[doc]["title"], Story.DOCS[doc]["pages"], Story.DOCS[doc].get("blood", false))
 		Game.docs.append(doc)
 		Sfx.play("pickup", -6.0)
 		ui.toast("Dokument trafia do teczki.")

@@ -182,7 +182,7 @@ def podziemia():
     for a, b, c, d in ((hole[0] - .1, hole[1] - .1, hole[2] + .1, hole[1]), (hole[0] - .1, hole[3], hole[2] + .1, hole[3] + .1), (hole[0] - .1, hole[1], hole[0], hole[3]), (hole[2], hole[1], hole[2] + .1, hole[3])):
         bx(a, b, h, c, d, h + 1.5, vault)
     bx(hole[0], hole[1], h + 1.4, hole[2], hole[3], h + 1.5, flat((0.01, 0.01, 0.01)))
-    lamp((-4.6, -.45, h + .9), (1.0, 0.70, 0.42), 46, .25)  # blask świec z kościoła
+    lamp((-4.6, -.45, h + .9), (1.0, 0.70, 0.42), 22, .25)  # blask świec z kościoła
     bx(B[0] - .3, B[1], h, B[2] + .3, B[3] + .3, h + .2, vault); bx(Z[0], Z[1] - .3, h + .5, Z[2] + .3, Z[3] + .3, h + .7, vault)
     rib = kit.stone((0.185, 0.172, 0.155), .5, False)
     bx(X0 - 1.1, -1.4, 0, X0 - .4, 1.4, h + .2, st)
@@ -217,8 +217,8 @@ def podziemia():
     # lampa naftowa pozostawiona przy drabinie i świeca przy przejściu
     lathe((-3.55, -.92, 0), [(.10, 0), (.11, .02), (.06, .05), (.06, .16), (.09, .18), (.02, .24)], BRASS(), 12)
     lathe((-3.55, -.92, .055), [(.055, 0), (.055, .11)], kit.glow((1.0, 0.60, 0.22), 9.0), 12).visible_shadow = False
-    lamp((-3.55, -.80, .42), LAMP, 34, .06)
-    candles([(1.95, .92, 0), (2.08, .84, 0), (2.02, .98, 0), (2.2, .95, 0)], 20, 3)
+    lamp((-3.55, -.80, .42), LAMP, 17, .06)
+    candles([(1.95, .92, 0), (2.08, .84, 0), (2.02, .98, 0), (2.2, .95, 0)], 8, 3, 2)
     puddle(-1.9, -.45, .55, 2); puddle(1.3, .3, .35, 5)
     smear((-2.4, .1), (-.75, .95), .34, 4); smear((-.75, .95), (-.6, 2.4), .34, 6); smear((-.2, -.05), (2.5, .05), .22, 11)
     S, N = Face("N", -1.10), Face("S", 1.10)
@@ -249,7 +249,7 @@ def podziemia():
     for i in range(3):
         kit.sack(-.9 + .52 * i, 1.72 + .02 * i, 0, 80 + 20 * i) if i else kit.sack(-2.5, 1.85, 0, 20)
     block(.0, 1.38, .85, 2.05); block(-2.95, 1.38, -2.05, 2.2)
-    hanging_lamp(-.55, 3.55, 1.90, h, 135); blood(-.6, 3.1, .42, 6); blood(1.0, 2.4, .25, 9)
+    hanging_lamp(-.55, 3.55, 1.90, h, 34); blood(-.6, 3.1, .42, 6); blood(1.0, 2.4, .25, 9)
     for i, x in enumerate((-1.9, -1.2, .6)):  # haki w stropie
         rod((x, 4.2 - .2 * i, h), (x, 4.2 - .2 * i, 2.05), .008, IRON(), 6); sweep([(x, 4.2 - .2 * i, 2.05), (x, 4.24 - .2 * i, 1.97), (x, 4.2 - .2 * i, 1.91), (x, 4.15 - .2 * i, 1.96)], .014, .014, IRON(), (1, 0, 0))
 
@@ -267,7 +267,7 @@ def podziemia():
     for i, (x, y, _) in enumerate(ringed):  # po trzy świece w każdym wierzchołku, więc zostaje szerokie przejście
         if abs(y) > .5:
             for s in 0, 2:  # 2: medalion już zabrany, ale świece jeszcze się palą
-                tagged(s, candles, [(x, y, 0), (x + .10, y + .05, 0), (x + .02, y + .12, 0)], 9, i)
+                tagged(s, candles, [(x, y, 0), (x + .10, y + .05, 0), (x + .02, y + .12, 0)], 6, i, 2)
     blood(8.0, .15, .55, 3); smear((5.9, .1), (7.6, .1), .36, 2); blood(c[0], c[1], .30, 12)
     # krzyż z mięsa, taki jak na wyspie, ale głową w dół
     wd = timber((0.075, 0.042, 0.022), "z")
@@ -280,10 +280,10 @@ def podziemia():
     lathe((7.97, 0, .96), [(.19, 0), (.21, .025), (.17, .03)], IRON(), 24); heap((7.97, 0, .975), .155, .055, kit.salt(), 4, 1.0)
     tagged(0, medal, (7.93, 0, 1.075), 62, whole=True)
     for s in 0, 2:
-        tagged(s, candles, [(7.74, -.42, .96), (7.80, -.30, .96), (7.76, .36, .96), (7.86, .44, .96), (8.18, -.42, .96), (8.20, .40, .96)], 15, 40)
+        tagged(s, candles, [(7.74, -.42, .96), (7.80, -.30, .96), (7.76, .36, .96), (7.86, .44, .96), (8.18, -.42, .96), (8.20, .40, .96)], 12, 40)
     red = lamp((8.0, .2, 2.4), (1.0, 0.13, 0.05), 7, .5, export=False); red["stan"] = 1
     far = lamp((3.4, 0, 1.9), (0.35, 0.45, 0.8), 3, .5, export=False); far["stan"] = 1
-    return dict(offset=(120, -220, 0), map=(870, 520), ambient=(0.036, 0.031, 0.028), fire=False, solid=list(houses.SOLID), start=(-4.60, .42), occluders=[
+    return dict(offset=(120, -220, 0), map=(870, 520), ambient=(0.020, 0.017, 0.016), fire=False, solid=list(houses.SOLID), start=(-4.60, .42), occluders=[
         (X0 - 1, 1.10, -1.15, 1.38), (-.05, 1.10, X1, 1.38), (X1, Z[1], Z[0], -.62), (X1, .62, Z[0], Z[3])], cameras={
         "pod_drabina": cam((-2.62, .80, 2.16), (-5.55, -.30, .70), 62, (X0, -1.4, -3.75, 1.1), grow=.35),
         "pod_korytarz": cam((-5.85, .74, 2.05), (.80, -.20, .85), 48, (-3.75, -1.4, X1 + .14, 1.24)),
@@ -407,7 +407,7 @@ def pod_wieza():
         bx(q[0], q[1], h, q[2], q[3], h + .1, plank)
     for q in ((hole[0] - .1, hole[1] - .1, hole[2] + .1, hole[1]), (hole[0] - .1, hole[3], hole[2] + .1, hole[3] + .1), (hole[0] - .1, hole[1], hole[0], hole[3]), (hole[2], hole[1], hole[2] + .1, hole[3])):
         bx(q[0], q[1], h, q[2], q[3], h + .8, st)
-    lamp((-2.15, -.95, 3.4), COLD, 170, .20)
+    lamp((-2.15, -.95, 3.4), COLD, 95, .20)
     for x in (-1.0, .45, 1.9):
         beam((x, y0, h - .06), (x, y1, h - .06), .14, timber((0.075, 0.048, 0.028), "y"))
     # legowisko: materac, koc, butelki
@@ -438,8 +438,8 @@ def pod_wieza():
     N.beam(-2.4, 1.9, -.9, 1.75, .03, IRON(), .05)
     for i in range(3):  # zacieki
         N.box(.2 + i * .55, .32 + i * .6, 0, .004, .0, 1.5 + .25 * i, flat((0.030, 0.034, 0.020), .35, .1, .6))
-    hanging_lamp(.45, .35, 1.88, h, 84)
-    return dict(offset=(240, -220, 0), map=(560, 742), ambient=(0.036, 0.032, 0.026), fire=False, solid=list(houses.SOLID), start=(-1.45, -.95), occluders=[], cameras={
+    hanging_lamp(.45, .35, 1.88, h, 24)
+    return dict(offset=(240, -220, 0), map=(560, 742), ambient=(0.020, 0.018, 0.016), fire=False, solid=list(houses.SOLID), start=(-1.45, -.95), occluders=[], cameras={
         "nora_drabina": cam((2.42, 1.72, 2.12), (-1.55, -.75, .60), 62, (x0, y0, .25, y1)),
         "nora_sciana": cam((-1.00, -1.72, 2.06), (2.15, .42, .80), 56, (.25, y0, x1, y1)),
         "nora_tablica": dict(pos=(1.55, .02, 1.19), at=(2.95, .15, 1.05), fov=42, zone=[], hold=[])})

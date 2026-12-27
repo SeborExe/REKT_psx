@@ -57,6 +57,10 @@ const DOCS := {
 		"15 października\n\nRzeczy trzymam w kufrze. Wieczorem zapisuję w zeszycie na biurku, co robiłem w ciągu dnia. Inaczej rano nie pamiętam.\n\nWczoraj znalazłem tam wpis, którego nie pisałem.",
 		"16 października\n\nSchowałem wskazówkę w kasie i zamknąłem sklep na klucz.\n\nNie po to, żeby nikt nie wszedł. Po to, żeby to z zaplecza nie wyszło.",
 	]},
+	"villa_note": {"title": "ZAKRWAWIONA KARTKA", "blood": true, "pages": [
+		"NIE BIEGAJ.\n\nNigdy. Przenigdy nie biegaj po tej posiadłości. Idź najwolniej, jak się da.\n\nOn stoi i zasłania twarz. Dopóki jest cicho, tylko chodzi za człowiekiem.",
+		"Janek pobiegł do drzwi. Zdążył zrobić cztery kroki.\n\nTamten otworzył usta i wtedy zaczęli wstawać ci, których sami ułożyliśmy na podłodze.\n\nNIE BIEGAJ. NIE BIEGAJ. NIE",
+	]},
 	"servant": {"title": "ZESZYT GOSPODYNI", "pages": [
 		"3 września\n\nPani zeszła na śniadanie w szalu, choć było gorąco. Nie zapytałam.",
 		"19 września\n\nMała spadła ze schodów. Trzeci raz w tym miesiącu. Pan prosił, żeby nie wzywać doktora.",
@@ -126,6 +130,7 @@ const SPOTS := [
 	{"id": "stairs", "px": Vector2(774, 474), "r": 1.9, "place": 14, "door": "schronienie"},
 	{"id": "priest", "px": Vector2(745, 361), "r": 1.6, "sound": true, "place": 15},
 	{"id": "house16", "px": Vector2(740, 188), "r": 1.6, "sound": true, "place": 16},
+	{"id": "villa_note", "px": Vector2(1093.5, 367.5), "r": 1.35, "spark": true, "height": 1.5, "doc": true},
 	{"id": "villa", "px": Vector2(1107, 352), "r": 1.6, "place": 17, "door": "willa"},
 
 	{"id": "sailor", "px": Vector2(566, 648), "r": 1.6, "spark": true, "height": 0.35, "item": "revolver"},
@@ -405,6 +410,8 @@ const LOOK := {
 	"priest": ["Dom księdza. Zamknięty.", "Na balkonie leży porzucona sutanna."],
 	"house16": ["Dom za mostkiem. Zamknięty na głucho."],
 	"villa": ["Wielka willa. Okna ciemne, a przy drzwiach palą się lampy.", "Za drzwiami ktoś płacze. Cicho, żeby nikt nie usłyszał."],
+	"villa_note": ["Do kolumny ktoś przybił kartkę. Jest mokra od krwi."],
+	"villa_note_empty": ["Został gwóźdź i krew. Ślad prowadzi do drzwi, a od drzwi już nie."],
 	"servant": ["Telefon z odłożoną słuchawką i plik nieotwartych listów.", "Pod nimi leży zeszyt gospodyni."],
 	"servant_empty": ["Słuchawka zdjęta z widełek. Ktoś zaczął dzwonić po pomoc i się rozmyślił."],
 	"villa_stairs": ["Szafa, stoły, worki z solą. Schody zastawiono i zabito deskami. Od dołu.", "Tędy na górę nie wejdę."],
@@ -582,11 +589,11 @@ const VOICES := [
 ]
 
 const CONTROLS_TANK := [["W / S", "do przodu i do tyłu"], ["A / D", "obrót"], ["Shift", "bieg"], ["Q", "zwrot w tył"], ["E, Spacja", "akcja, strzał, cios"], ["Ctrl, prawy przycisk", "celowanie"],
-	["R", "przeładowanie"], ["F, 1-6", "wybór broni"], ["M", "mapa"], ["Tab", "ekwipunek"], ["Esc", "pauza, wstecz"]]
+	["R", "przeładowanie"], ["F, 1-6", "wybór broni"], ["T", "latarka"], ["M", "mapa"], ["Tab", "ekwipunek"], ["Esc", "pauza, wstecz"]]
 const CONTROLS_PAD := [["Strzałki, gałka", "ruch i obrót"], ["□", "bieg"], ["R2", "celowanie"], ["✕", "akcja, strzał, cios"], ["○", "wstecz"], ["△", "mapa"], ["Options, panel", "ekwipunek"],
-	["Create", "pauza"], ["R1", "przeładowanie"], ["L1", "zmiana broni"], ["L2", "zwrot w tył"]]
+	["Create", "pauza"], ["R1", "przeładowanie"], ["L1", "zmiana broni"], ["L2", "zwrot w tył"], ["R3", "latarka"]]
 const CONTROLS_MODERN := [["WSAD", "ruch względem kamery"], ["Shift", "bieg"], ["Q", "zwrot w tył"], ["E, Spacja", "akcja, strzał, cios"], ["Ctrl, prawy przycisk", "celowanie"],
-	["R", "przeładowanie"], ["F, 1-6", "wybór broni"], ["M", "mapa"], ["Tab", "ekwipunek"], ["Esc", "pauza, wstecz"]]
+	["R", "przeładowanie"], ["F, 1-6", "wybór broni"], ["T", "latarka"], ["M", "mapa"], ["Tab", "ekwipunek"], ["Esc", "pauza, wstecz"]]
 
 
 ## Klucz tekstu, który pasuje do tego, co już się wydarzyło, na przykład "radio_hand". Liczy się ostatnie ze zdarzeń.

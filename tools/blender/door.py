@@ -71,7 +71,7 @@ def main():
             hinge.rotation_euler = (0, 0, math.radians(100) * ease(min(1, max(0, (t - .16) / .72))))
             p = Vector((.10, -2.75 + 2.75 * ease(max(0, (t - .30) / .70)), 1.32))
             cam.matrix_world = Matrix.Translation(p) @ (Vector((.05, 3, 1.22)) - p).to_track_quat("-Z", "Y").to_matrix().to_4x4()
-            rgb, _ = render.shoot(s, os.path.join(tmp, "k.exr"))
+            rgb, _, _ = render.shoot(s, os.path.join(tmp, "k.exr"))
             im = Image.fromarray((render.tonemap(rgb) * 255 + .5).astype("uint8"))
             out.paste(im, (i % COLS * 320, i // COLS * 240))
     out.quantize(200).convert("RGB").save(os.path.join(render.ROOT, "assets", "ui", "drzwi.png"))

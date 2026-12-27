@@ -95,6 +95,7 @@ var _release := 0.0        # za ile sekund butelka wyleci z ręki
 var _spare := ""           # broń, do której wraca po ostatnim rzucie
 var _wick: Flames          # płonący bandaż w szyjce
 var _venom := 0.0          # za ile sekund trucizna zabierze następny punkt zdrowia
+var _lens := Vector3.ZERO  # szkło latarki względem klatki piersiowej
 var _breath := 0.0         # za ile sekund następny oddech, który słychać
 
 
@@ -138,6 +139,34 @@ func _physics_process(delta: float) -> void:
 	grime.dry(delta)
 	_show_rounds()
 	_light_wick(delta)
+	_switch_torch()
+
+
+func torch_lit() -> bool:
+	return not Game.flags.get("torch_off", false) and visible
+
+
+## Szkło latarki na prawej piersi, razem z ruchem tułowia.
+func torch_point() -> Vector3:
+	if _lens == Vector3.ZERO:
+		var box: AABB = (_parts["torch"] as MeshInstance3D).get_aabb()
+		_lens = skeleton.get_bone_global_rest(bone_index("chest")).affine_inverse() * Vector3(box.get_center().x, box.end.y - 0.025, box.end.z)
+	return skeleton.global_transform * skeleton.get_bone_global_pose(bone_index("chest")) * _lens
+
+
+## Świeci przed siebie i lekko w dół, a snop kołysze się razem z tułowiem.
+func torch_way() -> Vector3:
+	var i := bone_index("chest")
+	var turn := (skeleton.get_bone_global_pose(i).basis * skeleton.get_bone_global_rest(i).basis.inverse()).orthonormalized()
+	var chest := (skeleton.global_basis.orthonormalized() * turn * Vector3.BACK).normalized()
+	var way := facing().lerp(Vector3(chest.x, clampf(chest.y, -0.5, 0.3), chest.z), 0.35).normalized()
+	return (way + Vector3.DOWN * 0.13).normalized()
+
+
+func _switch_torch() -> void:
+	if Input.is_action_just_pressed("torch") and state in [State.FREE, State.AIM]:
+		Game.flags["torch_off"] = torch_lit()
+		Sfx.play("torch", -4.0, 1.0 if torch_lit() else 0.88)
 
 
 ## Nabój znika z palców, gdy wejdzie do komory, a następny pojawia się, gdy ręka się cofnie.

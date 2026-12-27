@@ -879,9 +879,9 @@ def dress(o, h):
     if o.get("armed"):
         at, left = SKELETON["hand.R"][1], SKELETON["hand.L"][1]
         stock, tubes = figure.shotgun(at, h.bones)
-        arms = {**figure.revolver(at, left, h.bones), "shotgun": stock, "shotgun_barrel": tubes, "pipe": figure.pipe(at, h.bones), "knife": figure.knife(at, h.bones), **figure.rifle(at, left, h.bones), "axe": figure.axe(at, h.bones), "bottle": figure.bottle(left, h.bones), "medicine": figure.medicine(left, h.bones), "antidote": figure.antidote(left, h.bones), "backpack": figure.backpack(skin, h.bones)[0], "molotov": figure.molotov(at, h.bones)}
+        arms = {**figure.revolver(at, left, h.bones), "shotgun": stock, "shotgun_barrel": tubes, "pipe": figure.pipe(at, h.bones), "knife": figure.knife(at, h.bones), **figure.rifle(at, left, h.bones), "axe": figure.axe(at, h.bones), "bottle": figure.bottle(left, h.bones), "medicine": figure.medicine(left, h.bones), "antidote": figure.antidote(left, h.bones), "backpack": figure.backpack(skin, h.bones)[0], "torch": figure.torch(skin, h.bones), "molotov": figure.molotov(at, h.bones)}
         for n, part in arms.items():
-            atlas.add(part, {"revolver": 40, "revolver_drum": 30, "revolver_brass": 20, "revolver_round": 24, "rifle_round": 24, "knife": 24, "pipe": 40, "axe": 44, "rifle": 62, "bottle": 34, "medicine": 38, "antidote": 30, "backpack": 112, "molotov": 44}.get(n, 56))
+            atlas.add(part, {"revolver": 40, "revolver_drum": 30, "revolver_brass": 20, "revolver_round": 24, "rifle_round": 24, "knife": 24, "pipe": 40, "axe": 44, "rifle": 62, "bottle": 34, "medicine": 38, "antidote": 30, "backpack": 112, "torch": 40, "molotov": 44}.get(n, 56))
     stumps = {}
     if o.get("limbs"):
         for s in (".L", ".R"):

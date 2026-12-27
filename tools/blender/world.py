@@ -632,6 +632,38 @@ def church():
     lantern_post(X(853.5), Y(616), True, COLD, 170, rot=3.1); cc(X(853.5), Y(616), .15); lantern_post(X(838), Y(655), True, WARM, 140); cc(X(838), Y(655), .15)
 
 
+def warning(x, y, r):
+    """Zakrwawiona kartka przybita do kolumny przed willą, a pod nią to, co po kimś zostało."""
+    rr, z = random.Random(12), 1.52
+    red, dry = flat((0.085, 0.006, 0.005), .20, .1, .5), flat((0.045, 0.006, 0.005), .45, .1, .5)
+    page, tilt = Vector((x, y - r - .022, z)), math.radians(-7)
+    turn = Matrix.Rotation(tilt, 4, "Y")
+    at = lambda u, v, o=0: tuple(page + turn @ Vector((u, -o, v)))
+    mesh([at(-.19, -.25), at(.19, -.25), at(.19, .25), at(-.19, .25), at(-.19, -.25, .006), at(.17, -.235, .030), at(.19, .25, .006), at(-.19, .25, .006)], kit.BOX_F, flat((0.62, 0.57, 0.44), .85, .1, .3), "kartka")
+    ink = flat((0.05, 0.012, 0.010), .8)
+    for i in range(6):  # pismo
+        a, b, v = -.145, .145 - .06 * rr.random(), .15 - i * .062
+        beam(at(a, v, .016), at(b, v + .006 * math.sin(i), .016 + .02 * max(0, -v)), .016, ink, .003)
+
+    def blot(place, size, seed, mat):
+        q = random.Random(seed); ph = q.uniform(0, 6)
+        ring = [place(size * (1 + .3 * math.sin(3 * t + ph) + .16 * math.sin(7 * t)) * math.cos(t), size * (1 + .3 * math.sin(3 * t + ph)) * math.sin(t)) for t in (2 * math.pi * k / 22 for k in range(22))]
+        mesh([place(0, 0)] + ring, [(0, k + 1, (k + 1) % 22 + 1) for k in range(22)], mat, "krew")
+    for u, v, s_, k in ((-.13, -.17, .075, 1), (.12, .16, .055, 2), (.05, -.10, .030, 3), (.15, -.12, .022, 4)):
+        blot(lambda a, b, u=u, v=v: at(u + a, v + b, .034 if v < 0 else .014), s_, k, red)
+    lathe(at(0, .21, .01), [(.018, 0), (.014, .016), (.004, .02)], IRON(), 8, (0, -1, 0))
+    ring = lambda g, zz, o=.006: (x + (r + o) * math.sin(g), y - (r + o) * math.cos(g), zz)
+    for g, top, low, w in ((-.55, 1.50, .55, .030), (-.28, 1.28, .20, .045), (.02, 1.27, .34, .034), (.24, 1.30, .72, .026), (.62, 1.62, 1.02, .022)):  # zacieki po kolumnie
+        n = 7
+        v = [ring(g + s_ * w / r * (1 - .55 * k / n), top + (low - top) * k / n, .008 + .012 * (k > n - 2)) for k in range(n + 1) for s_ in (-1, 1)]
+        mesh(v, [(2 * k, 2 * k + 1, 2 * k + 3, 2 * k + 2) for k in range(n)], dry, "zaciek")
+    ground = lambda cx, cy: lambda a, b: (cx + a, cy + b * .8, .036)
+    blot(ground(x + .05, y - .62), .46, 8, red)
+    for i in range(16):  # krople prowadzą do drzwi
+        t = i / 15
+        blot(ground(x + .3 + 1.9 * t + rr.uniform(-.12, .12), y - .5 + 1.9 * t * t + rr.uniform(-.10, .10)), rr.uniform(.025, .075), 20 + i, dry if i % 3 else red)
+
+
 def villa():
     """Wielka willa na wschodzie. Fasada od południa, reszta tylko jako bryła."""
     w, r = plaster((0.36, 0.33, 0.28), wear=.68), lambda a: tiles((0.105, 0.062, 0.042), a)
@@ -653,6 +685,7 @@ def villa():
             p = s.p(u, o, 0); lathe(p, [(.32, 0), (.32, .25), (.22, .35), (.2, 3.6), (.32, 3.8), (.32, 4.0)], tr, 12); cc(p[0], p[1], .35)
     s.box(d - 2.8, d + 2.8, 0, 2.5, 4.0, 4.35, tr); railing(s.p(d - 2.7, 2.4, 4.35), s.p(d + 2.7, 2.4, 4.35), 1.0); s.box(d - 2.8, d + 2.8, 0, 2.7, -.05, .03, tr)
     s.lantern(d - 1.5, 2.8, True, SODIUM, 260); s.lantern(d + 1.5, 2.8, True, SODIUM, 260, True)
+    warning(*s.p(d - 2.2, 2.0, 0)[:2], .205)
     for px in (1091, 1125):  # brama na podjazd
         x, y = P2(px, 378)
         box((x, y, 0), (.7, .7, 2.6), tr); lathe((x, y, 2.6), [(.5, 0), (.5, .12), (.3, .2), (.32, .5), (.02, .75)], tr, 12, smooth=False); cr(x - .35, y - .35, x + .35, y + .35)

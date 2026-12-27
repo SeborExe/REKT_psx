@@ -91,7 +91,7 @@ def fireplace(w=1.5, h=1.15, lit=True, brick=(0.19, 0.075, 0.05), top=2.7):
                 mid = x * w + lean * t * t
                 v.co.x = mid + (v.co.x - mid) * (.75, 1.1, .8, .42, .04)[j // 8]
             q.lightgroup, q.visible_shadow = "flicker", False
-        lamp((0, -.62, .55), FIRE, 60, .16, True)
+        lamp((0, -.62, .55), FIRE, 46, .16, True)
     else:
         heap((0, -.27, .05), w * .3, .10, flat((0.06, 0.058, 0.055), .95, .8, .4), 3, .5)
 
@@ -154,25 +154,31 @@ def chandelier(z, n=6, r=.55, power=70):
         x, y = r * math.cos(a), r * math.sin(a)
         rod((0, 0, z + .02), (x, y, z + .02), .010, ir, 6); lathe((x, y, z + .04), [(.045, 0), (.05, .012), (.02, .016)], ir, 10)
         lathe((x, y, z + .055), [(.015, 0), (.014, .09)], flat((0.55, 0.50, 0.38), .5), 8)
-        lathe((x, y, z + .15), [(.003, 0), (.010, .016), (.006, .036), (.001, .052)], glow((1.0, 0.66, 0.28), 30.0), 8).visible_shadow = False
-    lamp((0, 0, z + .26), LAMP, power, .35)
+        if power:
+            lathe((x, y, z + .15), [(.003, 0), (.010, .016), (.006, .036), (.001, .052)], glow((1.0, 0.66, 0.28), 30.0), 8).visible_shadow = False
+    if power:
+        lamp((0, 0, z + .26), LAMP, power, .35)
 
 
 def hanging_lamp(x, y, z, top, power):
     rod((x, y, z + .3), (x, y, top), .008, IRON(), 6)
     lathe((x, y, z + .16), [(.22, 0), (.17, .05), (.05, .11), (.025, .14)], metal((0.045, 0.06, 0.05), .7, .5), 18)
-    lathe((x, y, z + .02), [(.03, 0), (.05, .04), (.045, .10), (.03, .16)], glow((1.0, 0.62, 0.26), 9.0), 12).visible_shadow = False
+    lathe((x, y, z + .02), [(.03, 0), (.05, .04), (.045, .10), (.03, .16)], glow((1.0, 0.62, 0.26), 9.0) if power else kit.glass(), 12).visible_shadow = False
     lathe((x, y, z - .06), [(.04, 0), (.055, .03), (.03, .08)], BRASS(), 12)
-    lamp((x, y, z), LAMP, power, .07)
+    if power:
+        lamp((x, y, z), LAMP, power, .07)
 
 
-def candles(pts, power=0.0, seed=1):
+def candles(pts, power=0.0, seed=1, lit=99):
+    """lit: ile pierwszych się pali, reszta zgasła."""
     rr, wax = random.Random(seed), flat((0.52, 0.47, 0.35), .5)
-    for x, y, z in pts:
+    for i, (x, y, z) in enumerate(pts):
         h = rr.uniform(.05, .20)
         lathe((x, y, z), [(.035, 0), (.026, .008), (.020, .012), (.018, h), (.006, h + .002)], wax, 10)
-        lathe((x, y, z + h + .006), [(.003, 0), (.010, .016), (.006, .036), (.001, .052)], glow((1.0, 0.66, 0.28), 30.0), 8).visible_shadow = False
-    if power:
+        if i < lit:
+            lathe((x, y, z + h + .006), [(.003, 0), (.010, .016), (.006, .036), (.001, .052)], glow((1.0, 0.66, 0.28), 30.0), 8).visible_shadow = False
+    pts = pts[:lit]
+    if power and pts:
         n = len(pts)
         lamp((sum(p[0] for p in pts) / n, sum(p[1] for p in pts) / n, max(p[2] for p in pts) + .32), LAMP, power, .12)
 
@@ -246,7 +252,7 @@ def chata():
     rooms.bed(x0 + .06, y1 - 1.02); block(x0, y1 - 1.12, x0 + 2.1, y1)
     # biurko w północno-wschodnim rogu
     placed(2.05, y1 - .36, 0, table_set, 1.45, .62); block(1.25, y1 - .74, x1, y1)
-    oil_lamp(2.55, y1 - .22, .76, 24)
+    oil_lamp(2.55, y1 - .22, .76, 22)
     paper(1.95, y1 - .40, .76, 8); paper(2.12, y1 - .34, .763, -14); paper(1.70, y1 - .30, .76, 31)
     bottle(1.45, y1 - .18, .76); bottle(1.55, y1 - .12, .76, (0.03, 0.018, 0.01)); plate(2.3, y1 - .50, .76)
     for i in range(3):
@@ -291,8 +297,8 @@ def chata():
         x = -2.55 + i * .30
         q = lathe((x, 1.95, 1.84), [(.004, 0), (.035, .02), (.018, .06), (.045, .16), (.04, .24), (.012, .33), (.004, .35)], flat((0.13, 0.085, 0.04), .35, .4, .6), 10)
         q.scale = (.55, 1.25, 1.0)
-    hanging_lamp(-.3, -.35, 1.95, h, 62)
-    return dict(offset=(60, -150, 0), map=(556, 632), ambient=(0.045, 0.037, 0.028), fire=False, solid=list(SOLID), start=(-2.2, -.75), cameras={
+    hanging_lamp(-.3, -.35, 1.95, h, 0)
+    return dict(offset=(60, -150, 0), map=(556, 632), ambient=(0.024, 0.020, 0.016), fire=False, solid=list(SOLID), start=(-2.2, -.75), cameras={
         "chata_wejscie": cam((2.55, 1.35, 2.22), (-1.35, -.75, .62), 62, (x0, y0, .55, y1)),
         "chata_biurko": cam((-2.55, -1.75, 2.24), (1.55, .80, .72), 56, (.55, y0, x1, y1))})
 
@@ -402,7 +408,7 @@ def decay(s, h):
     for x, y, r in ((-2.6, 1.5, .55), (1.75, 1.75, .42), (-1.3, -.7, .36), (2.1, -1.6, .45)):
         pts = [(x + r * (1 + .25 * math.sin(3 * a + x) + .12 * math.sin(7 * a)) * math.cos(a), y + r * .75 * (1 + .2 * math.sin(2 * a + y)) * math.sin(a), .017) for a in (2 * math.pi * i / 30 for i in range(30))]
         mesh([(x, y, .018)] + pts, [(0, i + 1, (i + 1) % 30 + 1) for i in range(30)], black, "maz")
-    lamp((.15, .42, 1.02), (1.0, 0.52, 0.18), 13, .05, export=False)
+    lamp((.15, .42, 1.02), (1.0, 0.52, 0.18), 7, .05, export=False)
     for o in set(bpy.data.objects) - before:
         o["stan"] = 1
 
@@ -422,7 +428,7 @@ def dom():
     # stół po przerwanej kolacji
     placed(.15, .35, 0, table_set, 1.9, 1.0); block(-.85, -.20, 1.15, .90)
     before = set(bpy.data.objects)
-    oil_lamp(.15, .42, .76, 34)
+    oil_lamp(.15, .42, .76, 13)
     for o in set(bpy.data.objects) - before:
         if o.type == "LIGHT":
             o["stan"] = 0  # gdy dom gnije, lampa ledwo się tli
@@ -463,7 +469,7 @@ def dom():
     sweep([s.N.p(*q) for q in ((-.45, .085, 1.54), (-.40, .075, 1.42), (-.36, .07, 1.20), (-.41, .07, 1.02), (-.49, .07, 1.00), (-.54, .07, 1.14), (-.51, .075, 1.36), (-.46, .085, 1.535))], .022, .012, tan, (0, 1, 0))
     sweep([s.N.p(*q) for q in ((-.44, .09, 1.54), (-.33, .08, 1.44), (-.31, .08, .90), (-.33, .08, .74))], .018, .010, tan, (0, 1, 0)); lathe(s.N.p(-.33, .08, .68), [(.022, 0), (.026, .02), (.012, .06)], BRASS(), 10)
     decay(s, h)
-    return dict(offset=(120, -150, 0), map=(638, 742), ambient=(0.050, 0.038, 0.028), fire=True, solid=list(SOLID), start=(-1.6, 2.2), cameras={
+    return dict(offset=(120, -150, 0), map=(638, 742), ambient=(0.026, 0.020, 0.016), fire=True, solid=list(SOLID), start=(-1.6, 2.2), cameras={
         "dom_wejscie": cam((2.35, -2.35, 2.36), (-1.55, 1.35, .72), 60, (x0, .60, 1.35, y1)),
         "dom_schody": cam((-3.25, 2.30, 2.40), (2.00, -.75, .75), 56, (1.20, y0, x1, y1)),
         "dom_kominek": cam((1.75, 2.40, 2.42), (-1.35, -1.45, .65), 58, (x0, y0, 1.20, .60)),
@@ -480,7 +486,7 @@ def pokoj():
     rooms.window(s.E, .15, 1.0, .9, 1.05, (0.12, 0.075, 0.03)); lamp((x1 - .32, .15, 1.55), COLD, 10, .3)
     placed(x1 - .06, y1 - .02, 180, lambda: rooms.bed(0, 0)); block(x1 - 2.16, y1 - 1.12, x1, y1)
     placed(-1.55, y1 - .34, 0, table_set, 1.3, .58); block(-2.3, y1 - .72, -.85, y1)
-    oil_lamp(-2.0, y1 - .22, .76, 26)
+    oil_lamp(-2.0, y1 - .22, .76, 20)
     paper(-1.55, y1 - .40, .76, -6); paper(-1.35, y1 - .30, .763, 17); box((-1.12, y1 - .32, .76), (.22, .16, .03), flat((0.05, 0.03, 0.02), .7), 12)
     rooms.chair(-1.55, y1 - .98, 186); block(-1.78, y1 - 1.22, -1.32, y1 - .7)
     # ściana nad biurkiem: plan wyrobisk, kreski i zdjęcie
@@ -505,8 +511,8 @@ def pokoj():
         paper(-.9 + i * .33, .25 - .28 * math.sin(i * 1.7), .012 + i * .001, 37 * i, .10, .13)
     s.S.box(-1.9, -1.1, 0, .03, 1.62, 1.74, timber(OAK, "x"))
     curtain(s.S, -1.78, -1.38, .72, 1.66, cloth((0.055, 0.062, 0.035)), 3, .12)
-    hanging_lamp(1.0, -.55, 1.86, h, 36)
-    return dict(offset=(180, -150, 0), map=(638, 752), ambient=(0.042, 0.038, 0.036), fire=False, solid=list(SOLID), start=(-1.8, -1.0), cameras={
+    hanging_lamp(1.0, -.55, 1.86, h, 0)
+    return dict(offset=(180, -150, 0), map=(638, 752), ambient=(0.022, 0.021, 0.021), fire=False, solid=list(SOLID), start=(-1.8, -1.0), cameras={
         "pokoj_drzwi": cam((2.15, .70, 2.12), (-1.35, -.55, .60), 62, (x0, y0, .1, .55)),
         "pokoj_okno": cam((-2.20, -1.60, 2.14), (.95, .85, .55), 60, (.1, y0, x1, y1)),
         "pokoj_biurko": cam((.45, -.75, 2.08), (-1.45, 1.60, .82), 52, (x0, .55, .1, y1))})
@@ -624,14 +630,14 @@ def sklep():
     s.S.box(1.6, 3.2, 0, .012, 1.25, 1.95, flat((0.045, 0.052, 0.048), .85)); chalk = flat((0.42, 0.42, 0.38), .9)
     for i, t in enumerate(("ŚLEDZIE 12", "SÓL  BRAK", "MIĘSO  BRAK")):
         s.S.text(t, 2.4, 1.78 - i * .20, .13, chalk, .016)
-    hanging_lamp(-1.9, -1.75, 2.10, h, 70); hanging_lamp(2.5, .9, 2.05, h, 62)
-    return dict(offset=(240, -150, 0), map=(747, 786), ambient=(0.040, 0.037, 0.028), fire=False, solid=list(SOLID), start=(-3.2, 0), cameras={
+    hanging_lamp(-1.9, -1.75, 2.10, h, 40); hanging_lamp(2.5, .9, 2.05, h, 0)
+    return dict(offset=(240, -150, 0), map=(747, 786), ambient=(0.022, 0.020, 0.016), fire=False, solid=list(SOLID), start=(-3.2, 0), cameras={
         "sklep_drzwi": cam((.55, -2.55, 2.45), (-2.75, .35, .62), 60, (x0, -1.05, -1.75, y1)),
         "sklep_mieso": cam((-3.55, -1.30, 2.42), (.10, 1.35, .82), 58, (-1.75, -1.05, .95, y1)),
         "sklep_srodek": cam((-3.65, 1.25, 2.50), (-.10, -1.90, .40), 60, (x0, y0, x1, -1.05)),
         "sklep_lada": cam((3.45, -2.60, 2.48), (1.95, 1.05, .78), 60, (.95, -1.05, x1, y1)),
-        "sklep_zaplecze": dict(pos=(.75, -1.98, 1.42), at=(4.0, -2.38, 1.16), fov=48, zone=[], hold=[], fill=[((2.3, -1.15, 2.35), (1.0, 0.66, 0.36), 46)]),
-        "sklep_zaplecze_po": dict(pos=(.75, -1.98, 1.42), at=(4.0, -2.38, 1.16), fov=48, zone=[], hold=[], fill=[((2.3, -1.15, 2.35), (1.0, 0.66, 0.36), 46)], stan=1),
+        "sklep_zaplecze": dict(pos=(.75, -1.98, 1.42), at=(4.0, -2.38, 1.16), fov=48, zone=[], hold=[], fill=[((2.3, -1.15, 2.35), (1.0, 0.66, 0.36), 24)]),
+        "sklep_zaplecze_po": dict(pos=(.75, -1.98, 1.42), at=(4.0, -2.38, 1.16), fov=48, zone=[], hold=[], fill=[((2.3, -1.15, 2.35), (1.0, 0.66, 0.36), 24)], stan=1),
         "sklep_srodek_po": dict(cam((-3.65, 1.25, 2.50), (-.10, -1.90, .40), 60), stan=1)})
 
 
@@ -681,7 +687,7 @@ def burmistrz():
     mesh([s.N.p(.40 + .092 * math.cos(math.pi * i / 10), .551, 2.44 + .135 * math.sin(math.pi * i / 10)) for i in range(20)], [tuple(range(20))], skin, "twarz")
     for a, b in ((-.12, -.03), (-.09, .05), (-.05, -.05)):  # zdrapane oczy
         s.N.beam(.40 + a, 2.47 + b, .54 + a * .3, 2.47 - b * .6, .022, flat((0.30, 0.27, 0.21), .9), .552)
-    rooms.candle(-.55, y1 - .30, 1.61, .13, 10); rooms.candle(1.35, y1 - .30, 1.61, .10, 10)
+    rooms.candle(-.55, y1 - .30, 1.61, .13, 8); rooms.candle(1.35, y1 - .30, 1.61, .10, 0)
     # dywan, fotele i kanapa wokół kominka
     rug(.4, .95, 3.4, 2.3, (0.10, 0.022, 0.026))
     placed(-1.45, 1.35, 62, rooms.armchair, 0, 0, 0); block(-1.90, .92, -1.0, 1.80)
@@ -692,7 +698,7 @@ def burmistrz():
     # biblioteka na zachodniej ścianie i biurko
     placed(x0, -.05, 90, lambda: rooms.bookcase(-1.75, 0, 0, 2.5, .34, 21)); placed(x0, -.05, 90, lambda: rooms.bookcase(.0, 1.75, 0, 2.5, .34, 22)); block(x0, -1.9, x0 + .42, 1.75)
     placed(-3.05, -2.35, 180, table_set, 1.7, .80, .78); block(-3.95, -2.80, -2.15, -1.92)
-    box((-3.05, -2.30, .78), (.62, .42, .006), flat((0.03, 0.055, 0.035), .8), 0); paper(-3.05, -2.28, .787, 5); paper(-2.86, -2.35, .79, -12); oil_lamp(-3.70, -2.42, .78, 30, 1.1)
+    box((-3.05, -2.30, .78), (.62, .42, .006), flat((0.03, 0.055, 0.035), .8), 0); paper(-3.05, -2.28, .787, 5); paper(-2.86, -2.35, .79, -12); oil_lamp(-3.70, -2.42, .78, 13, 1.1)
     for i in range(4):
         box((-2.42, -2.42, .78 + i * .045), (.26, .19, .043), flat(((0.05, 0.06, 0.09), (0.13, 0.03, 0.025), (0.16, 0.10, 0.045), (0.035, 0.06, 0.045))[i], .7), 11 * i - 14)
     rooms.chair(-3.05, -2.95, 0); block(-3.3, y0, -2.8, -2.75)
@@ -724,13 +730,13 @@ def burmistrz():
         sweep(p, .035, .008, lf)
     s.E.box(1.25, 2.05, 0, .03, 1.62, 1.74, timber(OAK, "y")); curtain(s.E, 1.35, 1.75, .70, 1.68, cloth((0.035, 0.032, 0.034)), 3, .12)
     blood(3.2, -.9, .42, 3); smear((3.2, -.9), (4.6, .25), .34, 7); blood(-2.0, -.9, .30, 6)
-    placed(.4, -1.25, 0, chandelier, 2.35, 8, .62, 95); placed(3.3, 1.2, 0, chandelier, 2.45, 5, .40, 40)
-    return dict(offset=(0, -210, 0), map=(500, 455), ambient=(0.052, 0.036, 0.028), fire=True, solid=list(SOLID), start=(4.25, .35), cameras={
+    placed(.4, -1.25, 0, chandelier, 2.35, 8, .62, 0); placed(3.3, 1.2, 0, chandelier, 2.45, 5, .40, 0)
+    return dict(offset=(0, -210, 0), map=(500, 455), ambient=(0.026, 0.019, 0.016), fire=True, solid=list(SOLID), start=(4.25, .35), cameras={
         "burm_drzwi": cam((1.90, -3.05, 2.80), (3.85, -.35, .60), 66, (2.20, y0, x1, y1)),
         "burm_kominek": cam((3.70, -1.35, 2.75), (-.35, 1.55, .75), 56, (-2.2, -.42, 2.20, y1)),
         "burm_zegar": cam((2.70, .30, 2.65), (-.95, -2.45, .80), 54, (-1.85, y0, 2.20, -.42)),
         "burm_biurko": cam((-.75, 1.55, 2.70), (-3.75, -1.95, .70), 58, (x0, y0, -1.85, -.42)),
-        "burm_schody": cam((-.95, -2.60, 2.70), (-3.75, 1.70, .85), 56, (x0, -.42, -2.2, y1)) | dict(fill=[((-2.75, .75, 2.25), (1.0, .66, .36), 55)]),
+        "burm_schody": cam((-.95, -2.60, 2.70), (-3.75, 1.70, .85), 56, (x0, -.42, -2.2, y1)) | dict(fill=[((-2.75, .75, 2.25), (1.0, .66, .36), 16)]),
         "burm_cyferblat": dict(pos=(-.18, -1.75, 1.78), at=(-.62, -3.05, 1.62), fov=44, zone=[], hold=[])})
 
 
@@ -826,7 +832,7 @@ def kosciol():
     bx(3.95, -2.9, 0, x1, 2.9, .012, kit.slabs((0.20, 0.19, 0.18), .8, .5))
     bx(4.9, -1.10, .0, 5.70, 1.10, .16, mar); bx(5.0, -.95, .16, 5.60, .95, .96, mar); bx(4.93, -1.05, .96, 5.67, 1.05, 1.06, mar); block(4.86, -1.14, 5.74, 1.14)
     bx(4.90, -.55, 1.062, 5.70, .55, 1.07, cloth((0.40, 0.38, 0.33))); bx(4.905, -.55, .55, 4.925, .55, 1.066, cloth((0.40, 0.38, 0.33)))
-    candles([(5.15 + .12 * math.sin(i * 2.1), -.88 + i * .11 + (.55 if i > 4 else 0), 1.06) for i in range(12)], 30, 4)
+    candles([(5.15 + .12 * math.sin(i * 2.1), -.88 + i * .11 + (.55 if i > 4 else 0), 1.06) for i in range(12)], 18, 4, 5)
     blood(5.3, .05, .26, 5, 1.073); smear((3.2, .1), (4.7, .3), .4, 9)
     # krzyż z mięsa, taki sam jak na wyspie, tylko mniejszy
     wd = timber((0.075, 0.042, 0.022), "z")
@@ -846,16 +852,16 @@ def kosciol():
     ir = IRON()
     for x, y in ((4.35, -2.2), (6.9, 2.35)):
         rod((x, y, 0), (x, y, 1.25), .02, ir); lathe((x, y, 0), [(.2, 0), (.18, .03), (.03, .06)], ir, 14); lathe((x, y, 1.25), [(.24, 0), (.25, .02), (.02, .02)], ir, 16)
-        candles([(x + .17 * math.cos(i * 1.26), y + .17 * math.sin(i * 1.26), 1.27) for i in range(5)], 40, int(x)); block(x - .24, y - .24, x + .24, y + .24)
+        candles([(x + .17 * math.cos(i * 1.26), y + .17 * math.sin(i * 1.26), 1.27) for i in range(5)], 20, int(x), 2 if x < 5 else 0); block(x - .24, y - .24, x + .24, y + .24)
     # znicze przy wejściu i stolik z księgą
     placed(-7.0, 2.6, 180, table_set, .9, .55, .82); block(-7.5, 2.26, -6.5, 2.94); box((-7.0, 2.6, .82), (.40, .28, .05), flat((0.06, 0.03, 0.025), .6), 6); paper(-7.09, 2.6, .872, 6, .18, .26); paper(-6.90, 2.6, .872, 6, .18, .26)
-    candles([(-7.32, 2.55, .82), (-7.30, 2.70, .82), (-6.68, 2.68, .82)], 22, 7)
-    candles([(-3.1 + .16 * i, -4.05 + .10 * (i % 2), .0) for i in range(9)], 26, 9); candles([(2.75 + .14 * i, 4.05 - .12 * (i % 3), .0) for i in range(8)], 26, 10); block(2.5, 3.55, 3.9, y1)
-    placed(-2.68, 0, 0, chandelier, 3.6, 8, .8, 58); placed(2.68, 0, 0, chandelier, 3.6, 8, .8, 58)
+    candles([(-7.32, 2.55, .82), (-7.30, 2.70, .82), (-6.68, 2.68, .82)], 8, 7, 1)
+    candles([(-3.1 + .16 * i, -4.05 + .10 * (i % 2), .0) for i in range(9)], 11, 9, 3); candles([(2.75 + .14 * i, 4.05 - .12 * (i % 3), .0) for i in range(8)], 9, 10, 2); block(2.5, 3.55, 3.9, y1)
+    placed(-2.68, 0, 0, chandelier, 3.6, 8, .8, 0); placed(2.68, 0, 0, chandelier, 3.6, 8, .8, 0)
     # worki i skrzynie, którymi zastawiono boczne drzwi
     kit.crate(6.9, -3.75, 0, .80, 8); kit.crate(6.05, -3.85, 0, .66, -10); block(5.65, y0, x1, -3.25)
     kit.sack(7.2, 3.7, 0, 30); kit.sack(6.6, 3.85, 0, -10); kit.sack(6.9, 3.78, .25, 60); block(6.1, 3.35, x1, y1)
-    return dict(offset=(60, -220, 0), map=(855, 520), ambient=(0.036, 0.033, 0.040), fire=False, solid=list(SOLID), start=(-7.2, 0), cameras={
+    return dict(offset=(60, -220, 0), map=(855, 520), ambient=(0.021, 0.020, 0.026), fire=False, solid=list(SOLID), start=(-7.2, 0), cameras={
         "kosciol_wrota": cam((-3.75, -3.30, 3.60), (-6.90, .55, .85), 60, (x0, -2.85, -5.0, 2.85)),
         "kosciol_nawa": cam((-7.55, 1.25, 3.70), (-1.20, -.35, .95), 54, (-5.0, -2.85, -1.35, 2.85), (2.9, y0, 4.1, -3.35)),
         "kosciol_lawki": cam((-1.75, 1.95, 3.70), (1.55, -.75, .55), 62, (-1.35, -2.85, 3.1, 2.85), (2.3, y0, 2.9, -2.85), (2.9, -3.35, 5.65, -2.85), (4.1, y0, 5.65, -3.35)),
@@ -1098,7 +1104,7 @@ def stodola():
         kit.sack(-.55, -.32, .25, 15, .8); kit.crate(.45, -.33, .25, .38, 6)
         metal_ = metal((0.13, 0.13, 0.14), .62, .4)
         bx(.62, -d - .06, z, .80, -.22, z + .10, metal_); bx(.60, -d - .10, z + .02, .82, -d - .06, z + .15, metal_); rod((.55, -d - .13, z + .06), (.87, -d - .13, z + .06), .010, metal_)
-        oil_lamp(-.74, -.28, z, 20, .9)
+        oil_lamp(-.74, -.28, z, 0, .9)
         tin(-.50, -.14, z, .055, .12, (0.16, 0.10, 0.05)); tin(-.38, -.12, z, .045, .09, (0.10, 0.12, 0.11)); jar(.28, -.13, z, .055, .15, flat((0.20, 0.13, 0.04), .6))
         paper(.38, -.40, z + .004, 14); heap((-.15, -.13, z), .10, .035, salt(), 4)
         shelf(1.7, 1.52, .22, timber((0.105, 0.066, 0.038), "x"))
@@ -1145,11 +1151,11 @@ def stodola():
     scatter(lambda r_: ((r_.gauss(-2.2, .7), r_.gauss(-.3, 1.4), .002), (0, 0, 1)), 1300, 41, .20, .008)
     # światło
     moon_window(s.N, -2.95, 1.35); moon_window(s.N, .95, 1.75, .8, .9, 26); moon_window(s.W, 2.0, 1.35, .7, .8, 9); moon_window(s.E, -2.05, 1.55, .8, .9, 22)
-    hanging_lamp(-.35, .55, 2.32, h, 120); lamp((2.6, 1.9, 2.9), (0.42, 0.58, 1.0), 14, .5)
-    return dict(offset=(180, -220, 0), map=(630, 312), ambient=(0.034, 0.033, 0.030), fire=False, solid=list(SOLID), start=(0, -2.6), cameras={
-        "stod_wrota": dict(cam((1.75, 2.55, 2.75), (-.35, -2.35, .75), 62, (lx + .1, y0, x1, -.75)), fill=[((.6, -.9, 2.7), (1.0, .76, .50), 30)]),
+    hanging_lamp(-.35, .55, 2.32, h, 32); lamp((2.6, 1.9, 2.9), (0.42, 0.58, 1.0), 14, .5)
+    return dict(offset=(180, -220, 0), map=(630, 312), ambient=(0.020, 0.020, 0.020), fire=False, solid=list(SOLID), start=(0, -2.6), cameras={
+        "stod_wrota": dict(cam((1.75, 2.55, 2.75), (-.35, -2.35, .75), 62, (lx + .1, y0, x1, -.75)), fill=[((.6, -.9, 2.7), (1.0, .76, .50), 9)]),
         "stod_srodek": cam((-1.05, -3.05, 2.60), (1.15, 1.75, 1.05), 64, (lx + .1, -.75, x1, y1)),
-        "stod_warsztat": dict(cam((-2.45, -3.10, 2.12), (-3.45, .85, .72), 66, (x0, y0, lx + .1, y1)), fill=[((-2.7, -2.5, 2.2), (.9, .80, .66), 12)])})
+        "stod_warsztat": dict(cam((-2.45, -3.10, 2.12), (-3.45, .85, .72), 66, (x0, y0, lx + .1, y1)), fill=[((-2.7, -2.5, 2.2), (.9, .80, .66), 5)])})
 
 
 ROOMS = {"chata": chata, "dom": dom, "pokoj": pokoj, "sklep": sklep, "burmistrz": burmistrz, "kosciol": kosciol, "stodola": stodola}

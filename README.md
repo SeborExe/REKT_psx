@@ -4,6 +4,8 @@ Survival horror w stylu Resident Evil 2 (1998) i Silent Hill (1999). Gracz przyp
 
 Gra obejmuje całe Salt Town z zewnątrz, odtworzone z mapy oryginalnego REKT z Minecrafta: 17 lokacji, plac z fontanną, park, altanka, pola, mostek i wyspa, na którą pływa się łódką. Do kilku budynków można wejść, reszta otworzy się w następnych etapach.
 
+Wersja 2.7 dodaje latarkę i mrok. Latarka jest przypięta na prawej piersi bohatera i świeci tam, gdzie on stoi przodem. Jej snop oświetla prerenderowane tła, meble i ściany rzucają w nim cienie, a potwory rzucają cienie na ściany. Klawisz T (na padzie R3) ją gasi i zapala. We wszystkich wnętrzach zgasła większość lamp i świec. Przed willą wisi zakrwawiona kartka z ostrzeżeniem.
+
 Wersja 2.6 powiększa parter wielkiej willi (numer 17). Od wejścia widać duże schody pod witrażem, zastawione barykadą, a za nimi, pod galerią, są zamknięte drzwi do piwnicy. Na prawo prowadzi korytarz do pokoju z kominkiem, na lewo jest biblioteka, a z obu wychodzi się do długiej jadalni. Cały parter jest jednym wnętrzem i chodzi się po nim bez ekranu drzwi, a po bokach są drzwi zamknięte. Niemy stoi w bibliotece i może iść za bohaterem przez cały budynek. W jadalni chodzi jeden zombie. Zwłoki w bibliotece i przy kominku nie wstają same, budzi je dopiero wołanie Niemego.
 
 Niemy zasłania sobie oczy i usta cudzymi rękami. Stoi bez ruchu, dopóki bohater patrzy w jego stronę, a gdy się odwróci, podchodzi i staje tuż za nim, ale nie wychodzi z budynku. Zwykły marsz go nie drażni. Bieg, strzał albo cios sprawiają, że odrywa ręce od twarzy, zwołuje potwory i atakuje, a za drzwiami uspokaja się i wraca na miejsce. Model, animacje i dźwięki są własne (`tools/blender/mute.py`).
@@ -58,7 +60,7 @@ Wersja 0.4 poprawiła wygląd i walkę: nowe drzewa i altanka, chód i bieg z na
 
 ### Najprościej: gotowy plik, bez Godota
 
-1. Weź plik `REKT-demo-2.6-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`.
+1. Weź plik `REKT-demo-2.7-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`.
 2. Windows może pokazać niebieskie okno „System Windows ochronił ten komputer”, bo plik nie jest podpisany cyfrowo. Kliknij **Więcej informacji**, a potem **Uruchom mimo to**.
 
 ### Z kodu źródłowego, w Godocie
@@ -84,6 +86,7 @@ Godot jest darmowy i nie ma instalatora.
 | R | przeładowanie |
 | F | następna broń |
 | 1, 2, 3, 4, 5, 6, 7 | nóż, rewolwer, dwururka, metalowa rura, strzelba myśliwska, siekiera, koktajl Mołotowa |
+| T | latarka |
 | M | mapa miasteczka |
 | Tab | ekwipunek |
 | Esc | pauza |
@@ -102,6 +105,7 @@ Pad (nazwy jak na DualSense):
 | Options, panel dotykowy | ekwipunek |
 | Create | pauza |
 | R1, L1, L2 | przeładowanie, zmiana broni, zwrot w tył |
+| R3 (wciśnięta prawa gałka) | latarka |
 
 Gdy zombie chwyci, szybko naciskaj klawisze ruchu, żeby się wyrwać. W **Opcjach** można włączyć sterowanie nowoczesne (ruch względem kamery), wyłączyć filtr CRT i zmienić ostrość postaci.
 
@@ -153,7 +157,7 @@ Droga do końca dema:
 - Plecak stoi w salonie burmistrza pod schodami, między regałem a kratą.
 - Antidotum stoi na parapecie w pokoju brata, na półce z puszkami w save roomie i w chrzcielnicy zaraz za drzwiami kościoła. W stodole i w kościele jest też lekarstwo, które leczy i rany, i truciznę.
 - Strzelba myśliwska stoi przy kominku burmistrza, a naboje do niej są też za książkami w jego salonie i na ścieżce w polu pszenicy.
-- Willa jest otwarta i do ukończenia dema nie jest potrzebna. W holu, obok telefonu, leży zeszyt gospodyni, na stole w bibliotece są naboje do rewolweru, a w kredensie w jadalni naboje do dwururki. Kto się nie spieszy, ten nie obudzi Niemego.
+- Willa jest otwarta i do ukończenia dema nie jest potrzebna. Kartkę na kolumnie przed wejściem warto przeczytać, zanim się wejdzie. W holu, obok telefonu, leży zeszyt gospodyni, na stole w bibliotece są naboje do rewolweru, a w kredensie w jadalni naboje do dwururki. Kto się nie spieszy, ten nie obudzi Niemego.
 - Zegar stoi w salonie burmistrza. Trzeba ustawić godzinę, o której wszystko stanęło. Pokazuje ją ratusz: 3:07.
 - W kościele płyta jest za ołtarzem. Podniesiesz ją, gdy w promieniu czterech metrów nikt nie stoi. Zombie można odciągnąć między ławki i obiec.
 - Pod kościołem idź w stronę świec. Medalion stoi na kamieniu w ostatnim pomieszczeniu. Drabiną można wrócić na górę.
@@ -248,6 +252,7 @@ godot --headless --path . --fixed-fps 30 res://tests/grime.tscn      # krew na u
 godot --headless --path . --fixed-fps 30 res://tests/lying.tscn      # siedem rodzajów ciosów w leżących i wstających: nikt nie przeskakuje na nogi
 godot --headless --path . --fixed-fps 30 res://tests/footprints.tscn # krwawe ślady: ile ich jest, jak słabną i kiedy znikają
 godot --headless --path . --fixed-fps 30 res://tests/mute.tscn       # Niemy: kiedy stoi, kiedy idzie i co go budzi
+godot --headless --path . --fixed-fps 60 res://tests/torch.tscn      # latarka: gdzie jest, dokąd świeci, ściany i komplet map do każdego ujęcia
 godot --headless --path . --fixed-fps 30 res://tests/poison.tscn     # trucizna, antidotum, trzymanie się za brzuch i plecak
 godot --headless --path . --fixed-fps 30 res://tests/molotov.tscn    # łączenie przedmiotów, rzut, płonący przeciwnicy i ogień na ziemi
 godot --headless --path . --fixed-fps 30 res://tests/console.tscn    # wpisuje polecenia w konsoli i sprawdza skutki
