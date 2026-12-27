@@ -431,12 +431,13 @@ def develop(rgb, z, eye, look, fov, density):
         x, y = ww / 2 + q.x / d * k, hh / 2 - q.y / d * k
         xi, yi = int(np.clip(x, 0, ww - 1)), int(np.clip(y, 0, hh - 1))
         near = z[max(0, yi - 2):yi + 3, max(0, xi - 2):xi + 3]
-        if not (-60 < x < ww + 60 and -60 < y < hh + 60) or near.max() < d - .6:
+        out_by = max(-x, x - ww, -y, y - hh, 0)  # lampa poza kadrem przygasa stopniowo, inaczej jej poświata znikałaby w jednej klatce
+        if out_by >= 200 or out_by == 0 and near.max() < d - .6:
             continue
         X, Y = np.meshgrid(np.arange(ww) - x, np.arange(hh) - y)
         r2 = X * X + Y * Y
         s1, s2 = max(4, .42 * k / d), max(13, 1.7 * k / d)
-        a = haze * math.exp(-d * density * .55) * power
+        a = haze * math.exp(-d * density * .55) * power * ease(1 - out_by / 200)
         out = out + (a * np.exp(-r2 / (2 * s1 * s1)) + a * .30 * np.exp(-np.sqrt(r2) / s2))[..., None].astype(np.float32) * np.array(color, np.float32)
     x = render.tonemap(out)
     blur = np.asarray(Image.fromarray((x * 255).astype(np.uint8)).resize((ww // 2, hh // 2), Image.BOX).resize((ww, hh), Image.BILINEAR), np.float32) / 255

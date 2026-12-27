@@ -1186,12 +1186,12 @@ func film(path: String, lines: Array) -> bool:
 	v.stream = load(path)
 	v.expand = true
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.position = Vector2(0, 26)
+	v.position = Vector2(0, 18)
 	v.size = Vector2(320, 180)
 	add_child(v)
-	var l := label(self, "", Rect2(10, 208, 300, 30), CREAM, HORIZONTAL_ALIGNMENT_CENTER, 13)
+	var l := label(self, "", Rect2(10, 199, 300, 38), CREAM, HORIZONTAL_ALIGNMENT_CENTER, 13)
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	var hint := label(self, Game.keys("{skip}: pomiń"), Rect2(200, 7, 110, 14), DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
+	var hint := label(self, Game.keys("{skip}: pomiń"), Rect2(200, 2, 110, 14), DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
 	var remind := 5.0
 	v.play()
 	await frame()
