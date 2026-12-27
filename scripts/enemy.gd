@@ -4,6 +4,8 @@ extends Actor
 
 const ROAM := 1.8
 const KNEES := 0.42      # w tej sekundzie upadku na twarz postać jest na kolanach
+const LIMBS := ["arm.L", "arm.R", "thigh.L", "thigh.R"]
+const HACKS := [2, 3]    # po tylu uderzeniach siekierą w leżącego coś odpada
 const SINK := 0.95       # tyle sekund opadałby ten, kogo cios zastał pod sam koniec wstawania
 
 var id := ""
@@ -29,6 +31,9 @@ var _alight: Array = []    # kości, z których biją płomienie
 var _sear := 0.0
 var _path: PackedVector2Array = []
 var _ponder := 0.0         # za ile sekund znów sprawdzi, którędy iść
+var _torn: Array[String] = []  # oderwane ręce i nogi
+var _bleed := 0.0
+var _hacks: int = HACKS.pick_random()  # za ile uderzeń siekiery odpadnie następna
 
 
 ## mode: "wander" krąży, "still" stoi, dopóki ktoś nie podejdzie, "feed" żeruje, a "lurk" leży i udaje martwego.
@@ -74,6 +79,20 @@ func stab(_direction: Vector3, _blunt := false) -> void:
 	pass
 
 
+## Siekierą w leżącego: at to miejsce, w które trafia ostrze. Co kilka uderzeń odpada ręka albo noga, która leży najbliżej, także martwemu.
+func hew(direction: Vector3, at: Vector3) -> void:
+	stab(direction, true)
+	Sfx.play_any("chop", 2)
+	_hacks -= 1
+	var limbs := _loose()
+	if _hacks > 0 or limbs.is_empty():
+		return
+	_hacks = HACKS.pick_random()
+	limbs.sort_custom(func(a: String, b: String) -> bool: return _stump(a).distance_squared_to(at) < _stump(b).distance_squared_to(at))
+	_tear(limbs[0], direction)
+	_maimed()
+
+
 func blast(_damage: float, _direction: Vector3, _force: float) -> void:
 	pass
 
@@ -117,6 +136,7 @@ func ignite(seconds: float, heat: float) -> void:
 
 ## Woła to świat co klatkę fizyki, bo każdy rodzaj przeciwnika ma własne _physics_process.
 func smoulder(delta: float) -> void:
+	_drip(delta)
 	if _flames == null:
 		return
 	burning = maxf(0.0, burning - delta * (2.0 if dead() else 1.0))  # na trupie ogień przygasa szybciej
@@ -299,6 +319,41 @@ func _way_to(goal: Vector3, delta: float) -> Vector3:
 
 func _clear_way(dist: float) -> bool:
 	return not test_move(global_transform, facing() * maxf(0.2, dist - 0.8))
+
+
+# ------------------------------------------------------- utrata ręki lub nogi ---
+## Co można mu teraz odrąbać. Pająk i kawał mięsa nie mają takich części.
+func _loose() -> Array:
+	return LIMBS.filter(func(l: String) -> bool: return l not in _torn and _parts.has("cut_" + l.replace(".", "_")))
+
+
+## Skutek odrąbania. Zombie prawie tego nie zauważa.
+func _maimed() -> void:
+	pass
+
+
+func _tear(limb: String, direction: Vector3) -> void:
+	_torn.append(limb)
+	_bleed = 2.6
+	var side := global_basis.x * (1.0 if limb.ends_with("L") else -1.0)
+	sever(limb, direction * randf_range(1.4, 2.6) + side * randf_range(0.3, 1.0) + Vector3.UP * randf_range(1.2, 2.4))
+	world.wound(_stump(limb), 22, direction)
+	Sfx.play("rip", 0.0, randf_range(0.9, 1.1))
+
+
+func _stump(limb: String) -> Vector3:
+	return bone_position(limb).lerp(bone_position(_next(limb)), 0.6)
+
+
+## Z kikuta przez chwilę jeszcze tryska.
+func _drip(delta: float) -> void:
+	if _bleed == 0.0:
+		return
+	var before := _bleed
+	_bleed = maxf(0.0, _bleed - delta)
+	if ceilf(before / 0.16) != ceilf(_bleed / 0.16):
+		var limb: String = _torn.back()
+		world.blood(_stump(limb), 3, (bone_position(_next(limb)) - bone_position(limb)).normalized())
 
 
 # ---------------------------------------------------------------- trafienia ---

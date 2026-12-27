@@ -1,7 +1,8 @@
 class_name Grime
 extends RefCounted
-## Krew na ubraniu bohatera. Każdy bryzg to plama w miejscu, które pamięta, skąd trysnęło: najpierw mokra i czerwona,
+## Krew na ubraniu, twarzy i rękach bohatera. Każdy bryzg to plama w miejscu, które pamięta, skąd trysnęło: najpierw mokra i czerwona,
 ## potem coraz ciemniejsza, aż zaschnie na brązowo. Sama już nie schodzi, więc po wielu walkach bohater jest cały brudny.
+## Twarz i ręce może opłukać w umywalce, a ubranie zostaje takie, jakie było.
 ## Plamy leżą w Game.grime, bo zapis gry i postać w ekwipunku też ich potrzebują, a maluje je shaders/character.gdshader.
 
 const MOST := 24        # tyle plam maluje shader, następne powiększają te, które już są
@@ -10,12 +11,16 @@ const REACH := 2.2      # z tak bliska krew trafionego dolatuje do bohatera
 const MERGE := 0.09     # tak blisko siebie dwie plamy zlewają się w jedną
 const BIGGEST := 0.20
 const FACE := 1.50      # powyżej tej wysokości, na twarzy, plamy są małe
+const CLOSE := 1.5      # z tak bliska krew trafia też na twarz i ręce
+const EDGE := 0.05      # tak daleko od skóry plama może się kończyć po myciu
 
 static var _fitted := {}  # siatka z pliku: ta sama siatka z zapamiętaną pozą spoczynkową
 
 var _actor: Actor
 var _skin := PackedVector3Array()     # wierzchołki ciała w pozie spoczynkowej
 var _normals := PackedVector3Array()
+var _face := PackedInt32Array()       # które z nich to twarz
+var _hands := PackedInt32Array()      # a które dłonie
 var _since := 1.0
 
 
@@ -26,12 +31,41 @@ func _init(actor: Actor) -> void:
 			var a := m.mesh.surface_get_arrays(0)
 			_skin = a[Mesh.ARRAY_VERTEX]
 			_normals = a[Mesh.ARRAY_NORMAL]
-		m.mesh = _fit(m.mesh)
+			_find_skin(m.skin, a)
+		m.mesh = _fit(m.mesh, 2.0 if m.name.get_slice("_", 0) in Game.WEAPONS else 0.0)
 	paint()
 
 
+## Twarz i dłonie poznaje po kościach, które nimi ruszają.
+func _find_skin(skin: Skin, a: Array) -> void:
+	var head := []
+	var palms := []
+	for b in skin.get_bind_count():
+		var i := skin.get_bind_bone(b)
+		var bone := String(skin.get_bind_name(b)) if i < 0 else _actor.skeleton.get_bone_name(i)
+		if bone == "head":
+			head.append(b)
+		elif bone.begins_with("hand"):
+			palms.append(b)
+	var bones: PackedInt32Array = a[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+	var per := bones.size() / _skin.size()
+	for v in _skin.size():
+		var on_head := 0.0
+		var on_hand := 0.0
+		for k in per:
+			var b := bones[v * per + k]
+			on_head += weights[v * per + k] if b in head else 0.0
+			on_hand += weights[v * per + k] if b in palms else 0.0
+		if on_head > 0.5 and _skin[v].y > FACE and _skin[v].y < 1.70 and _normals[v].z > 0.2:
+			_face.append(v)
+		elif on_hand > 0.6:
+			_hands.append(v)
+
+
 ## Dokłada do siatki położenie spoczynkowe każdego wierzchołka, bo inaczej plamy ślizgałyby się po ruszającym się ciele.
-static func _fit(mesh: Mesh) -> Mesh:
+## steady: 2 dla broni, której tekstura ma się trzymać kształtu.
+static func _fit(mesh: Mesh, steady: float) -> Mesh:
 	if _fitted.values().has(mesh):
 		return mesh
 	if not _fitted.has(mesh):
@@ -40,9 +74,9 @@ static func _fit(mesh: Mesh) -> Mesh:
 			var a := mesh.surface_get_arrays(i)
 			var rest := PackedFloat32Array()
 			for v: Vector3 in a[Mesh.ARRAY_VERTEX]:
-				rest.append_array([v.x, v.y, v.z])
+				rest.append_array([v.x, v.y, v.z, steady])
 			a[Mesh.ARRAY_CUSTOM0] = rest
-			var flags: int = Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+			var flags: int = Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
 			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, flags | (mesh.surface_get_format(i) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS))
 		_fitted[mesh] = out
 	return _fitted[mesh]
@@ -62,6 +96,11 @@ func splash(from: Vector3, amount: int, direction := Vector3.ZERO, green := fals
 	var side := _actor.global_basis.inverse() * (_actor.facing() if own else away.normalized())
 	for i in 1 + int(power * 3.0):
 		_add(_spot(side, clampf(from.y + randf_range(-0.45, 0.25), 0.25, 1.68)), randf_range(0.05, 0.075) + 0.075 * power * randf(), green)
+	if gap < CLOSE:
+		if randf() < 0.5 * power:
+			_add_on_skin(_face, randf_range(0.022, 0.045), green)
+		if randf() < (0.8 if Game.melee() else 0.35) * power:
+			_add_on_skin(_hands, randf_range(0.035, 0.06), green)
 	paint()
 
 
@@ -101,6 +140,20 @@ func _spot(side: Vector3, height: float) -> Vector3:
 	return best
 
 
+## Gdy miejsca na nowe plamy już nie ma, ustępuje najmniejsza na ubraniu, żeby ślady walki było widać także na twarzy.
+func _add_on_skin(where: PackedInt32Array, size: float, green: bool) -> void:
+	if where.is_empty():
+		return
+	if Game.grime.size() >= MOST:
+		var least: Dictionary = {}
+		for s: Dictionary in Game.grime:
+			if not _touches_skin(s) and (least.is_empty() or s["size"] < least["size"]):
+				least = s
+		if least:
+			Game.grime.erase(least)
+	_add(_skin[where[randi() % where.size()]], size, green)
+
+
 func _add(at: Vector3, size: float, green: bool) -> void:
 	if at.y > FACE:
 		size = minf(size, 0.06)
@@ -123,6 +176,33 @@ func dry(delta: float) -> void:
 	if _since > 0.25:
 		_since = 0.0
 		paint()
+
+
+## Ile brakuje od środka plamy do najbliższego kawałka twarzy albo dłoni.
+func _from_skin(at: Vector3) -> float:
+	var gap := INF
+	for where: PackedInt32Array in [_face, _hands]:
+		for v in where:
+			gap = minf(gap, at.distance_to(_skin[v]))
+	return gap
+
+
+func _touches_skin(s: Dictionary) -> bool:
+	return _from_skin(s["at"]) < maxf(EDGE, s["size"])
+
+
+## Czy na twarzy albo rękach jest krew.
+func on_skin() -> bool:
+	return Game.grime.any(_touches_skin)
+
+
+## Spłukuje twarz i ręce. Plamy na ubraniu zostają, a te z samego brzegu tylko się kurczą.
+func rinse() -> void:
+	for s: Dictionary in Game.grime:
+		if _touches_skin(s):
+			s["size"] = _from_skin(s["at"]) * 0.7
+	Game.grime = Game.grime.filter(func(s: Dictionary) -> bool: return s["size"] > EDGE * 0.7)
+	paint()
 
 
 func wash() -> void:

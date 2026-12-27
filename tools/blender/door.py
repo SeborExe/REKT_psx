@@ -45,6 +45,7 @@ def build():
     bx(W * .32, -.066, .90, W * .43, -.055, 1.16, IRON())
     lathe((W * .375, -.066, 1.08), [(.014, 0), (.014, .04), (.034, .052), (.040, .075), (.022, .095)], brass, 16, (0, -1, 0))
     bx(W * .375 - .006, -.069, .945, W * .375 + .006, -.066, .985, kit.flat((0.005, 0.005, 0.005)))
+    kit.anchor(set(bpy.data.objects) - before)
     for o in set(bpy.data.objects) - before:
         m = o.matrix_world.copy()
         o.parent = hinge

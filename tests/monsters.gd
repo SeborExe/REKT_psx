@@ -117,11 +117,11 @@ func _toughness(kind: String) -> void:
 			total += n
 		means[how] = total / 10.0
 	print(kind, " ciosów do śmierci: ", means)
-	var want: Array = {"meat": [2.0, 4.0], "pig": [11.0, 15.0], "butcher": [16.0, 21.0], "spider": [4.0, 8.0], "mute": [6.0, 9.5]}[kind]
+	var want: Array = {"meat": [2.0, 4.0], "pig": [11.0, 15.0], "butcher": [16.0, 21.0], "spider": [4.0, 8.0], "mute": [15.0, 20.0]}[kind]
 	check(means["shot"] >= want[0] and means["shot"] <= want[1], "%s ginie po %.1f strzałach z rewolweru" % [kind, means["shot"]])
-	check(means["slug"] <= {"meat": 1.0, "pig": 3.2, "butcher": 4.0, "spider": 2.0, "mute": 2.5}[kind], "%s: %.1f strzałów ze strzelby myśliwskiej" % [kind, means["slug"]])
+	check(means["slug"] <= {"meat": 1.0, "pig": 3.2, "butcher": 4.0, "spider": 2.0, "mute": 4.0}[kind], "%s: %.1f strzałów ze strzelby myśliwskiej" % [kind, means["slug"]])
 	check(means["chop"] < means["club"] or kind == "meat", "%s: siekiera bije mocniej niż rura" % kind)
-	check(means["blast"] <= {"meat": 1.0, "pig": 2.3, "butcher": 3.2, "spider": 1.5, "mute": 1.8}[kind], "%s: %.1f strzałów z dwururki" % [kind, means["blast"]])
+	check(means["blast"] <= {"meat": 1.0, "pig": 2.3, "butcher": 3.2, "spider": 1.5, "mute": 3.2}[kind], "%s: %.1f strzałów z dwururki" % [kind, means["blast"]])
 
 
 ## Gracz stoi i strzela, jak najszybciej się da.

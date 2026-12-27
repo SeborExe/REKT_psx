@@ -4,13 +4,15 @@ Survival horror w stylu Resident Evil 2 (1998) i Silent Hill (1999). Gracz przyp
 
 Gra obejmuje całe Salt Town z zewnątrz, odtworzone z mapy oryginalnego REKT z Minecrafta: 17 lokacji, plac z fontanną, park, altanka, pola, mostek i wyspa, na którą pływa się łódką. Do kilku budynków można wejść, reszta otworzy się w następnych etapach.
 
+Wersja 2.9 zbiera uwagi testerów. Słoje drewna nie ślizgają się już po trzonku siekiery, kolbach, drzwiach i łodzi w filmie, bo wzór trzyma się teraz przedmiotu, a nie miejsca w świecie. Siekiera co dwa albo trzy uderzenia odcina leżącemu rękę lub nogę, także wieprzowi, rzeźnikowi i Niememu. Gdy przeciwnik padnie, broń zostaje przy nim, dopóki nie zostanie dobity, choćby obok stali następni. Obrót w lewo albo w prawo puszcza go od razu. Naboje, apteczki, antidotum, whisky i koktajle można wyrzucić z ekwipunku, po potwierdzeniu, że przepadną. Krew częściej trafia na twarz i ręce bohatera, a zmywa ją umywalka obok piecyka w save roomie. Nic to nie daje poza wyglądem, a ubranie zostaje brudne. Niemy ma nowy model.
+
 Wersja 2.8 dopracowuje początek i zamyka to demo. Po planszach z tłem historii leci film: przewoźnik wiezie Marka łodzią przez mgłę, obok przesuwa się wyspa z krzyżem, a potem zapalają się światła miasteczka. Film trwa 70 sekund, ma napisy i własną ścieżkę dźwiękową, a pomija go Esc (na padzie ○). W teczce od początku leżą ostatni list brata i wycinek z gazety o Salt Town, a obok drzwi chaty w porcie wisi ogłoszenie burmistrza. Bohater mówi też na starcie, gdzie ma papiery i mapę.
 
 Wersja 2.7 dodaje latarkę i mrok. Latarka jest przypięta na prawej piersi bohatera i świeci tam, gdzie on stoi przodem. Jej snop oświetla prerenderowane tła, meble i ściany rzucają w nim cienie, a potwory rzucają cienie na ściany. Klawisz T (na padzie R3) ją gasi i zapala. We wszystkich wnętrzach zgasła większość lamp i świec. Przed willą wisi zakrwawiona kartka z ostrzeżeniem.
 
 Wersja 2.6 powiększa parter wielkiej willi (numer 17). Od wejścia widać duże schody pod witrażem, zastawione barykadą, a za nimi, pod galerią, są zamknięte drzwi do piwnicy. Na prawo prowadzi korytarz do pokoju z kominkiem, na lewo jest biblioteka, a z obu wychodzi się do długiej jadalni. Cały parter jest jednym wnętrzem i chodzi się po nim bez ekranu drzwi, a po bokach są drzwi zamknięte. Niemy stoi w bibliotece i może iść za bohaterem przez cały budynek. W jadalni chodzi jeden zombie. Zwłoki w bibliotece i przy kominku nie wstają same, budzi je dopiero wołanie Niemego.
 
-Niemy zasłania sobie oczy i usta cudzymi rękami. Stoi bez ruchu, dopóki bohater patrzy w jego stronę, a gdy się odwróci, podchodzi i staje tuż za nim, ale nie wychodzi z budynku. Zwykły marsz go nie drażni. Bieg, strzał albo cios sprawiają, że odrywa ręce od twarzy, zwołuje potwory i atakuje, a za drzwiami uspokaja się i wraca na miejsce. Model, animacje i dźwięki są własne (`tools/blender/mute.py`).
+Niemy zasłania sobie oczy i usta cudzymi rękami. Stoi bez ruchu, dopóki bohater patrzy w jego stronę, a gdy się odwróci, skrada się za nim i czai się jakieś trzy metry za plecami, ale nie wychodzi z budynku. Kiedy bohater się do niego cofa, sam ustępuje. Chodzi boso, w jednej obdartej wełnianej sukience. Zwykły marsz go nie drażni. Bieg, strzał albo cios sprawiają, że odrywa ręce od twarzy, zwołuje potwory i atakuje, a za drzwiami uspokaja się i wraca na miejsce. Kształt i kolor są z Meshy, a szkielet, animacje i dźwięki własne (`tools/blender/mute.py`).
 
 Wersja 2.4 układa demo według fabuły. Bohater ma imię, a w teczce od początku leży jego stara przepustka. Klapa obok wieży rybackiej jest otwarta: na dole jest brudne pomieszczenie, a w pękniętej ścianie tablica i trzy puste miejsca na medaliony. Pod ołtarzem kościoła jest teraz korytarz, z jednej strony zawalony, i dwa pomieszczenia: z beczkami i ze znakami na ścianach. Tam leży pierwszy medalion, a po jego zdobyciu demo się kończy. Po liście, wskazówce i kluczu do kościoła w miasteczku wyrasta za każdym razem odwrócony krzyż z mięsa, a dom przy placu po wizycie w sklepie gnije od środka. Radio w save roomie mówi coraz więcej, za deskami w sklepie ktoś się kłóci, zza drzwi willi słychać płacz, a przy każdej butelce bohater ma nową wymówkę. Głosy są tymczasowe, robi je syntezator (`tools/audio/synth.py`), i zastąpią je nagrania. Piwnice powstają w `tools/blender/cellars.py`, a ujęcia z krzyżami po poleceniu `render.py --cross`.
 
@@ -62,7 +64,7 @@ Wersja 0.4 poprawiła wygląd i walkę: nowe drzewa i altanka, chód i bieg z na
 
 ### Najprościej: gotowy plik, bez Godota
 
-1. Weź plik `REKT-demo-2.8-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`. Obok leży `CZYTAJ.txt` dla testerów: sterowanie i pytania o wrażenia.
+1. Weź plik `REKT-demo-2.9-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`. Obok leży `CZYTAJ.txt` dla testerów: sterowanie i pytania o wrażenia.
 2. Windows może pokazać niebieskie okno „System Windows ochronił ten komputer”, bo plik nie jest podpisany cyfrowo. Kliknij **Więcej informacji**, a potem **Uruchom mimo to**.
 
 ### Z kodu źródłowego, w Godocie
@@ -111,7 +113,7 @@ Pad (nazwy jak na DualSense):
 
 Gdy zombie chwyci, szybko naciskaj klawisze ruchu, żeby się wyrwać. W **Opcjach** można włączyć sterowanie nowoczesne (ruch względem kamery), wyłączyć filtr CRT i zmienić ostrość postaci.
 
-Zombie po kilku strzałach pada, ale nie zawsze umiera. Leżące ciało można dobić nożem, rurą albo siekierą: podejdź, przytrzymaj celowanie i wciśnij akcję. Kto pada z długim jękiem, ten już nie wstanie. Rewolwer też to potrafi, tylko szkoda nabojów. Kula trafia w losową część ciała. Kilka trafień w tę samą rękę albo nogę zwykle ją odrywa, a zombie bez nogi dalej sunie po ziemi i łapie za kostki.
+Zombie po kilku strzałach pada, ale nie zawsze umiera. Leżące ciało można dobić nożem, rurą albo siekierą: podejdź, przytrzymaj celowanie i wciśnij akcję. Broń sama zostaje przy tym, kto właśnie padł. Żeby zająć się kimś innym, obróć bohatera strzałką. Siekiera przy okazji odcina ręce i nogi. Kto pada z długim jękiem, ten już nie wstanie. Rewolwer też to potrafi, tylko szkoda nabojów. Kula trafia w losową część ciała. Kilka trafień w tę samą rękę albo nogę zwykle ją odrywa, a zombie bez nogi dalej sunie po ziemi i łapie za kostki.
 
 Ścierwo najłatwiej trafić, gdy zawiśnie i wrzaśnie, bo zaraz potem nurkuje. Strącone na ziemię można dobić. Wieprz przed szarżą ryje racicą i parska: wtedy trzeba odbiec w bok, bo w biegu prawie nie skręca. Kto stanie przed murem i w porę odskoczy, ten ogłuszy go na niecałe dwie sekundy. Dwa celne strzały z dwururki z bliska go zabijają, rewolwer potrzebuje około trzynastu nabojów.
 
@@ -119,7 +121,7 @@ Rzeźnik jest groźniejszy: wytrzymuje około dziewiętnastu nabojów z rewolwer
 
 Pająk na ścianie siedzi wyżej, więc bohater sam unosi broń, a siekierą i rurą też go dosięgnie. Najlepiej strzelać, zanim zejdzie: dwa trafienia z rewolweru zwykle go strącają, a leżącego na grzbiecie każdy cios z góry boli dwa razy mocniej. Kwas leci najwyżej na cztery metry i wystarczy zrobić krok w bok. Pająk ginie po pięciu do siedmiu nabojach z rewolweru albo po jednym strzale z dwururki.
 
-Obok Niemego najbezpieczniej przejść marszem, twarzą do niego. Kto pobiegnie albo strzeli, ten ściąga na siebie także te potwory, które leżały i udawały martwe. Obudzony jest szybszy od marszu, a wolniejszy od biegu, sięga dalej niż wieprz i ginie po ośmiu, dziewięciu nabojach z rewolweru albo po dwóch strzałach z dwururki.
+Obok Niemego najbezpieczniej przejść marszem, twarzą do niego. Kto pobiegnie albo strzeli, ten ściąga na siebie także te potwory, które leżały i udawały martwe. Obudzony jest szybszy od marszu, a wolniejszy od biegu, sięga dalej niż wieprz i ginie po mniej więcej osiemnastu nabojach z rewolweru albo po trzech strzałach z dwururki.
 
 ## Konsola developera
 
@@ -201,6 +203,8 @@ To propozycje. Każdą można zmienić.
 | Rzeźnik | Wychodzi, gdy gracz ma już wskazówkę, a do drzwi jest krótka droga | Pierwsze spotkanie jest wyborem: uciec albo walczyć w ciasnym sklepie. |
 | Pająk | Atakuje ze ściany tylko wtedy, gdy widać go w kadrze | Przy stałych kamerach kwas znikąd byłby nieuczciwy. Kto schowa się poza kadr, do tego pająk schodzi. |
 | Niemy | „Patrzy” znaczy, że bohater jest zwrócony w jego stronę, a nie że Niemego widać na ekranie | Przy stałych kamerach gracz widzi wtedy, jak coś rusza za plecami bohatera. |
+| Odcinanie kończyn | Żywy wieprz, rzeźnik i Niemy tracą najwyżej lewą rękę, resztę można im odrąbać dopiero po śmierci | Bez prawej ręki nie mieliby czym bić, a bez nogi nie wstaliby wcale. Zombie traci wszystko, bo umie się czołgać. |
+| Wyrzucanie | Znika cała kupka, a w pytaniu od razu zaznaczone jest NIE | Tego nie da się cofnąć, więc przypadkowe wciśnięcie akcji niczego nie zabiera. |
 | Wieprz | Szarżuje prosto, bez chwytania | Ma być groźny i szybki, ale uczciwy: parsknięcie zawsze zapowiada szarżę. |
 | Skrzynia | Bez dna, przekłada całą kupkę przedmiotów | Kolejne save roomy pokażą tę samą zawartość. |
 
@@ -233,7 +237,7 @@ python tools/blender/render.py                               # wszystkie ujęcia
 python tools/check_cameras.py                                # czy gracz jest wszędzie widoczny
 ```
 
-Ulice, budynki i kamery opisuje `tools/blender/world.py`, a klocki, z których powstają (ściany, okna, ławki, płoty), `kit.py`. Drzewa i krzewy: `flora.py`. Położenia podaje się w pikselach mapy. `zones.py` sam dzieli teren między kamery. Postacie i animacje: `characters.py` (nagrania ruchu pobierają się same przy pierwszym uruchomieniu). Modele z Meshy zleca i pobiera `tools/meshy/meshy.py`, a `scan.py` upraszcza je do gry. Pliki źródłowe są za duże na repozytorium, więc przed przebudową trzeba je włożyć do `tools/cache/meshy/` jako `hero.glb`, `zombie.glb` i tak dalej. Wieprza, rzeźnika i ścierwo rzeźbi od zera `monsters.py` przy pomocy `sculpt.py`, a pająka `spider.py`: tam obroty nóg wynikają z tego, gdzie mają stać stopy. Niemego rzeźbi `mute.py`. Po których ścianach pająk może chodzić, mówi `walls` przy każdym pokoju w `scripts/story.gd`. Ikony i obracane przedmioty: `items.py`. Mapa na pergaminie: `tools/ui/mapa.py`. Dźwięk: `tools/audio/synth.py` (wymaga `ffmpeg`), a muzyka save roomu: `tools/audio/saferoom.py` (wymaga też `fluidsynth` i próbek FluidR3 GM). Logo: `tools/ui/logo.py`.
+Ulice, budynki i kamery opisuje `tools/blender/world.py`, a klocki, z których powstają (ściany, okna, ławki, płoty), `kit.py`. Drzewa i krzewy: `flora.py`. Położenia podaje się w pikselach mapy. `zones.py` sam dzieli teren między kamery. Postacie i animacje: `characters.py` (nagrania ruchu pobierają się same przy pierwszym uruchomieniu). Modele z Meshy zleca i pobiera `tools/meshy/meshy.py`, a `scan.py` upraszcza je do gry. Pliki źródłowe są za duże na repozytorium, więc przed przebudową trzeba je włożyć do `tools/cache/meshy/` jako `hero.glb`, `zombie.glb` i tak dalej. Wieprza, rzeźnika i ścierwo rzeźbi od zera `monsters.py` przy pomocy `sculpt.py`, a pająka `spider.py`: tam obroty nóg wynikają z tego, gdzie mają stać stopy. Niemego upraszcza i podłącza do szkieletu `mute.py`, z pliku `tools/cache/meshy/niemy.glb` (kopia leży w wątku projektu, `modele/niemy-meshy.glb`). Po których ścianach pająk może chodzić, mówi `walls` przy każdym pokoju w `scripts/story.gd`. Ikony i obracane przedmioty: `items.py`. Mapa na pergaminie: `tools/ui/mapa.py`. Dźwięk: `tools/audio/synth.py` (wymaga `ffmpeg`), a muzyka save roomu: `tools/audio/saferoom.py` (wymaga też `fluidsynth` i próbek FluidR3 GM). Logo: `tools/ui/logo.py`.
 
 Wnętrza buduje `tools/blender/rooms.py`, każde osobno, więc zmiana pokoju trwa kilka minut. Save room jest w tym samym pliku, pozostałe pokoje w `houses.py`, `cellars.py` i `villa.py`. Tarczę zegara z zagadki rysuje `clock.py`. Scenę otwierania drzwi renderuje `door.py`. Ekran tytułowy to 72 zapętlone klatki sztormu i 33 klatki w świetle piorunów, które renderuje `title.py` (około pół godziny). Niebo, deszcz, mgłę i same pioruny dodaje w grze `shaders/harbour.gdshader`, a kiedy uderzą, pilnuje `scripts/harbour.gd`.
 
@@ -258,6 +262,7 @@ godot --headless --path . --fixed-fps 30 res://tests/grime.tscn      # krew na u
 godot --headless --path . --fixed-fps 30 res://tests/lying.tscn      # siedem rodzajów ciosów w leżących i wstających: nikt nie przeskakuje na nogi
 godot --headless --path . --fixed-fps 30 res://tests/footprints.tscn # krwawe ślady: ile ich jest, jak słabną i kiedy znikają
 godot --headless --path . --fixed-fps 30 res://tests/mute.tscn       # Niemy: kiedy stoi, kiedy idzie i co go budzi
+godot --headless --path . --fixed-fps 30 res://tests/testers.tscn    # uwagi testerów: dobijanie leżącego, odcinanie kończyn, wyrzucanie rzeczy, umywalka
 godot --headless --path . --fixed-fps 60 res://tests/torch.tscn      # latarka: gdzie jest, dokąd świeci, ściany i komplet map do każdego ujęcia
 godot --headless --path . --fixed-fps 30 res://tests/poison.tscn     # trucizna, antidotum, trzymanie się za brzuch i plecak
 godot --headless --path . --fixed-fps 30 res://tests/molotov.tscn    # łączenie przedmiotów, rzut, płonący przeciwnicy i ogień na ziemi

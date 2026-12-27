@@ -1,161 +1,177 @@
-"""Niemy: wysoka, chuda postać w za długim swetrze. Z karku i piersi wyrosły jej dodatkowe ręce, które zasłaniają oczy i usta.
+"""Niemy: wysoka, chuda postać w obdartej wełnianej sukience, z gołymi nogami. Z karku i piersi wyrosły jej dodatkowe ręce, które zasłaniają oczy i usta.
 
-Ręce są wyrzeźbione z dala od głowy, a na twarz kładzie je dopiero poza, bo inaczej zrosłyby się z nią w jedną bryłę.
+Kształt i kolor pochodzą z Meshy (tools/cache/meshy/niemy.glb, zdjęcie, potem image-to-3d), w pozie z rękami z dala od głowy.
+Na twarz kładzie je dopiero animacja. Kości, wagi, rozcięte usta i rękę z piersi dokłada ten plik.
 """
 import math
 import os
 
+import bmesh
+import bpy
 import numpy as np
 from mathutils import Matrix, Vector
+from PIL import Image
 
 import characters as ch
+import figure
 from characters import LIE_BACK, LIE_FRONT, SKELETON, add, alive, merge, mir, motion
-from sculpt import Clay, Model, ball, bead, limb, lumps, mix, slab, spike, spots, tube, unit, veins
+from scan import Statue
+from sculpt import Clay, Model, ball, limb, lumps, mix, save, severed, slim, spike, verts
 
-turn = lambda axis, deg: np.array(Matrix.Rotation(math.radians(deg), 3, axis))
-
-BONES = {"hips": (None, (0, .02, .99), (0, .02, 1.14)), "spine": ("hips", (0, .02, 1.14), (0, .03, 1.36)), "chest": ("spine", (0, .03, 1.36), (0, .02, 1.64)),
-         "neck": ("chest", (0, .02, 1.64), (0, -.02, 1.77)), "head": ("neck", (0, -.02, 1.77), (0, -.04, 2.03))}
+BONES = {"hips": (None, (0, .02, .99), (0, .02, 1.14)), "spine": ("hips", (0, .02, 1.14), (0, .03, 1.36)), "chest": ("spine", (0, .03, 1.36), (0, .03, 1.65)),
+         "neck": ("chest", (0, .03, 1.65), (0, .0, 1.77)), "head": ("neck", (0, .0, 1.77), (0, -.02, 2.03))}
 for s, x in ((".L", 1), (".R", -1)):
-    BONES.update({"arm" + s: ("chest", (.185 * x, .02, 1.585), (.30 * x, .05, 1.17)), "fore" + s: ("arm" + s, (.30 * x, .05, 1.17), (.36 * x, -.03, .66)), "hand" + s: ("fore" + s, (.36 * x, -.03, .66), (.375 * x, -.05, .46)),
-                  "thigh" + s: ("hips", (.095 * x, .02, .96), (.115 * x, .0, .53)), "shin" + s: ("thigh" + s, (.115 * x, .0, .53), (.12 * x, .05, .09)), "foot" + s: ("shin" + s, (.12 * x, .05, .09), (.13 * x, -.13, .025))})
+    BONES.update({"arm" + s: ("chest", (.205 * x, .04, 1.585), (.31 * x, .065, 1.17)), "fore" + s: ("arm" + s, (.31 * x, .065, 1.17), (.365 * x, .06, .66)), "hand" + s: ("fore" + s, (.365 * x, .06, .66), (.38 * x, .035, .46)),
+                  "thigh" + s: ("hips", (.095 * x, .02, .96), (.115 * x, .0, .55)), "shin" + s: ("thigh" + s, (.115 * x, .0, .55), (.12 * x, .06, .09)), "foot" + s: ("shin" + s, (.12 * x, .06, .09), (.15 * x, -.15, .02))})
 # para z karku sterczy w pozie spoczynkowej w górę i na boki, a ręka z piersi wprost przed siebie
 EXTRA = {}
 for s, x in ((".L", 1), (".R", -1)):
-    EXTRA.update({"wing" + s: ("chest", (.085 * x, .10, 1.62), (.36 * x, .10, 2.10)), "wingfore" + s: ("wing" + s, (.36 * x, .10, 2.10), (.60 * x, .06, 2.46)), "winghand" + s: ("wingfore" + s, (.60 * x, .06, 2.46), (.705 * x, .045, 2.615))})
-EXTRA.update({"mid": ("chest", (-.03, -.09, 1.42), (-.02, -.40, 1.40)), "midhand": ("mid", (-.02, -.40, 1.40), (-.01, -.60, 1.39)), "jaw": ("head", (0, -.03, 1.835), (0, -.13, 1.785))})
+    EXTRA.update({"wing" + s: ("chest", (.10 * x, .10, 1.64), (.36 * x, .10, 2.10)), "wingfore" + s: ("wing" + s, (.36 * x, .10, 2.10), (.60 * x, .095, 2.44)), "winghand" + s: ("wingfore" + s, (.60 * x, .095, 2.44), (.72 * x, .09, 2.62))})
+EXTRA.update({"mid": ("chest", (-.03, -.09, 1.42), (-.02, -.43, 1.40)), "midhand": ("mid", (-.02, -.43, 1.40), (-.01, -.60, 1.39)), "jaw": ("head", (0, -.005, 1.805), (0, -.13, 1.77))})
 ALL = {**BONES, **EXTRA}
 
 
-def palm(c, bone, at, along, flat, size=1.0, thumb=1):
-    """Dłoń z długimi palcami. at: nadgarstek, along: dokąd wskazują palce, flat: w którą stronę patrzy wnętrze, thumb: po której stronie kciuk."""
-    o, d, n = np.array(at, float), unit(along), unit(flat)
-    n = unit(n - d * (n @ d))
-    w = np.cross(d, n) * thumb
-    q = lambda a, b, e=0.0: tuple(o + size * (d * a + w * b + n * e))
-    c.add(bone, ball(q(.050, 0), (.034 * size, .017 * size, .055 * size), np.stack([w, n, d], 1)), .02)
-    for i, (b, L) in enumerate(((.027, .098), (.009, .112), (-.010, .104), (-.028, .080))):
-        k = b * 1.65
-        c.add(bone, tube([q(.082, b), q(.082 + L * .48, k, .006), q(.082 + L, k * 1.06, .020)], [.0105 * size, .0092 * size, .0068 * size]), .006)
-    c.add(bone, tube([q(.022, .024), q(.060, .058, .010), q(.098, .070, .024)], [.0125 * size, .0105 * size, .0075 * size]), .010)
+MOUTH = 1.799   # na tej wysokości rozchodzą się wargi
+KNOB = np.array([.36, .10, 2.10])  # łokieć ręki z karku, od niego odrasta kopia, która sterczy z piersi
 
 
-def bony(c, name, a, b, ra, rb, knob):
-    """Sama skóra na kości: cienki trzon i zgrubienie przy stawie."""
-    a, b = np.array(a), np.array(b)
-    c.add(name, limb(a, b, ra, rb), .025)
-    c.add(name, ball(b, knob), .03)
-    c.add(name, ball(a * .62 + b * .38, (ra * 1.12,) * 3), .05)
-
-
-def clay():
+def shape():
+    """Bryły w miejscach kości. Mówią tylko, która kość porusza danym kawałkiem skóry."""
     c = Clay()
-    # tułów: wąski, zapadnięty, z brzuchem ściągniętym do kręgosłupa
-    c.add("chest", ball((0, .03, 1.50), (.165, .115, .175)))
-    c.add("chest", limb((-.165, .025, 1.585), (.165, .025, 1.585), .062, .062), .06)
-    c.add("spine", ball((0, .03, 1.27), (.132, .094, .20)), .09)
-    c.add("spine", limb((0, .025, 1.30), (0, .015, 1.00), .108, .128), .08)               # sweter wisi luźno, bez talii
-    c.add("hips", ball((0, .02, 1.02), (.150, .110, .16)), .08)
-    c.add("neck", limb((0, .03, 1.62), (0, -.015, 1.80), .058, .050), .04)
-    c.add("neck", limb((0, .02, 1.625), (0, .005, 1.675), .086, .078), .02)              # golf swetra
-    # głowa: czoło bez brwi, zapadnięte policzki, w miejscu oczu gładkie dołki
-    c.add("head", ball((0, -.022, 1.935), (.083, .104, .100)), .03)
-    c.add("head", ball((0, -.060, 1.858), (.058, .062, .066)), .035)
-    c.both("head", lambda s: ball((.052 * s, -.086, 1.893), (.022, .020, .015)), .02)    # kości policzkowe
-    c.add("head", limb((0, -.118, 1.912), (0, -.138, 1.872), .010, .014), .018)
-    c.add("jaw", limb((0, -.040, 1.822), (0, -.108, 1.795), .046, .030), .016)
-    for s in (1, -1):
-        c.cut(ball((.034 * s, -.118, 1.918), (.021, .022, .017)), .014)
-        c.both("head", lambda q: ball((.083 * q, -.012, 1.895), (.012, .024, .032)), .012)
-    c.cut(lambda p: slab((0, -.115, 1.823), (.040, .055, .0055))(p), .010)
-    # sweter sięga prawie do kolan i chodzi razem z nogami
-    c.both("thigh", lambda s: limb((.062 * s, .015, .98), (.070 * s, .012, .62), .125, .135), .10)
-    c.add("hips", limb((0, .01, .96), (0, .01, .70), .13, .115), .08)
-    c.cut(slab((0, 0, .50), (.5, .5, .055)), .012)
-    c.both("thigh", lambda s: limb((.10 * s, .02, .80), (.115 * s, .0, .53), .078, .064), .012)
-    c.both("shin", lambda s: limb((.115 * s, .0, .53), (.12 * s, .045, .15), .062, .050), .03)
-    c.both("shin", lambda s: ball((.12 * s, .045, .135), (.060, .066, .035)), .02)       # zwinięta nogawka
-    c.both("foot", lambda s: limb((.12 * s, .055, .12), (.12 * s, .045, .045), .032, .036), .012)
-    c.both("foot", lambda s: limb((.12 * s, .03, .040), (.128 * s, -.095, .022), .034, .025), .02)
-    for i in range(5):
-        c.both("foot", lambda s, i=i: limb((.128 * s + (i - 2) * .0145, -.095, .020), (.130 * s + (i - 2) * .0165, -.142 + .006 * abs(i - 1) , .013), .0105, .0085), .007)
-    # ręce właściwe
+    c.add("chest", ball((0, .03, 1.50), (.20, .15, .175)))
+    c.add("chest", limb((-.15, .035, 1.585), (.15, .035, 1.585), .09, .09))
+    c.add("spine", limb((0, .02, 1.34), (0, .02, 1.18), .19, .20))
+    c.add("hips", limb((0, .02, 1.06), (0, .02, .98), .20, .20))
+    c.add("neck", limb((0, .03, 1.66), (0, -.005, 1.77), .062, .055))
+    c.add("head", ball((0, -.02, 1.91), (.11, .13, .13)))
+    c.add("head", limb((0, .06, 1.86), (0, .08, 1.74), .09, .07))      # włosy na karku i po bokach
+    c.both("head", lambda s: limb((.09 * s, -.02, 1.90), (.09 * s, -.02, 1.72), .025, .020))
+    c.add("jaw", ball((0, -.075, 1.772), (.050, .055, .026)))
     for s, x in ((".L", 1), (".R", -1)):
-        c.add("arm" + s, ball((.195 * x, .02, 1.575), (.070, .066, .068)), .05)
-        c.add("arm" + s, limb((.20 * x, .02, 1.57), (.235 * x, .03, 1.44), .058, .050), .03)     # krótki, wyciągnięty rękaw
-        bony(c, "arm" + s, (.215 * x, .025, 1.52), (.30 * x, .05, 1.17), .034, .028, .040)
-        bony(c, "fore" + s, (.30 * x, .05, 1.17), (.36 * x, -.03, .66), .034, .020, .024)
-        palm(c, "hand" + s, (.36 * x, -.03, .655), (.06 * x, -.14, -1), (-x, -.10, 0), 1.12, -x)
-        # para z karku
-        c.add("wing" + s, ball((.090 * x, .085, 1.63), (.050, .046, .055)), .05)
-        bony(c, "wing" + s, (.085 * x, .10, 1.62), (.36 * x, .10, 2.10), .036, .027, .038)
-        bony(c, "wingfore" + s, (.36 * x, .10, 2.10), (.60 * x, .06, 2.46), .031, .019, .023)
-        palm(c, "winghand" + s, (.60 * x, .06, 2.46), (.55 * x, -.08, .82), (0, -1, 0), 1.0, x)
-    bony(c, "mid", (-.03, -.06, 1.42), (-.02, -.40, 1.40), .040, .021, .024)
-    palm(c, "midhand", (-.02, -.40, 1.40), (.05, -1, -.05), (0, 0, -1), 1.0, 1)
-    ribs = lambda p: .0035 * np.sin(p[..., 0] * 210 + 1.2 * np.sin(p[..., 2] * 9)) * (p[..., 2] > .55) * (p[..., 2] < 1.66) * (np.abs(p[..., 0]) < .25) * (p[..., 1] > -.14)
-    c.bump = lambda p: .0035 * lumps(p, .09, 5) + .0016 * lumps(p, .03, 9) + ribs(p) + .010 * lumps(p * [1, 1, .35], .16, 15) * (p[..., 2] > .55) * (p[..., 2] < 1.45) * (np.abs(p[..., 0]) < .25)
+        c.add("arm" + s, limb((.225 * x, .04, 1.55), (.31 * x, .065, 1.19), .070, .045))
+        c.add("fore" + s, limb((.31 * x, .065, 1.17), (.365 * x, .06, .67), .045, .026))
+        c.add("hand" + s, limb((.365 * x, .055, .635), (.38 * x, .035, .47), .045, .040))
+        c.add("shin" + s, limb((.115 * x, .0, .52), (.12 * x, .055, .13), .060, .035))
+        c.add("foot" + s, limb((.12 * x, .06, .06), (.15 * x, -.14, .02), .045, .045))
+        c.add("thigh" + s, limb((.095 * x, .02, .95), (.115 * x, .0, .56), .075, .062))
+        c.add("wing" + s, limb((.12 * x, .10, 1.68), (.36 * x, .10, 2.09), .050, .040))
+        c.add("wingfore" + s, limb((.36 * x, .10, 2.11), (.595 * x, .095, 2.43), .040, .026))
+        c.add("winghand" + s, limb((.61 * x, .095, 2.47), (.72 * x, .09, 2.60), .045, .055))
     return c
 
 
-def region(v):
-    """0: głowa, 1: dłonie i stopy, 2: reszta."""
-    r = np.full(len(v), 2)
-    r[(v[:, 2] > 1.74) & (np.abs(v[:, 0]) < .105) & (v[:, 1] < .09)] = 0
+def dress(v):
+    """Od pasa w dół: 1 na sukience, 0 na nogach pod nią."""
     x = np.abs(v[:, 0])
-    r[((x > .31) & (v[:, 2] < .68)) | (v[:, 2] < .11) | (x > .575) & (v[:, 2] > 2.3) | (v[:, 1] < -.39)] = 1
+    leg = np.stack([.115 - .02 * (v[:, 2] - .53) / .43, .02 * (v[:, 2] - .53) / .43], 1)
+    return (np.hypot(x - leg[:, 0], v[:, 1] - leg[:, 1] - .02) > .090) & (v[:, 2] > .30) & (v[:, 2] < 1.0) & (x < .275)
+
+
+def region(v):
+    """0: głowa, 1: dłonie, 2: stopy, 3: gołe nogi i ręce, 4: sukienka."""
+    x, y, z = np.abs(v[:, 0]), v[:, 1], v[:, 2]
+    r = np.full(len(v), 4)
+    r[(x > .27) & (z < 1.30) | (z > 1.72) | (z < .95) & ~dress(v) | (y < -.20)] = 3
+    r[(z < .13) & (x < .30)] = 2
+    r[(x > .32) & (z < .67) | (x > .585) & (z > 2.42) | (y < -.42)] = 1
+    r[(z > 1.735) & (x < .118) & (y < .125) & (y > -.2)] = 0
     return r
 
 
-def color(P, N, K):
-    x, y, z = P.T
-    a = np.abs(x)
-    fine = lumps(P, .016, 71)
-    bone = np.array([.60, .50, .385], np.float32)
-    c = np.zeros((len(P), 3), np.float32) + bone
-    c = mix(c, (.42, .36, .29), spots(P, .22, 11, -.05, .6) * .7)                        # stara, wyschnięta skóra
-    c = mix(c, (.36, .20, .165), spots(P, .10, 21, .35, .4) * .55)
-    c = mix(c, (.33, .27, .31), veins(P, .11, 31, .05) * .5)
-    head = (z > 1.70) & (a < .105) & (y < .10)
-    for s in (1, -1):  # w miejscu oczu sama skóra, sina i zapadnięta
-        c = mix(c, (.21, .13, .125), np.clip(1.35 - np.linalg.norm((P - [.034 * s, -.108, 1.916]) / [.030, .030, .024], axis=1), 0, 1) * .85 * head)
-    mouth = np.clip(1 - np.abs(z - 1.823 - .10 * (y + .10)) / .013, 0, 1) * (y < -.055) * head
-    c = mix(c, (.045, .012, .012), np.clip(mouth * 1.6, 0, 1))
-    c = mix(c, (.30, .075, .065), np.clip(1.3 - np.linalg.norm((P - [0, -.12, 1.823]) / [.060, .060, .030], axis=1), 0, 1) * .6 * head * (mouth < .4))
-    # rzadkie, tłuste włosy przyklejone do czaszki
-    hair = np.clip((z - 1.955 + .55 * (y + .02)) / .03, 0, 1) * head * (.35 + .65 * (lumps(P * [1, .25, .12], .018, 53) > -.05))
-    hair = np.maximum(hair, np.clip((y - .035) / .02, 0, 1) * (z > 1.83) * head * .9)
-    c = mix(c, (.085, .070, .060), hair * .92)
-    # kostki, łokcie i kłykcie prześwitują
-    for s in (1, -1):
-        for q, r in (((.30 * s, .05, 1.17), .06), ((.36 * s, .10, 2.10), .06), ((.36 * s, -.03, .66), .03), ((.60 * s, .06, 2.46), .03)):
-            c = mix(c, (.70, .60, .47), np.clip(1.2 - np.linalg.norm(P - np.array(q, np.float32), axis=1) / r, 0, 1) * .6)
-    tips = ((a > .31) & (z < .56)) | ((a > .64) & (z > 2.50)) | (y < -.50)
-    c = mix(c, (.30, .11, .085), tips * (.45 + .30 * lumps(P, .03, 99)))                 # starte do krwi opuszki
-    # sweter
-    arm = (a > .118 + .55 * np.clip(1.60 - z, 0, .22)) & (z < 1.60) & (z > .60) & (a > .20) & (z > 0)
-    sleeve = (a > .16) & (a < .262) & (z > 1.445 + .02 * lumps(P, .05, 88)) & (z < 1.67)
-    wing = (y > .035) & (z > 1.665) | (a > .11) & (z > 1.66)
-    body = (z > .548) & (z < 1.690 - .25 * np.clip(y, 0, 1)) & ~wing & ((a < .20) | sleeve) & ~(y < -.150 - .0 * z) & ~head | sleeve
-    body &= ~((np.hypot(x + .03, z - 1.42) < .046) & (y < -.075))                        # tu wyrasta ręka z piersi
-    rows = np.sin(z * 520) * .5 + np.sin(x * 210 + 1.2 * np.sin(z * 9)) * .5
-    wool = np.array([.275, .235, .205], np.float32) * (1 + .22 * rows + .16 * lumps(P * [1, 1, .4], .06, 83))[:, None]
-    wool = mix(wool, (.150, .128, .115), spots(P * [1, 1, .4], .22, 85, .05, .5) * .8)
-    wool = mix(wool, (.20, .165, .13), spots(P, .05, 86, .75, .15) * .6)                 # przetarcia
-    wool = mix(wool, (.13, .022, .018), np.clip(1.25 - np.linalg.norm((P - [.01, -.12, 1.45]) / [.10, .2, .16], axis=1) + .5 * lumps(P * [1, 1, .4], .05, 87), 0, 1) * .75)   # zaciek spod brody
-    c = np.where(body[:, None], wool, c)
-    torn = spots(P, .10, 89, .95, .05) * body * (z > .60)
-    c = mix(c, bone * .72, torn)
-    # spodnie
-    legs = (z <= .56) & (z > .105) & (a < .22)
-    cloth = np.array([.330, .315, .290], np.float32) * (1 + .14 * lumps(P * [1, 1, .4], .05, 93) + .08 * fine)[:, None]
-    cloth = mix(cloth, (.19, .16, .13), spots(P, .18, 95, .1, .5) * .7)
-    c = np.where(legs[:, None], cloth, c)
-    c = mix(c, (.15, .12, .095), np.clip(1 - z / .30, 0, 1) * .55)                       # brud przy ziemi
-    c *= (1 + .08 * fine + .05 * lumps(P, .007, 73))[:, None]
-    tooth = np.array([.62, .53, .36], np.float32) * (.8 + .2 * lumps(P, .01, 61))[:, None]
-    c = np.where((K == 2)[:, None], np.array([.100, .080, .066], np.float32) * (1 + .5 * lumps(P * [1, 1, .2], .012, 62))[:, None], c)
-    return np.where((K == 1)[:, None], tooth, c)
+class Body(Model):
+    """Siatka z Meshy uproszczona osobno w każdej okolicy, z wagami z shape() i rozciętymi ustami."""
+
+    def __init__(self, scan, clay, bones, goals):
+        ob = slim(scan.v, scan.t, goals, region)
+        self.lips(ob)
+        self.v, self.f = verts(ob.data), [list(p.vertices) for p in ob.data.polygons]
+        bpy.data.objects.remove(ob, do_unlink=True)
+        self.clay, self.bones, self.region = clay, bones, region
+        self.kind = [0] * len(self.f)
+        self.w = self.weigh()
+
+    def lips(self, ob):
+        """Przecina twarz wzdłuż ust, żeby żuchwa mogła opaść."""
+        bm = bmesh.new()
+        bm.from_mesh(ob.data)
+        near = [f for f in bm.faces if all(abs(v.co.x) < .075 and -.2 < v.co.y < -.045 and abs(v.co.z - MOUTH) < .06 for v in f.verts)]
+        geom = near + list({e for f in near for e in f.edges}) + list({v for f in near for v in f.verts})
+        cut = bmesh.ops.bisect_plane(bm, geom=geom, plane_co=(0, 0, MOUTH), plane_no=(0, 0, 1))["geom_cut"]
+        edges = [e for e in cut if isinstance(e, bmesh.types.BMEdge) and all(abs(v.co.x) < .062 and v.co.y < -.060 for v in e.verts)]
+        bmesh.ops.split_edges(bm, edges=edges)
+        bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
+        bm.to_mesh(ob.data)
+        bm.free()
+
+    def weigh(self):
+        v, i = self.v, self.bones.index
+        x, y, z = v.T
+        w = self.clay.owners(v, self.bones, .016)
+        # ręka z piersi jest osobną bryłą
+        mid = y < -.19
+        w[mid] = 0
+        end = np.clip((-y - .42) / .05 + .5, 0, 1)
+        w[mid, i("mid")], w[mid, i("midhand")] = (1 - end)[mid], end[mid]
+        # sukienka idzie za obiema nogami naraz, a im niżej, tym mocniej
+        robe = dress(v) & ~mid
+        down, left = np.clip((1.0 - z) / .22, 0, 1), np.clip(.5 + x / .22, 0, 1)
+        w[robe] = 0
+        w[robe, i("hips")] = (1 - down)[robe]
+        w[robe, i("thigh.L")], w[robe, i("thigh.R")] = (down * left)[robe], (down * (1 - left))[robe]
+        w = self.smooth(w, 3)
+        # żuchwa: na wargach granica jest ostra, a policzki się rozciągają
+        face = (np.abs(x) < .072) & (y < .0) & (y > -.2) & (z < MOUTH + .03) & (z > 1.735)
+        front = np.clip((-.010 - y) / .055, 0, 1) * np.clip((z - 1.735) / .018, 0, 1)
+        middle = np.array([v[f].mean(0)[2] for f in self.f])
+        upper = np.zeros(len(v), bool)
+        for f, m in zip(self.f, middle):
+            upper[f] |= m > MOUTH
+        low = np.where(upper, 0, 1) * front * face
+        w = w * (1 - low)[:, None]
+        w[:, i("jaw")] += low
+        stray = np.where(low == 0, w[:, i("jaw")], 0)  # co przypadło żuchwie poza nią, wraca do głowy
+        w[:, i("jaw")] -= stray
+        w[:, i("head")] += stray
+        return w / w.sum(1, keepdims=True)
+
+    def paint(self, ob, scan, path):
+        """Kolor z tekstury Meshy, cień z zasłonięcia, brud i krew z gry, a na końcu 15 bitów jak na PlayStation."""
+        me = ob.data
+        c = np.asarray(scan.paint(me).resize((figure.ATLAS,) * 2, Image.LANCZOS), np.float32) / 255
+        kind = np.zeros(len(me.vertices))
+        for t, k in zip(me.polygons, self.kind):
+            kind[list(t.vertices)] = k / 10
+        pos, nor, kinds = figure.rasterize(me, kind)
+        *_, sky = figure.rasterize(me, figure.occlusion(me))
+        on = np.abs(nor).sum(-1) > 0
+        P, K = pos[on], np.round(kinds[on] * 10).astype(int)
+        q = np.clip(c[on], 0, 1) ** 1.12 * 1.02
+        x, y, z = P.T
+        fine = lumps(P, .016, 71)
+        out = np.linalg.norm((P - [-.03, -.13, 1.42]) / [1, 1.3, 1], axis=1)              # tu z piersi wyrasta ręka
+        q = mix(q, (.16, .020, .016), np.clip(1.5 - out / .060 + .5 * lumps(P, .03, 87), 0, 1) * .85 * (y > -.20))
+        q = mix(q, (.15, .020, .016), np.clip(1.25 - np.linalg.norm((P - [.01, -.13, 1.50]) / [.09, .2, .15], axis=1) + .5 * lumps(P * [1, 1, .4], .05, 88), 0, 1) * .55 * (z < 1.66) * (y > -.19))   # zaciek spod brody
+        q = mix(q, (.13, .105, .085), np.clip(1 - z / .22, 0, 1) * (.45 + .25 * lumps(P, .05, 91)))   # stopy czarne od ziemi
+        q *= (.50 + .50 * sky[on] ** 1.1)[:, None] * (1 + .06 * fine)[:, None]
+        tooth = np.array([.56, .47, .31], np.float32) * (.8 + .2 * lumps(P, .01, 61))[:, None]
+        q = np.where((K == 1)[:, None], tooth, np.where((K == 2)[:, None], np.array([.055, .012, .012], np.float32), q))
+        im = np.zeros_like(c)
+        im[on] = np.clip(q, 0, 1)
+        save(im, on, path)
+
+
+def throat():
+    """Ciemna ścianka za zębami, żeby przez otwarte usta nie było widać wnętrza głowy."""
+    v, f = [], []
+    for z, r in ((MOUTH + .040, .052), (MOUTH, .056), (MOUTH - .045, .046)):
+        for k in range(7):
+            a = math.radians(-78 + 26 * k)
+            v.append((r * math.sin(a), -.020 - r * 1.15 * math.cos(a), z))
+    for j in range(2):
+        for k in range(6):
+            a = j * 7 + k
+            f += [[a, a + 1, a + 8], [a, a + 8, a + 7]]
+    return np.array(v), f
 
 
 # --------------------------------------------------------------------- pozy ---
@@ -206,7 +222,7 @@ def anims(A):
     cover = merge(both("wing", (.082, -.150, 2.012), (.9, .0, .9), (-.42, -.02, -1), (-.15, 1, -.1)),
                   reach("arm.L", (.105, -.185, 1.765), (1, -.1, -.9), (-1, -.10, .42), (-.1, 1, .1)),
                   reach("arm.R", (-.105, -.175, 1.775), (-1, -.1, -.9), (1, -.10, .30), (.1, 1, .1)),
-                  {"mid": (0, 0, 82), "midhand": (0, 0, 20)})
+                  {"mid": (0, 0, 60), "midhand": (0, 0, 34)})
     H = merge(legs, {"spine": (2, 0, 0), "chest": (4, 0, 0), "neck": (4, 0, 0), "head": (6, 0, 4)}, cover)
     A.make("hush", alive(H, 5.0, {"chest": (.8, 0, .4), "head": (.6, .4, .8)}, 5))
     extra = [b for b in EXTRA]
@@ -267,16 +283,20 @@ def swap(pose):
 def mute(export):
     SKELETON.clear()
     SKELETON.update({b: (p, Vector(a), Vector(e)) for b, (p, a, e) in ALL.items()})
-    c = clay()
-    m = Model(c, list(ALL), ((-.80, -.66, -.02), (.80, .24, 2.70)), .0072, (900, 2300, 2300), region, .016)
-    for s in (1, -1):  # krótkie, starte zęby
-        for k in range(3):
-            m.stick(spike([(.007 * s + .012 * s * k, -.121 + .007 * k, 1.836), (.007 * s + .012 * s * k, -.123 + .007 * k, 1.822)], [.0052, .0036], 4), "head", 1)
-            m.stick(spike([(.007 * s + .012 * s * k, -.112 + .008 * k, 1.806), (.007 * s + .012 * s * k, -.115 + .008 * k, 1.819)], [.0050, .0034], 4), "jaw", 1)
-    for i, (deg, down) in enumerate(((52, .16), (74, .24), (96, .30), (118, .27), (142, .33), (166, .29), (190, .34), (214, .28), (238, .31), (262, .25), (284, .29), (306, .17))):  # rzadkie strąki włosów
-        w = np.array([math.sin(math.radians(deg)), -math.cos(math.radians(deg)), 0])
-        top = np.array([0, -.012, 0]) + w * [.074, .092, 0]
-        m.stick(spike([tuple(top * .45 + (0, 0, 2.030)), tuple(top * 1.02 + (0, 0, 1.985)), tuple(top * 1.20 + (0, 0, 1.915)), tuple(top * 1.16 + (.004 * (-1) ** i, .012, 1.985 - down))], [.012, .019, .016, .003], 4), "head", 2)
-    ob = m.build("body", lambda q, k: np.where((q[:, 2] > 1.74) & (np.abs(q[:, 0]) < .105), 1.9, np.where(region(q) == 1, 1.15, 1.0)))
-    m.paint(ob, color, os.path.join(ch.OUT, "mute.png"))
-    export("mute", ob, anims, ch.Animator)
+    scan = Statue("niemy", 2.03)
+    center = scan.v[scan.t].mean(1)
+    # z piersi sterczy kopia przedramienia i dłoni z lewej ręki wyrosłej na karku
+    way = np.array(frame((.05, -1, -.05), (0, 0, -1)) @ frame((.55, -.08, .82), (0, -1, 0)).transposed())
+    scan.twin(np.nonzero((center[:, 0] > .30) & (center[:, 2] > 2.055))[0], lambda v: (v - KNOB) @ way.T * [.80, .80, .80] + [-.03, -.085, 1.42])
+    m = Body(scan, shape(), list(ALL), (1150, 1500, 520, 1500, 1900))
+    m.stick(throat(), "head", 2)
+    n = len(throat()[0])
+    m.w[-n // 3:], m.w[-n // 3:, m.bones.index("jaw")] = 0, 1
+    for s in (1, -1):  # krótkie, starte zęby w żuchwie, górne są na teksturze
+        for k in range(4):
+            x, y = .006 * s + .0115 * s * k, -.112 + .0035 * k * k
+            m.stick(spike([(x, y, MOUTH - .012), (x * 1.02, y - .003, MOUTH + .004 - .003 * (k % 2))], [.0050, .0034], 4), "jaw", 1)
+    ob = m.build("body", lambda q, k: np.array([2.0, 1.15, 1.0, .95, .80])[region(q)] * np.where(k > 0, .5, 1), True)
+    path = os.path.join(ch.OUT, "mute.png")
+    m.paint(ob, scan, path)
+    export("mute", ob, anims, ch.Animator, severed(ob, ALL, (("arm", "fore", .62), ("thigh", "shin", .85))))

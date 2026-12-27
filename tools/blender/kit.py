@@ -277,6 +277,34 @@ def ground(g):
     g.out(g.mix(nz, (0.018, 0.024, 0.014), (0.07, 0.065, 0.045)), 0.95, g.bump(nz, 1.0, 0.3))
 
 
+def anchor(objects):
+    """Przykleja materiał do rzeczy, które się ruszają. Wzór liczy się z miejsca na świecie, więc bez tego deski i słoje płyną po obracanym przedmiocie.
+
+    Zapamiętuje w wierzchołkach, gdzie rzecz stoi teraz, i daje jej własne kopie materiałów, które biorą wzór stamtąd."""
+    bpy.context.view_layer.update()
+    for ob in objects:
+        if ob.type != "MESH":
+            continue
+        if ob.data.users > 1:
+            ob.data = ob.data.copy()
+        me, m = ob.data, ob.matrix_world
+        rest = me.attributes.get("rest") or me.attributes.new("rest", "FLOAT_VECTOR", "POINT")
+        rest.data.foreach_set("vector", [c for v in me.vertices for c in m @ v.co])
+        for i, mat in enumerate(me.materials):
+            if mat is None or mat.get("anchored"):
+                continue
+            own = mat.get("copy")
+            if own is None:
+                own = mat.copy()
+                own["anchored"], mat["copy"] = 1, own
+                t = own.node_tree
+                for link in [l for l in t.links if l.from_node.type == "NEW_GEOMETRY" and l.from_socket.name == "Position"]:
+                    node = t.nodes.get("rest") or t.nodes.new("ShaderNodeAttribute")
+                    node.name, node.attribute_name = "rest", "rest"
+                    t.links.new(node.outputs["Vector"], link.to_socket)
+            me.materials[i] = own
+
+
 # ------------------------------------------------------------------ bryły ---
 def mesh(verts, faces, mat, name="m", smooth=False, matrix=None):
     me = bpy.data.meshes.new(name)

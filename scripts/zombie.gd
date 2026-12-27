@@ -26,7 +26,6 @@ const CLUB := 0.75    # zamach rurą
 const HEAVY := 1.7    # cios rurą znad głowy
 const CHOP := 1.2     # siekiera
 const HEW := 2.7      # siekiera znad głowy
-const LIMBS := ["arm.L", "arm.R", "thigh.L", "thigh.R"]
 
 var state := State.FEEDING
 
@@ -46,8 +45,6 @@ var _patience := 0.0
 var _snatched := false
 var _flight := 0.0         # przez ile sekund leci odrzucony śrutem
 var _wounds := {}          # kończyna: ile razy trafiona
-var _lost: Array[String] = []
-var _bleed := 0.0
 var _claw := 0.0           # przerwa między atakami z ziemi
 var _strike := 0.0
 
@@ -201,8 +198,6 @@ func _physics_process(delta: float) -> void:
 	_push *= exp((-2.2 if _flight > 0.0 else -9.0) * delta)
 	if _flight > 0.0:
 		_bowl_over()
-	if _bleed > 0.0:
-		_drip(delta)
 	var before := global_position
 	move_and_slide()
 	position.y = 0.0
@@ -382,7 +377,7 @@ func shot(damage: int, direction: Vector3) -> void:
 ## Cios rurą: prawie zawsze zatrzymuje, a znad głowy często od razu powala. share: ile siły zostało na tego zombie.
 func club(direction: Vector3, heavy: bool, share := 1.0) -> void:
 	var part := "head" if heavy or randf() < 0.3 else ["chest", "arm.L", "arm.R"].pick_random() as String
-	if part in _lost:
+	if part in _torn:
 		part = "chest"
 	var at := _wound(part)
 	world.wound(at, int((18 if heavy else 11) * share), direction)
@@ -394,7 +389,7 @@ func club(direction: Vector3, heavy: bool, share := 1.0) -> void:
 
 ## Rąbnięcie siekierą: mocniejsze od rury i potrafi odrąbać rękę.
 func chop(direction: Vector3, heavy: bool) -> void:
-	var arms := ["arm.L", "arm.R"].filter(func(l: String) -> bool: return l not in _lost)
+	var arms := ["arm.L", "arm.R"].filter(func(l: String) -> bool: return l not in _torn)
 	var part: String = "head" if randf() < 0.25 else "chest"
 	if arms and randf() < 0.6:
 		part = arms.pick_random()
@@ -413,7 +408,7 @@ func chop(direction: Vector3, heavy: bool) -> void:
 ## Cięcie nożem: rzadko kogoś zatrzyma, ale po kilku nogi się uginają.
 func cut(direction: Vector3) -> void:
 	var part := "head" if randf() < 0.2 else ["chest", "chest", "arm.L", "arm.R"].pick_random() as String
-	if part in _lost:
+	if part in _torn:
 		part = "chest"
 	var at := _wound(part)
 	world.wound(at, 8, direction)
@@ -488,7 +483,7 @@ func blast(damage: float, direction: Vector3, force: float) -> void:
 		world.wound(at, 16 + int(20.0 * force), direction, 0.036 + 0.02 * force)
 		_jolt(part, at, direction, 1.0 + force)
 	Sfx.play("impact", -1.0, randf_range(0.7, 0.85))
-	var limbs := LIMBS.filter(func(l: String) -> bool: return l not in _lost)
+	var limbs := LIMBS.filter(func(l: String) -> bool: return l not in _torn)
 	if limbs and randf() < 0.55 * force:
 		_tear(limbs.pick_random(), direction)
 	if state == State.DEAD:
@@ -576,7 +571,7 @@ func _pick_part() -> String:
 		odds = {"head": 26, "chest": 40, "arm.L": 13, "arm.R": 13, "thigh.L": 4, "thigh.R": 4}
 	elif lying():
 		odds = {"head": 12, "chest": 40, "arm.L": 10, "arm.R": 10, "thigh.L": 14, "thigh.R": 14}
-	for limb in _lost:
+	for limb in _torn:
 		odds.erase(limb)
 	var total := 0
 	for o: int in odds.values():
@@ -604,44 +599,22 @@ func _hit_clip(part: String, direction: Vector3) -> String:
 # ------------------------------------------------------- utrata ręki lub nogi ---
 func _tear_chance(limb: String, damage: int) -> float:
 	_wounds[limb] = _wounds.get(limb, 0) + damage
-	return TEAR * (_wounds[limb] * 2 - 1) if limb not in _lost else 0.0
-
-
-func _tear(limb: String, direction: Vector3) -> void:
-	_lost.append(limb)
-	_bleed = 2.6
-	var side := global_basis.x * (1.0 if limb.ends_with("L") else -1.0)
-	sever(limb, direction * randf_range(1.4, 2.6) + side * randf_range(0.3, 1.0) + Vector3.UP * randf_range(1.2, 2.4))
-	world.wound(_stump(limb), 22, direction)
-	Sfx.play("rip", 0.0, randf_range(0.9, 1.1))
-
-
-func _stump(limb: String) -> Vector3:
-	return bone_position(limb).lerp(bone_position(_next(limb)), 0.6)
-
-
-## Z kikuta przez chwilę jeszcze tryska.
-func _drip(delta: float) -> void:
-	var before := _bleed
-	_bleed = maxf(0.0, _bleed - delta)
-	if ceilf(before / 0.16) != ceilf(_bleed / 0.16):
-		var limb: String = _lost.back()
-		world.blood(_stump(limb), 3, (bone_position(_next(limb)) - bone_position(limb)).normalized())
+	return TEAR * (_wounds[limb] * 2 - 1) if limb not in _torn else 0.0
 
 
 func _legless() -> bool:
-	return "thigh.L" in _lost or "thigh.R" in _lost
+	return "thigh.L" in _torn or "thigh.R" in _torn
 
 
 func _armless() -> bool:
-	return "arm.L" in _lost and "arm.R" in _lost
+	return "arm.L" in _torn and "arm.R" in _torn
 
 
 ## Traci nogę i wali się na ziemię, ale to jeszcze nie koniec.
 func _topple(limb: String, direction: Vector3) -> void:
 	var low := _kneeling()
 	_go_down(false)
-	var left := limb == "thigh.L" if limb.begins_with("thigh") else "thigh.L" in _lost
+	var left := limb == "thigh.L" if limb.begins_with("thigh") else "thigh.L" in _torn
 	if low:
 		_tip_over()
 	else:
@@ -693,7 +666,7 @@ func _crawl(player: Player, dist: float, delta: float) -> void:
 	else:
 		# rusza się tylko wtedy, gdy ręka akurat ciągnie
 		var pull := absf(sin(anim.current_animation_position / anim.current_animation_length * TAU))
-		play("crawl", _pace * (0.55 if "arm.L" in _lost or "arm.R" in _lost else 1.0), 0.25)
+		play("crawl", _pace * (0.55 if "arm.L" in _torn or "arm.R" in _torn else 1.0), 0.25)
 		velocity = facing() * CREEP * anim.speed_scale * (0.35 + pull) * (0.25 if _armless() else 1.0) * (1.0 if off < 1.0 else 0.4)
 
 
@@ -892,7 +865,7 @@ func _singe(worth: float) -> void:
 
 
 func _tinder() -> Array:
-	return ["chest", "head", "hips", "arm.L", "arm.R", "thigh.L", "thigh.R"].filter(func(b: String) -> bool: return b not in _lost)
+	return ["chest", "head", "hips", "arm.L", "arm.R", "thigh.L", "thigh.R"].filter(func(b: String) -> bool: return b not in _torn)
 
 
 func lying() -> bool:

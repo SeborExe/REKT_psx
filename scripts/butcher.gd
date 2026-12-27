@@ -55,7 +55,7 @@ func _swipe() -> void:
 		_again = false
 		_strike_with("chop", 0.52, CHOP_DAMAGE, 1.5)
 		return
-	_left = _chain == 2
+	_left = _chain == 2 and "arm.L" not in _torn
 	_strike_with("claw_left" if _left else "claw", 0.31 if _left else 0.34, claw_damage, 1.55, 1.9)
 	_again = randf() < combo
 

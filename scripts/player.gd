@@ -18,6 +18,9 @@ const AIM_RANGE := 13.0
 const AUTO_RANGE := 7.0    # do tylu metrów broń sama trzyma się celu
 const BODY_RANGE := 1.7    # z tak bliska można celować w leżące ciało
 const MELEE_RANGE := 3.0   # z nożem albo rurą w ręku patrzy na kogoś dopiero z tak bliska
+const FINISH := 2.0        # tak daleko od siebie dobija leżącego nożem, rurą i siekierą
+const FINISH_SHOT := 4.0   # a tak daleko strzałem
+const NEARER := 0.6        # o tyle bliżej musi stać następny, żeby broń sama się na niego przestawiła
 const SLASH_REACH := 1.3
 const STAB_REACH := 1.35
 const SWING_REACH := 1.75
@@ -76,6 +79,9 @@ var _last_phase := 0.0
 var _move_basis := Basis.IDENTITY
 var _last_input := Vector2.ZERO
 var _target: Enemy
+var _fallen: Enemy         # leżący, którego bohater dobija; stojący obok nie odciągają od niego broni
+var _beaten := false       # i czy oberwał już na ziemi
+var _turned := false       # gracz sam obrócił broń, więc liczy się to, na kogo teraz patrzy
 var _manual := 0.0         # gracz sam obraca bronią, więc celowanie na chwilę odpuszcza
 var _queued := 0.0         # strzał wciśnięty odrobinę za wcześnie
 var _pitch := 0.0          # pochylenie broni ku leżącym i czołgającym się
@@ -411,6 +417,7 @@ func _aim(delta: float) -> void:
 			kick("chest", Vector3.UP, -facing() + global_basis.x * randf_range(-0.6, 0.6), 3.0 if heavy else 1.6)
 			kick("head", Vector3.UP, -facing(), -3.5 if heavy else -2.0)
 			Sfx.play({"shotgun": "shotgun", "rifle": "rifle"}.get(Game.weapon, "gunshot"), -1.0, randf_range(0.97, 1.03))
+			_beaten = _beaten or _target != null and _target == _fallen
 			fired.emit(muzzle(), facing(), _target)
 		elif not _start_reload():
 			_cooldown = 0.3
@@ -515,6 +522,7 @@ func _swing_weapon(delta: float) -> void:
 	elif Game.weapon == "axe" and before > 0.10 and _strike <= 0.10:
 		Sfx.play("swing", -3.0, randf_range(0.78, 0.9))
 	if _strike == 0.0:
+		_beaten = _beaten or _target != null and _target == _fallen
 		struck.emit(_target, _blow)
 
 
@@ -551,19 +559,62 @@ func _breathe(delta: float) -> void:
 
 
 ## Broń sama trzyma się bliskiego celu, a przy podnoszeniu obraca się też do dalszego.
-## Leżące ciała liczą się tylko z bardzo bliska i tak samo, czy zombie nie żyje, czy udaje.
+## Kto padnie, ten zostaje celem, dopóki bohater go nie dobije albo gracz sam nie obróci broni.
+## Inne leżące ciała liczą się tylko z bardzo bliska i tak samo, czy zombie nie żyje, czy udaje.
 ## Zwraca, czy lufa patrzy już mniej więcej na cel.
 func _track(delta: float) -> bool:
+	var before := _target if is_instance_valid(_target) and _target in world.enemies else null
 	_target = null
 	if _manual > 0.0:
+		_fallen = null
+		_turned = true
 		return true
-	var reach := THROW_RANGE if Game.thrown() else (AIM_RANGE if _timer > 0.0 else AUTO_RANGE)
-	_target = world.closest_enemy(global_position, MELEE_RANGE if Game.melee() else reach)
-	if _target == null:
-		_target = world.closest_body(global_position, facing(), BODY_RANGE)
+	if before and before != _fallen and before.lying():
+		_fallen = before
+		_beaten = false
+	if _finishing():
+		_target = _fallen
+	else:
+		_fallen = null
+		_target = _pick(before)
+	_turned = false
 	if _target == null:
 		return true
 	return turn_towards(_target.near_point(global_position) if Game.melee() else _target.aim_point(), delta * 12.0) < 0.12
+
+
+func _pick(before: Enemy) -> Enemy:
+	var reach := MELEE_RANGE if Game.melee() else (THROW_RANGE if Game.thrown() else (AIM_RANGE if _timer > 0.0 else AUTO_RANGE))
+	if _turned:
+		var body := world.closest_body(global_position, facing(), BODY_RANGE, 0.85)
+		var ahead := body if body else world.closest_enemy(global_position, reach, facing(), 0.85)
+		if ahead:
+			return ahead
+	var best := world.closest_enemy(global_position, reach)
+	if best == null:
+		return world.closest_body(global_position, facing(), BODY_RANGE)
+	if before and before != best and not before.lying() and world.sees(global_position + Vector3.UP, before.global_position + Vector3.UP):
+		var gap := before.global_position.distance_to(global_position)
+		if gap < reach and gap < best.global_position.distance_to(global_position) + NEARER:
+			return before
+	return best
+
+
+## Czy wciąż jest kogo dobijać. Martwego puszcza po ciosie, który dostał już na ziemi, bo skąd bohater ma wiedzieć, że to koniec.
+func _finishing() -> bool:
+	if not is_instance_valid(_fallen) or _fallen not in world.enemies or _fallen.upright() or Game.thrown():
+		return false
+	if _beaten and _fallen.dead() and _cooldown == 0.0:
+		return false
+	var to := _fallen.near_point(global_position) - global_position
+	to.y = 0.0
+	var gap := to.length()
+	if gap > (FINISH if Game.melee() else FINISH_SHOT) or gap > 0.4 and facing().dot(to / gap) < 0.2:
+		return false
+	if Game.melee():
+		return true
+	var other := world.closest_enemy(global_position, minf(gap, 2.0))  # z bronią palną ważniejszy jest ten, kto podszedł bliżej
+	return other == null or not other.dangerous()
 
 
 ## Pochyla ręce i głowę ku celowi: do stojącego odrobinę, do leżącego albo czołgającego się mocno, a do pająka na ścianie unosi.

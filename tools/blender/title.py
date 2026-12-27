@@ -229,6 +229,7 @@ class Mover:
     def __init__(self, ob, bend):
         self.ob, self.bend = ob, bend
         ob.data = ob.data.copy()
+        kit.anchor([ob])
         self.rest = np.empty(len(ob.data.vertices) * 3, np.float32)
         ob.data.vertices.foreach_get("co", self.rest)
         self.rest = self.rest.reshape(-1, 3)
@@ -468,6 +469,7 @@ class Scene:
         old = set(bpy.data.objects)
         rod((0, 0, 0), (0, 0, -.20), .008, kit.IRON())
         kit.lamp_head((0, 0, -.78), True, (1.0, .52, .17), 135)
+        kit.anchor([o for o in bpy.data.objects if o not in old])
         for o in list(bpy.data.objects):
             if o not in old:
                 o.parent = self.hook
@@ -482,6 +484,7 @@ class Scene:
     def boat(self):
         old = set(bpy.data.objects)
         kit.boat(0, 0, 0, 0, 4.4, (.105, .040, .032))
+        kit.anchor([o for o in bpy.data.objects if o not in old])
         self.hull = bpy.data.objects.new("hull", None)
         bpy.context.scene.collection.objects.link(self.hull)
         for o in list(bpy.data.objects):

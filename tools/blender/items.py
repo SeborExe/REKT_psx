@@ -16,13 +16,13 @@ from mathutils import Matrix, Vector
 from PIL import Image, ImageFilter
 
 import kit
-from kit import bx, flat, lathe, metal, planks, rod, sweep, text
+from kit import bx, flat, lathe, metal, rod, sweep, text, timber
 
 OUT = os.path.normpath(os.path.join(HERE, "..", "..", "assets", "items"))
 
 
 def revolver():
-    m, d, w = metal((0.22, 0.23, 0.26), .9, .3), metal((0.05, 0.05, 0.06), .9, .4), planks((0.20, 0.09, 0.04), .3, "x")
+    m, d, w = metal((0.22, 0.23, 0.26), .9, .3), metal((0.05, 0.05, 0.06), .9, .4), timber((0.20, 0.09, 0.04), "x")
     rod((-.1, 0, .32), (1.25, 0, .32), .085, m, 14); bx(-.1, -.05, .36, 1.2, .05, .45, m); bx(1.1, -.02, .44, 1.2, .02, .53, d)
     bx(-.62, -.09, .02, .0, .09, .45, m)
     lathe((-.45, 0, .22), [(.17, 0), (.2, .03), (.2, .38), (.17, .41)], m, 12, (1, 0, 0))
@@ -61,7 +61,7 @@ def shells():
 def shotgun():
     """Dwururka z kurkami, taka sama jak w rękach bohatera."""
     s = flat((0.022, 0.023, 0.028), .32, .3, .5)
-    g, w = metal((0.12, 0.12, 0.13), .8, .35), planks((0.16, 0.045, 0.022), .3, "x")
+    g, w = metal((0.12, 0.12, 0.13), .8, .35), timber((0.16, 0.045, 0.022), "x")
     for y in (-.062, .062):
         rod((-.28, y, .16), (1.42, y * .92, .16), .064, s, 18)
         rod((1.415, y * .92, .16), (1.424, y * .92, .16), .042, flat((0.002, 0.002, 0.002)), 12)
@@ -80,7 +80,7 @@ def shotgun():
 def rifle():
     """Długa jednolufowa strzelba z kurkiem z boku i mosiężnymi okuciami, taka sama jak w rękach bohatera."""
     s, g = flat((0.026, 0.024, 0.026), .34, .3, .5), metal((0.15, 0.145, 0.14), .8, .35)
-    w, b = planks((0.20, 0.075, 0.03), .3, "x"), metal((0.52, 0.36, 0.12), .9, .3)
+    w, b = timber((0.20, 0.075, 0.03), "x"), metal((0.52, 0.36, 0.12), .9, .3)
     rod((-.42, 0, .15), (1.60, 0, .15), .050, s, 18); rod((-.42, 0, .15), (.02, 0, .15), .062, s, 8)
     rod((1.596, 0, .15), (1.604, 0, .15), .030, flat((0.002, 0.002, 0.002)), 12)
     bx(1.52, -.012, .195, 1.56, .012, .235, b); bx(-.20, -.03, .20, -.14, .03, .235, s)
@@ -110,7 +110,7 @@ def slugs():
 
 def axe():
     """Siekiera na jesionowym trzonku, taka sama jak w rękach bohatera."""
-    w, d, e = planks((0.30, 0.17, 0.075), .3, "x"), metal((0.10, 0.10, 0.11), .85, .45), metal((0.55, 0.56, 0.58), .9, .22)
+    w, d, e = timber((0.30, 0.17, 0.075), "x"), metal((0.10, 0.10, 0.11), .85, .45), metal((0.55, 0.56, 0.58), .9, .22)
     sweep([(-1.42, 0, -.12), (-1.25, 0, -.05), (-.70, 0, .0), (.10, 0, .02), (1.22, 0, .0)], .085, .13, w, (0, 1, 0))
     def head(out, t, m, n):
         k = len(out)
@@ -121,7 +121,7 @@ def axe():
 
 
 def knife():
-    b, w, d = metal((0.42, 0.43, 0.45), .9, .28), planks((0.17, 0.075, 0.035), .3, "x"), metal((0.10, 0.10, 0.11), .9, .4)
+    b, w, d = metal((0.42, 0.43, 0.45), .9, .28), timber((0.17, 0.075, 0.035), "x"), metal((0.10, 0.10, 0.11), .9, .4)
     pts = [(-.18, -.09), (.95, -.085), (1.18, .02), (1.24, .10), (.90, .115), (-.18, .10)]
     n = len(pts)
     kit.mesh([(x, y * (.25 if z < 0 else 1), z) for y in (-.022, .022) for x, z in pts], [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))] + [(i, i + n, (i + 1) % n + n, (i + 1) % n) for i in range(n)], b, "klinga")
@@ -392,6 +392,7 @@ def main(only):
         kit._mats.clear(); kit.FONT.clear()
         s = bpy.context.scene
         fn()
+        kit.anchor(list(s.collection.all_objects))
         pivot = bpy.data.objects.new("pivot", None)
         s.collection.objects.link(pivot)
         for o in list(s.collection.all_objects):

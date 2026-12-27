@@ -1,4 +1,4 @@
-"""Potwory rzeźbione od zera w sculpt.py: ludzio-świnia, jej odmiana z tasakiem, latający, gnijący kawał mięsa, pająk i Niemy. Zapisuje je jako GLB w assets/models.
+"""Potwory rzeźbione od zera w sculpt.py: ludzio-świnia, jej odmiana z tasakiem, latający, gnijący kawał mięsa i pająk, a do tego Niemy z modelu Meshy. Zapisuje je jako GLB w assets/models.
 
     python monsters.py [pig butcher meat spider mute]
 
@@ -20,7 +20,7 @@ import figure
 import mute
 import spider
 from characters import LIE_BACK, LIE_FRONT, SKELETON, add, alive, merge, mir, motion
-from sculpt import Clay, Model, ball, bead, limb, lumps, mix, slab, spike, spots, tube, unit, veins
+from sculpt import Clay, Model, ball, bead, limb, lumps, mix, severed, slab, spike, spots, tube, unit, veins
 
 turn = lambda axis, deg: np.array(Matrix.Rotation(math.radians(deg), 3, axis))
 
@@ -232,11 +232,11 @@ def pig(butcher=False):
             m.stick(spike([(.012 * s + .013 * s * k, -.352 + .012 * k, 1.613), (.012 * s + .014 * s * k, -.360 + .012 * k, 1.638 + .004 * (k % 2))], [.0055, .0015], 4), "jaw", 1)
     if butcher:
         cleaver(m)
-    ob = m.build("body", lambda q, k: np.where(k >= 3, 1.3, 1.0) * np.where((q[:, 2] > 1.58) & (q[:, 1] < 0), 1.75, np.where((np.abs(q[:, 0]) > .33) & (q[:, 2] < .93), 1.2, 1.0)))
+    ob = m.build("body", lambda q, k: np.where(k >= 3, 1.3, 1.0) * np.where((q[:, 2] > 1.58) & (q[:, 1] < 0), 1.75, np.where((np.abs(q[:, 0]) > .33) & (q[:, 2] < .93), 1.2, 1.0)), True)
     name = "butcher" if butcher else "pig"
     m.paint(ob, lambda P, N, K: pig_color(P, N, K, butcher), os.path.join(ch.OUT, name + ".png"))
     SKELETON["jaw"] = (JAW[0], Vector(JAW[1]), Vector(JAW[2]))
-    export(name, ob, butcher_anims if butcher else pig_anims, ch.Animator)
+    export(name, ob, butcher_anims if butcher else pig_anims, ch.Animator, severed(ob, PIG))
 
 
 def walkcycle(*a, **k):
@@ -487,7 +487,7 @@ def meat_anims(A):
 
 
 # ------------------------------------------------------------------- zapis ---
-def export(name, body, anims, animator):
+def export(name, body, anims, animator, limbs=()):
     ad = bpy.data.armatures.new("rig")
     arm = bpy.data.objects.new("rig", ad)
     bpy.context.scene.collection.objects.link(arm)
@@ -505,9 +505,11 @@ def export(name, body, anims, animator):
     tx = mat.node_tree.nodes.new("ShaderNodeTexImage")
     tx.image = bpy.data.images.load(os.path.join(ch.OUT, name + ".png"))
     mat.node_tree.links.new(tx.outputs[0], next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs["Base Color"])
-    body.data.materials.append(mat)
-    body.parent = arm
-    body.modifiers.new("arm", "ARMATURE").object = arm
+    for ob in (body, *limbs):
+        ob.data.materials.clear()
+        ob.data.materials.append(mat)
+        ob.parent = arm
+        ob.modifiers.new("arm", "ARMATURE").object = arm
     anims(animator(arm))
     for t in arm.animation_data.nla_tracks:
         t.mute = False
