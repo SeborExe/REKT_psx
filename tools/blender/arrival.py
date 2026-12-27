@@ -97,9 +97,6 @@ class Body(title.Figure):
     """Postać, którą ustawia się kość po kości."""
     def __init__(self, model, tint):
         super().__init__(model)
-        for o in self.meshes:
-            o.hide_render = o.name.split(".")[0] in ("antidote", "backpack", "bottle", "medicine", "molotov", "torch")
-        self.meshes = [o for o in self.meshes if not o.hide_render]
         self.rig.animation_data.action = None
         self.bones = self.rig.pose.bones
 

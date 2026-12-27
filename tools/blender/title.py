@@ -339,6 +339,9 @@ class Sea:
 
 
 # ---------------------------------------------------------------- postacie ---
+HELD = ("revolver", "knife", "pipe", "axe", "shotgun", "rifle", "antidote", "backpack", "bottle", "medicine", "molotov", "torch")  # to, co bohater w grze nosi albo bierze do ręki
+
+
 class Figure:
     """Postać z gry. Ruch bierze z jej własnych animacji."""
     def __init__(self, model, weapon=""):
@@ -364,7 +367,7 @@ class Figure:
             o.data.materials.clear()
             o.data.materials.append(m)
             first = o.name.split(".")[0].split("_")[0]
-            o.hide_render = o.name.startswith(("stump", "Ico")) or first in ("revolver", "knife", "pipe", "axe", "shotgun", "rifle") and first != weapon
+            o.hide_render = o.name.startswith(("stump", "Ico")) or first in HELD and first != weapon
             if not o.hide_render:
                 self.meshes.append(o)
         self.root = self.rig
