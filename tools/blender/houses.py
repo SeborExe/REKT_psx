@@ -44,7 +44,8 @@ class Shell:
         self.box = x0, x1, y0, y1
         self.N, self.S, self.W, self.E = Face("S", y1), Face("N", y0), Face("E", x0), Face("W", x1)
         t = .25
-        bx(x0 - t, y0 - t, -.1, x1 + t, y1 + t, 0, floor)
+        if floor:
+            bx(x0 - t, y0 - t, -.1, x1 + t, y1 + t, 0, floor)
         for f, a, b in ((self.N, x0, x1), (self.S, x0, x1), (self.W, y0, y1), (self.E, y0, y1)):
             ax = "x" if f in (self.N, self.S) else "y"
             f.box(a - t, b + t, -t, 0, 0, h + .3, wall)
@@ -60,7 +61,152 @@ class Shell:
             block(*r)
 
 
+FLAMES = ((-.20, .24, .8), (-.13, .36, 1.1), (-.05, .27, .9), (.02, .46, 1.3), (.09, .33, 1.0), (.17, .38, 1.1), (.23, .20, .7))  # języki ognia: gdzie, jak wysokie i jak grube
+OUT = 2         # stan domu przy placu, w którym ogień już zgasł
+
+
 # ------------------------------------------------------------------- meble ---
+def hearth(w=2.2, h=1.42, d=.92, top=2.7):
+    """Wielki kominek w domu przy placu. Palenisko jest tak duże, że zmieści się w nim człowiek, a ogień znika w stanie OUT."""
+    st, br, soot = kit.stone((0.215, 0.20, 0.185), .62, False), kit.brick((0.17, 0.070, 0.047), (0.095, 0.045, 0.032), size=.8), kit.brick((0.045, 0.030, 0.024), (0.022, 0.016, 0.013), size=.7)
+    for s in (-1, 1):
+        bx(s * w / 2, -d, 0, s * (w / 2 + .40), 0, h, st)
+        bx(s * (w / 2 - .02), -d - .07, 0, s * (w / 2 + .45), -d, .22, st); bx(s * (w / 2 - .02), -d - .07, h - .20, s * (w / 2 + .45), -d, h, st)
+        bx(s * (w / 2 - .05), -d + .04, 0, s * w / 2, 0, h, soot)
+    beam((-w / 2 - .46, -d + .14, h + .15), (w / 2 + .46, -d + .14, h + .15), .30, timber((0.075, 0.043, 0.024), "x"), .34)
+    bx(-w / 2 - .40, -d + .06, h, w / 2 + .40, 0, h + .30, st)
+    bx(-w / 2 - .54, -d - .12, h + .30, w / 2 + .54, 0, h + .39, timber(DARK, "x"))
+    mesh([(-w / 2 - .34, -d + .10, h + .39), (w / 2 + .34, -d + .10, h + .39), (w / 2 + .34, 0, h + .39), (-w / 2 - .34, 0, h + .39), (-w * .32, -.52, top + .3), (w * .32, -.52, top + .3), (w * .32, 0, top + .3), (-w * .32, 0, top + .3)], kit.BOX_F, br, "okap")
+    bx(-w / 2, -.05, 0, w / 2, 0, h, soot)
+    bx(-w / 2 - .62, -d - .58, 0, w / 2 + .62, 0, .055, kit.stone((0.16, 0.15, 0.145), .55, False))
+    ir, y = IRON(), -d * .48
+    for s in (-1, 1):
+        rod((s * w * .27, -d + .10, .055), (s * w * .27, -d + .10, .46), .024, ir); rod((s * w * .27, -d + .10, .19), (s * w * .27, -.16, .19), .019, ir)
+        lathe((s * w * .27, -d + .10, .46), [(.02, 0), (.05, .035), (.036, .075), (.01, .10)], BRASS(), 10)
+    bark = flat((0.03, 0.02, 0.015), .95, .9, .6)
+    for i, (o, z, a) in enumerate(((-.16, .27, 5), (.10, .27, -6), (-.03, .41, 9), (.02, .53, -13))):
+        k = w * (.36 - .04 * i)
+        rod((-k, y + o + .012 * a, z), (k, y + o - .012 * a, z), .075 - .006 * i, bark, 9)
+    heap((0, y, .05), w * .33, .09, flat((0.075, 0.072, 0.068), .95, .8, .4), 3, .55)
+    for i in range(7):  # popiół wysypany na płytę
+        heap((-w * .3 + i * w * .11, -d - .12 - .10 * (i * 7 % 3), .055), .07 + .02 * (i % 3), .010, flat((0.085, 0.082, 0.078), .95, .8, .4), i, .7)
+    before, lit = set(bpy.data.objects), len(kit.LIGHTS)
+    hot = glow((1.0, 0.28, 0.05), 10.0)
+    for i in range(13):
+        heap((-w * .32 + i * w * .053, y + .09 * math.sin(i * 2.4), .10), .095, .07, hot, i)
+    for row, (o, tall) in enumerate(((.06, 1.55), (-.10, 1.15))):
+        for i, (x, z, k) in enumerate(FLAMES):
+            x, z, k = x * (1.25 - .3 * row) + .03 * row, z * tall, k * 1.35
+            lean = .07 * math.sin(i * 2.3 + row)
+            q = sweep([(x * w + lean * t * t, y + o + .04 * math.cos(i * 3), .28 + z * t) for t in (0, .25, .5, .75, 1)], .085 * k, .05, glow((1.0, 0.25, 0.03), (1.9, 3.2)[row]), (0, 1, 0), cut=.45)
+            for j, v in enumerate(q.data.vertices):
+                t = (j // 8) / 4
+                mid = x * w + lean * t * t
+                v.co.x = mid + (v.co.x - mid) * (.75, 1.1, .8, .42, .04)[j // 8]
+    for q in set(bpy.data.objects) - before:
+        q.lightgroup, q.visible_shadow = "flicker", False
+    lamp((0, -d - .10, .66), FIRE, 74, .22, True)
+    for q in set(bpy.data.objects) - before:
+        q["bez"] = OUT
+    for l in kit.LIGHTS[lit:]:
+        l["bez"] = OUT
+
+
+def fallen(x, y, rot, back=True):
+    """Wywrócone krzesło: na oparciu albo na boku."""
+    before = set(bpy.data.objects)
+    rooms.chair(0, 0, 0)
+    M = Matrix.Translation((x, y, .20 if back else .205)) @ Matrix.Rotation(math.radians(rot), 4, "Z") @ Matrix.Rotation(math.radians(-86 if back else 88), 4, "X" if back else "Y")
+    for o in set(bpy.data.objects) - before:
+        o.matrix_world = M @ o.matrix_world
+
+
+TINTS = ((0.13, 0.030, 0.025), (0.035, 0.060, 0.045), (0.040, 0.045, 0.085), (0.16, 0.10, 0.045), (0.075, 0.045, 0.028), (0.20, 0.17, 0.11), (0.09, 0.02, 0.05))
+
+
+def dropped(x, y, rot, seed=0, z=.0, spread=False):
+    """Książka na podłodze: zamknięta albo otwarta grzbietem do dołu."""
+    rr = random.Random(seed)
+    c, w, d = flat(TINTS[seed % len(TINTS)], .7, .2, .35), rr.uniform(.15, .19), rr.uniform(.21, .26)
+    leaf = flat((0.40, 0.36, 0.26), .9, .1, .3)
+    M = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(rot), 4, "Z")
+    parts = []
+    if not spread:
+        t = rr.uniform(.025, .05)
+        parts += [box((0, 0, 0), (w, d, .005), c), box((0, 0, .005), (w * .94, d * .95, t), leaf), box((0, 0, .005 + t), (w, d, .005), c), box((-w / 2, 0, 0), (.007, d, t + .01), c)]
+    else:
+        parts.append(box((0, 0, 0), (w * 2.05, d, .006), c))
+        for s in (-1, 1):  # kartki wybrzuszają się przy grzbiecie
+            n, v = 8, []
+            for i in range(n + 1):
+                a = i / n
+                k = .010 + .032 * math.sin(math.pi * min(1, a * 1.15)) ** .7 * (1 - .55 * a) + .004 * rr.random()
+                v += [(s * a * w * .97, -d * .48, k), (s * a * w * .97, d * .48, k + .003 * rr.random())]
+            parts.append(mesh(v, [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(n)], leaf, "kartki", True))
+            ink = flat((0.10, 0.09, 0.08), .9)
+            for i in range(7):
+                y_ = d * (.36 - i * .11)
+                parts.append(beam((s * w * .22, y_, .034), (s * w * (.62 + .2 * rr.random()), y_, .026), .008, ink, .002))
+    for o in parts:
+        o.matrix_world = M @ o.matrix_world
+
+
+def shards(x, y, r, n, mat, seed=0):
+    rr = random.Random(seed)
+    for i in range(n):
+        a, k, t = rr.uniform(0, 6.28), r * rr.random() ** .6, rr.uniform(.012, .035)
+        px, py, turn = x + k * math.cos(a), y + k * math.sin(a), rr.uniform(0, 6.28)
+        q = [(px + t * m * math.cos(turn + b), py + t * m * math.sin(turn + b), .010 + rr.uniform(0, .016)) for b, m in ((0, 1.2), (2.0, .8), (4.1, 1.0))]
+        mesh(q + [(a_, b_, c_ + .005) for a_, b_, c_ in q], [(0, 2, 1), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)], mat, "odlamek")
+
+
+def broken_wine(x, y, rot=0):
+    """Rozbita butelka wina: denko i szyjka osobno, odłamki i kałuża."""
+    glass, wine = flat((0.010, 0.035, 0.016), .10, .05, .3), flat((0.050, 0.004, 0.010), .10, .1, .4)
+    rr = random.Random(6)
+    ph = [rr.uniform(0, 6.28) for _ in range(3)]
+    ring = lambda k: [(x + k * (1 + .24 * math.sin(2 * t + ph[0]) + .15 * math.sin(5 * t + ph[1])) * math.cos(t), y + k * .72 * (1 + .20 * math.sin(3 * t + ph[2]) + .10 * math.sin(7 * t)) * math.sin(t), .005) for t in (2 * math.pi * i / 30 for i in range(30))]
+    mesh([(x, y, .007)] + ring(.40), [(0, i + 1, (i + 1) % 30 + 1) for i in range(30)], wine, "wino")
+    for i in range(12):
+        a, k = rr.uniform(0, 6.28), rr.uniform(.42, .85)
+        heap((x + k * math.cos(a), y + k * .8 * math.sin(a), .002), rr.uniform(.012, .035), .005, wine, i, .8)
+    a = math.radians(rot)
+    u, v = Vector((math.cos(a), math.sin(a), 0)), Vector((-math.sin(a), math.cos(a), 0))
+    o = Vector((x, y, .042)) + v * .10
+    lathe(tuple(o), [(.036, 0), (.040, .012), (.040, .12), (.037, .15)], glass, 14, tuple(u))
+    for i in range(5):  # poszarpany brzeg
+        t = 2 * math.pi * i / 5
+        side = v * math.cos(t) + Vector((0, 0, 1)) * math.sin(t)
+        beam(tuple(o + u * .14 + side * .036), tuple(o + u * (.17 + .02 * (i % 3)) + side * .035), .022, glass, .004)
+    lathe(tuple(Vector((x, y, .018)) - v * .22 + u * .10), [(.034, 0), (.016, .06), (.014, .13), (.017, .14)], glass, 12, tuple((u + v * .6).normalized()))
+    shards(x, y, .42, 26, glass, 4)
+
+
+@material
+def old_floor(g, c=(0.115, 0.074, 0.043), width=.21):
+    """Stara, brudna podłoga: deski w różnych odcieniach, starte środkiem, z plamami i brudem w szparach."""
+    s = g.n("SeparateXYZ", {0: g.pos()})
+    vec = g.n("CombineXYZ", {0: s.outputs[0], 1: s.outputs[1]}).outputs[0]
+    t = g.n("TexBrick", {"Vector": vec, "Color1": tuple(v * 1.25 for v in c), "Color2": tuple(v * .42 for v in c), "Mortar": (0.004, 0.003, 0.003), "Scale": 1.0, "Mortar Size": .016, "Mortar Smooth": .25, "Brick Width": 1.9, "Row Height": width})
+    grain = g.noise(g.n("CombineXYZ", {0: g.math("MULTIPLY", s.outputs[0], 1.2), 1: g.math("MULTIPLY", s.outputs[1], 24.0)}).outputs[0], 1.6, 6.0, .7)
+    k = g.step(grain, .3, .72, .45, 1.35)
+    col = g.mix(1.0, t.outputs[0], g.n("CombineColor", {0: k, 1: k, 2: k}).outputs[0], "MULTIPLY")
+    big, small = g.noise(g.pos(), 1.1, 8, .72), g.noise(g.pos(), 6.5, 7, .75)
+    dirt = g.step(g.math("ADD", g.math("MULTIPLY", big, .7), g.math("MULTIPLY", small, .45)), .50, .70)
+    col = g.mix(g.math("MULTIPLY", dirt, .82), col, (0.020, 0.016, 0.012))
+    pale = g.step(g.noise(g.pos(), .8, 6, .7), .56, .70, 0, .38)  # kurz i starta politura
+    col = g.mix(pale, col, (0.185, 0.160, 0.125))
+    h = g.math("SUBTRACT", g.math("MULTIPLY", grain, .55), g.math("MULTIPLY", t.outputs[1], 2.4))
+    g.out(col, g.step(big, .4, .7, .85, .48), g.bump(h, .85, .02))
+
+
+def warped(pts, c=(0.12, 0.077, 0.045)):
+    """Odstające deski: (x, y, długość, obrót, przechył)."""
+    for i, (x, y, L, r, t) in enumerate(pts):
+        bx(x - L / 2 + .04, y - .09, .001, x + L / 2 - .10, y + .07, .004, flat((0.006, 0.005, 0.004), .95))
+        box((x, y + .05 * (i % 2), .012 + L / 2 * abs(math.sin(math.radians(t)))), (L, .19, .022), timber(tuple(v * (1.25 - .2 * (i % 3)) for v in c), "x"), r, 0, t)
+
+
 def fireplace(w=1.5, h=1.15, lit=True, brick=(0.19, 0.075, 0.05), top=2.7):
     """Kominek przy ścianie, palenisko od południa."""
     st, br = kit.stone((0.23, 0.215, 0.20), .7, False), kit.brick(brick, tuple(v * .6 for v in brick), size=.8)
@@ -83,7 +229,7 @@ def fireplace(w=1.5, h=1.15, lit=True, brick=(0.19, 0.075, 0.05), top=2.7):
         for i in range(9):
             q = heap((-w * .3 + i * w * .075, -.27 + .05 * math.sin(i * 2.4), .05), .085, .06, hot, i)
             q.lightgroup, q.visible_shadow = "flicker", False
-        for i, (x, z, k) in enumerate(((-.20, .24, .8), (-.13, .36, 1.1), (-.05, .27, .9), (.02, .46, 1.3), (.09, .33, 1.0), (.17, .38, 1.1), (.23, .20, .7))):  # języki ognia
+        for i, (x, z, k) in enumerate(FLAMES):
             lean = .05 * math.sin(i * 2.3)
             q = sweep([(x * w + lean * t * t, -.27 + .04 * math.cos(i * 3), .24 + z * t) for t in (0, .25, .5, .75, 1)], .10 * k, .05, glow((1.0, 0.30, 0.04), 5.5), (0, 1, 0), cut=.45)
             for j, v in enumerate(q.data.vertices):
@@ -215,7 +361,7 @@ def boards(f, u, z, w, h, seed=0):
         k = z + (i + .5) * h / n
         if rr.random() < .15:
             continue
-        beam(f.p(u - w / 2 - .16, .085, k + rr.uniform(-.06, .06)), f.p(u + w / 2 + .16, .085, k + rr.uniform(-.06, .06)), .16 if f.side in "NS" else .03, planks((0.17, 0.12, 0.075), .2, "x"), .03 if f.side in "NS" else .16)
+        beam(f.p(u - w / 2 - .16, .085, k + rr.uniform(-.06, .06)), f.p(u + w / 2 + .16, .085, k + rr.uniform(-.06, .06)), .03, planks((0.17, 0.12, 0.075), .2, "x"), .16)
 
 
 def rug(x, y, w, d, c=(0.13, 0.028, 0.022)):
@@ -246,7 +392,7 @@ def chata():
     x0, x1, y0, y1, h = -3.0, 3.0, -2.3, 2.3, 2.5
     s = Shell(x0, x1, y0, y1, h, planks((0.155, 0.105, 0.062), .20, "z", .7), planks((0.13, 0.085, 0.05), .22, "x", .7), beams=(-1.7, -.35, 1.0))
     rooms.door(s.W, -.75)
-    rooms.window(s.S, 1.2, 1.05, .85, 1.0, (0.10, 0.11, 0.08)); lamp((1.2, y0 + .3, 1.6), COLD, 7, .3)
+    rooms.window(s.S, 1.2, 1.05, .85, 1.0, (0.10, 0.11, 0.08)); rooms.daylight((1.2, y0 + .3, 1.6), 7, 12)
     boards(s.N, .55, 1.05, .8, 1.0, 3)
 
     rooms.bed(x0 + .06, y1 - 1.02); block(x0, y1 - 1.12, x0 + 2.1, y1)
@@ -269,9 +415,6 @@ def chata():
     for i in range(5):
         tin(-1.25 + i * .14, y0 + .14 + .04 * (i % 2), .84, .045, .10 + .03 * (i % 3), ((0.25, 0.05, 0.03), (0.06, 0.10, 0.08), (0.30, 0.26, 0.16))[i % 3])
     kit.coil(-.22, y0 + .26, .84, .15, 2)
-    # łom: osobno, bo to jego bierze gracz
-    red = flat((0.17, 0.022, 0.016), .45, .3, .6)
-    sweep([(-1.02, y0 + .075, 1.22), (-1.02, y0 + .075, 1.80), (-1.00, y0 + .08, 1.86), (-.95, y0 + .09, 1.885), (-.905, y0 + .10, 1.86)], .028, .028, red, (0, 1, 0))
     # drabina na piętro, klapa zastawiona
     for a in (2.35, 2.85):
         beam((a, -.10, 0), (a, .30, h), .06, timber(PINE, "z"))
@@ -298,7 +441,7 @@ def chata():
         q = lathe((x, 1.95, 1.84), [(.004, 0), (.035, .02), (.018, .06), (.045, .16), (.04, .24), (.012, .33), (.004, .35)], flat((0.13, 0.085, 0.04), .35, .4, .6), 10)
         q.scale = (.55, 1.25, 1.0)
     hanging_lamp(-.3, -.35, 1.95, h, 0)
-    return dict(offset=(60, -150, 0), map=(556, 632), ambient=(0.024, 0.020, 0.016), fire=False, solid=list(SOLID), start=(-2.2, -.75), cameras={
+    return dict(offset=(60, -150, 0), map=(556, 632), ambient=(0.024, 0.020, 0.016), fire=False, solid=list(SOLID), start=(-2.2, -.75), day=True, cameras={
         "chata_wejscie": cam((2.55, 1.35, 2.22), (-1.35, -.75, .62), 62, (x0, y0, .55, y1)),
         "chata_biurko": cam((-2.55, -1.75, 2.24), (1.55, .80, .72), 56, (.55, y0, x1, y1))})
 
@@ -414,34 +557,49 @@ def decay(s, h):
 
 
 def dom():
-    """Dom przy placu (5), parter: duży kominek, stół, książki. Drzwi od północy, schody na górę przy wschodniej ścianie."""
+    """Dom przy placu (5), parter: wielki kominek, półki z książkami, stół i ślady szamotaniny. Drzwi od północy, schody na górę przy wschodniej ścianie."""
     x0, x1, y0, y1, h = -3.8, 3.8, -2.9, 2.9, 2.7
-    s = Shell(x0, x1, y0, y1, h, wallpaper((0.17, 0.115, 0.085), (0.205, 0.15, 0.105)), planks((0.14, 0.085, 0.046), .19, "x", .55), planks((0.115, 0.068, 0.036), .13, "z", .65), beams=(-2.4, -.9, .6))
+    s = Shell(x0, x1, y0, y1, h, wallpaper((0.17, 0.115, 0.085), (0.205, 0.15, 0.105)), old_floor(), planks((0.115, 0.068, 0.036), .13, "z", .65), beams=(-2.4, -.9, .6))
     rooms.door(s.N, -1.6)
-    rooms.window(s.N, .7, 1.05, .95, 1.1, (0.05, 0.07, 0.06)); lamp((.7, y1 - .32, 1.65), COLD, 8, .3)
-    rooms.window(s.W, 1.5, 1.05, .9, 1.1, (0.05, 0.07, 0.06)); lamp((x0 + .32, 1.5, 1.65), COLD, 6, .3)
-    placed(-.6, y0, 180, fireplace, 1.6, 1.15, True, top=h); block(-1.95, y0, .75, y0 + 1.0)
-    for i, x in enumerate((-1.45, -1.15, .05, .30)):  # na gzymsie
-        (tin if i % 2 else lambda a, b, c, *_: rooms.candle(a, b, c, .12, 7 if i == 0 else 0.01))(x, y0 + .30, 1.51, .05, .13, (0.25, 0.05, 0.03))
-    frame(s.S, -.6, 1.75, .62, .48, flat((0.16, 0.13, 0.085), .6, .4, .9))
-    placed(x0, -1.15, 90, lambda: rooms.bookcase(-.95, .95, 0, seed=9)); block(x0, -2.15, x0 + .38, -.15)
+    rooms.window(s.N, .7, 1.05, .95, 1.1, (0.05, 0.07, 0.06)); rooms.daylight((.7, y1 - .32, 1.65), 8)
+    rooms.window(s.W, 1.5, 1.05, .9, 1.1, (0.05, 0.07, 0.06)); rooms.daylight((x0 + .32, 1.5, 1.65), 6)
+    warped(((-2.75, .95, 1.5, 2, 1.6), (1.95, 1.25, 1.2, -3, -1.4), (-.75, 1.75, 1.7, 1, 1.0), (1.75, -1.62, 1.1, 4, 1.8), (-3.0, -.35, .9, -5, 2.2)))
+    placed(-.9, y0, 180, hearth, top=h); block(-2.45, y0, .65, y0 + 1.0)
+    for i, x in enumerate((-2.15, -1.80, -.25, .15)):  # na gzymsie
+        (tin if i % 2 else lambda a, b, c, *_: rooms.candle(a, b, c, .12, 7 if i == 0 else 0.01))(x, y0 + .45, 1.81, .05, .13, (0.25, 0.05, 0.03))
+    bottle(-1.45, y0 + .40, 1.81, (0.03, 0.018, 0.01))
+    frame(s.S, -.9, 2.05, .62, .46, flat((0.16, 0.13, 0.085), .6, .4, .9))
+    placed(x0, -1.15, 90, lambda: rooms.bookcase(-.95, .95, 0, seed=9, gaps=.42)); block(x0, -2.15, x0 + .38, -.15)
+    placed(1.72, y0, 180, lambda: rooms.bookcase(-.80, .80, 0, seed=14, gaps=.55)); block(.88, y0, 2.56, y0 + .38)
+    for i, (x, y, r, wide) in enumerate(((-3.10, -1.75, 24, 0), (-3.05, -1.15, 80, 1), (-2.72, -.72, -35, 0), (-3.18, -.62, 12, 0), (-2.35, -1.25, 140, 0), (-2.78, -1.42, 58, 0), (1.05, -2.05, 15, 1), (1.62, -2.18, -52, 0), (2.10, -1.95, 33, 0),
+                                         (1.98, -2.02, 71, 0), (2.42, -2.30, -10, 0), (.95, -1.62, 120, 0), (-1.95, 1.35, 41, 1), (1.72, .62, -28, 0))):
+        dropped(x, y, r, i, 0, bool(wide))
+    dropped(-3.12, -1.70, -30, 17, .05); dropped(2.03, -1.99, 5, 19, .055)
+    for i, (x, y) in enumerate(((-2.45, -.35), (-1.85, -.85), (.55, -1.35), (1.35, -1.9), (2.25, -1.2), (-2.6, 1.55), (-.2, 1.75), (2.2, .4), (-2.95, .30))):  # wyrwane kartki
+        paper(x, y, .006 + .001 * i, 47 * i, .13, .18)
     # stół po przerwanej kolacji
-    placed(.15, .35, 0, table_set, 1.9, 1.0); block(-.85, -.20, 1.15, .90)
-    before = set(bpy.data.objects)
+    placed(.15, .35, 4, table_set, 1.9, 1.0); block(-.85, -.22, 1.15, .92)
+    before, lit = set(bpy.data.objects), len(kit.LIGHTS)
     oil_lamp(.15, .42, .76, 13)
     for o in set(bpy.data.objects) - before:
         if o.type == "LIGHT":
-            o["stan"] = 0  # gdy dom gnije, lampa ledwo się tli
-    for x, y in ((-.45, .10), (.65, .12), (-.35, .68), (.75, .62), (1.0, .36)):
+            o["bez"] = 1  # gdy dom gnije, lampa ledwo się tli
+    for x, y in ((-.45, .10), (.65, .12), (-.35, .68), (1.0, .36)):
         plate(x, y, .76); lathe((x, y, .775), [(.05, 0), (.03, .02), (.005, .03)], flat((0.08, 0.06, 0.03), .9), 10)
-    bottle(.42, .30, .76); jar(-.02, .16, .76, .045, .12, salt())
-    rooms.chair(-.45, -.42, 175); rooms.chair(.72, 1.20, -12); block(-.68, -.66, -.2, -.1); block(.5, .9, .95, 1.42)
-    before = set(bpy.data.objects)
-    rooms.chair(0, 0, 0)
-    M = Matrix.Translation((1.55, -.75, .20)) @ Matrix.Rotation(math.radians(35), 4, "Z") @ Matrix.Rotation(math.radians(-86), 4, "X")
-    for o in set(bpy.data.objects) - before:
-        o.matrix_world = M @ o.matrix_world
-    rug(.1, .3, 3.0, 2.2, (0.045, 0.070, 0.055))
+    lathe((.42, .30, .80), [(.036, 0), (.038, .01), (.038, .15), (.014, .20), (.013, .26), (.016, .27)], flat((0.012, 0.03, 0.016), .16, .05, .3), 12, (.8, .6, 0)); jar(-.02, .16, .76, .045, .12, salt())
+    white = flat((0.42, 0.40, 0.35), .35, .1, .3)
+    shards(.85, 1.55, .26, 18, white, 9)
+    broken_wine(.18, -.92, 28)
+    rooms.chair(-.45, -.46, 168); block(-.68, -.70, -.2, -.1)
+    fallen(1.52, -.62, 35); block(1.24, -.92, 1.84, -.34)
+    fallen(.62, 1.36, 118, False); block(.36, 1.10, .96, 1.62)
+    fallen(-2.05, .42, -70); block(-2.33, .14, -1.75, .74)
+    placed(.1, .3, 6, rug, 0, 0, 3.0, 2.2, (0.045, 0.070, 0.055))
+    rr = random.Random(21)
+    for i in range(26):  # śmieci, tynk i zeschłe liście przy drzwiach
+        near = i % 3 == 0
+        x, y = (rr.uniform(-2.6, -.7), rr.uniform(1.7, 2.75)) if near else (rr.uniform(-3.2, 2.5), rr.uniform(-1.3, 2.3))
+        heap((x, y, 0), rr.uniform(.02, .055), .012, flat((0.10, 0.075, 0.045) if near else (0.20, 0.185, 0.16), .95), i)
     # schody: ostatnie stopnie giną w stropie
     wd, n = timber(OAK, "x"), 12
     for i in range(n):
@@ -462,28 +620,197 @@ def dom():
     old = flat((0.26, 0.21, 0.14), .6, .3, .8)
     frame(s.N, 1.80, 1.36, .52, .40, rooms.picture(family_photo())); frame(s.N, 2.35, 1.52, .20, .26, old); frame(s.W, .25, 1.45, .30, .38, old)
     placed(x0 + .62, 2.25, 45, rooms.armchair, 0, 0, 0); block(x0, 1.75, x0 + 1.1, y1)
-    blood(-2.0, .2, .30, 4); smear((-2.0, .2), (-2.55, 1.35), .28, 2)
+    before = set(bpy.data.objects)
+    blood(-2.6, .2, .30, 4); smear((-2.6, .2), (-2.75, 1.35), .28, 2)
+    for o in set(bpy.data.objects) - before:
+        o["stan"] = 1
     # po psie: miska pod ścianą i smycz na haku
     lathe((-.55, 2.60, 0), [(.15, 0), (.13, .055), (.115, .058), (.10, .012), (.0, .010)], metal((0.24, 0.24, 0.25), .62, .4), 24); lathe((-.24, 2.66, 0), [(.12, 0), (.105, .05), (.09, .052), (.08, .012), (.0, .010)], metal((0.20, 0.05, 0.035), .55, .45), 24)
     rod(s.N.p(-.45, .03, 1.52), s.N.p(-.45, .10, 1.55), .010, IRON()); tan = flat((0.17, 0.075, 0.03), .55, .3, .5)
     sweep([s.N.p(*q) for q in ((-.45, .085, 1.54), (-.40, .075, 1.42), (-.36, .07, 1.20), (-.41, .07, 1.02), (-.49, .07, 1.00), (-.54, .07, 1.14), (-.51, .075, 1.36), (-.46, .085, 1.535))], .022, .012, tan, (0, 1, 0))
     sweep([s.N.p(*q) for q in ((-.44, .09, 1.54), (-.33, .08, 1.44), (-.31, .08, .90), (-.33, .08, .74))], .018, .010, tan, (0, 1, 0)); lathe(s.N.p(-.33, .08, .68), [(.022, 0), (.026, .02), (.012, .06)], BRASS(), 10)
     decay(s, h)
-    return dict(offset=(120, -150, 0), map=(638, 742), ambient=(0.026, 0.020, 0.016), fire=True, solid=list(SOLID), start=(-1.6, 2.2), cameras={
-        "dom_wejscie": cam((2.35, -2.35, 2.36), (-1.55, 1.35, .72), 60, (x0, .60, 1.35, y1)),
-        "dom_schody": cam((-3.25, 2.30, 2.40), (2.00, -.75, .75), 56, (1.20, y0, x1, y1)),
-        "dom_kominek": cam((1.75, 2.40, 2.42), (-1.35, -1.45, .65), 58, (x0, y0, 1.20, .60)),
-        "dom_wejscie_po": dict(cam((2.35, -2.35, 2.36), (-1.55, 1.35, .72), 60), stan=1), "dom_schody_po": dict(cam((-3.25, 2.30, 2.40), (2.00, -.75, .75), 56), stan=1),
-        "dom_kominek_po": dict(cam((1.75, 2.40, 2.42), (-1.35, -1.45, .65), 58), stan=1),
+    views = {"dom_wejscie": ((2.50, -1.62, 2.42), (-1.55, 1.35, .66), 60), "dom_schody": ((-3.25, 2.30, 2.40), (2.00, -.75, .75), 56), "dom_kominek": ((1.75, 2.40, 2.42), (-1.35, -1.45, .65), 58)}
+    zones = {"dom_wejscie": (x0, .60, 1.35, y1), "dom_schody": (1.20, y0, x1, y1), "dom_kominek": (x0, y0, 1.20, .60)}
+    return dict(offset=(120, -150, 0), map=(638, 742), ambient=(0.026, 0.020, 0.016), fire=True, solid=list(SOLID), start=(-1.6, 2.2), day=True, cameras={
+        **{k: cam(*v, zones[k]) for k, v in views.items()},
+        **{k + "_po": dict(cam(*v), stan=1) for k, v in views.items()},
+        **{k + "_zgasl": dict(cam(*v), stan=OUT) for k, v in views.items()},  # ogień zgasł, gdy bohater był na piętrze
+        "dom_palenisko": dict(cam((.72, -.92, 1.34), (-1.12, -2.55, .56), 52), stan=OUT, fill=[((.9, -.4, 2.1), (.72, .82, .95), 34)]),
         "dom_zdjecie": dict(pos=(1.72, 2.05, 1.60), at=(1.81, 2.88, 1.555), fov=34, zone=[], hold=[], fill=[((1.35, 1.75, 1.95), (1.0, .84, .62), 14)])})
 
 
+def garment(x, y, rot, c, seed=0, k=1.0):
+    """Ubranie rzucone na podłogę: koszula rozłożona rękawami na boki, cała w fałdach."""
+    rr, n, v, f = random.Random(seed), 26, [], []
+    bend = rr.uniform(-.5, .5)
+    for j in range(n + 1):
+        for i in range(n + 1):
+            a, b = i / n * 2 - 1, j / n * 2 - 1
+            q = noise.noise(Vector((a * 1.7 + seed * 3.1, b * 1.7, 0)))
+            z = .020 + .085 * max(0, q + .12) + .030 * abs(noise.noise(Vector((a * 5, b * 5 + seed, 2))))
+            v.append((a * .42 * k + .07 * bend * b * b + .05 * noise.noise(Vector((b * 3, seed, 1))), b * .36 * k + .10 * bend * a * abs(a), z))
+    for j in range(n):
+        for i in range(n):
+            a, b = (i + .5) / n * 2 - 1, (j + .5) / n * 2 - 1
+            if abs(a) < .50 + .05 * b or b > .30 + .35 * abs(a) * bend * .4:
+                p = j * (n + 1) + i
+                f.append((p, p + 1, p + n + 2, p + n + 1))
+    o = mesh(v, f, cloth(c), "ubranie", True, matrix=Matrix.Translation((x, y, 0)) @ Matrix.Rotation(math.radians(rot), 4, "Z"))
+    o.modifiers.new("t", "SOLIDIFY").thickness = .010
+    return o
+
+
+def big_bed(L=2.05, W=1.75):
+    """Szerokie drewniane łóżko, nieposłane od wielu dni. Wezgłowie na północy, środek w (0, 0) przy ścianie."""
+    wd, dk = timber(OAK, "x"), timber(DARK, "x")
+    for y, h in ((-.05, 1.25), (-L, .62)):
+        bx(-W / 2 - .06, y - .03, .10, W / 2 + .06, y + .03, h, planks((0.12, 0.070, 0.037), .22, "z", .55)); bx(-W / 2 - .10, y - .045, h, W / 2 + .10, y + .045, h + .07, dk)
+        for s in (-1, 1):
+            bx(s * (W / 2 + .02), y - .05, 0, s * (W / 2 + .12), y + .05, h + .10, timber(DARK, "z")); lathe((s * (W / 2 + .07), y, h + .10), [(.05, 0), (.06, .03), (.045, .08), (.01, .11)], timber(DARK, "z"), 12)
+    for s in (-1, 1):
+        bx(s * (W / 2 - .02), -L, .22, s * (W / 2 + .04), 0, .40, timber(OAK, "y"))
+    soft((0, -L / 2, .34), (W - .04, L - .14, .22), cloth((0.33, 0.30, 0.24)), r=.07)
+    linen, quilt = cloth((0.40, 0.375, 0.32)), rooms.plaid((0.055, 0.065, 0.085), (0.11, 0.045, 0.035), (0.24, 0.19, 0.11), .30)
+    soft((-.42, -.36, .55), (.62, .42, .15), linen, 9, .07, 6, -5); soft((.40, -.44, .54), (.62, .42, .15), linen, -24, .07, -7, 8)
+    rooms.sheet(-W / 2 - .03, -L + .10, W / 2 + .03, -.20, lambda x, y: .575 + .030 * abs(math.sin(x * 7 + y * 4)) - .30 * max(0, abs(x) - W / 2 + .03), linen, 11, .035, 46)
+
+    def tossed(x, y):  # kołdra zsunięta na wschodnią stronę, aż na podłogę
+        over = x - (W / 2 + .04)
+        flat_ = .625 + .055 * abs(math.sin(x * 4.5 - y * 3)) + .03 * math.sin(y * 9)
+        return max(.03 + .05 * abs(math.sin(x * 9 + y * 5)), flat_ - max(0, over) * 3.6) if over > -.04 else flat_
+    rooms.sheet(-.30, -L + .16, W / 2 + .62, -.72, tossed, quilt, 4, .055, 60, .035)
+
+
+def wardrobe(L=1.35, h=2.05, d=.58):
+    """Szafa otwarta na oścież: kilka ubrań na wieszakach, reszta wyrzucona. Przodem na południe."""
+    wd, dk = planks((0.115, 0.066, 0.036), .20, "z", .6), timber(DARK, "x")
+    bx(-L / 2, -.03, .08, L / 2, 0, h, wd)
+    for s in (-1, 1):
+        bx(s * L / 2, -d, .08, s * (L / 2 - .035), 0, h, timber(OAK, "z"))
+    for z in (.08, h - .04):
+        bx(-L / 2, -d, z, L / 2, 0, z + .04, dk)
+    bx(-L / 2 - .05, -d - .05, h, L / 2 + .05, 0, h + .08, dk); bx(-L / 2 + .03, -d + .03, 0, L / 2 - .03, 0, .08, dk)
+    bx(-L / 2 + .035, -d + .02, h - .42, L / 2 - .035, 0, h - .40, timber(OAK, "x"))
+    rod((-L / 2, -d * .5, h - .50), (L / 2, -d * .5, h - .50), .014, BRASS())
+    f = Face("S", 0)
+    for u, w, z, c in ((-.50, .26, .62, (0.060, 0.058, 0.050)), (-.17, .24, .85, (0.125, 0.095, 0.060)), (.44, .22, .55, (0.045, 0.055, 0.075))):
+        curtain(f, u - w / 2, u + w / 2, z, h - .56, cloth(c), 3, d * .5); sweep([(u - .18, -d * .5, h - .57), (u, -d * .5, h - .52), (u + .18, -d * .5, h - .57)], .018, .022, timber(PINE, "x")); rod((u, -d * .5, h - .52), (u, -d * .5, h - .49), .005, IRON(), 6)
+    for u in (.05, .20):  # puste wieszaki
+        sweep([(u - .02, -d * .5 - .16, h - .58), (u, -d * .5, h - .52), (u + .02, -d * .5 + .16, h - .58)], .018, .022, timber(PINE, "x")); rod((u, -d * .5, h - .52), (u, -d * .5, h - .49), .005, IRON(), 6)
+    soft((-.30, -.28, .12), (.42, .30, .16), cloth((0.10, 0.032, 0.028)), 14, .06); soft((.35, -.30, h - .40), (.46, .32, .14), cloth((0.16, 0.14, 0.10)), -8, .05)
+    for s, a in ((-1, -118), (1, 104)):  # drzwi
+        M = Matrix.Translation((s * L / 2, -d, 0)) @ Matrix.Rotation(math.radians(a), 4, "Z")
+        w = L / 2 - .01
+        x = (0, w) if s < 0 else (-w, 0)
+        parts = [bx(x[0], -.03, .10, x[1], 0, h - .03, wd), bx(x[0] + .08, -.040, .22, x[1] - .08, -.028, h - .15, timber(OAK, "z"))]
+        parts.append(lathe((x[1] - .06 if s < 0 else x[0] + .06, -.03, 1.05), [(.008, 0), (.020, .014), (.010, .030)], BRASS(), 8, (0, -1, 0)))
+        for o in parts:
+            o.matrix_world = M @ o.matrix_world
+
+
+def pietro():
+    """Dom przy placu, piętro: krótki korytarz. Schody dochodzą od południa, po lewej pokój gospodarza, po prawej pokój brata."""
+    x0, x1, y0, y1, h = -.95, .95, -3.1, 3.1, 2.4
+    s = Shell(x0, x1, y0, y1, h, wallpaper((0.17, 0.115, 0.085), (0.205, 0.15, 0.105)), None, planks((0.115, 0.068, 0.036), .13, "z", .65), beams=())
+    fl = old_floor((0.105, 0.066, 0.038))
+    top = y0 + 1.30  # tu kończy się klatka schodowa
+    bx(x0 - .25, top, -.1, x1 + .25, y1 + .25, 0, fl)
+    bm = timber((0.095, 0.056, 0.031), "x")
+    for y in (-1.2, .35, 1.9):
+        bx(x0, y - .07, h - .15, x1, y + .07, h, bm)
+    wd = timber(OAK, "x")
+    for i in range(5):  # schody w dół
+        z = -.205 * (i + 1)
+        bx(x0, top - .29 * (i + 1), z - .04, x1, top - .29 * i + .02, z, wd); bx(x0, top - .29 * i - .02, z, x1, top - .29 * i, z + .205, timber(DARK, "x"))
+    for q in ((x0 - .02, y0, -1.6, x0 + .01, top, 0), (x1 - .01, y0, -1.6, x1 + .02, top, 0), (x0, y0, -1.6, x1, y0 + .02, 0)):
+        bx(*q, planks((0.10, 0.058, 0.032), .16, "z"))
+    bx(x0, y0, -1.62, x1, top, -1.6, flat((0.006, 0.005, 0.004), .95)); block(x0, y0, x1, top - .04)
+    for s_ in (-1, 1):  # słupki i poręcz przy ścianach
+        beam((s_ * (x1 - .07), top + .03, 0), (s_ * (x1 - .07), top + .03, 1.02), .085, timber(DARK, "z")); lathe((s_ * (x1 - .07), top + .03, 1.02), [(.05, 0), (.06, .03), (.03, .08)], timber(DARK, "z"), 12)
+        beam((s_ * (x1 - .07), top + .03, .92), (s_ * (x1 - .07), y0 + .05, .05), .05, timber(DARK, "y"))
+    lamp((.25, y0 + .50, -.55), FIRE, 70, .3, True)  # blask kominka z dołu, dopóki się pali
+    kit.LIGHTS[-1]["bez"] = next(o for o in bpy.data.objects if o.type == "LIGHT")["bez"] = OUT
+    beam((x0, top + .03, .98), (-.02, top + .03, .98), .055, timber(DARK, "x"), .07); beam((-.02, top + .03, 0), (-.02, top + .03, 1.06), .085, timber(DARK, "z")); lathe((-.02, top + .03, 1.06), [(.05, 0), (.06, .03), (.03, .08)], timber(DARK, "z"), 12)
+    for i in range(5):  # balustrada zasłania połowę otworu, schodzi się prawą stroną
+        beam((x0 + .20 + i * .155, top + .03, 0), (x0 + .20 + i * .155, top + .03, .97), .028, timber(OAK, "z"))
+    rooms.door(s.W, -.55); rooms.door(s.E, 1.05)
+    boards(s.N, 0, .98, .80, 1.05, 5); rooms.daylight((0, y1 - .30, 1.50), 7)
+    placed(0, .72, 88, rug, 0, 0, 2.9, .78, (0.10, 0.026, 0.022))
+    warped(((.25, -1.15, .9, 88, 1.2),))
+    # stolik z lampą przy zachodniej ścianie
+    placed(x0, 1.75, 90, cabinet, .80, .80, .30, None, 2); block(x0, 1.30, x0 + .36, 2.20)
+    oil_lamp(x0 + .16, 1.62, .80, 15)
+    lathe((x0 + .15, 1.98, .80), [(.03, 0), (.055, .04), (.045, .11), (.022, .15), (.03, .18)], flat((0.10, 0.13, 0.15), .3), 14)
+    for i in range(5):  # zeschłe kwiaty
+        a = i * 1.3
+        sweep([(x0 + .15, 1.98, .95), (x0 + .15 + .05 * math.cos(a), 1.98 + .05 * math.sin(a), 1.10), (x0 + .16 + .13 * abs(math.cos(a)), 1.98 + .12 * math.sin(a), 1.16 - .03 * i)], .006, .006, flat((0.06, 0.045, 0.025), .9)); heap((x0 + .16 + .13 * abs(math.cos(a)), 1.98 + .12 * math.sin(a), 1.14 - .03 * i), .028, .03, flat((0.075, 0.030, 0.022), .95), i)
+    old = flat((0.26, 0.21, 0.14), .6, .3, .8)
+    frame(s.W, .55, 1.42, .30, .38, old); frame(s.E, -.40, 1.45, .34, .26, old); frame(s.W, 2.62, 1.50, .22, .28, old)
+    before = set(bpy.data.objects)
+    frame(s.E, 2.25, 1.38, .30, .40, old)
+    turn = Matrix.Translation((x1, 2.25, 1.60)) @ Matrix.Rotation(math.radians(11), 4, "X") @ Matrix.Translation((-x1, -2.25, -1.60))
+    for o in set(bpy.data.objects) - before:
+        o.matrix_world = turn @ o.matrix_world
+    s.E.box(-1.42, -1.20, 0, .008, 1.50, 1.78, flat((0.055, 0.045, 0.035), .9))  # jaśniejszy ślad po obrazie
+    for i, (x, y) in enumerate(((.35, -.30), (-.25, 1.45), (.45, 2.55))):
+        paper(x, y, .012 + .001 * i, 61 * i + 20, .13, .18)
+    rr = random.Random(3)
+    for i in range(16):
+        heap((rr.uniform(x0 + .1, x1 - .1), rr.uniform(top + .2, y1 - .15), 0), rr.uniform(.02, .05), .012, flat((0.20, 0.185, 0.16), .95), i)
+    dropped(.52, .10, 35, 3)
+    views = {"pietro_schody": ((.62, 2.72, 2.18), (-.12, -1.30, .55), 60), "pietro_okno": ((-.30, -2.72, 2.12), (.05, 1.75, .56), 58)}
+    return dict(offset=(180, -80, 0), map=(638, 748), ambient=(0.022, 0.019, 0.016), fire=True, solid=list(SOLID), start=(0, top + .42), day=True, cameras={
+        "pietro_schody": cam(*views["pietro_schody"], (x0, y0, x1, .55)), "pietro_okno": cam(*views["pietro_okno"], (x0, .55, x1, y1)),
+        **{k + "_zgasl": dict(cam(*v), stan=OUT) for k, v in views.items()}})
+
+
+def gospodarz():
+    """Dom przy placu, piętro: sypialnia gospodarza. Wyszedł w pośpiechu, szafa została otwarta."""
+    x0, x1, y0, y1, h = -2.75, 2.75, -2.25, 2.25, 2.4
+    s = Shell(x0, x1, y0, y1, h, wallpaper((0.105, 0.125, 0.095), (0.135, 0.150, 0.110)), old_floor((0.110, 0.070, 0.041)), None, beams=(-1.0, .9))
+    rooms.door(s.E, -1.15)
+    rooms.window(s.W, -.55, 1.0, 1.0, 1.1, (0.085, 0.065, 0.045)); rooms.daylight((x0 + .34, -.55, 1.55), 10)
+    placed(-.35, y1, 0, big_bed); block(-1.35, y1 - 2.15, .66, y1)
+    # szafka nocna: lampa, okulary, wypalona świeca
+    placed(1.02, y1, 0, cabinet, .52, .58, .40, None, 1); block(.74, y1 - .46, 1.32, y1)
+    oil_lamp(1.10, y1 - .20, .58, 17); rooms.candle(.88, y1 - .26, .58, .03, 0)
+    for d in (0, .055):
+        lathe((.93 + d, y1 - .36, .585), [(.022, 0), (.022, .003), (.018, .003), (.018, 0)], BRASS(), 12)
+    placed(x1 - .02, .95, -90, wardrobe); block(x1 - .64, .20, x1, 1.70); block(x1 - 1.02, .10, x1 - .6, .34); block(x1 - 1.02, 1.56, x1 - .6, 1.78)
+    for x, y, r, c, k, w in ((1.30, .72, 15, (0.115, 0.075, 0.050), 1, 1.0), (1.05, -.05, -62, (0.055, 0.062, 0.080), 2, .9), (1.62, .10, 130, (0.29, 0.27, 0.22), 3, .85), (.35, -.95, 70, (0.095, 0.030, 0.026), 4, .8), (-1.95, .55, 25, (0.17, 0.155, 0.125), 5, .75)):
+        garment(x, y, r, c, k, w)
+    # kapcie, nocnik, krzesło z wełnianą kamizelką
+    for x, y, r in ((-1.72, .15, 12), (-1.55, -.28, 74)):
+        soft((x, y, 0), (.11, .27, .05), cloth((0.10, 0.05, 0.035)), r, .024); soft((x + .05 * math.sin(math.radians(-r)), y + .05 * math.cos(math.radians(r)), .035), (.11, .15, .05), cloth((0.10, 0.05, 0.035)), r, .024)
+    rooms.chair(-2.20, 1.55, -118); block(-2.45, 1.28, -1.95, 1.82); soft((-2.22, 1.56, .465), (.36, .34, .06), cloth((0.060, 0.075, 0.050)), 20, .03)
+    # komoda z lustrem przy południowej ścianie
+    placed(-1.05, y0, 180, cabinet, 1.25, .86, .46, None, 3); block(-1.75, y0, -.35, y0 + .52)
+    s.S.box(-1.42, -.68, .02, .06, 1.05, 1.92, timber(DARK, "z")); s.S.box(-1.36, -.74, .06, .066, 1.11, 1.86, metal((0.30, 0.31, 0.31), .16, .5))
+    lathe((-1.45, y0 + .20, .86), [(.07, 0), (.075, .02), (.05, .10), (.055, .12)], flat((0.42, 0.40, 0.35), .35, .1, .3), 16); tin(-.72, y0 + .22, .86, .045, .06, (0.25, 0.17, 0.05))
+    box((-1.02, y0 + .24, .86), (.24, .17, .014), timber(DARK, "x"), 9)  # ramka ze zdjęciem odwrócona szkłem do dołu
+    old = flat((0.26, 0.21, 0.14), .6, .3, .8)
+    frame(s.N, 1.85, 1.40, .34, .44, old); frame(s.S, .55, 1.45, .40, .30, old)
+    s.N.box(-.37, -.33, 0, .03, 1.62, 2.02, timber(DARK, "z")); s.N.box(-.47, -.23, 0, .032, 1.86, 1.90, timber(DARK, "x"))
+    placed(.05, -1.0, -5, rug, 0, 0, 2.3, 1.35, (0.050, 0.062, 0.045))
+    warped(((-1.9, -1.15, 1.0, 3, 1.4), (1.75, -1.75, 1.2, -2, 1.1)))
+    for i, (x, y) in enumerate(((.85, -1.55), (-1.45, -1.55), (2.1, -.55))):
+        paper(x, y, .012 + .001 * i, 53 * i + 9, .13, .18)
+    rr = random.Random(8)
+    for i in range(18):
+        heap((rr.uniform(-2.4, 2.4), rr.uniform(-1.6, 0), 0), rr.uniform(.02, .05), .012, flat((0.20, 0.185, 0.16), .95), i)
+    hanging_lamp(.2, -.75, 1.92, h, 0)
+    return dict(offset=(240, -80, 0), map=(630, 752), ambient=(0.022, 0.021, 0.019), fire=False, solid=list(SOLID), start=(x1 - .75, -1.15), day=True, cameras={
+        "gosp_szafa": cam((-2.38, -1.88, 2.16), (1.45, .35, .55), 60, (.15, y0, x1, y1)),
+        "gosp_lozko": cam((1.50, -1.98, 2.18), (-1.10, .80, .46), 62, (x0, y0, .15, y1))})
+
+
 def pokoj():
-    """Dom przy placu, piętro: pokój, który wynajmował brat. Schody dochodzą od zachodu."""
+    """Dom przy placu, piętro: pokój, który wynajmował brat. Korytarz jest od zachodu."""
     x0, x1, y0, y1, h = -2.6, 2.6, -2.0, 2.0, 2.35
-    s = Shell(x0, x1, y0, y1, h, wallpaper((0.125, 0.135, 0.150), (0.150, 0.155, 0.160)), planks((0.14, 0.085, 0.046), .19, "x", .55), None, beams=(-1.0, .9))
+    s = Shell(x0, x1, y0, y1, h, wallpaper((0.125, 0.135, 0.150), (0.150, 0.155, 0.160)), old_floor(), None, beams=(-1.0, .9))
     rooms.door(s.W, -1.0)
-    rooms.window(s.E, .15, 1.0, .9, 1.05, (0.12, 0.075, 0.03)); lamp((x1 - .32, .15, 1.55), COLD, 10, .3)
+    rooms.window(s.E, .15, 1.0, .9, 1.05, (0.12, 0.075, 0.03)); rooms.daylight((x1 - .32, .15, 1.55), 10)
     placed(x1 - .06, y1 - .02, 180, lambda: rooms.bed(0, 0)); block(x1 - 2.16, y1 - 1.12, x1, y1)
     placed(-1.55, y1 - .34, 0, table_set, 1.3, .58); block(-2.3, y1 - .72, -.85, y1)
     oil_lamp(-2.0, y1 - .22, .76, 20)
@@ -509,10 +836,13 @@ def pokoj():
     rug(-.1, -.15, 2.2, 1.3, (0.05, 0.055, 0.085))
     for i in range(7):  # zerwane kartki kalendarza
         paper(-.9 + i * .33, .25 - .28 * math.sin(i * 1.7), .012 + i * .001, 37 * i, .10, .13)
+    for x, y, r in ((.35, 1.62, 70), (.52, 1.40, -20), (-.62, .98, 130)):  # puste butelki po nim
+        a = math.radians(r)
+        lathe((x, y, .038), [(.036, 0), (.038, .01), (.038, .15), (.014, .20), (.013, .26), (.016, .27)], flat((0.03, 0.018, 0.01), .16, .05, .3), 12, (math.cos(a), math.sin(a), 0))
     s.S.box(-1.9, -1.1, 0, .03, 1.62, 1.74, timber(OAK, "x"))
     curtain(s.S, -1.78, -1.38, .72, 1.66, cloth((0.055, 0.062, 0.035)), 3, .12)
     hanging_lamp(1.0, -.55, 1.86, h, 0)
-    return dict(offset=(180, -150, 0), map=(638, 752), ambient=(0.022, 0.021, 0.021), fire=False, solid=list(SOLID), start=(-1.8, -1.0), cameras={
+    return dict(offset=(180, -150, 0), map=(638, 752), ambient=(0.022, 0.021, 0.021), fire=False, solid=list(SOLID), start=(-1.8, -1.0), day=True, cameras={
         "pokoj_drzwi": cam((2.15, .70, 2.12), (-1.35, -.55, .60), 62, (x0, y0, .1, .55)),
         "pokoj_okno": cam((-2.20, -1.60, 2.14), (.95, .85, .55), 60, (.1, y0, x1, y1)),
         "pokoj_biurko": cam((.45, -.75, 2.08), (-1.45, 1.60, .82), 52, (x0, .55, .1, y1))})
@@ -1158,4 +1488,4 @@ def stodola():
         "stod_warsztat": dict(cam((-2.45, -3.10, 2.12), (-3.45, .85, .72), 66, (x0, y0, lx + .1, y1)), fill=[((-2.7, -2.5, 2.2), (.9, .80, .66), 5)])})
 
 
-ROOMS = {"chata": chata, "dom": dom, "pokoj": pokoj, "sklep": sklep, "burmistrz": burmistrz, "kosciol": kosciol, "stodola": stodola}
+ROOMS = {"chata": chata, "dom": dom, "pietro": pietro, "pokoj": pokoj, "gospodarz": gospodarz, "sklep": sklep, "burmistrz": burmistrz, "kosciol": kosciol, "stodola": stodola}

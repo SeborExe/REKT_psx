@@ -130,7 +130,7 @@ func _run() -> void:
 	while true:
 		if await _title():
 			await _intro()
-			Game.reset()
+			Game.begin()
 		await _play()
 		while _leave == "jump" or _leave == "dead" and await _game_over():
 			await _play()
@@ -147,7 +147,7 @@ func _title() -> bool:
 	var harbour := Harbour.new()
 	ui.add_child(harbour)
 	ui.art(ui, "res://assets/ui/logo.png", Rect2(6, 5, 200, 90))
-	ui.label(ui, "demo 2.9", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
+	ui.label(ui, "etap 1 (3.0)", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
 	ui.label(ui, "Strzałki: wybór     {ok}: zatwierdź", Rect2(16, 224, 200, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_LEFT, 10)
 	fade(1.0, 1.5)
 	var fresh := true
@@ -275,27 +275,16 @@ func _play() -> void:
 		for spot: Dictionary in Story.ROOMS[room]["spots"]:
 			_add_spot(spot, World.in_room(room, spot["at"]), room)
 		var i := 0
-		for z: Dictionary in Story.ROOMS[room].get("zombies", []):
+		for z: Dictionary in Story.ROOMS[room].get("zombies", []) if not Game.day() else []:
 			_add_enemy(z.get("kind", "zombie"), "%s_%d" % [room, i], World.in_room(room, z["at"]), z["yaw"], z["mode"], z.get("model", 0))
 			i += 1
 	if not Game.flags.get("church_key", false):  # potem wstają i idą do kościoła
 		world.add_corpse("dockworker", "sit", World.px(Vector2(566, 648.6)), 0.0)
-		world.add_corpse("townsman", "lie", World.px(Vector2(757.75, 538)), 180.0)
+		if not Game.day():
+			world.add_corpse("townsman", "lie", World.px(Vector2(757.75, 538)), 180.0)
 	_repaint()
-	if Game.flags.get("backroom", false):
-		_add_enemy("butcher", "rzeznik", World.in_room("sklep", BACKROOM), 90.0, "still")
-	if Game.flags.get("window", false):
-		_add_enemy("zombie", "burmistrz_9", World.in_room("burmistrz", Vector2(2.7, -2.75)), 180.0, "wander", 2)
-	for i in Story.ZOMBIES.size():
-		var feeding: bool = i == 0 and not Game.flags.get("awake", false)
-		var z := _add_enemy("zombie", str(i), World.px(Story.ZOMBIES[i]), -89.0 if i == 0 else randf_range(-180, 180), "feed" if feeding else "wander", i % 3)
-		if feeding and z:
-			z.wakes = 0.0  # ten czeka na swoją scenkę
-	for m: Dictionary in Story.MONSTERS:
-		_add_enemy(m["kind"], m["id"], World.px(m["px"]), m["yaw"], m["mode"])
-	for event: String in Story.LATE:
-		if Game.flags.get(event, false):
-			_add_late(event)
+	if not Game.day():
+		_add_enemies()
 	if fresh:
 		var at := World.px(Story.START)
 		Game.save_checkpoint(Vector3(at.x, 0, at.y), PI / 2.0)
@@ -313,7 +302,7 @@ func _play() -> void:
 	while _leave == "":
 		_atmosphere()
 		_voices()
-		if not _busy:
+		if not _busy and not Game.day():
 			if not Game.flags.get("awake", false) and _sees_feeding():
 				await _meet_zombie()
 			elif _butcher_waits():
@@ -328,8 +317,28 @@ func _play() -> void:
 	_drop_world()
 
 
+## Wszyscy, którzy po zmroku chodzą po miasteczku.
+func _add_enemies() -> void:
+	if Game.flags.get("backroom", false):
+		_add_enemy("butcher", "rzeznik", World.in_room("sklep", BACKROOM), 90.0, "still")
+	if Game.flags.get("window", false):
+		_add_enemy("zombie", "burmistrz_9", World.in_room("burmistrz", Vector2(2.7, -2.75)), 180.0, "wander", 2)
+	for i in Story.ZOMBIES.size():
+		var feeding: bool = i == 0 and not Game.flags.get("awake", false)
+		var z := _add_enemy("zombie", str(i), World.px(Story.ZOMBIES[i]), -89.0 if i == 0 else randf_range(-180, 180), "feed" if feeding else "wander", i % 3)
+		if feeding and z:
+			z.wakes = 0.0  # ten czeka na swoją scenkę
+	for m: Dictionary in Story.MONSTERS:
+		_add_enemy(m["kind"], m["id"], World.px(m["px"]), m["yaw"], m["mode"])
+	for event: String in Story.LATE:
+		if Game.flags.get(event, false):
+			_add_late(event)
+
+
 func _add_spot(spot: Dictionary, at: Vector2, room := "") -> void:
-	var s := spot.duplicate()
+	var s := Story.spot_now(spot, room)
+	if s.is_empty():
+		return
 	s["at"] = at
 	s["spark"] = s.get("spark", false) and not Game.flags.get(s["id"], false)
 	if room != "":
@@ -347,6 +356,14 @@ func _repaint() -> void:
 	for f: String in CHANGES:
 		if Game.flags.get(f, false):
 			world.changed.merge(CHANGES[f])
+	if Game.day():
+		var cold: bool = Game.flags.get("notes", false)  # ogień gaśnie, gdy bohater jest na piętrze
+		world.hearth_out = cold
+		for cam_name: String in World.data()["cameras"]:
+			for ending: String in ["_zgasl", "_dzien"] if cold else ["_dzien"]:
+				if ResourceLoader.exists(World.BG_PATH % (cam_name + ending)):
+					world.changed[cam_name] = cam_name + ending
+					break
 
 
 ## Pokonani nie wracają, więc zamiast nich wynikiem jest null.
@@ -387,7 +404,7 @@ func _atmosphere() -> void:
 
 ## Płacz zza drzwi willi i skowyt spod wieży. Im bliżej, tym głośniej, a gdy coś goni gracza, milkną.
 func _voices() -> void:
-	if _busy or Time.get_ticks_msec() < _next_voice or world.in_danger():
+	if _busy or Game.day() or Time.get_ticks_msec() < _next_voice or world.in_danger():
 		return
 	var here := World.room_name(world.player.position)
 	var p := Vector2(world.player.position.x, world.player.position.z)
@@ -519,19 +536,15 @@ func _end_scene() -> void:
 
 ## Przybycie: trzy ujęcia miasteczka, zanim gracz przejmie sterowanie. Anuluj przerywa całość.
 func _arrival() -> void:
-	var someone := world.add_figure("brother", "idle", World.px(Vector2(803, 524)), 90.0)
 	var bars := ui.bars()
 	for shot: Array in Story.ARRIVAL_SHOTS:
 		_scene(shot[0])
-		if shot[1] == "":
-			Sfx.play("bell", -8.0, 0.8)
 		fade(1.0, 0.6)
 		if await ui.caption(shot[1], shot[2]):
 			break
 		await fade(0.0, 0.4)
 	_fade = 0.0
 	bars.queue_free()
-	someone.queue_free()
 	_end_scene()
 	await get_tree().physics_frame
 	await fade(1.0, 0.9)
@@ -669,6 +682,70 @@ func _congregation() -> void:
 	await ui.wait(1.3)
 	_end_scene()
 	bars.queue_free()
+
+
+## Zabite deskami: opis, a z łomem w kieszeni także próba, która się nie udaje. Puszczą dopiero po zmroku.
+func _boards(id: String) -> void:
+	await ui.say(Story.look(id))
+	if Game.has("crowbar"):
+		Sfx.play("pry", -3.0)
+		await ui.wait(1.3)
+		Sfx.play("thud", -6.0, 1.2)
+		await ui.say(Story.LINES["boards"])
+	else:
+		Sfx.play("locked", -4.0)
+	_mark(id, "locked")
+
+
+## Bohater schodzi z piętra, a w kominku, który przed chwilą huczał, nie ma już ognia.
+func _fire_out() -> void:
+	Game.flags["cold"] = true
+	var bars := ui.bars()
+	Sfx.ambience("amb_mine", -16.0)
+	_scene(world.camera_for(world.player.position))
+	await ui.wait(1.1)
+	_scene("dom_palenisko")
+	await ui.wait(1.2)
+	Sfx.play("mute_breath", -15.0, 0.6)
+	await ui.wait(2.6)
+	_end_scene()
+	bars.queue_free()
+	_freeze()
+	await ui.say(Story.LINES["fire_out"])
+	Game.save_checkpoint(world.player.position, world.player.yaw)
+
+
+## Wygasłe palenisko. Kto do niego zajrzy, kończy pierwszy etap, zanim cokolwiek zobaczy.
+func _look_in_hearth() -> void:
+	await ui.say(Story.LINES["hearth"])
+	if not await ui.ask("Zajrzeć do środka?"):
+		return
+	Game.flags["hearth"] = true
+	await fade(0.0, 0.4)
+	var bars := ui.bars()
+	Sfx.ambience("")
+	var at := World.in_room("dom", Vector2(-0.95, -1.22))
+	var p := world.player
+	p.position = Vector3(at.x, 0, at.y)
+	p.yaw = 0.0
+	await _thaw()
+	_scene("dom_palenisko")
+	await fade(1.0, 0.7)
+	await ui.wait(0.9)
+	p.play("pickup", 0.55, 0.3, true)
+	Sfx.play("mute_breath", -12.0, 0.6)
+	await ui.wait(1.3)
+	p.anim.pause()  # zostaje w kucki przed paleniskiem
+	await ui.wait(1.6)
+	_freeze()
+	await ui.say(Story.LINES["hearth_breath"])
+	Sfx.play("mute_breath", -3.0, 0.5)
+	await ui.wait(1.8)
+	_fade = 0.0
+	Sfx.play("thud", 0.0, 0.6)
+	bars.queue_free()
+	await ui.wait(2.6)
+	_leave = "end"
 
 
 ## Koniec demo: bohater ma pierwszy medalion, a świece gasną.
@@ -811,6 +888,10 @@ func _on_interact(spot: Dictionary) -> void:
 		await _item(spot)
 	elif spot.has("camera"):
 		await _close_look(spot)
+	elif spot.has("hearth") and Game.flags.get("cold", false):
+		await _look_in_hearth()
+	elif Game.day() and id in Story.BOARDED:
+		await _boards(id)
 	elif id == "shop_back" and Game.flags.get("backroom", false):
 		await ui.say(Story.LOOK["shop_back_open"])
 	else:
@@ -818,7 +899,7 @@ func _on_interact(spot: Dictionary) -> void:
 			Sfx.play("locked", -4.0)
 		if id == "radio" and Story.look_now(id) != id:
 			Sfx.play(Story.look_now(id), -4.0)
-		await ui.say(Story.LOOK[Story.look_now(id)])
+		await ui.say(Story.look(id))
 		if Story.PUZZLES.has(id):
 			_mark(id, "puzzle")
 		elif spot.get("sound", false) and spot.has("place") and spot.get("mark", true):
@@ -854,7 +935,7 @@ func _close_look(spot: Dictionary) -> void:
 	world.camera_locked = true
 	world.set_camera(spot["camera"])
 	await fade(1.0, 0.45)
-	await ui.say(Story.LOOK[Story.look_now(spot["id"])])
+	await ui.say(Story.look(spot["id"]))
 	if spot["id"] == "board":
 		_mark("hatch", "puzzle")
 	await fade(0.0, 0.3)
@@ -878,7 +959,7 @@ func _unlocked(spot: Dictionary) -> bool:
 	var id: String = spot["id"]
 	if not spot.has("needs"):
 		if Story.LOOK.has(id) and not Game.flags.get(id, false):
-			await ui.say(Story.LOOK[id])
+			await ui.say(Story.look(id))
 			Game.flags[id] = true
 		return true
 	if Game.flags.get("open_" + id, false):
@@ -902,6 +983,8 @@ func _enter(spot: Dictionary) -> void:
 	await _through_door(to, spot.get("enter_yaw", Story.ROOMS[room]["yaw"]), spot.get("stairs", false))
 	if spot.has("place") and spot.get("mark", true):
 		_mark(spot["id"], "open")
+	if room == "dom" and Game.day() and Game.flags.get("notes", false) and not Game.flags.get("cold", false):
+		await _fire_out()
 	if room == "dom" and Game.flags.get("hand", false) and not Game.flags.get("rot", false):
 		Game.flags["rot"] = true
 		_freeze()
@@ -928,6 +1011,8 @@ func _document(spot: Dictionary) -> void:
 		await ui.no_room(gift)
 		return
 	_done(id)
+	if id == "notes":
+		_repaint()
 	if Story.PENS.has(id):
 		await ui.say(Story.LOOK[id + "_take"])
 		Game.give("pen")
@@ -974,6 +1059,8 @@ func _item(spot: Dictionary) -> void:
 	if id == "sailor":
 		Game.loaded["revolver"] = 5
 		await ui.say(["Obok leży jeszcze sześć nabojów." if gone else "W kieszeni znajduję jeszcze sześć nabojów.", "Celowanie: {aim}.\nStrzał: {fire}."])
+	elif id == "hut_knife":
+		await ui.say(Story.LINES["knife"])
 	elif id == "pipe":
 		await ui.say(Story.LINES["pipe"])
 	elif id == "shotgun":

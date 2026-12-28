@@ -192,9 +192,9 @@ func _climbing() -> void:
 			e.queue_free()
 		world.enemies.clear()
 		world.move_player(home, -PI / 2.0)
-		var side := 2.86 if i % 2 == 0 else -2.86  # tylko tę drugą ścianę widać z kamery, a spoza kadru pająk nie pluje
-		var s := world.add_enemy("spider", "proba", World.in_room("dom", Vector2(-1.5, side)), 0.0, "wall") as Spider
-		check(s.perched() and s._spot.y > 1.0 and absf(s.global_position.z - World.in_room("dom", Vector2(0, side)).y) < 0.6, "pająk czeka na ścianie")
+		var wall := World.in_room("dom", Vector2(-1.5, 2.86) if i % 2 == 0 else Vector2(-3.78, 0.9))  # tylko tę drugą ścianę widać z kamery, a spoza kadru pająk nie pluje
+		var s := world.add_enemy("spider", "proba", wall, 0.0, "wall") as Spider
+		check(s.perched() and s._spot.y > 1.0 and Vector2(s.global_position.x, s.global_position.z).distance_to(wall) < 0.6, "pająk czeka na ścianie")
 		s.provoke()
 		for k in 60 * 20:
 			await get_tree().physics_frame

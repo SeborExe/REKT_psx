@@ -541,6 +541,8 @@ class Face:
         lamp_head(self.p(u, 0.45, z - 0.1), lit, color, power, flicker)
 
     def window(self, u, z, w=0.85, h=1.25, lit=False, shutters=None, boarded=False, frame=None, arch=False):
+        if DAY and z < 2 and not lit and not boarded:
+            nailed(self, u, z, w, h, .7)
         fr = frame or flat((0.16, 0.15, 0.13), 0.7)
         a, b, t = u - w / 2, u + w / 2, 0.07
         self.box(a, b, -0.05, 0.015, z, z + h, glow(lit if isinstance(lit, tuple) else (1.0, 0.5, 0.16), 1.6) if lit else glass())
@@ -917,6 +919,32 @@ def dress(f, a, b, floors=2, doors=(), step=2.5, lit=(), boarded=(), sh=None, z0
                 k += 1; continue
             f.window(u, z0 + fl * fh, w, h, lit=k in lit, shutters=sh, boarded=k in boarded)
             k += 1
+
+
+DAY = False    # przed zmrokiem: ciemne okna i część drzwi są zabite deskami (world.by_day)
+
+
+def nailed(f, u, z, w, h, chance=1.0, heavy=False):
+    """Deski przybite w poprzek okna albo drzwi. Losuje po swojemu, bo reszta miasteczka ma wyjść taka sama jak w nocy."""
+    rr = random.Random(round(u * 100) * 7 + round(f.c * 100) * 13 + round(z * 100))
+    if rr.random() > chance:
+        return
+    wood = [planks(c, .2, "x") for c in ((0.19, 0.135, 0.085), (0.145, 0.105, 0.070), (0.215, 0.165, 0.115))]
+    n, side = max(3, round(h / .36)), .20 if heavy else .13
+    for i in range(n):
+        if i and rr.random() < .10:
+            continue
+        k = z + (i + .5) * h / n + rr.uniform(-.05, .05)
+        tilt, ends, wide = rr.uniform(-.10, .10) * w, [rr.uniform(.6, 1.5) * side for _ in "ab"], rr.uniform(.15, .21)
+        off = (.20 if heavy else .10) + .012 * (i % 2)
+        a, b = (u - w / 2 - ends[0], k - tilt), (u + w / 2 + ends[1], k + tilt)
+        beam(f.p(a[0], off, a[1]), f.p(b[0], off, b[1]), .035, rr.choice(wood), wide)
+        for q, s in ((a, 1), (b, -1)):
+            for d in (-.04, .04):
+                box(f.p(q[0] + s * .07, off + .025, q[1] + d), (.022, .022, .022), IRON())
+    if heavy:  # jedna na skos, przybita w pośpiechu
+        s = rr.choice((-1, 1))
+        beam(f.p(u - s * w * .55, .245, z + h * .16), f.p(u + s * w * .55, .245, z + h * .84), .035, wood[2], .17)
 
 
 def beamwork(f, a, b, z0, z1):

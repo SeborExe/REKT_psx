@@ -1,12 +1,12 @@
-﻿REKT, demo 2.9
-==============
+﻿REKT, etap 1: puste miasto (wersja 3.0)
+=======================================
 
 URUCHOMIENIE
 Rozpakuj cały ZIP i uruchom REKT.exe. Windows może ostrzec, że nie zna tej gry, bo plik
 nie jest podpisany cyfrowo. Kliknij "Więcej informacji", a potem "Uruchom mimo to".
 
-Najlepiej grać wieczorem i w słuchawkach. Samo przejście to około pół godziny, a ze zwiedzaniem dłużej.
-W grze jest przemoc, krew i motyw przemocy domowej.
+Najlepiej grać wieczorem i w słuchawkach. To początek pełnej gry: kwadrans, a ze zwiedzaniem dłużej.
+W tym etapie nikt nie atakuje. Kończy się przy kominku w domu przy placu.
 
 STEROWANIE (klawiatura / pad PlayStation)
 W, S / strzałki          do przodu i do tyłu
@@ -24,19 +24,17 @@ Esc / Create             pauza
 Esc / kółko              pomija plansze i film na początku
 
 W Opcjach można włączyć sterowanie nowoczesne, wyłączyć filtr CRT i zmienić ostrość postaci.
-Grę zapisuje się piórem w zeszycie, na piętrze domu przy zboczu.
-Tam też jest umywalka, w której można zmyć krew z twarzy i rąk.
-Naboje, apteczki i butelki można wyrzucić z ekwipunku. Broni i kluczy nie da się wyrzucić.
-Leżącego przeciwnika broń trzyma się sama. Obrót w lewo albo w prawo wybiera innego.
+W tym etapie nie ma jeszcze zapisu gry, więc najlepiej przejść go za jednym razem.
 
 NOWE W TEJ WERSJI
-Niemy wygląda inaczej, więcej znosi i czai się dalej od bohatera. Siekiera odcina leżącym ręce i nogi.
+Miasteczko przed zmrokiem: puste, zamknięte i zabite deskami. Nowy dom przy placu z piętrem.
+Bohater zaczyna bez broni.
 
 CO NAS CIEKAWI
-1. Czy po wstępie było wiadomo, kim jest bohater i dokąd ma iść?
-2. Gdzie gra się zacięła albo nie było wiadomo, co robić?
-3. Co przestraszyło, a co rozśmieszyło, choć nie powinno?
-4. Czy walka była za łatwa, za trudna, czy w sam raz?
+1. Czy było wiadomo, dokąd iść?
+2. Czy puste miasto trzyma w napięciu, czy zaczyna nudzić? W którym miejscu?
+3. Czy w domu przy placu jest dość ciemno i dość jasno, żeby widzieć, co leży na podłodze?
+4. Czy coś przy kominku zrobiło wrażenie?
 5. Czy obraz szedł płynnie? Podaj, jaką masz kartę graficzną.
 
 Przy błędzie najbardziej pomaga zrzut ekranu i jedno zdanie, co działo się chwilę wcześniej.

@@ -9,8 +9,11 @@ const KINDS := {"zombie": "zombie", "z": "zombie", "wieprz": "pig", "swinia": "p
 const THINGS := {"noz": "knife", "rura": "pipe", "siekiera": "axe", "mysliwska": "rifle", "rewolwer": "revolver", "strzelba": "shotgun", "dwururka": "shotgun", "naboje": "ammo", "srut": "shells", "kule": "slugs", "bandaz": "bandage", "lekarstwo": "medicine", "lek": "medicine", "antidotum": "antidote", "plecak": "backpack", "butelka": "bottle", "whisky": "bottle", "alkohol": "bottle", "koktajl": "molotov", "molotow": "molotov", "pioro": "pen", "lom": "crowbar",
 	"klucz_sklep": "shop_key", "klucz_stodola": "barn_key", "wskazowka": "clock_hand", "klucz_kosciol": "church_key", "medalion": "medal"}
 const AMOUNTS := {"ammo": 24, "shells": 12, "slugs": 9, "bandage": 3, "medicine": 2, "antidote": 2, "bottle": 2, "molotov": 3, "pen": 3}
-## Etapy demo: miejsce startu, co już załatwione i co jest w kieszeniach.
+## Etapy: miejsce startu, co już załatwione i co jest w kieszeniach. Te z flagą "day" dzieją się przed zmrokiem, reszta to noc z dawnego demo.
 const STAGES := {
+	"start": {"room": "", "at": Story.START, "yaw": PI / 2.0, "flags": ["day"], "items": {}},
+	"dom5": {"room": "dom", "flags": ["day", "crowbar", "hut_knife", "hut_bed", "sailor", "house5"], "items": {"knife": 1, "revolver": 1, "ammo": 6, "crowbar": 1, "bottle": 1}},
+	"kominek": {"room": "pietro", "flags": ["day", "crowbar", "hut_knife", "hut_bed", "sailor", "house5", "notes"], "items": {"knife": 1, "revolver": 1, "ammo": 6, "crowbar": 1, "bottle": 2}},
 	"port": {"room": "", "at": Story.START, "yaw": PI / 2.0, "flags": [], "items": {}},
 	"dom": {"room": "", "at": Vector2(636, 688), "yaw": 0.0, "flags": ["awake"], "items": {"revolver": 1, "ammo": 14, "crowbar": 1}},
 	"sklep": {"room": "sklep", "flags": ["awake", "letter", "suitcases", "pipe", "open_shop"], "items": {"revolver": 1, "ammo": 14, "pipe": 1, "crowbar": 1, "bandage": 1}},
@@ -303,7 +306,7 @@ func _register() -> void:
 		"idz": [["goto", "tp"], "<1-17|pokoj|miejsce>", "przenosi do miejsca z mapy, pokoju albo przedmiotu", _goto, places],
 		"pokoj": [["room", "teleport"], "<nazwa>", "przenosi do dowolnego pokoju; bez nazwy pokazuje listę", _room, func() -> Array: return Story.ROOMS.keys()],
 		"spotkanie": [["meet"], "<%s>" % ENEMIES, "zaczyna w miejscu, w którym gracz pierwszy raz spotyka tego przeciwnika", _first, func() -> Array: return Array(ENEMIES.split("|"))],
-		"etap": [["stage"], "<%s>" % "|".join(STAGES.keys()), "zaczyna demo od wybranego momentu", _stage, func() -> Array: return STAGES.keys()],
+		"etap": [["stage"], "<%s>" % "|".join(STAGES.keys()), "zaczyna grę od wybranego momentu", _stage, func() -> Array: return STAGES.keys()],
 		"scenka": [["scene"], "<wieprz|rzeznik|scierwo|pajak|zaplecze>", "powtarza pierwsze spotkanie z potworem albo wejście rzeźnika do sklepu", _meeting, func() -> Array: return ["wieprz", "rzeznik", "scierwo", "pajak", "zaplecze"]],
 		"flagi": [["flags"], "[fragment nazwy]", "pokazuje, co gra już zapamiętała", _flags, none],
 		"flaga": [["flag"], "<nazwa> [0|1]", "przełącza flagę; część zmian widać dopiero po: restart", _flag, func() -> Array: return Game.flags.keys()],
@@ -614,6 +617,8 @@ func _stage(args: Array) -> void:
 ## Zaczyna od podanego etapu, tak jakby wszystko przed nim już się wydarzyło.
 func _begin(stage: Dictionary) -> void:
 	Game.reset()
+	if "day" in stage["flags"]:
+		Game.begin()
 	for f: String in stage["flags"]:
 		Game.flags[f] = true
 	for item: String in stage["items"]:

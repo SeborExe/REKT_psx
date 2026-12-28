@@ -1,6 +1,7 @@
 """Buduje i renderuje wnętrza, każde osobno, i zapisuje data/rooms.json. Tu są wspólne meble i bezpieczny pokój, reszta domów w houses.py, a to, co pod ziemią, w cellars.py.
 
   python rooms.py                       wszystkie pokoje
+  python rooms.py --dzien               pokoje, do których wchodzi się przed zmrokiem: za oknami szara mgła (NAZWA_dzien.png)
   python rooms.py --rooms schronienie --cams schron_drzwi --samples 8 --out /tmp/podglad
 
 Pokój powstaje wokół punktu (0, 0, 0), a w grze stoi z dala od miasteczka, przesunięty o "offset".
@@ -82,7 +83,15 @@ def night(g):
     """Niebo za szybą, z jaśniejszym pasem mgły na dole."""
     nz = g.noise(g.pos(), 2.2, 5, .6)
     low = g.step(g.height(), 1.0, 2.2, 1.0, .35)
+    if kit.DAY:  # szara mgła po sam parapet
+        return g.out((0, 0, 0), .2, emit=(0.52, 0.56, 0.57), estr=g.step(nz, .2, .8, .30, .46))
     g.out((0, 0, 0), .2, emit=(0.16, 0.26, 0.42), estr=g.math("MULTIPLY", g.math("MULTIPLY", nz, low), .34))
+
+
+def daylight(p, power, day=6.5):
+    """Światło z okna: w nocy zimna poświata, po południu day razy więcej szarego światła. Gra dostaje obie wartości."""
+    lamp(p, (0.80, 0.90, 1.0) if kit.DAY else COLD, power * (day if kit.DAY else 1), .3)
+    kit.LIGHTS[-1].update(power=power, color=list(COLD), day=day)
 
 
 # ------------------------------------------------------------------- meble ---
@@ -242,7 +251,8 @@ def books(x0, x1, y0, z, h, rr, full=.86):
         x += t + .003 + (k * math.sin(math.radians(lean)) if lean else 0)
 
 
-def bookcase(x0, x1, y, h=2.12, d=.32, seed=4):
+def bookcase(x0, x1, y, h=2.12, d=.32, seed=4, gaps=0.0):
+    """gaps: jaka część przegródek jest prawie pusta, bo książki leżą na podłodze."""
     wd, rr = timber(DARK, "z"), random.Random(seed)
     bx(x0, y - .02, 0, x1, y, h, planks(DARK, .2, "z"))
     for x in (x0, x1 - .04, (x0 + x1) / 2 - .02):
@@ -259,7 +269,8 @@ def bookcase(x0, x1, y, h=2.12, d=.32, seed=4):
                 for k in range(4):
                     box((a + .46, y - .17, z + k * .045), (.24 - k * .015, .17, .042), flat(((0.13, 0.03, 0.025), (0.05, 0.06, 0.09), (0.2, 0.17, 0.11), (0.03, 0.06, 0.04))[k], .7), rr.uniform(-12, 12))
                 continue
-            books(a, b, y - d + .05, z, top - z, rr, rr.uniform(.72, .99))
+            full = rr.uniform(.72, .99)
+            books(a, b, y - d + .05, z, top - z, rr, full * rr.uniform(.12, .5) if gaps and rr.random() < gaps else full)
 
 
 def stove(x, y):
@@ -533,8 +544,10 @@ def main():
     a.add_argument("--cams", default="")
     a.add_argument("--samples", type=int, default=64)
     a.add_argument("--json-only", action="store_true")
+    a.add_argument("--dzien", action="store_true")
     a.add_argument("--out", default=os.path.join(ROOT, "assets", "backgrounds"))
     a = a.parse_args()
+    kit.DAY = a.dzien
     import cellars
     import houses
     import villa
@@ -557,19 +570,23 @@ def main():
             data["cameras"][name] = dict(room=room, pos=g(m.translation), right=render.g3(m.col[0]), up=render.g3(m.col[1]), back=render.g3(m.col[2]), fov=c["fov"],
                                          flicker=render.has_flicker(c), zone=[rect(r) for r in c["zone"]], hold=[rect(r) for r in c["hold"]],
                                          fill=[dict(pos=g(p), color=list(k), power=e) for p, k, e in c["fill"]])
-        if a.json_only or a.rooms and room not in a.rooms.split(","):
+        if a.json_only or a.rooms and room not in a.rooms.split(",") or a.dzien and not d.get("day"):
             continue
         s = render.setup(a.samples)
         s.cycles.max_bounces, s.cycles.diffuse_bounces = 6, 4
         s.world.node_tree.nodes["Background"].inputs[1].default_value = 0.0
         for name, c in d["cameras"].items():
-            if not a.cams or name in a.cams.split(","):
-                for ob in bpy.data.objects:
-                    if "stan" in ob:  # to samo miejsce przed zdarzeniem i po nim
-                        ob.hide_render = ob["stan"] != c.get("stan", 0)
-                render.take(s, name, c, a.out)
-    with open(os.path.join(ROOT, "data", "rooms.json"), "w") as f:
-        json.dump(data, f, separators=(",", ":"))
+            state = c.get("stan", 0)
+            only_day = d.get("day") and state == houses.OUT  # ogień gaśnie jeszcze przed zmrokiem, a dom gnije dopiero w nocy
+            if a.cams and name not in a.cams.split(",") or a.dzien and state == 1 or only_day and not a.dzien:
+                continue
+            for ob in bpy.data.objects:  # to samo miejsce przed zdarzeniem i po nim: "stan" widać tylko w tym stanie, a "bez" w każdym poza nim
+                if "stan" in ob or "bez" in ob:
+                    ob.hide_render = "stan" in ob and ob["stan"] != state or ob.get("bez") == state
+            render.take(s, name, c, a.out, "_dzien" if a.dzien and not only_day else "")
+    if not a.dzien:
+        with open(os.path.join(ROOT, "data", "rooms.json"), "w") as f:
+            json.dump(data, f, separators=(",", ":"))
 
 
 if __name__ == "__main__":

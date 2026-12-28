@@ -1,14 +1,23 @@
 extends Node
 ## Automatyczne przejście gry: steruje postacią wirtualnymi klawiszami i robi zrzuty ekranu.
 ##   godot --path . --fixed-fps 30 res://tests/playthrough.tscn -- --shots=/tmp/shots
+## Domyślnie przechodzi pierwszy etap, od przybycia do wygasłego kominka. --noc przechodzi noc z dawnego demo, a --quick jej najkrótszą drogę.
 ##   --reach tylko liczy, z ilu pól da się sięgnąć do każdego miejsca, --menus sprawdza menu, śmierć i sterowanie nowoczesne,
 ##   a --tour=a,b,c idzie tylko do wybranych miejsc i nie spotyka zombie,
 ##   z --give=shop_key,ammo:20 zaczyna wycieczkę z tymi przedmiotami
-## Kończy się kodem 0, gdy bot odkryje wszystkie 17 miejsc.
+## Kończy się kodem 0, gdy bot zobaczy ekran końcowy, a w nocy, gdy odkryje wszystkie 17 miejsc.
 
 const LIMIT := 2400.0
 const CELL := 0.25
-## Całość: najpierw zamknięty sklep, potem wszystko, co się da, a kościół na końcu.
+## Przed zmrokiem: każde miejsce w miasteczku, a na końcu dom przy placu.
+const ROUTE_DAY := ["journal", "notice", "sailor", "hut", "ladder", "tower", "hatch", "shop", "cart", "house4", "pool", "town_hall", "stall", "house8", "shrine", "mayor", "barn11",
+	"mine", "salt", "field", "house16", "bridge", "barn13", "hay", "well", "priest", "chained", "villa", "gazebo", "stairs", "church", "grave", "boat", "tomb", "cross", "boat_back", "house5"]
+const INSIDE_DAY := {
+	"chata": ["crowbar", "hut_knife", "hut_bed", "hut_crates", "hut_ladder", "hut_net"],
+	"dom": ["house_table", "house_fire", "house_books", "house_shelf", "house_wine", "house_photos", "house_dog", "house_stairs"],
+	"pokoj": ["notes", "attic_bottle", "attic_plan", "attic_bed", "attic_helmet", "attic_window", "attic_wardrobe"],
+}
+## Całość nocy: najpierw zamknięty sklep, potem wszystko, co się da, a kościół na końcu.
 const ROUTE := ["journal", "notice", "sailor", "hut", "ladder", "hatch", "shop", "house5", "stairs", "cart", "house4", "pool", "shop", "town_hall", "stall", "house8", "townsman", "shrine", "mayor", "barn11",
 	"mine", "salt", "field", "house16", "bridge", "barn13", "hay", "well", "priest", "chained", "villa_note", "villa", "grave", "boat", "tomb", "cross", "boat_back", "church"]
 ## Najkrótsza droga gracza, który nie zagląda wszędzie: --quick.
@@ -19,6 +28,8 @@ const GUNS := ["revolver", "shotgun", "rifle"]
 const INSIDE := {
 	"chata": ["crowbar", "note", "hut_ammo", "hut_ladder", "hut_bed", "hut_net"],
 	"dom": ["house_table", "house_fire", "house_books", "house_photos", "house_dog", "house_stairs"],
+	"pietro": ["landing_window", "landing_flowers", "landing_host", "landing_brother"],
+	"gospodarz": ["host_bandage", "host_bed", "host_stand", "host_wardrobe", "host_drawers", "host_window"],
 	"pokoj": ["letter", "attic_plan", "attic_bed", "attic_helmet", "attic_window", "attic_wardrobe"],
 	"sklep": ["shotgun", "shop_crate", "shop_meat", "shop_scales", "shop_back", "ledger", "hand"],
 	"burmistrz": ["backpack", "rifle", "mayor_portrait", "mayor_gate", "mayor_books", "mayor_letter", "mayor_ammo", "clock"],
@@ -29,6 +40,9 @@ const INSIDE := {
 	"willa": ["servant", "villa_stairs", "villa_cellar", "villa_pram", "villa_reading", "villa_shelves", "villa_study", "villa_maids", "villa_table", "villa_kitchen", "villa_sideboard", "villa_portrait", "villa_belt", "villa_hearth", "villa_shut"],
 }
 
+## Pokoje, z których wychodzi się do innego pokoju, a nie na ulicę.
+const BACK := {"pokoj": "attic_door", "gospodarz": "host_door", "pietro": "landing_stairs"}
+
 var main: Control
 var shots := ""
 var tour: PackedStringArray = []
@@ -37,6 +51,7 @@ var nav: AStarGrid2D
 var seen_cameras := {}
 var menus := false
 var quick := false
+var night := false
 var reach := false
 var shots_fired := 0
 var stabs := 0
@@ -55,12 +70,14 @@ func _ready() -> void:
 		if a.begins_with("--shots="):
 			shots = a.trim_prefix("--shots=")
 			DirAccess.make_dir_recursive_absolute(shots)
+			RenderingServer.render_loop_enabled = false  # rysuje tylko przed zrzutem; wymaga --fixed-fps i trzeba to usunąć, jeśli gra dostanie cząsteczki GPU
 		if a.begins_with("--tour="):
 			tour = a.trim_prefix("--tour=").split(",")
 		if a.begins_with("--give="):
 			gifts = a.trim_prefix("--give=").split(",")
 		menus = menus or a == "--menus"
 		quick = quick or a == "--quick"
+		night = night or a in ["--noc", "--quick"]
 		reach = reach or a == "--reach"
 	Game.modern_controls = false
 	Game.save_path = "user://bot_%d.sav"  # nie rusza zapisów gracza
@@ -106,9 +123,11 @@ func shot(label: String) -> void:
 	_last_shot = _t
 	if shots == "":
 		return
-	await RenderingServer.frame_post_draw
-	var im := get_viewport().get_texture().get_image()
-	im.save_png("%s/%02d_%s.png" % [shots, _n, label])
+	RenderingServer.render_loop_enabled = true
+	for i in 5:
+		await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s/%02d_%s.png" % [shots, _n, label])
+	RenderingServer.render_loop_enabled = false
 
 
 ## Zdarzenia idą przez zwykłą kolejkę wejścia, tak samo jak klawisze gracza.
@@ -685,14 +704,18 @@ func _inside(room: String) -> void:
 	await _settle()
 	_build_nav(room)
 	await shot("wnetrze_" + room)
-	for id: String in INSIDE[room]:
+	var things: Array = INSIDE_DAY[room] if Game.day() and INSIDE_DAY.has(room) else INSIDE[room]
+	for id: String in things:
 		if quick and not (spot(id).has("item") or spot(id).has("doc") or spot(id).has("door") or id in ["clock", "slab", "medal"]):
 			continue
 		await visit(id)
 	if room == "kosciol":
 		await _bottom()
 		return
-	var back := "attic_door" if room == "pokoj" else ""
+	if room == "dom" and Game.day():
+		await _hearth()
+		return
+	var back: String = BACK.get(room, "")
 	for s: Dictionary in main.world.spots:
 		if s.get("room", "") == room and s.has("exit"):
 			back = s["id"]
@@ -701,9 +724,45 @@ func _inside(room: String) -> void:
 	await use(spot(back)["at"])
 	while World.room_name(main.world.player.position) == room:
 		await wait(0.05)
+	while room == "pietro" and Game.day() and main._busy:  # na dole zgasł ogień
+		if main.ui.modal:
+			await shot("ogien_zgasl")
+		await tap("action")
+		await wait(0.3)
 	await _settle()
 	_build_nav(World.room_name(main.world.player.position))
 	await shot(back + "_po")
+
+
+## Koniec pierwszego etapu: ogień zgasł, a kto zajrzy do paleniska, zobaczy ekran końcowy.
+func _hearth() -> void:
+	await check(Game.flags.get("cold", false) and main.world.hearth_out, "ogień zgasł")
+	await check(main.world.camera_name.begins_with("dom_"), "gracz znów steruje w domu przy placu")
+	var at: Vector2 = spot("house_fire")["at"]
+	await travel(at)
+	await shot("wygasly_kominek")
+	await use(at)
+	var last := ""
+	while main._leave != "end":
+		if main.world.camera_name != last:
+			last = main.world.camera_name
+			await wait(2.6)
+			await shot("palenisko_" + last)
+		await tap("action")
+		await wait(0.1)
+	while main.world != null:
+		await wait(0.1)
+	await wait(1.6)
+	await shot("koniec_etapu")
+
+
+## Czeka na noc: ten sam port i ta sama plaża, tylko z tymi, którzy wychodzą po zmroku.
+func _nightfall() -> void:
+	main.console.run("etap port")
+	await wait(0.2)
+	while main.world == null or Game.day() or main._busy or main._fade < 1.0:
+		await wait(0.1)
+	_build_nav()
 
 
 ## Zegar: najpierw zła godzina, potem trzecia siedem.
@@ -926,6 +985,10 @@ func _script() -> void:
 		await tap("action")
 		await wait(0.1)
 	await _arrive()
+	if night:
+		await _nightfall()
+	else:
+		await check(Game.items.is_empty() and main.world.enemies.is_empty(), "puste ręce i puste miasto")
 	if reach:
 		_reach()
 		return
@@ -940,6 +1003,15 @@ func _script() -> void:
 		for id in tour:
 			await visit(id)
 		print("OK, wycieczka")
+		get_tree().quit(0)
+		return
+	if not night:
+		for id in ROUTE_DAY:
+			await visit(id)
+		await check(["knife", "revolver", "ammo", "crowbar", "bottle", "bandage"].all(Game.has) and Game.items.size() == 6, "zebrane rzeczy: %s" % [Game.items])
+		await check(Game.places_found() == 17, "wszystkie 17 miejsc")
+		print("kamery użyte: %d z %d" % [seen_cameras.size(), World.data()["cameras"].size()])
+		print("OK, pierwszy etap zajął %.0f s" % Game.played)
 		get_tree().quit(0)
 		return
 	for id: String in QUICK if quick else ROUTE:
@@ -966,7 +1038,7 @@ func _script() -> void:
 			await _settle()
 	if not quick:
 		await check(Game.places_found() == 17 and Game.flags.get("all_found", false), "wszystkie 17 miejsc")
-		await check(Game.docs.size() == Story.DOCS.size(), "wszystkie dokumenty")
+		await check(Game.docs.size() == Story.DOCS.size() - 1, "wszystkie dokumenty")  # notatki brata leżą na biurku tylko przed zmrokiem
 	print("kamery użyte: %d z %d" % [seen_cameras.size(), World.data()["cameras"].size()])
 	print("OK, przejście zajęło %.0f s, HP %d, zużyte naboje %d, ciosy w leżących %d, zamachy %d, zostało %d + %d, bandaże %d, pokonane zombie %d" % [Game.played, Game.hp, shots_fired, stabs, swings, ammo_left("revolver"), ammo_left("shotgun"), Game.counts.get("bandage", 0), Game.kills()])
 	get_tree().quit(0)
@@ -1044,6 +1116,7 @@ func _menus() -> void:
 		await tap("action")
 		await wait(0.1)
 	await _arrive()
+	await _nightfall()
 	var pl: Player = main.world.player
 	var before := pl.position
 	press("left", true)

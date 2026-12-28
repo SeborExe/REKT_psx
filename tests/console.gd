@@ -33,7 +33,7 @@ func _ready() -> void:
 		await tap("action")
 		await wait(0.1)
 	var w: World = main.world
-	check(not w.enemies.any(func(e: Enemy) -> bool: return e is Butcher), "nowa gra: rzeźnika nigdzie jeszcze nie ma")
+	check(w.enemies.is_empty() and Game.items.is_empty(), "nowa gra: ani wrogów, ani broni")
 	await key(KEY_QUOTELEFT, "`")
 	check(console._entry.text == "", "klawisz ~ nie wpisuje się do pola")
 	await write("etap burmistrz")

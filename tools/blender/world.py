@@ -464,6 +464,8 @@ def houses():
     for z in (.10, .36):
         rod((hx - .38 - .12 * z / .52, hy - .22, z), (hx - .38 - .12 * z / .52, hy + .22, z), .02, wd)
     lid = Matrix.Translation((hx, hy + .66, .14)) @ Matrix.Rotation(math.radians(104), 4, "X")  # klapa odchylona na zawiasach, na niej trzy koła
+    if kit.DAY:  # w dzień jest zamknięta, patrz nail_doors()
+        lid = Matrix.Translation((0, 0, -9))
     ww = planks((0.13, 0.085, 0.05), .18, "y")
     parts = [bx(-.60, 0, 0, .60, 1.08, .06, ww)] + [bx(-.60, a, .06, .60, a + .08, .08, IRON()) for a in (.12, .88)] + [bx(-.60, a, -.02, .60, a + .08, .0, IRON()) for a in (.12, .88)]
     for a, b in ((-.24, .40), (.24, .40), (0, .70)):
@@ -700,7 +702,8 @@ def villa():
             p = s.p(u, o, 0); lathe(p, [(.32, 0), (.32, .25), (.22, .35), (.2, 3.6), (.32, 3.8), (.32, 4.0)], tr, 12); cc(p[0], p[1], .35)
     s.box(d - 2.8, d + 2.8, 0, 2.5, 4.0, 4.35, tr); railing(s.p(d - 2.7, 2.4, 4.35), s.p(d + 2.7, 2.4, 4.35), 1.0); s.box(d - 2.8, d + 2.8, 0, 2.7, -.05, .03, tr)
     s.lantern(d - 1.5, 2.8, True, SODIUM, 260); s.lantern(d + 1.5, 2.8, True, SODIUM, 260, True)
-    warning(*s.p(d - 2.2, 2.0, 0)[:2], .205)
+    if not kit.DAY:  # kartkę ktoś przybije dopiero w nocy
+        warning(*s.p(d - 2.2, 2.0, 0)[:2], .205)
     for px in (1091, 1125):  # brama na podjazd
         x, y = P2(px, 378)
         box((x, y, 0), (.7, .7, 2.6), tr); lathe((x, y, 2.6), [(.5, 0), (.5, .12), (.3, .2), (.32, .5), (.02, .75)], tr, 12, smooth=False); cr(x - .35, y - .35, x + .35, y + .35)
@@ -1009,15 +1012,51 @@ def borders():
 
 FOG = dict(color=(0.030, 0.041, 0.052), start=9.0, density=0.019)
 SKY = (0.024, 0.036, 0.053)
-MOON = 0.62
+MOON = dict(color=(0.55, 0.72, 1.0), energy=0.62, spread=3)
+# Późne popołudnie, w które Marek przypływa: gęsta szara mgła, światło bez kierunku, latarnie już zapalone.
+FOG_DAY = dict(color=(0.074, 0.079, 0.080), start=5.5, density=0.050)
+SKY_DAY = (0.135, 0.150, 0.160)
+MOON_DAY = dict(color=(0.95, 0.97, 1.0), energy=0.42, spread=70)
+NAILED = {"9e": ("E", Y(477), 1.5, 2.6), "14": ("W", Y(416), 1.4, 2.4), "17": ("S", X(1107), 1.9, 3.0), "4": ("N", X(587), 1.2, 2.2)}  # drzwi zabite deskami do zmroku: dom, ściana, środek, szerokość, wysokość
+
+
+def by_day():
+    """Przełącza miasteczko na popołudnie. Kolizje i kamery zostają te same, zmienia się tylko obraz."""
+    global FOG, SKY, MOON
+    FOG, SKY, MOON, kit.DAY = FOG_DAY, SKY_DAY, MOON_DAY, True
+
+
+def nail_doors():
+    for k, (side, u, w, h) in NAILED.items():
+        q = B(k)
+        kit.nailed(Face(side, {"S": q[1], "N": q[3], "W": q[0], "E": q[2]}[side]), u, .12, w, h - .2, heavy=True)
+    # klapa przy wieży leży na swoim miejscu, przybita trzema deskami
+    x, y = P2(569, 748)
+    bx(x - .74, y - .69, .10, x + .74, y + .69, .19, planks((0.13, 0.085, 0.05), .18, "y"))
+    for a in (-.42, .42):
+        bx(x - .74, y + a - .04, .19, x + .74, y + a + .04, .21, IRON())
+    for i, (a, r) in enumerate(((-.40, 6), (.02, -5), (.38, 3))):
+        box((x, y + a, .21 + .004 * i), (1.95, .19, .035), planks((0.19, 0.135, 0.085), .2, "x"), r)
+        for s in (-1, 1):
+            box((x + s * .84 * math.cos(math.radians(r)), y + a + s * .84 * math.sin(math.radians(r)), .245), (.022, .022, .02), IRON())
+
+
+    # schody do pokoju na zboczu: dwa słupki, a między nimi deski
+    x, y = B("14s")[2], Y(474) - .10
+    for a in (.02, 1.36):
+        beam((x + a, y, 0), (x + a, y, 1.75), .12, planks((0.13, 0.085, 0.05), .2, "z"))
+    for i, (z, d) in enumerate(((.38, .05), (.74, -.06), (1.08, .03), (1.46, -.04))):
+        beam((x - .14, y - .08 - .01 * (i % 2), z - d), (x + 1.52, y - .08 - .01 * (i % 2), z + d), .035, planks((0.19, 0.135, 0.085), .2, "x"), .19)
 
 
 def build():
     height = land()
     streets(); plaza(); park(); gazebo(); houses(); fields(); island(); lights_and_clutter(); borders(); greenery(height)
     print("zatkane szpary:", seal())
+    if kit.DAY:
+        nail_doors()
     sun = bpy.data.lights.new("moon", "SUN")
-    sun.color, sun.energy, sun.angle = (0.55, 0.72, 1.0), MOON, math.radians(3)
+    sun.color, sun.energy, sun.angle = MOON["color"], MOON["energy"], math.radians(MOON["spread"])
     ob = bpy.data.objects.new("moon", sun)
     ob.rotation_euler = (math.radians(48), 0, math.radians(-38))
     bpy.context.scene.collection.objects.link(ob)

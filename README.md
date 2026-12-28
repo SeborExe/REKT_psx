@@ -4,6 +4,8 @@ Survival horror w stylu Resident Evil 2 (1998) i Silent Hill (1999). Gracz przyp
 
 Gra obejmuje całe Salt Town z zewnątrz, odtworzone z mapy oryginalnego REKT z Minecrafta: 17 lokacji, plac z fontanną, park, altanka, pola, mostek i wyspa, na którą pływa się łódką. Do kilku budynków można wejść, reszta otworzy się w następnych etapach.
 
+Wersja 3.0 to pierwszy etap pełnej gry, od przeprawy łodzią do wygasłego kominka. Marek przypływa późnym popołudniem, bez broni, do miasteczka, w którym nikogo nie ma. Większość drzwi i okien zabito deskami od zewnątrz, reszta jest zamknięta, a na ulicach nie ma ani wrogów, ani niczego do zebrania. Otwarte są tylko chata rybacka i dom przy placu. W chacie leżą łom, nóż do ryb i whisky, a martwy rybak obok trzyma rewolwer. Dom przy placu ma nowy parter z wielkim kominkiem i bałaganem po przerwanej kolacji, korytarz na piętrze, pokój gospodarza i notatki brata. Dalszy ciąg (dziura w kominku, noc i pierwszy zombie) dojdzie w następnych etapach. Do tego czasu nocna część z demo 2.9 czeka pod poleceniem `etap port` w konsoli.
+
 Wersja 2.9 zbiera uwagi testerów. Słoje drewna nie ślizgają się już po trzonku siekiery, kolbach, drzwiach i łodzi w filmie, bo wzór trzyma się teraz przedmiotu, a nie miejsca w świecie. Siekiera co dwa albo trzy uderzenia odcina leżącemu rękę lub nogę, także wieprzowi, rzeźnikowi i Niememu. Gdy przeciwnik padnie, broń zostaje przy nim, dopóki nie zostanie dobity, choćby obok stali następni. Obrót w lewo albo w prawo puszcza go od razu. Naboje, apteczki, antidotum, whisky i koktajle można wyrzucić z ekwipunku, po potwierdzeniu, że przepadną. Krew częściej trafia na twarz i ręce bohatera, a zmywa ją umywalka obok piecyka w save roomie. Nic to nie daje poza wyglądem, a ubranie zostaje brudne. Niemy ma nowy model.
 
 Wersja 2.8 dopracowuje początek i zamyka to demo. Po planszach z tłem historii leci film: przewoźnik wiezie Marka łodzią przez mgłę, obok przesuwa się wyspa z krzyżem, a potem zapalają się światła miasteczka. Film trwa 70 sekund, ma napisy i własną ścieżkę dźwiękową, a pomija go Esc (na padzie ○). W teczce od początku leżą ostatni list brata i wycinek z gazety o Salt Town, a obok drzwi chaty w porcie wisi ogłoszenie burmistrza. Bohater mówi też na starcie, gdzie ma papiery i mapę.
@@ -58,13 +60,13 @@ Wersja 0.5 dodała save room: łóżko do zapisu gry, skrzynię na przedmioty i 
 
 Wersja 0.4 poprawiła wygląd i walkę: nowe drzewa i altanka, chód i bieg z nagrań ruchu prawdziwych ludzi, strzały, które szarpią trafioną częścią ciała, oraz zombie, którym można odstrzelić rękę albo nogę. Bez nogi zombie się czołga.
 
-<img src="docs/port.png" width="24%" alt="Molo i chata rybacka"> <img src="docs/altanka.png" width="24%" alt="Altanka przy kościele"> <img src="docs/wyspa.png" width="24%" alt="Krzyż na wyspie"> <img src="docs/saveroom.png" width="24%" alt="Save room przy zboczu"> <img src="docs/sklep.png" width="24%" alt="Za ladą sklepu"> <img src="docs/kosciol.png" width="24%" alt="Walka w kościele"> <img src="docs/dwururka.png" width="24%" alt="Strzał z dwururki"> <img src="docs/mapa.png" width="24%" alt="Znaki na mapie"> <img src="docs/rura.png" width="24%" alt="Cios rurą znad głowy"> <img src="docs/wieprz.png" width="24%" alt="Wieprz w altance"> <img src="docs/scierwo.png" width="24%" alt="Ścierwo nurkuje"> <img src="docs/rzeznik.png" width="24%" alt="Rzeźnik wychodzi z zaplecza sklepu"> <img src="docs/mysliwska.png" width="24%" alt="Strzelba myśliwska"> <img src="docs/siekiera.png" width="24%" alt="Cios siekierą"> <img src="docs/pajak.png" width="24%" alt="Pająk na ścianie pluje kwasem"> <img src="docs/stodola.png" width="24%" alt="Pająk w większej stodole"> <img src="docs/zatrucie.png" width="24%" alt="Zatruty bohater w ekwipunku"> <img src="docs/plecak.png" width="24%" alt="Plecak na plecach bohatera"> <img src="docs/slady.png" width="24%" alt="Krwawe ślady butów">
+<img src="docs/puste-miasto.png" width="24%" alt="Pusty plac przed ratuszem przed zmrokiem"> <img src="docs/zabite-drzwi.png" width="24%" alt="Drzwi zabite deskami"> <img src="docs/dom-przy-placu.png" width="24%" alt="Kominek w domu przy placu"> <img src="docs/pokoj-gospodarza.png" width="24%" alt="Pokój gospodarza"> <img src="docs/port.png" width="24%" alt="Molo i chata rybacka"> <img src="docs/altanka.png" width="24%" alt="Altanka przy kościele"> <img src="docs/wyspa.png" width="24%" alt="Krzyż na wyspie"> <img src="docs/saveroom.png" width="24%" alt="Save room przy zboczu"> <img src="docs/sklep.png" width="24%" alt="Za ladą sklepu"> <img src="docs/kosciol.png" width="24%" alt="Walka w kościele"> <img src="docs/dwururka.png" width="24%" alt="Strzał z dwururki"> <img src="docs/mapa.png" width="24%" alt="Znaki na mapie"> <img src="docs/rura.png" width="24%" alt="Cios rurą znad głowy"> <img src="docs/wieprz.png" width="24%" alt="Wieprz w altance"> <img src="docs/scierwo.png" width="24%" alt="Ścierwo nurkuje"> <img src="docs/rzeznik.png" width="24%" alt="Rzeźnik wychodzi z zaplecza sklepu"> <img src="docs/mysliwska.png" width="24%" alt="Strzelba myśliwska"> <img src="docs/siekiera.png" width="24%" alt="Cios siekierą"> <img src="docs/pajak.png" width="24%" alt="Pająk na ścianie pluje kwasem"> <img src="docs/stodola.png" width="24%" alt="Pająk w większej stodole"> <img src="docs/zatrucie.png" width="24%" alt="Zatruty bohater w ekwipunku"> <img src="docs/plecak.png" width="24%" alt="Plecak na plecach bohatera"> <img src="docs/slady.png" width="24%" alt="Krwawe ślady butów">
 
 ## Jak zagrać (Windows 11)
 
 ### Najprościej: gotowy plik, bez Godota
 
-1. Weź plik `REKT-demo-2.9-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`. Obok leży `CZYTAJ.txt` dla testerów: sterowanie i pytania o wrażenia.
+1. Weź plik `REKT-etap-1-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`. Obok leży `CZYTAJ.txt` dla testerów: sterowanie i pytania o wrażenia.
 2. Windows może pokazać niebieskie okno „System Windows ochronił ten komputer”, bo plik nie jest podpisany cyfrowo. Kliknij **Więcej informacji**, a potem **Uruchom mimo to**.
 
 ### Z kodu źródłowego, w Godocie
@@ -138,7 +140,8 @@ Klawisz `~` (nad Tabem) albo F1 zatrzymuje grę i otwiera konsolę. Tab dopowiad
 | `idz 9`, `idz kosciol`, `idz clock` | przenosi do miejsca z mapy, pokoju albo przedmiotu |
 | `pokoj`, `pokoj willa`, `pokoj brat` | lista pokojów albo przeniesienie do dowolnego z nich |
 | `spotkanie rzeznik`, `zombie`, `wieprz`, `scierwo`, `pajak`, `niemy` | zaczyna tam, gdzie gracz pierwszy raz spotyka tego przeciwnika, z pasującym ekwipunkiem |
-| `etap port`, `dom`, `sklep`, `burmistrz`, `kosciol`, `podziemia` | zaczyna demo od tego momentu, z pasującym ekwipunkiem |
+| `etap start`, `dom5`, `kominek` | zaczyna pierwszy etap od przystani, od wejścia do domu przy placu albo z piętra, tuż przed zgaśnięciem ognia |
+| `etap port`, `dom`, `sklep`, `burmistrz`, `kosciol`, `podziemia` | zaczyna noc z dawnego demo od tego momentu, z pasującym ekwipunkiem |
 | `scenka wieprz`, `scenka rzeznik`, `scenka scierwo`, `scenka pajak` | powtarza pierwsze spotkanie |
 | `scenka zaplecze` | rzeźnik wchodzi do sklepu |
 | `tempo 0.5`, `info` | zwolnione tempo, podgląd położenia, kamery i liczby klatek |
@@ -226,6 +229,10 @@ Tła, przedmioty, dźwięk i muzyka powstały na potrzeby tej gry ze skryptów w
 
 Każde ujęcie ma obraz i mapę głębi. Gra odczytuje z niej odległość każdego piksela, dlatego postać 3D może schować się za beczką, która jest tylko częścią obrazka. Ujęcia z migoczącą lampą mają drugi wariant obrazu, z lampą zgaszoną.
 
+### Pora dnia
+
+Nowa gra zaczyna się przed zmrokiem. Pilnuje tego flaga `day` w `Game.flags`, a bez niej jest noc. Każde ujęcie miasteczka i domów, do których da się wejść przed zmrokiem, ma drugi obraz z końcówką `_dzien`, a dom przy placu także `_zgasl`, bez ognia w kominku. Co w dzień wygląda inaczej, mówią `LOOK_DAY` i `DAY_STATES` w `scripts/story.gd`. Miejsca, które istnieją tylko o jednej porze, mają `when`. Które drzwi są zabite, mówi `NAILED` w `world.py`.
+
 ### Zmiana miasteczka
 
 Potrzebny jest Python 3.13:
@@ -234,6 +241,7 @@ Potrzebny jest Python 3.13:
 pip install bpy pillow numpy scipy OpenEXR
 python tools/blender/render.py --cams ratusz --preview   # szybki podgląd jednego ujęcia
 python tools/blender/render.py                               # wszystkie ujęcia, około pół godziny
+python tools/blender/render.py --dzien                       # to samo przed zmrokiem: szara mgła i drzwi zabite deskami
 python tools/check_cameras.py                                # czy gracz jest wszędzie widoczny
 ```
 
@@ -241,7 +249,7 @@ Ulice, budynki i kamery opisuje `tools/blender/world.py`, a klocki, z których p
 
 Wnętrza buduje `tools/blender/rooms.py`, każde osobno, więc zmiana pokoju trwa kilka minut. Save room jest w tym samym pliku, pozostałe pokoje w `houses.py`, `cellars.py` i `villa.py`. Tarczę zegara z zagadki rysuje `clock.py`. Scenę otwierania drzwi renderuje `door.py`. Ekran tytułowy to 72 zapętlone klatki sztormu i 33 klatki w świetle piorunów, które renderuje `title.py` (około pół godziny). Niebo, deszcz, mgłę i same pioruny dodaje w grze `shaders/harbour.gdshader`, a kiedy uderzą, pilnuje `scripts/harbour.gd`.
 
-Film na początek renderuje `tools/blender/arrival.py` w tej samej scenie, z której są tła, więc molo i wyspa zgadzają się z grą. Cztery procesy naraz (`--part 0/4 --threads 1` i tak dalej) liczą go około godziny, a `--join` skleja klatki w `assets/video/przybycie.ogv`. Dźwięk układa `film()` w `synth.py`, a napisy z czasem są w `CROSSING` w `scripts/story.gd`. Kto zmieni długość ujęcia, musi poprawić wszystkie trzy miejsca.
+Film na początek renderuje `tools/blender/arrival.py` w tej samej scenie, z której są tła, więc molo i wyspa zgadzają się z grą. Cztery procesy naraz (`--part 0/4 --threads 1` i tak dalej) liczą go około godziny, a `--join` skleja klatki w `assets/video/przybycie.ogv` i rozjaśnia je do popołudniowej szarówki. Dźwięk układa `film()` w `synth.py`, a napisy z czasem są w `CROSSING` w `scripts/story.gd`. Kto zmieni długość ujęcia, musi poprawić wszystkie trzy miejsca.
 
 Płomienie i ślad po ogniu rysuje `tools/ui/ogien.py`. Tła ekwipunku i skrzyni, ramki, papier i smugę krwi rysuje `tools/ui/panels.py`, logo, napis po śmierci i ikonę gry `tools/ui/logo.py`, a czcionki składa `tools/ui/font.py`. Przegródki w `panels.py` muszą się zgadzać z prostokątami w `scripts/ui.gd`.
 
@@ -250,7 +258,9 @@ Płomienie i ślad po ogniu rysuje `tools/ui/ogien.py`. Tła ekwipunku i skrzyni
 ```
 godot --path . --fixed-fps 30 res://tests/playthrough.tscn -- --shots=zrzuty
 godot --path . --fixed-fps 30 res://tests/playthrough.tscn -- --shots=zrzuty --menus
-godot --headless --path . --fixed-fps 30 res://tests/playthrough.tscn -- --quick    # tylko główna trasa, bez obrazu trwa kilkanaście sekund
+godot --headless --path . --fixed-fps 30 res://tests/playthrough.tscn               # cały pierwszy etap, bez obrazu trwa pół minuty
+godot --headless --path . --fixed-fps 30 res://tests/playthrough.tscn -- --noc      # noc z dawnego demo, wszystkie miejsca
+godot --headless --path . --fixed-fps 30 res://tests/playthrough.tscn -- --quick    # noc, tylko główna trasa
 godot --headless --path . --fixed-fps 30 res://tests/playthrough.tscn -- --reach    # czy do każdego miejsca da się podejść
 godot --headless --path . --fixed-fps 30 res://tests/intro.tscn      # plansze, film z napisami, przybycie i pomijanie wstępu
 godot --headless --path . --fixed-fps 30 res://tests/pad.tscn        # od ekranu tytułowego do strzału samymi przyciskami pada
@@ -270,4 +280,4 @@ godot --headless --path . --fixed-fps 30 res://tests/console.tscn    # wpisuje p
 godot --headless --path . --fixed-fps 30 res://tests/monkey.tscn     # 260 wędrowców szuka miejsc, w których można utknąć
 ```
 
-Bot sam znajduje drogę do wszystkich 17 miejsc i wnętrz, walczy po drodze, płynie na wyspę, rozwiązuje zagadkę, dochodzi do zakończenia i zapisuje zrzuty ekranu. Walka jest losowa, więc czasem ginie, tak jak gracz. W save roomie używa skrzyni, zapisuje grę i sprawdza, czy wczytanie oddaje ten sam stan. Wariant `--menus` sprawdza opcje, ekwipunek, śmierć, powrót do punktu kontrolnego i wczytanie gry z ekranu tytułowego.
+Bot sam znajduje drogę do wszystkich 17 miejsc i otwartych wnętrz, zagląda na końcu do wygasłego kominka i czeka na ekran końcowy. W nocy walczy po drodze, płynie na wyspę, rozwiązuje zagadkę, dochodzi do zakończenia i zapisuje zrzuty ekranu. Walka jest losowa, więc czasem ginie, tak jak gracz. W save roomie używa skrzyni, zapisuje grę i sprawdza, czy wczytanie oddaje ten sam stan. Wariant `--menus` sprawdza opcje, ekwipunek, śmierć, powrót do punktu kontrolnego i wczytanie gry z ekranu tytułowego.

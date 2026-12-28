@@ -29,6 +29,7 @@ func _ready() -> void:
 	while main.world == null or main._busy or main._fade < 1.0:
 		await tap("action")
 		await wait(0.1)
+	await _nightfall()
 	world = main.world
 	p = world.player
 	for kind: String in ["zombie", "pig", "butcher", "meat", "spider"]:
@@ -48,6 +49,14 @@ func _ready() -> void:
 
 func wait(seconds: float) -> void:
 	await get_tree().create_timer(seconds).timeout
+
+
+## Nowa gra zaczyna się przed zmrokiem, gdy nie ma jeszcze ani wrogów, ani noża. Próba potrzebuje nocy.
+func _nightfall() -> void:
+	main.console.run("etap port")
+	await wait(0.2)
+	while main.world == null or Game.day() or main._busy or main._fade < 1.0:
+		await wait(0.1)
 
 
 func check(ok: bool, what: String) -> void:
