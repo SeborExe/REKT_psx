@@ -1240,7 +1240,7 @@ func tags() -> bool:
 ## Zwraca "right", "wrong" albo "", gdy gracz odszedł.
 func furnaces() -> String:
 	const LEVER := Rect2(255, 4, 26, 58)
-	const HOOKS := [Rect2(84, 20, 29.5, 34), Rect2(113.5, 20, 26.5, 34), Rect2(140, 20, 46, 34)]
+	const HOOKS := [Rect2(84, 20, 30, 34), Rect2(114, 20, 26, 34), Rect2(140, 20, 46, 34)]
 	modal = true
 	var view := picture(self, "res://assets/ui/piece.png", Vector2.ZERO)
 	var bare: Array = HOOKS.map(func(r: Rect2) -> TextureRect: return _patch(view, "res://assets/ui/piece_puste.png", r))
@@ -1260,7 +1260,7 @@ func furnaces() -> String:
 		pulled.visible = lit
 	show_now.call(false)
 	var hint := panel(Rect2(4, 218, 312, 19))
-	label(hint, "Strzałki: wybór     {act}: włóż mięso, wyjmij albo pociągnij dźwignię", Rect2(0, 1, 312, 16), CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+	label(hint, "Strzałki: wybór     {act}: włóż, wyjmij, pociągnij", Rect2(0, 1, 312, 16), CREAM, HORIZONTAL_ALIGNMENT_CENTER)
 	var at := 0
 	var row := 1  # 0 to dźwignia
 	var answer := ""

@@ -202,7 +202,7 @@ func turn_to(p: Vector2) -> void:
 	press("right", false)
 
 
-func go(points: Array, run := true, stop := Callable()) -> void:
+func go(points: Array, run := true, stop := Callable(), near := 0.35) -> void:
 	var pl: Player = main.world.player
 	for p: Vector2 in points:
 		await turn_to(p)
@@ -210,7 +210,7 @@ func go(points: Array, run := true, stop := Callable()) -> void:
 		press("forward", true)
 		if run:
 			press("run", true)
-		while Vector2(pl.position.x, pl.position.z).distance_to(p) > 0.35:
+		while Vector2(pl.position.x, pl.position.z).distance_to(p) > near:
 			if stop.is_valid() and stop.call():
 				release()
 				return
@@ -308,10 +308,11 @@ func travel(to: Vector2) -> void:
 		for i in cells.size():
 			if i == cells.size() - 1 or i > 0 and cells[i + 1] - cells[i] != cells[i] - cells[i - 1]:
 				points.append(Vector2(cells[i]) * CELL)
+		var tight := _lost  # zahaczył o futrynę, więc teraz idzie powoli i dokładnie środkiem przejścia
 		_lost = false
 		_path = points
 		_plan = _t + 2.0
-		await go(points, true, func() -> bool: return _threat() or _plan < _t and _on_street() and main.world.in_danger(8.0))
+		await go(points, not tight, func() -> bool: return _threat() or _plan < _t and _on_street() and main.world.in_danger(8.0), 0.14 if tight else 0.35)
 		if _lost and not main._busy:  # zahaczył o róg, więc robi krok w tył
 			press("back", true)
 			await wait(0.4)
