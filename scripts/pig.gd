@@ -19,6 +19,7 @@ const HEAVY := 1.7
 const CHOP := 1.1          # siekiera: zwykłe rąbnięcie i to znad głowy
 const HEW := 2.4
 const MAIMED := 3.0         # tyle strzałów warta jest utrata ręki
+const HUNTER := 14.0        # tyle życia ma zawsze ten, którego nie da się zabić
 const BONES := {"head": 14, "chest": 46, "arm.L": 12, "arm.R": 12, "thigh.L": 8, "thigh.R": 8}
 
 # czym odmiany wieprza różnią się między sobą
@@ -33,6 +34,7 @@ var charges := true        # umie szarżować
 var combo := 0.4           # szansa na następny cios od razu po pierwszym
 var breather := Vector2(0.7, 1.3)  # od ilu do ilu sekund odpoczywa po ciosie
 var voice := 1.0           # niższy głos to mniejsza liczba
+var hunts := false         # wyszedł ze ściany jaskini: nie zgubi śladu, nie zginie i biegnie tak, żeby był tuż za plecami
 
 var state := State.WANDER
 
@@ -117,6 +119,9 @@ func _physics_process(delta: float) -> void:
 	if minf(dist, global_position.distance_to(world.camera.global_position)) > World.AWAKE_RANGE:
 		return
 	_timer = maxf(0.0, _timer - delta)
+	if hunts:
+		_life = HUNTER
+		_blocked = minf(_blocked, 2.0)
 	match state:
 		State.FEEDING, State.WAIT:
 			if state == State.WAIT:
@@ -140,7 +145,7 @@ func _physics_process(delta: float) -> void:
 				state = State.CHASE
 		State.CHASE:
 			_grunts(delta)
-			if dist > LOSE or _blocked > 5.0 or world.unseen:
+			if (dist > LOSE and not hunts) or _blocked > 5.0 or world.unseen:
 				state = State.WANDER
 				home = global_position
 				_target = home
@@ -220,12 +225,20 @@ func _chase(player: Player, dist: float, delta: float) -> void:
 		else:
 			play("idle", 1.3, 0.2)
 		return
-	var speed := rage if _life < 5.0 else run
+	var speed := _pursuit(player, dist) if hunts else rage if _life < 5.0 else run
 	if dist < 1.0 and _detour == 0.0 and not around:
 		play("walk", 1.0, 0.2)
 		return
 	play("run", speed / 2.75, 0.15)
 	velocity = facing() * speed * (1.0 if off < 0.8 else 0.35)
+
+
+## Kto biegnie bez potknięcia, tego nie dogoni, a kto staje, błądzi albo idzie, ten poczuje pazury. Z daleka nadrabia.
+func _pursuit(player: Player, dist: float) -> float:
+	var prey := player.velocity.length()
+	if dist > 6.0:
+		return 3.6
+	return maxf(2.1, prey * (1.08 if dist > 2.3 else 0.95))
 
 
 ## Pędzi przed siebie. Zatrzymuje go dopiero trafienie, mur albo brak tchu.
@@ -363,7 +376,7 @@ func _steps(delta: float) -> void:
 		_step = length_of(anim.current_animation) / 2.0
 		var far := minf(global_position.distance_to(world.player.global_position), 20.0)
 		if far < 16.0:
-			Sfx.play_any("step_stone", 3, (-6.0 if state == State.WANDER else 0.0) - far * 0.9)
+			Sfx.play_any("step_" + ("flesh" if world.ground(position) == "flesh" else "stone"), 3, (-6.0 if state == State.WANDER else 0.0) - far * 0.9)
 
 
 # ---------------------------------------------------------------- trafienia ---

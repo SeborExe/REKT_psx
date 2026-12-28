@@ -1090,7 +1090,95 @@ def film():
     return x[:int((d + 1.2) * SR)] * np.clip((d + 1.2 - np.arange(int((d + 1.2) * SR)) / SR) / 1.4, 0, 1)
 
 
+def squelch(d=.7, wet=1.0):
+    """Mokre mięso, które się rozstępuje: dużo małych mlaśnięć i jedno głębokie."""
+    x = np.zeros(int((d + .3) * SR))
+    for i in range(int(26 * d)):
+        q = T(.09); f = rng.uniform(260, 900); at = d * (i / (26 * d)) ** .8 + rng.uniform(0, .02)
+        put(x, np.sin(2 * np.pi * (f * q + rng.choice((-1, 1)) * 2600 * q * q)) * np.exp(-q / .016), at, rng.uniform(.1, .45) * wet)
+        put(x, filt(noise(.07), 300, 2200) * env(int(.07 * SR), .006, .014), at, rng.uniform(.2, .8))
+    put(x, filt(noise(d), 60, 480) * np.sin(np.pi * np.linspace(0, 1, int(d * SR))) ** 1.5, 0, 1.3)
+    return reverb(x, .6, .2, 1800)
+
+
+def swallow():
+    """Gardło jaskini zamyka się za kimś: przeciągłe ssanie, przełknięcie i głuche uderzenie."""
+    x = np.zeros(int(2.0 * SR)); n = int(1.0 * SR)
+    put(x, filt(noise(1.0), 90, 900) * np.linspace(0, 1, n) ** 2, 0, 1.3)
+    put(x, voice(1.0, [70, 58, 96], [U_, O_, U_], .8, .8) * np.linspace(0, 1, n) ** 1.5, 0, .5)
+    put(x, squelch(.45), .82, 1.0); q = T(.6)
+    put(x, np.sin(2 * np.pi * (34 * q + 2.2 * (1 - np.exp(-q / .05)))) * np.exp(-q / .16), 1.05, 2.0)
+    return reverb(x, 1.4, .35, 1200)
+
+
+def heart():
+    """Dwa uderzenia wielkiego serca, z tyłu za ścianą. Przerwa między nimi jest ta sama co w World._beat."""
+    x = np.zeros(int(.95 * SR))
+    for at, f, g in ((.0, 40, 1.0), (.29, 46, .62)):
+        q = T(.45)
+        put(x, np.sin(2 * np.pi * (f * q + 1.5 * (1 - np.exp(-q / .035)))) * np.exp(-q / .095), at, g)
+        put(x, filt(noise(.25), 40, 260) * env(int(.25 * SR), .008, .05), at, 1.2 * g)
+    return reverb(x, .8, .25, 500)
+
+
+def amb_flesh():
+    """Wnętrze czegoś żywego: długi, mokry oddech, trzewia i krople. Serce bije osobno, bo musi się zgadzać z obrazem."""
+    d = 26.0
+    x = np.zeros(int((d + 3) * SR))
+    for i in range(5):
+        for k, (at, long, hi, g) in enumerate(((0, 2.6, 520, 1.0), (2.9, 2.3, 330, .85))):
+            n = int(long * SR)
+            put(x, filt(noise(long), 70, hi) * np.sin(np.pi * np.linspace(0, 1, n)) ** 1.5, i * 5.4 + at, g)
+        put(x, voice(2.8, [43, 36], [[(180, 1, 80), (390, .5, 110)]] * 2, .5, .7) * np.hanning(int(2.8 * SR)), i * 5.4 + 2.6, .16)
+    for _ in range(20):
+        put(x, squelch(rng.uniform(.18, .5), .8), rng.uniform(0, d), rng.uniform(.04, .16))
+    for _ in range(9):                                   # burczenie w trzewiach
+        n = int(1.4 * SR)
+        put(x, filt(voice(1.4, [58, 88, 52], [U_, O_, U_], .4, 1.0), 40, 420) * np.hanning(n), rng.uniform(0, d), rng.uniform(.10, .26))
+    x += filt(noise(d + 3), 25, 110) * .5
+    return loop(reverb(x, 2.4, .4, 1100)[:int((d + 2) * SR)], 2)
+
+
+def music_chase():
+    """Ucieczka: serce dwa razy szybsze niż w music_danger, bębny z mięsa i smyczki, które wspinają się i nie dochodzą."""
+    beat = .31; d = beat * 64; x = np.zeros(int((d + 2) * SR)); t = np.arange(len(x)) / SR
+    x += (np.sin(2 * np.pi * 36.7 * t) + .8 * np.sin(2 * np.pi * 38.9 * t)) * .20
+    for i in range(int((d + 1.5) / beat)):
+        q = T(.35); low = np.sin(2 * np.pi * (48 * q + 1.9 * (1 - np.exp(-q / .025)))) * np.exp(-q / .085)
+        if i % 8 in (0, 1, 3, 4, 6):
+            put(x, low, i * beat, 1.0 if i % 8 in (0, 4) else .55)
+        if i % 4 == 2:
+            put(x, filt(noise(.16), 180, 1500) * env(int(.16 * SR), .002, .035), i * beat, .9)
+        put(x, filt(noise(.05), 2200, 7000) * env(int(.05 * SR), .001, .010), i * beat, .16 if i % 2 else .26)
+    for i in range(32):
+        m = 50 + (i % 8) + (3 if i % 16 > 7 else 0) + (1 if i > 15 else 0)
+        s = T(beat * 1.9); f = N(m) * (1 + .010 * np.sin(2 * np.pi * 7 * s))
+        saw = 2 * ((np.cumsum(f) / SR) % 1) - 1 + 2 * ((np.cumsum(f * 1.012) / SR) % 1) - 1
+        put(x, filt(saw, 160, 2300) * np.minimum(1, s / .02) * np.exp(-s / .30), i * beat * 2, .13)
+    for i, (a, b) in enumerate(((74, 77), (75, 80), (74, 78), (77, 83))):  # przeciągłe piski
+        s = T(beat * 14); f = N(a) * (N(b) / N(a)) ** (s / s[-1]) * (1 + .014 * np.sin(2 * np.pi * 6.3 * s))
+        put(x, filt(2 * ((np.cumsum(f) / SR) % 1) - 1, 300, 3600) * np.sin(np.pi * s / s[-1]) ** .8, i * beat * 16 + beat, .07)
+    return loop(np.tanh(reverb(x, 1.2, .25)[:int((d + 1) * SR)] * 1.2), 1)
+
+
+def hero_scream():
+    """Krzyk Marka, tymczasowy, dopóki nie nagra go autor."""
+    x = voice(1.55, [190, 330, 372, 350, 338, 250], [A_, A_, A_, E_, A_], .35, .55) * np.interp(np.linspace(0, 1, int(1.55 * SR)), (0, .05, .8, 1), (0, 1, .9, 0))
+    return reverb(np.tanh(x * 3 / np.abs(x).max()), 1.3, .32, 2600)
+
+
+def step_flesh():
+    x = np.zeros(int(.42 * SR)); q = T(.2); v = rng.uniform(.85, 1.15)
+    put(x, np.sin(2 * np.pi * 64 * v * q) * np.exp(-q / .04), 0, .9)
+    put(x, filt(noise(.14), 180, 1400) * env(int(.14 * SR), .006, .030), 0, 1.1)
+    for i in range(5):
+        s = T(.05); put(x, np.sin(2 * np.pi * (rng.uniform(400, 1100) * s + 3000 * s * s)) * np.exp(-s / .010), .06 + .03 * i + rng.uniform(0, .02), rng.uniform(.1, .3))
+    return reverb(x, .4, .15, 1500)
+
+
 SOUNDS = {
+    "squelch": (squelch, .8), "swallow": (swallow, .9), "heart": (heart, .9), "amb_flesh": (amb_flesh, .55), "music_chase": (music_chase, .65), "hero_scream": (hero_scream, .95),
+    **{"step_flesh%d" % i: (step_flesh, .55) for i in (1, 2, 3)}, "clink": (lambda: reverb(metal_hit([(2100, 1), (3320, .6), (5150, .35)], .3, .05), .6, .2), .5),
     "film_przybycie": (film, .8),
     "placz1": (lambda: crying(3), .55), "placz2": (lambda: crying(11), .55), "zostaw_mnie": (leave_me, .6), "skomlenie1": (lambda: whimper(5), .5), "skomlenie2": (lambda: whimper(8), .5),
     "klotnia": (quarrel, .9), "radio_letter": (lambda: radio("sąsiedzi nic nie słyszeli"), .5), "radio_hand": (lambda: radio("drzwi były zamknięte od środka"), .5), "radio_church_key": (lambda: radio("wciąż nie chce otworzyć"), .5), "gasna": (snuffed, .7),

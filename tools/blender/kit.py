@@ -781,6 +781,7 @@ def flesh(g):
     col = g.mix(g.step(g.math("ABSOLUTE", g.math("SUBTRACT", fat, .5)), .030, .012), col, (0.36, 0.22, 0.16))
     col = g.mix(g.step(g.math("ABSOLUTE", g.math("SUBTRACT", lump, .44)), .018, .006), col, (0.05, 0.006, 0.014))
     g.out(col, .24, g.bump(g.math("ADD", fib, lump), .9, .09))
+    g.n("OutputAOV", {"Value": 1.0}, aov_name="zywe")  # w grze to się rusza, patrz render.save_skin()
 
 
 _shared = {}

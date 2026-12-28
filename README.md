@@ -4,6 +4,8 @@ Survival horror w stylu Resident Evil 2 (1998) i Silent Hill (1999). Gracz przyp
 
 Gra obejmuje całe Salt Town z zewnątrz, odtworzone z mapy oryginalnego REKT z Minecrafta: 17 lokacji, plac z fontanną, park, altanka, pola, mostek i wyspa, na którą pływa się łódką. Do kilku budynków można wejść, reszta otworzy się w następnych etapach.
 
+Wersja 3.2 dodaje drugi etap. Gdy Marek schodzi z piętra, w kominku nie ma już ognia, tylko dziura, a mięso, które z niej wyszło, zarasta kawałek pokoju. Gracz sam decyduje, czy skoczyć. Dalej jest jaskinia z żywego mięsa: ściany oddychają, a światło pod skórą bije razem z sercem. Na końcu leży pusta butelka, ze ściany wychodzą dwa wieprze i zaczyna się ucieczka, którą steruje gracz. Etap kończy się przebudzeniem przy zimnym kominku, już po zmroku. Od przystani do końca jest około piętnastu minut.
+
 Wersja 3.1 poprawia pierwszy etap po uwagach z gry. W mieście i w domach jest ciemniej, molo ułożono z osobnych, starych desek, a pomost obok chaty stoi na palach. Kominek w domu przy placu jest mniejszy, a w tylnej ścianie paleniska zostało miejsce na dziurę z drugiego etapu. Marek nie mówi już przewoźnikowi o zapłacie, bo ten wiezie go za darmo.
 
 Wersja 3.0 to pierwszy etap pełnej gry, od przeprawy łodzią do wygasłego kominka. Marek przypływa późnym popołudniem, bez broni, do miasteczka, w którym nikogo nie ma. Większość drzwi i okien zabito deskami od zewnątrz, reszta jest zamknięta, a na ulicach nie ma ani wrogów, ani niczego do zebrania. Otwarte są tylko chata rybacka i dom przy placu. W chacie leżą łom, nóż do ryb i whisky, a martwy rybak obok trzyma rewolwer. Dom przy placu ma nowy parter z kominkiem i bałaganem po przerwanej kolacji, korytarz na piętrze, pokój gospodarza i notatki brata. Dalszy ciąg (dziura w kominku, noc i pierwszy zombie) dojdzie w następnych etapach. Do tego czasu nocna część z demo 2.9 czeka pod poleceniem `etap port` w konsoli.
@@ -68,7 +70,7 @@ Wersja 0.4 poprawiła wygląd i walkę: nowe drzewa i altanka, chód i bieg z na
 
 ### Najprościej: gotowy plik, bez Godota
 
-1. Weź plik `REKT-etap-1-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`. Obok leży `CZYTAJ.txt` dla testerów: sterowanie i pytania o wrażenia.
+1. Weź plik `REKT-etap-2-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`. Obok leży `CZYTAJ.txt` dla testerów: sterowanie i pytania o wrażenia.
 2. Windows może pokazać niebieskie okno „System Windows ochronił ten komputer”, bo plik nie jest podpisany cyfrowo. Kliknij **Więcej informacji**, a potem **Uruchom mimo to**.
 
 ### Z kodu źródłowego, w Godocie
@@ -142,7 +144,8 @@ Klawisz `~` (nad Tabem) albo F1 zatrzymuje grę i otwiera konsolę. Tab dopowiad
 | `idz 9`, `idz kosciol`, `idz clock` | przenosi do miejsca z mapy, pokoju albo przedmiotu |
 | `pokoj`, `pokoj willa`, `pokoj brat` | lista pokojów albo przeniesienie do dowolnego z nich |
 | `spotkanie rzeznik`, `zombie`, `wieprz`, `scierwo`, `pajak`, `niemy` | zaczyna tam, gdzie gracz pierwszy raz spotyka tego przeciwnika, z pasującym ekwipunkiem |
-| `etap start`, `dom5`, `kominek` | zaczyna pierwszy etap od przystani, od wejścia do domu przy placu albo z piętra, tuż przed zgaśnięciem ognia |
+| `etap start`, `dom5`, `kominek` | zaczyna pierwszy etap od przystani, od wejścia do domu przy placu albo z piętra, tuż przed odkryciem dziury |
+| `etap dziura`, `jaskinia`, `butelka`, `ucieczka` | zaczyna drugi etap przy kominku, na początku jaskini, przed pustą butelką albo od razu z wieprzami za plecami |
 | `etap port`, `dom`, `sklep`, `burmistrz`, `kosciol`, `podziemia` | zaczyna noc z dawnego demo od tego momentu, z pasującym ekwipunkiem |
 | `scenka wieprz`, `scenka rzeznik`, `scenka scierwo`, `scenka pajak` | powtarza pierwsze spotkanie |
 | `scenka zaplecze` | rzeźnik wchodzi do sklepu |
@@ -220,7 +223,7 @@ Tła, przedmioty, dźwięk i muzyka powstały na potrzeby tej gry ze skryptów w
 | Folder | Zawartość |
 | --- | --- |
 | `scripts/story.gd` | **Wszystkie teksty** i miejsca do zbadania. Najłatwiejsze miejsce do zmian. |
-| `scripts/` | `main.gd` (przebieg gry), `world.gd` (kamery, tła, światło), `player.gd`, `enemy.gd` (wspólna część przeciwników), `zombie.gd`, `pig.gd`, `butcher.gd`, `meat.gd`, `spider.gd`, `acid.gd` (kwas), `console.gd`, `ui.gd` |
+| `scripts/` | `main.gd` (przebieg gry), `hole.gd` (sceny drugiego etapu), `world.gd` (kamery, tła, światło), `player.gd`, `enemy.gd` (wspólna część przeciwników), `zombie.gd`, `pig.gd`, `butcher.gd`, `meat.gd`, `spider.gd`, `acid.gd` (kwas), `console.gd`, `ui.gd` |
 | `shaders/` | Wygląd PS1: postacie, tła z głębią, dithering i CRT |
 | `assets/` | Gotowe tła, modele, dźwięki, ikony i mapa |
 | `data/world.json`, `data/rooms.json` | Kamery, ich strefy, kolizje i światła miasteczka i wnętrz. Pliki generowane, nie edytuj ręcznie. |
@@ -233,7 +236,11 @@ Każde ujęcie ma obraz i mapę głębi. Gra odczytuje z niej odległość każd
 
 ### Pora dnia
 
-Nowa gra zaczyna się przed zmrokiem. Pilnuje tego flaga `day` w `Game.flags`, a bez niej jest noc. Każde ujęcie miasteczka i domów, do których da się wejść przed zmrokiem, ma drugi obraz z końcówką `_dzien`, a dom przy placu także `_zgasl`, bez ognia w kominku. Co w dzień wygląda inaczej, mówią `LOOK_DAY` i `DAY_STATES` w `scripts/story.gd`. Miejsca, które istnieją tylko o jednej porze, mają `when`. Które drzwi są zabite, mówi `NAILED` w `world.py`.
+Nowa gra zaczyna się przed zmrokiem. Pilnuje tego flaga `day` w `Game.flags`, a bez niej jest noc. Każde ujęcie miasteczka i domów, do których da się wejść przed zmrokiem, ma drugi obraz z końcówką `_dzien`, a dom przy placu jeszcze dwa: `_dziura` (kominek z dziurą i mięsem) i `_noc` (po przebudzeniu). Ujęcia, które istnieją tylko o jednej porze, mają w `houses.py` pole `pora`. Co w dzień wygląda inaczej, mówią `LOOK_DAY` i `DAY_STATES` w `scripts/story.gd`. Miejsca, które istnieją tylko o jednej porze, mają `when`. Które drzwi są zabite, mówi `NAILED` w `world.py`.
+
+### Jaskinia
+
+Korytarz i komorę buduje `tools/blender/cave.py` wzdłuż jednej linii (`centreline`), a dziurę i mięso w pokoju `infection()` w `houses.py`. W ujęciu od środka dziury (`dom_gardziel`) stoi osobna, dokładniejsza gardziel, `throat()` w `cave.py`: oznaczenie `tylko` pokazuje bryłę w jednym ujęciu, a `poza` ją w nim chowa. Żywe miejsca zapisują się w kanale alfa map `_kolor.png`: 255 to zwykła powierzchnia, 128 to mięso. Po nim `shaders/background.gdshader` poznaje, co ma falować. Serce bije w `World._beat`: ten sam zegar porusza ścianami, przygasza światło pod skórą i gra dźwięk. Sceny drugiego etapu są w `scripts/hole.gd`, a kwestie w `SCENES` w `scripts/story.gd`. Wieprze ze ściany mają `hunts`: nie da się ich zabić ani zgubić, a biegną tylko tak szybko, żeby dopaść tego, kto stanie.
 
 ### Zmiana miasteczka
 
@@ -249,7 +256,7 @@ python tools/check_cameras.py                                # czy gracz jest ws
 
 Ulice, budynki i kamery opisuje `tools/blender/world.py`, a klocki, z których powstają (ściany, okna, ławki, płoty), `kit.py`. Drzewa i krzewy: `flora.py`. Położenia podaje się w pikselach mapy. `zones.py` sam dzieli teren między kamery. Postacie i animacje: `characters.py` (nagrania ruchu pobierają się same przy pierwszym uruchomieniu). Modele z Meshy zleca i pobiera `tools/meshy/meshy.py`, a `scan.py` upraszcza je do gry. Pliki źródłowe są za duże na repozytorium, więc przed przebudową trzeba je włożyć do `tools/cache/meshy/` jako `hero.glb`, `zombie.glb` i tak dalej. Wieprza, rzeźnika i ścierwo rzeźbi od zera `monsters.py` przy pomocy `sculpt.py`, a pająka `spider.py`: tam obroty nóg wynikają z tego, gdzie mają stać stopy. Niemego upraszcza i podłącza do szkieletu `mute.py`, z pliku `tools/cache/meshy/niemy.glb` (kopia leży w wątku projektu, `modele/niemy-meshy.glb`). Po których ścianach pająk może chodzić, mówi `walls` przy każdym pokoju w `scripts/story.gd`. Ikony i obracane przedmioty: `items.py`. Mapa na pergaminie: `tools/ui/mapa.py`. Dźwięk: `tools/audio/synth.py` (wymaga `ffmpeg`), a muzyka save roomu: `tools/audio/saferoom.py` (wymaga też `fluidsynth` i próbek FluidR3 GM). Logo: `tools/ui/logo.py`.
 
-Wnętrza buduje `tools/blender/rooms.py`, każde osobno, więc zmiana pokoju trwa kilka minut. Save room jest w tym samym pliku, pozostałe pokoje w `houses.py`, `cellars.py` i `villa.py`. Tarczę zegara z zagadki rysuje `clock.py`. Scenę otwierania drzwi renderuje `door.py`. Ekran tytułowy to 72 zapętlone klatki sztormu i 33 klatki w świetle piorunów, które renderuje `title.py` (około pół godziny). Niebo, deszcz, mgłę i same pioruny dodaje w grze `shaders/harbour.gdshader`, a kiedy uderzą, pilnuje `scripts/harbour.gd`.
+Wnętrza buduje `tools/blender/rooms.py`, każde osobno, więc zmiana pokoju trwa kilka minut. Save room jest w tym samym pliku, pozostałe pokoje w `houses.py`, `cellars.py`, `villa.py` i `cave.py`. Tarczę zegara z zagadki rysuje `clock.py`. Scenę otwierania drzwi renderuje `door.py`. Ekran tytułowy to 72 zapętlone klatki sztormu i 33 klatki w świetle piorunów, które renderuje `title.py` (około pół godziny). Niebo, deszcz, mgłę i same pioruny dodaje w grze `shaders/harbour.gdshader`, a kiedy uderzą, pilnuje `scripts/harbour.gd`.
 
 Film na początek renderuje `tools/blender/arrival.py` w tej samej scenie, z której są tła, więc molo i wyspa zgadzają się z grą. Cztery procesy naraz (`--part 0/4 --threads 1` i tak dalej) liczą go około godziny, a `--join` skleja klatki w `assets/video/przybycie.ogv` i rozjaśnia je do popołudniowej szarówki. Dźwięk układa `film()` w `synth.py`, a napisy z czasem są w `CROSSING` w `scripts/story.gd`. Kto zmieni długość ujęcia, musi poprawić wszystkie trzy miejsca.
 
@@ -260,11 +267,12 @@ Płomienie i ślad po ogniu rysuje `tools/ui/ogien.py`. Tła ekwipunku i skrzyni
 ```
 godot --path . --fixed-fps 30 res://tests/playthrough.tscn -- --shots=zrzuty
 godot --path . --fixed-fps 30 res://tests/playthrough.tscn -- --shots=zrzuty --menus
-godot --headless --path . --fixed-fps 30 res://tests/playthrough.tscn               # cały pierwszy etap, bez obrazu trwa pół minuty
+godot --headless --path . --fixed-fps 30 res://tests/playthrough.tscn               # oba etapy, bez obrazu trwa pół minuty
 godot --headless --path . --fixed-fps 30 res://tests/playthrough.tscn -- --noc      # noc z dawnego demo, wszystkie miejsca
 godot --headless --path . --fixed-fps 30 res://tests/playthrough.tscn -- --quick    # noc, tylko główna trasa
 godot --headless --path . --fixed-fps 30 res://tests/playthrough.tscn -- --reach    # czy do każdego miejsca da się podejść
 godot --headless --path . --fixed-fps 30 res://tests/intro.tscn      # plansze, film z napisami, przybycie i pomijanie wstępu
+godot --headless --path . --fixed-fps 30 res://tests/hole.tscn       # drugi etap: skok, butelka, śmierć i powrót, wieprze nie do zabicia, przebudzenie
 godot --headless --path . --fixed-fps 30 res://tests/pad.tscn        # od ekranu tytułowego do strzału samymi przyciskami pada
 godot --headless --path . --fixed-fps 30 res://tests/combat.tscn     # 30 walk: trafienia, upadki, powroty, skoki, oderwane kończyny
 godot --headless --path . --fixed-fps 30 res://tests/weapons.tscn    # nóż, rura, siekiera, obie strzelby, odrzut, dzielenie obrażeń i zmęczenie
@@ -282,4 +290,4 @@ godot --headless --path . --fixed-fps 30 res://tests/console.tscn    # wpisuje p
 godot --headless --path . --fixed-fps 30 res://tests/monkey.tscn     # 260 wędrowców szuka miejsc, w których można utknąć
 ```
 
-Bot sam znajduje drogę do wszystkich 17 miejsc i otwartych wnętrz, zagląda na końcu do wygasłego kominka i czeka na ekran końcowy. W nocy walczy po drodze, płynie na wyspę, rozwiązuje zagadkę, dochodzi do zakończenia i zapisuje zrzuty ekranu. Walka jest losowa, więc czasem ginie, tak jak gracz. W save roomie używa skrzyni, zapisuje grę i sprawdza, czy wczytanie oddaje ten sam stan. Wariant `--menus` sprawdza opcje, ekwipunek, śmierć, powrót do punktu kontrolnego i wczytanie gry z ekranu tytułowego.
+Bot sam znajduje drogę do wszystkich 17 miejsc i otwartych wnętrz, skacze do dziury w kominku, ucieka przed wieprzami i czeka na ekran końcowy. W nocy walczy po drodze, płynie na wyspę, rozwiązuje zagadkę, dochodzi do zakończenia i zapisuje zrzuty ekranu. Walka jest losowa, więc czasem ginie, tak jak gracz. W save roomie używa skrzyni, zapisuje grę i sprawdza, czy wczytanie oddaje ten sam stan. Wariant `--menus` sprawdza opcje, ekwipunek, śmierć, powrót do punktu kontrolnego i wczytanie gry z ekranu tytułowego.

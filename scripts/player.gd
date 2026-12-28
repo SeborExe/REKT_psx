@@ -70,8 +70,12 @@ signal struck(target: Enemy, blow: String)  # cios dosięga celu albo jego miejs
 var state := State.FREE
 var grime: Grime           # krew na ubraniu
 var struggle := 0.0
+var lift := 0.0            # w scence: jak wysoko nad podłogą jest postać
+var prop := ""             # i co trzyma w lewej ręce, na przykład "bottle"
 var grace := 0.0           # chwila spokoju po wyrwaniu się z uścisku
 
+var _way := []             # w scence: miejsca, do których jeszcze idzie
+var _going := ["walk", 0.95]
 var _timer := 0.0
 var _cooldown := 0.0
 var _turn_left := 0.0
@@ -132,12 +136,17 @@ func _physics_process(delta: float) -> void:
 		State.PUSH, State.HURT:
 			if _timer == 0.0:
 				state = State.FREE
+		State.SCRIPTED: _stroll(delta)
 	velocity += _shove
 	_shove *= exp(-6.0 * delta)
 	var before := position
-	move_and_slide()
-	position.y = 0.0
-	_unwedge(before, delta)
+	if state != State.SCRIPTED:  # w scence przesuwa go sama scenka, także przez ściany
+		move_and_slide()
+		_unwedge(before, delta)
+		lift = 0.0
+		prop = ""
+		_way.clear()
+	position.y = lift
 	_tilt(delta)
 	animate(delta)
 	_footsteps()
@@ -146,6 +155,31 @@ func _physics_process(delta: float) -> void:
 	_show_rounds()
 	_light_wick(delta)
 	_switch_torch()
+
+
+## W scence: idzie po kolei przez podane miejsca. clip: "walk" albo "run", pace: metry na sekundę.
+func walk_to(points: PackedVector2Array, pace := 0.95, clip := "walk") -> void:
+	_way = Array(points)
+	_going = [clip, pace]
+
+
+func walking() -> bool:
+	return not _way.is_empty()
+
+
+func _stroll(delta: float) -> void:
+	if _way.is_empty():
+		return
+	var to: Vector2 = _way[0]
+	var off := turn_towards(Vector3(to.x, 0, to.y), 4.5 * delta)
+	velocity = facing() * _going[1] * (1.0 if off < 0.9 else 0.25)
+	position += velocity * delta
+	play(_going[0], _going[1] / (RUN if _going[0] == "run" else WALK), 0.25)
+	if Vector2(position.x, position.z).distance_to(to) < (0.10 if _way.size() == 1 else 0.3):
+		_way.pop_front()
+		if _way.is_empty():
+			velocity = Vector3.ZERO
+			play("idle", 1.0, 0.3)
 
 
 func torch_lit() -> bool:
@@ -184,7 +218,7 @@ func _show_rounds() -> void:
 		_parts[part].visible = seen and part.begins_with(Game.weapon) and Game.weapon != ""
 	_parts["backpack"].visible = Game.flags.get("backpack", false)
 	for part: String in DRINKS:
-		_parts[part].visible = part == _cup and state == State.DRINK and anim.current_animation_position >= BOTTLE[0] and anim.current_animation_position < BOTTLE[1]
+		_parts[part].visible = part == prop or part == _cup and state == State.DRINK and anim.current_animation_position >= BOTTLE[0] and anim.current_animation_position < BOTTLE[1]
 
 
 ## Wyciąga butelkę i pije. Kto przerwie mu przed ostatnim łykiem, ten ratuje butelkę, ale nie zdrowie.
@@ -684,7 +718,6 @@ func _footsteps() -> void:
 		return
 	var phase := fposmod(anim.current_animation_position / anim.current_animation_length, 1.0)
 	if (_last_phase > 0.75 and phase < 0.5) or (_last_phase < 0.5 and phase >= 0.5):
-		var wood := world.on_wood(position)
-		Sfx.play_any("step_wood" if wood else "step_stone", 3, -5.0 if velocity.length() > 2.0 else -10.0)
+		Sfx.play_any("step_" + world.ground(position), 3, -5.0 if velocity.length() > 2.0 else -10.0)
 		world.footprints.step(self)
 	_last_phase = phase

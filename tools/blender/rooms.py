@@ -548,11 +548,12 @@ def main():
     a.add_argument("--out", default=os.path.join(ROOT, "assets", "backgrounds"))
     a = a.parse_args()
     kit.DAY = a.dzien
+    import cave
     import cellars
     import houses
     import villa
     data = dict(rooms={}, cameras={}, lights=[], colliders=[], occluders=[])
-    for room, build in {**ROOMS, **houses.ROOMS, **cellars.ROOMS, "willa": villa.willa}.items():
+    for room, build in {**ROOMS, **houses.ROOMS, **cellars.ROOMS, **cave.ROOMS, "willa": villa.willa}.items():
         bpy.ops.wm.read_factory_settings(use_empty=True)
         kit._mats.clear(); kit.FONT.clear(); kit.LIGHTS.clear()
         d = build()
@@ -560,12 +561,13 @@ def main():
         o = Vector(d["offset"])
         g = lambda p: render.g3(Vector(p) + o)
         rect = lambda r: render.rects([(r[0] + o.x, r[1] + o.y, r[2] + o.x, r[3] + o.y)])[0]
-        data["rooms"][room] = dict(offset=render.g3(o), map=d["map"], ambient=d["ambient"], fire=d["fire"], start=[round(d["start"][0] + o.x, 3), round(-d["start"][1] - o.y, 3)])
+        data["rooms"][room] = dict(offset=render.g3(o), map=d["map"], ambient=d["ambient"], fire=d["fire"], **({"pulse": True, "fog": d["fog"]} if d.get("pulse") else {}), start=[round(d["start"][0] + o.x, 3), round(-d["start"][1] - o.y, 3)])
         data["lights"] += [dict(l, pos=g(l["pos"])) for l in kit.LIGHTS]
         data["colliders"] += [["r", *rect(r)] for r in d["solid"]]
+        data["colliders"] += [["c", round(x + o.x, 3), round(-y - o.y, 3), r] for x, y, r in d.get("round", [])]
         data["occluders"] += [rect(r) for r in d.get("occluders", [])]
         for name, c in d["cameras"].items():
-            c.update(room=room, fill=c.get("fill", []))
+            c.update(room=room, fill=c.get("fill", []), fog=d.get("fog"))
             m = render.cam_matrix(c)
             data["cameras"][name] = dict(room=room, pos=g(m.translation), right=render.g3(m.col[0]), up=render.g3(m.col[1]), back=render.g3(m.col[2]), fov=c["fov"],
                                          flicker=render.has_flicker(c), zone=[rect(r) for r in c["zone"]], hold=[rect(r) for r in c["hold"]],
@@ -577,13 +579,13 @@ def main():
         s.world.node_tree.nodes["Background"].inputs[1].default_value = 0.0
         for name, c in d["cameras"].items():
             state = c.get("stan", 0)
-            only_day = d.get("day") and state == houses.OUT  # ogień gaśnie jeszcze przed zmrokiem, a dom gnije dopiero w nocy
-            if a.cams and name not in a.cams.split(",") or a.dzien and state == 1 or only_day and not a.dzien:
+            hour = c.get("pora")  # ujęcie, które istnieje tylko przed zmrokiem ("dzien") albo tylko po nim ("noc"), ma jedną wersję pod własną nazwą
+            if a.cams and name not in a.cams.split(",") or a.dzien and state == 1 or hour and (hour == "dzien") != a.dzien:
                 continue
             for ob in bpy.data.objects:  # to samo miejsce przed zdarzeniem i po nim: "stan" widać tylko w tym stanie, a "bez" w każdym poza nim
-                if "stan" in ob or "bez" in ob:
-                    ob.hide_render = "stan" in ob and ob["stan"] != state or ob.get("bez") == state
-            render.take(s, name, c, a.out, "_dzien" if a.dzien and not only_day else "")
+                if any(tag in ob for tag in ("stan", "bez", "tylko", "poza")):  # "tylko" i "poza" zawężają to jeszcze do jednego ujęcia
+                    ob.hide_render = "stan" in ob and ob["stan"] != state or render.gone(ob.get("bez"), state) or ob.get("tylko", name) != name or ob.get("poza") == name
+            render.take(s, name, c, a.out, "_dzien" if a.dzien and not hour else "")
     if not a.dzien:
         with open(os.path.join(ROOT, "data", "rooms.json"), "w") as f:
             json.dump(data, f, separators=(",", ":"))

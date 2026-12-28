@@ -332,6 +332,7 @@ def hero_anims(A):
     A.make("pickup", [(0, STAND), (.35, cr), (.8, cr), (1.15, STAND)])
     shotgun_anims(A)
     drink_anims(A)
+    scene_anims(A)
     throw_anims(A)
     knife_anims(A)
     pipe_anims(A)
@@ -468,6 +469,90 @@ def shotgun_anims(A):
     load = lambda push: (.045 + push, .075 - push * .6, .012, 0)
     A.make("long_reload", [(0, aim), (.26, here(6, 0, fore(0))), (.40, here(14, 46, fore(46))), (.54, here(44, 50, fore(50), (0, .02, .03))), (.66, here(38, 48, fore(48))), (.86, merge(here(8, 46, fore(46)), pocket)), (1.0, merge(here(8, 46, fore(46)), add(pocket, {"fore.L": (-6, 0, 0)}))),
                            (1.22, here(2, 46, load(0))), (1.32, here(2, 46, load(.03))), (1.44, here(3, 46, load(-.004))), (1.54, here(2, 46, load(.03))), (1.74, here(4, 44, fore(44))), (1.86, here(16, 0, fore(0), (0, 0, .02))), (1.94, here(10, 0, fore(0))), (2.2, aim)])
+
+
+def scene_anims(A):
+    """Ruchy do scenek drugiego etapu: kucanie przed dziurą, skok, pusta butelka, zamknięte wyjście i przebudzenie.
+
+    Postać gra je w miejscu, a przesuwa ją scenka w main.gd. Kiedy widać butelkę, mówi Player.SCENES.
+    """
+    unit = lambda v: np.array(v, float) / np.linalg.norm(v)
+    own = lambda f, u: np.array([f, u, np.cross(f, u)]).T
+
+    def hand(pose, at, neck, fingers, side=".L", pole=(.75, -.35, -.55)):
+        """Dłoń w miejscu at, butelka szyjką w stronę neck, palce od nadgarstka w stronę fingers."""
+        N = unit(neck)
+        F = unit(np.array(fingers, float) - N * np.dot(fingers, N))
+        turn = own(N, F) @ own(np.array([0, -1., 0]), np.array([0, 0, -1.])).T
+        return merge(pose, bent(pose, side, np.array(at, float) - turn @ figure.PALM, turn, pole))
+    breath = lambda pose, dur, k=1.0: (lambda t: add(pose, {"chest": (1.6 * k * math.sin(3 * t), 0, 0), "spine": (.6 * k * math.sin(3 * t + .4), 0, 0), "head": (-1.4 * k * math.sin(3 * t - .3), 0, 0)}))
+    wary = {"hips": (.4, 1.0, 1.0), "spine": (.6, 1.0, 1.2), "head": (1.5, 1.4, 4.0), "fore.L": (3, 0, 0), "fore.R": (3, 0, 0)}
+
+    # rozgląda się: najpierw oczy i głowa, za nimi barki
+    left = add(STAND, {"hips": (0, 0, 5), "spine": (0, 0, 12), "chest": (2, 0, 16), "neck": (0, 0, 14), "head": (3, 0, 34)})
+    right = add(mir(STAND), {"hips": (0, 0, -6), "spine": (2, 0, -12), "chest": (2, 0, -18), "neck": (0, 0, -14), "head": (-6, 0, -36)})
+    A.make("look_around", [(0, STAND), (.45, add(STAND, {"neck": (0, 0, 10), "head": (4, 0, 24)})), (.95, left), (1.55, add(left, {"head": (-9, 0, 5)})), (2.0, add(left, {"head": (2, 0, -6)})),
+                           (2.45, add(STAND, {"neck": (0, 0, -9), "head": (3, 0, -22), "chest": (2, 0, 2)})), (2.95, right), (3.6, add(right, {"head": (8, 0, -4)})), (4.3, STAND)])
+
+    # kuca na jednym kolanie i zagląda w głąb; dłoń zbliża się do brzegu i cofa, gdy ten drgnie
+    down = {"hips": (16, 0, 0), "spine": (16, 0, 0), "chest": (10, 0, -4), "neck": (-4, 0, 0), "head": (-14, 0, 2), "thigh.L": (-100, -6, 0), "shin.L": (92, 0, 0), "foot.L": (-8, 0, 4), "thigh.R": (-34, 8, 0), "shin.R": (112, 0, 0), "foot.R": (30, 0, 0),
+            "arm.L": (-52, -6, 0), "fore.L": (-40, 0, -34), "arm.R": (-22, 8, 0), "fore.R": (-46, 0, 14)}
+    peer = add(down, {"spine": (8, 0, 0), "chest": (6, 0, 0), "head": (-8, 0, -4)})
+    toward = merge(add(peer, {"chest": (3, 0, 8)}), bent(add(peer, {"chest": (3, 0, 8)}), ".R", np.array([-.10, -.86, .62]), np.eye(3), (-.8, .0, -.6)))
+    near = add(toward, {"spine": (3, 0, 0), "arm.R": (-4, 0, 0), "fore.R": (6, 0, 0)})
+    jerk = add(peer, {"spine": (-18, 0, 0), "chest": (-10, 0, -10), "head": (8, 0, 8), "arm.R": (6, 6, 0), "fore.R": (-52, 0, 10)})
+    A.make("crouch", [(0, STAND), (.35, add(STAND, {"spine": (12, 0, 0), "head": (8, 0, 0), "thigh.L": (-26, 0, 0), "shin.L": (34, 0, 0), "thigh.R": (-14, 0, 0), "shin.R": (30, 0, 0), "foot.R": (-4, 0, 0)})), (.95, down), (1.25, add(down, {"spine": (3, 0, 0)})), (1.5, down)])
+    A.make("crouch_idle", alive(peer, 5.0, {"spine": (1.2, 1.0, 1.5), "chest": (1.0, .6, 1.2), "head": (2.5, 2.0, 5.0), "arm.R": (1.5, 1, 0)}, 21, breath(peer, 5.0, 1.3)))
+    A.make("feel", [(0, peer), (.8, toward), (1.35, near), (1.75, near), (1.88, jerk), (2.05, add(jerk, {"spine": (4, 0, 0)})), (2.7, add(peer, {"spine": (-4, 0, 0)})), (3.2, peer)])
+    A.make("crouch_up", [(0, peer), (.3, down), (.85, add(STAND, {"spine": (16, 0, 0), "head": (-6, 0, 0), "thigh.L": (-30, 0, 0), "shin.L": (38, 0, 0), "thigh.R": (-10, 0, 0), "shin.R": (26, 0, 0)})), (1.3, STAND)])
+
+    # na czworakach do dziury, a na końcu płasko, z rękami przed sobą
+    four = {"hips": (80, 0, 0), "spine": (-6, 0, 0), "chest": (-6, 0, 0), "neck": (-14, 0, 0), "head": (-30, 0, 0), "thigh.L": (-82, -4, 0), "shin.L": (92, 0, 0), "foot.L": (60, 0, 0), "thigh.R": (-82, 4, 0), "shin.R": (92, 0, 0), "foot.R": (60, 0, 0),
+            "arm.L": (-72, -4, 0), "fore.L": (-6, 0, 0), "hand.L": (62, 0, 0), "arm.R": (-72, 4, 0), "fore.R": (-6, 0, 0), "hand.R": (62, 0, 0)}
+    pace = {"arm.L": (-34, 0, 0), "fore.L": (-14, 0, 0), "thigh.R": (-22, 0, 0), "shin.R": (10, 0, 0), "thigh.L": (14, 0, 0), "arm.R": (22, 0, 0), "chest": (0, 0, 7), "hips": (0, 0, -5)}
+    flat_ = merge(LIE_FRONT, {"head": (-26, 0, 0), "arm.L": (-158, -10, 0), "arm.R": (-158, 10, 0), "fore.L": (-14, 0, 0), "fore.R": (-14, 0, 0), "thigh.L": (-4, -6, 0), "thigh.R": (-4, 6, 0)})
+    pull = {"arm.L": (44, -16, 0), "fore.L": (-60, 0, 0), "chest": (0, 0, 10), "hips": (0, 0, -8), "thigh.R": (-14, 24, 0), "shin.R": (44, 0, 0), "head": (0, 0, -6)}
+    keys = [(0, peer), (.55, four)] + [(.55 + .42 * (i + 1), add(four, pace if i % 2 == 0 else mir(pace))) for i in range(3)] + [(2.2, merge(flat_, {"air": .10}))]
+    A.make("crawl_in", keys + [(2.2 + .45 * (i + 1), merge(add(flat_, pull if i % 2 == 0 else mir(pull)), {"air": .10})) for i in range(4)] + [(4.45, merge(flat_, {"air": .10}))])
+
+    # wypada z dziury w ścianie głową w dół, ląduje na dłoniach i barku i powoli wstaje
+    slide = merge(flat_, {"hips": (92, 0, 0), "arm.L": (-150, -16, 0), "arm.R": (-140, 18, 0), "head": (-30, 0, 8)})
+    prop = {"hips": (76, 0, 0), "spine": (-14, 0, 0), "chest": (-14, 0, 6), "neck": (-10, 0, 0), "head": (-26, 14, 10), "arm.L": (-56, -14, 0), "fore.L": (-12, 0, 0), "arm.R": (-46, 14, 0), "fore.R": (-20, 0, 0),
+            "hand.L": (40, 0, 0), "hand.R": (40, 0, 0), "thigh.L": (-14, -8, 0), "shin.L": (18, 0, 0), "foot.L": (40, 0, 0), "thigh.R": (-4, 8, 0), "shin.R": (8, 0, 0), "foot.R": (46, 0, 0)}
+    knee = add(down, {"spine": (10, 0, 0), "head": (6, 0, 0), "arm.R": (-30, 0, 0), "fore.R": (30, 0, 0)})
+    A.make("tumble_in", [(0, merge(slide, {"air": 1.22})), (.22, merge(add(slide, {"hips": (12, 0, 0)}), {"air": 1.02})), (.44, merge(add(slide, {"hips": (26, 0, 6), "arm.L": (18, 0, 0), "arm.R": (18, 0, 0), "thigh.L": (-20, 0, 0), "shin.L": (40, 0, 0), "thigh.R": (-34, 0, 0), "shin.R": (56, 0, 0)}), {"air": .30})),
+                         (.56, add(slide, {"hips": (14, 0, 14), "arm.L": (50, 0, 0), "fore.L": (-60, 0, 0), "arm.R": (54, 0, 0), "fore.R": (-64, 0, 0), "shin.L": (40, 0, 0), "shin.R": (54, 0, 0)})), (.74, merge(add(LIE_FRONT, {"chest": (-6, 0, 0)}), {"air": .03})), (.86, LIE_FRONT), (2.0, LIE_FRONT),
+                         (2.3, add(LIE_FRONT, {"head": (-12, 0, -16), "arm.L": (14, 0, 0)})), (3.0, prop), (3.4, add(prop, {"head": (-4, -20, -16)})), (4.1, knee), (4.6, add(knee, {"head": (-14, 0, 16)})), (5.3, add(STAND, {"spine": (18, 0, 0), "head": (-8, 0, 0), "thigh.L": (-22, 0, 0), "shin.L": (28, 0, 0)})), (5.8, STAND)])
+
+    # butelka: sięga po nią lewą ręką, ogląda pod światło latarki, odwraca dnem do góry i odrzuca za siebie
+    low = merge(down, {"spine": (26, 0, 6), "chest": (18, 0, 10), "head": (2, 0, 6)})
+    grab = hand(low, (.20, -.56, .12), (.9, -.3, .1), (-.1, -.3, -.9), pole=(.7, -.2, .3))
+    carry = hand(add(STAND, {"spine": (6, 0, 0), "head": (12, 0, 6)}), (.17, -.32, 1.12), (.55, -.25, .8), (-.6, -.7, .2))
+    gaze = hand(add(STAND, {"spine": (3, 0, 0), "chest": (3, 0, 3), "head": (14, 0, 8)}), (.09, -.36, 1.30), (.35, -.10, .95), (-.75, -.6, .15))
+    tip = hand(add(STAND, {"spine": (3, 0, 0), "chest": (3, 0, 4), "head": (18, 0, 10)}), (.12, -.38, 1.26), (.55, -.30, -.80), (-.5, -.8, -.2))
+    shake = lambda k: hand(add(STAND, {"spine": (3, 0, 0), "chest": (3, 0, 4), "head": (18, 0, 10)}), (.12, -.38, 1.26 + k), (.45, -.30, -.85), (-.5, -.8, -.2))
+    A.make("take_bottle", [(0, STAND), (.40, add(STAND, {"spine": (18, 0, 0), "head": (10, 0, 4), "thigh.L": (-28, 0, 0), "shin.L": (36, 0, 0), "thigh.R": (-14, 0, 0), "shin.R": (32, 0, 0)})), (.95, grab), (1.15, grab),
+                           (1.7, hand(add(STAND, {"spine": (18, 0, 0), "head": (8, 0, 4), "thigh.L": (-24, 0, 0), "shin.L": (30, 0, 0), "thigh.R": (-12, 0, 0), "shin.R": (26, 0, 0)}), (.24, -.42, .82), (.7, -.3, .5), (-.4, -.7, -.4))), (2.2, carry), (2.8, gaze),
+                           (3.5, hand(add(STAND, {"spine": (3, 0, 0), "chest": (3, 0, 3), "head": (12, 0, 4)}), (.09, -.36, 1.32), (.15, .20, .95), (-.8, -.5, .1))), (4.0, gaze), (4.5, tip), (4.68, shake(.03)), (4.82, shake(-.02)), (4.96, shake(.03)), (5.1, tip), (5.9, tip)])
+    A.make("bottle_idle", alive(tip, 3.6, {"spine": (.6, .8, .8), "head": (1.4, 1.0, 2.0)}, 8, breath(tip, 3.6)))
+    fright = add(tip, {"spine": (-12, 0, -6), "chest": (-10, 0, -8), "head": (-22, 0, -30), "arm.L": (-8, -14, 0), "arm.R": (-40, 20, 0), "fore.R": (-40, 0, 0), "thigh.L": (-14, 0, 0), "shin.L": (22, 0, 0), "shin.R": (18, 0, 0)})
+    wind = add(STAND, {"spine": (-4, 0, 14), "chest": (-6, 0, 22), "head": (-4, 0, -60), "arm.L": (-60, -50, 0), "fore.L": (-60, 0, 0), "thigh.L": (-12, 0, 0), "shin.L": (24, 0, 0), "shin.R": (20, 0, 0), "arm.R": (-20, 18, 0)})
+    fling = add(STAND, {"spine": (8, 0, -14), "chest": (8, 0, -26), "head": (-6, 0, -10), "arm.L": (-76, -30, 0), "fore.L": (-6, 0, 0), "thigh.L": (-18, 0, 0), "shin.L": (26, 0, 0), "thigh.R": (12, 0, 0), "shin.R": (14, 0, 0), "arm.R": (24, 16, 0)})
+    A.make("toss_bottle", [(0, tip), (.14, fright), (.40, add(fright, {"head": (0, 0, -14)})), (.62, wind), (.76, fling), (1.0, add(fling, {"arm.L": (30, 0, 0)})), (1.4, add(STAND, {"spine": (6, 0, 0), "thigh.L": (-10, 0, 0), "shin.L": (16, 0, 0), "shin.R": (10, 0, 0)}))])
+
+    # wyjścia nie ma: wali pięściami w ścianę, odwraca się i zasłania twarz
+    fists = add(STAND, {"spine": (6, 0, 0), "head": (-6, 0, 0), "thigh.L": (-16, 0, 0), "shin.L": (20, 0, 0), "thigh.R": (12, 0, 0), "shin.R": (6, 0, 0), "foot.R": (-16, 0, 0), "arm.L": (-122, -6, 0), "arm.R": (-122, 6, 0), "fore.L": (-46, 0, 0), "fore.R": (-46, 0, 0)})
+    blow = {"arm.L": (40, 0, 0), "fore.L": (14, 0, 0), "chest": (4, 0, -8), "spine": (3, 0, -3)}
+    A.make("pound", [(0, fists), (.16, add(fists, blow)), (.34, fists), (.50, add(fists, mir(blow))), (.68, fists)])
+    guard = add(STAND, {"hips": (0, 0, 0), "spine": (-8, 0, 4), "chest": (-6, 0, 6), "neck": (6, 0, 0), "head": (16, 0, 10), "thigh.L": (-14, 0, 0), "shin.L": (30, 0, 0), "thigh.R": (-10, 0, 0), "shin.R": (32, 0, 0), "foot.L": (-12, 0, 0), "foot.R": (-16, 0, 0)})
+    own_face = lambda q, k=0.0: merge(q, bent(q, ".L", np.array([-.10, -.25, 1.74 + k]), turned((-150, 0, 62)), (.7, -.6, -.1)), bent(q, ".R", np.array([.10, -.21, 1.65 + k]), turned((-150, 0, -62)), (-.7, -.6, -.1)))
+    A.make("cower", [(0, fists), (.25, add(STAND, {"spine": (-10, 0, 0), "chest": (-6, 0, 0), "head": (-12, 0, 0), "arm.L": (-40, -30, 0), "arm.R": (-40, 30, 0), "fore.L": (-50, 0, 0), "fore.R": (-50, 0, 0), "shin.L": (14, 0, 0), "shin.R": (16, 0, 0)})), (.55, own_face(guard)),
+                     (1.0, own_face(add(guard, {"thigh.L": (-10, 0, 0), "shin.L": (16, 0, 0), "thigh.R": (-10, 0, 0), "shin.R": (18, 0, 0), "spine": (6, 0, 0)}), -.08)), (2.4, own_face(add(guard, {"thigh.L": (-14, 0, 0), "shin.L": (22, 0, 0), "thigh.R": (-14, 0, 0), "shin.R": (24, 0, 0), "spine": (10, 0, 0), "head": (6, 0, 0)}), -.13))])
+
+    # budzi się na podłodze: palce, głowa, łokcie, klęk i dopiero nogi
+    out = merge(LIE_FRONT, {"arm.L": (-150, -34, 0), "fore.L": (-10, -40, 0)})
+    A.make("wake", [(0, out), (2.0, out), (2.2, add(out, {"fore.L": (-10, 0, 0), "arm.R": (0, 8, 0)})), (2.5, out), (3.1, add(out, {"head": (-12, 0, -18), "chest": (-6, 0, 0)})), (3.6, add(out, {"head": (0, 0, -6)})), (4.5, prop), (5.1, add(prop, {"head": (18, -10, -10), "spine": (6, 0, 0)})),
+                    (5.7, add(prop, {"head": (-4, -14, -12)})), (6.7, knee), (7.6, add(knee, {"head": (14, 0, 6), "arm.R": (10, 0, 0)})), (8.2, add(knee, {"head": (-16, 0, 12)})), (9.1, add(STAND, {"spine": (24, 0, 0), "head": (-6, 0, 0), "thigh.L": (-30, 0, 0), "shin.L": (38, 0, 0), "shin.R": (14, 0, 0)})), (9.8, add(STAND, {"spine": (6, 0, 0)})), (10.2, STAND)])
 
 
 def drink_anims(A):

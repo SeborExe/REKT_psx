@@ -1226,7 +1226,7 @@ func ending() -> void:
 	add_child(bay)
 	black().color = Color(0, 0, 0, 0.55)
 	art(self, "res://assets/ui/logo.png", Rect2(70, 2, 180, 81))
-	title(self, "KONIEC ETAPU 1" if Game.day() else "KONIEC DEMA", Rect2(0, 84, 320, 24), 20, RED, HORIZONTAL_ALIGNMENT_CENTER)
+	title(self, "KONIEC ETAPU 2" if Game.day() else "KONIEC DEMA", Rect2(0, 84, 320, 24), 20, RED, HORIZONTAL_ALIGNMENT_CENTER)
 	label(self, Story.THE_END_DAY if Game.day() else Story.THE_END, Rect2(0, 109, 320, 16), CREAM, HORIZONTAL_ALIGNMENT_CENTER, 13)
 	var box := panel(Rect2(62, 132, 196, 88))
 	var t := int(Game.played)

@@ -77,11 +77,16 @@ def flicker_lamps():
     return [o for o in bpy.data.objects if o.lightgroup == "flicker"]
 
 
+def gone(tag, state):
+    """Czy rzecz z oznaczeniem "bez" znika w tym stanie. tag: jeden stan, kilka albo None."""
+    return tag is not None and state in (list(tag) if hasattr(tag, "__len__") else [tag])
+
+
 def has_flicker(c):
     p, d = Vector(c["pos"]), (Vector(c["at"]) - Vector(c["pos"])).normalized()
     for l in kit.LIGHTS:
         v = Vector(l["pos"]) - p
-        if l["flicker"] and l.get("bez") != c.get("stan", 0) and v.length < 16 and v.normalized().dot(d) > 0.35:
+        if l["flicker"] and not gone(l.get("bez"), c.get("stan", 0)) and v.length < 16 and v.normalized().dot(d) > 0.35:
             return True
     return False
 
@@ -105,6 +110,8 @@ def setup(samples):
     s.render.resolution_percentage = 100
     v = s.view_layers[0]
     v.use_pass_z = v.use_pass_normal = v.use_pass_diffuse_color = v.use_pass_glossy_color = True
+    alive = v.aovs.add()  # tam, gdzie jest żywe mięso
+    alive.name, alive.type = "zywe", "VALUE"
     s.view_settings.view_transform = "Raw"
     w = bpy.data.worlds.new("night")
     if w.node_tree is None:
@@ -137,18 +144,24 @@ def shoot(s, path):
         rgb = np.stack([pick("Combined." + c) for c in "RGB"], -1)
         z = pick("Depth.Z") if any(k.endswith("Depth.Z") for k in ch) else pick("Z.V" if any(k.endswith("Z.V") for k in ch) else ".Z")
         rgb_of = lambda name, axes: np.stack([pick(name + "." + c) for c in axes], -1)
-        skin = (rgb_of("Diffuse Color", "RGB") + .6 * rgb_of("Glossy Color", "RGB"), rgb_of("Normal", "XYZ")) if any("Diffuse Color" in k for k in ch) else None
+        skin = (rgb_of("Diffuse Color", "RGB") + .6 * rgb_of("Glossy Color", "RGB"), rgb_of("Normal", "XYZ"), next((np.array(v, np.float32) for k, v in ch.items() if ".zywe" in k), None)) if any("Diffuse Color" in k for k in ch) else None
     os.remove(path)
     return rgb, z, skin
 
 
 def save_skin(skin, out, name):
-    """Kolor powierzchni bez światła i kierunek, w który jest zwrócona. Z nich gra liczy blask latarki, wystrzału i ognia."""
+    """Kolor powierzchni bez światła i kierunek, w który jest zwrócona. Z nich gra liczy blask latarki, wystrzału i ognia.
+
+    Żywe mięso, które ma się ruszać, zapisuje się w przezroczystości koloru: 255 to martwa rzecz, 128 to samo mięso."""
     small = lambda a: a.reshape(H, SS, W, SS, 3).mean((1, 3))
     col, n = small(np.clip(skin[0], 0, 1)), small(skin[1])
     n = n / np.maximum(np.linalg.norm(n, axis=-1, keepdims=True), 1e-4)
     n = np.stack([n[..., 0], n[..., 2], -n[..., 1]], -1)
-    for a, end in ((col ** (1 / 2.2), "_kolor"), (n * .5 + .5, "_strona")):
+    col = col ** (1 / 2.2)
+    if skin[2] is not None and skin[2].max() > .5:
+        alive = np.clip(skin[2].reshape(H, SS, W, SS).mean((1, 3)), 0, 1)
+        col = np.concatenate([col, 1 - alive[..., None] * 127 / 255], -1)
+    for a, end in ((col, "_kolor"), (n * .5 + .5, "_strona")):
         Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).save(os.path.join(out, name + end + ".png"))
 
 
@@ -167,7 +180,7 @@ def crowns_in_the_way(eye):
 def develop(rgb, z, c, flick):
     """Mgła, poświata latarni i wywołanie obrazu, już w docelowej rozdzielczości."""
     hh, ww = z.shape
-    fog, sky = world.FOG, z > FAR * 0.9
+    fog, sky = c.get("fog") or world.FOG, z > FAR * 0.9
     col = np.array(fog["color"], np.float32)
     f = 1 - np.exp(-np.maximum(z - fog["start"], 0) * fog["density"])
     f = np.where(sky, 1.0, f)[..., None]
@@ -183,7 +196,7 @@ def develop(rgb, z, c, flick):
     k = 0.5 * hh / math.tan(math.radians(c["fov"]) / 2)
     X, Y = np.meshgrid(np.arange(ww), np.arange(hh))
     for l in kit.LIGHTS:
-        if l["flicker"] and not flick or l.get("bez") == c.get("stan", 0) or l.get("stan", c.get("stan", 0)) != c.get("stan", 0):
+        if l.get("ukryte") or l["flicker"] and not flick or gone(l.get("bez"), c.get("stan", 0)) or l.get("stan", c.get("stan", 0)) != c.get("stan", 0):
             continue
         p = m @ Vector(l["pos"])
         d = -p.z
