@@ -1,6 +1,7 @@
 shader_type spatial;
 // Postać jak na PS1: oświetlenie liczone w wierzchołkach, drgające wierzchołki,
-// tekstury bez korekcji perspektywy i bez filtrowania.
+// tekstury bez korekcji perspektywy i bez filtrowania. Broń w rękach jest wyjątkiem: słoje drewna
+// pływałyby po trzonku przy każdym ruchu, więc dostaje zwykłe uv i uśredniony kolor.
 render_mode unshaded, cull_disabled, fog_disabled;
 #include "ps1_common.gdshaderinc"
 
@@ -27,6 +28,7 @@ varying vec3 lit;
 varying vec3 affine_uv;
 varying float view_depth;
 varying vec3 rest;
+varying flat float steady;
 
 float hash(vec3 p) {
 	p = fract(p * vec3(0.1031, 0.1030, 0.0973));
@@ -89,10 +91,21 @@ void vertex() {
 	POSITION = clip;
 	affine_uv = vec3(UV * clip.w, clip.w);
 	rest = CUSTOM0.xyz;
+	steady = CUSTOM0.w; // 2: przedmiot w ręku, dopisuje to scripts/grime.gd
+}
+
+// Średni kolor z tego kawałka tekstury, który zajmuje piksel.
+vec4 averaged(vec2 uv, vec2 dx, vec2 dy) {
+	vec4 sum = vec4(0.0);
+	for (int i = 0; i < 9; i++) {
+		sum += textureLod(albedo_tex, uv + dx * (float(i % 3) - 1.0) / 3.0 + dy * (float(i / 3) - 1.0) / 3.0, 0.0);
+	}
+	return sum / 9.0;
 }
 
 void fragment() {
-	vec4 texel = texture(albedo_tex, affine_uv.xy / affine_uv.z);
+	vec2 dx = dFdx(UV), dy = dFdy(UV);
+	vec4 texel = steady > 1.5 ? averaged(UV, dx, dy) : texture(albedo_tex, affine_uv.xy / affine_uv.z);
 	if (texel.a < 0.5) {
 		discard; // końcówki włosów
 	}

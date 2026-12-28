@@ -1,11 +1,12 @@
 class_name Mute
 extends Pig
 ## Niemy: zasłania sobie oczy i usta cudzymi rękami, a własnych nie ma już do czego użyć. Dopóki jest cicho, nikogo nie krzywdzi.
-## Gdy Marek na niego patrzy, stoi bez ruchu. Gdy się odwróci, podchodzi i staje tuż za nim, ale nie wychodzi poza swoje pomieszczenie.
+## Gdy Marek na niego patrzy, stoi bez ruchu. Gdy się odwróci, skrada się za nim, ale czai się w pewnym oddaleniu i nie wychodzi poza swoje pomieszczenie.
 ## Bieg, strzał albo cios sprawiają, że odrywa ręce od twarzy, zwołuje potwory z okolicy i atakuje.
 
 const CREEP := 1.1         # odrobinę wolniej, niż Marek chodzi
-const KEEP := 1.2          # tak blisko podchodzi do pleców
+const KEEP := 2.9          # bliżej pleców sam nie podchodzi
+const SHY := 2.1           # a kiedy to Marek się do niego cofa, od tej odległości sam ustępuje
 const LEASH := 12.0        # pod gołym niebem nie odchodzi dalej od swojego miejsca
 const HEARS := 9.0         # z tylu metrów słyszy bieg
 const PATIENCE := 0.15     # i tyle sekund biegu znosi
@@ -20,15 +21,16 @@ var _noise := 0.0
 var _call := 0.0           # za ile sekund zawoła inne
 var _leap := 2.0           # za ile sekund może znów rzucić się z wszystkimi rękami
 var _walks := false
+var _shies := false        # właśnie się cofa
 
 
 func _init() -> void:
 	super()
 	radius = 0.27
-	_life = float(randi_range(8, 9))
+	_life = float(randi_range(17, 19))
 	run = 2.0
 	rage = 2.3
-	tough = 3.0
+	tough = 4.5
 	charges = false
 	claw_damage = 14
 	claw_range = 1.6       # długie ręce sięgają dalej niż racica
@@ -157,6 +159,11 @@ func _follow(player: Player, dist: float, delta: float) -> void:
 	if World.room_name(global_position) == "" and goal.distance_to(start) > LEASH:
 		goal = start
 		dist = global_position.distance_to(start) + KEEP - 0.3
+	elif dist < SHY + (0.4 if _shies else 0.0):
+		_shies = true
+		_retreat(player, dist, delta)
+		return
+	_shies = false
 	_walks = dist > KEEP + (0.0 if _walks else 0.3)  # zapas, żeby nie dreptał w miejscu
 	if not _walks:
 		turn_towards(player.global_position, 2.0 * delta)
@@ -167,13 +174,25 @@ func _follow(player: Player, dist: float, delta: float) -> void:
 	velocity = facing() * CREEP * (1.0 if off < 0.9 else 0.15)
 
 
+## Cofa się, nie odwracając twarzy od Marka, dopóki ma dokąd.
+func _retreat(player: Player, dist: float, delta: float) -> void:
+	_walks = false
+	turn_towards(player.global_position, 2.0 * delta)
+	var back := (global_position - player.global_position) / maxf(dist, 0.05)
+	if test_move(global_transform, back * 0.12):
+		play("hush", 1.0, 0.3)
+		return
+	play("hush_walk", -1.0, 0.25)
+	velocity = Vector3(back.x, 0, back.z) * CREEP * 0.9
+
+
 ## Z bliska słychać, jak oddycha przez palce.
 func _breathe(dist: float, delta: float) -> void:
 	_moan -= delta
 	if _moan <= 0.0:
 		_moan = randf_range(2.6, 4.2)
 		if dist < 7.0:
-			Sfx.play("mute_breath", -3.0 - dist * 2.2, randf_range(0.92, 1.06))
+			Sfx.play("mute_breath", -1.0 - dist * 2.0, randf_range(0.92, 1.06))
 
 
 ## Długi skok z wszystkimi rękami wyciągniętymi do twarzy.
@@ -187,7 +206,7 @@ func _pounces(dist: float, off: float) -> bool:
 
 
 func _swipe() -> void:
-	_left = not _left
+	_left = not _left and "arm.L" not in _torn
 	_strike_with("claw_left" if _left else "claw", 0.39, claw_damage, claw_range + 0.1, 1.5)
 
 
@@ -212,7 +231,7 @@ func _voice(sound: String, volume_db: float, pitch: float) -> void:
 func _steps(delta: float) -> void:
 	if velocity.length() < 0.5 or state not in [State.WAIT, State.CHASE]:
 		return
-	_step -= delta * anim.speed_scale
+	_step -= delta * absf(anim.speed_scale)
 	if _step <= 0.0:
 		_step = length_of(anim.current_animation) / 2.0
 		var far := global_position.distance_to(world.player.global_position)

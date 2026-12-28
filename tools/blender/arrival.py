@@ -97,9 +97,6 @@ class Body(title.Figure):
     """Postać, którą ustawia się kość po kości."""
     def __init__(self, model, tint):
         super().__init__(model)
-        for o in self.meshes:
-            o.hide_render = o.name.split(".")[0] in ("antidote", "backpack", "bottle", "medicine", "molotov", "torch")
-        self.meshes = [o for o in self.meshes if not o.hide_render]
         self.rig.animation_data.action = None
         self.bones = self.rig.pose.bones
 
@@ -178,6 +175,7 @@ class Boat:
         for o in [o for o in bpy.data.objects if o not in lamp]:
             o.matrix_basis = small @ o.matrix_basis
         self.parts = [o for o in bpy.data.objects if o not in old and o is not self.hull]
+        kit.anchor(self.parts)
         for o in self.parts:
             m = o.matrix_basis.copy()
             o.parent = self.hull
@@ -194,6 +192,7 @@ class Boat:
         old = set(bpy.data.objects)
         rod((0, 0, 0), (0, 0, -2.5), .024, wood)
         box((0, 0, -2.75), (.16, .03, .75), wood)
+        kit.anchor([o for o in bpy.data.objects if o not in old])
         for o in [o for o in bpy.data.objects if o not in old]:
             m = o.matrix_basis.copy()
             o.parent = self.oar

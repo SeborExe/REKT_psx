@@ -111,7 +111,7 @@ func _round(i: int) -> void:
 			elif tick == 3:
 				Input.action_release("action")
 	stats["obrażenia"] += 100 - Game.hp
-	stats["kończyny"] += z._lost.size()
+	stats["kończyny"] += z._torn.size()
 	Input.action_release("aim")
 	if t >= 90.0:
 		print("runda %d: zombie wciąż żyje, stan %s, odległość %.1f" % [i, z.state_name(), z.global_position.distance_to(pl.position)])

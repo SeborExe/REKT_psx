@@ -788,6 +788,23 @@ def tie():
     return reverb(x, .4, .10)
 
 
+def water():
+    """Kran, z którego leci woda, i trzy garście opłukujące twarz, a na końcu krople."""
+    d = 3.3
+    k = np.arange(int(d * SR)) / SR
+    run = np.minimum(1, k / .12) * np.clip((2.45 - k) / .25, 0, 1)
+    x = (filt(noise(d), 500, 3800) * (.30 + .25 * slow(d, 11)) + filt(noise(d), 150, 700) * slow(d, 7, .1, .5)) * run
+    for _ in range(150):  # bąble w misce
+        f, q, at = rng.uniform(380, 1500), T(.05), rng.uniform(.1, 2.4)
+        put(x, np.sin(2 * np.pi * (f * q + 5200 * q ** 2)) * env(len(q), .002, .010), at, rng.uniform(.03, .16))
+    for at in (.62, 1.22, 1.80):
+        n = int(.34 * SR); put(x, filt(noise(.34), 700, 6500) * np.minimum(1, np.arange(n) / (.03 * SR)) * np.exp(-np.arange(n) / (.075 * SR)), at, 1.1)
+    put(x, metal_hit([(900, 1), (2100, .4)], .1, .02), 2.42, .22)
+    for at, f in ((2.62, 950), (2.88, 1080), (3.10, 900)):
+        q = T(.07); put(x, np.sin(2 * np.pi * (f * q + 7000 * q ** 2)) * env(len(q), .002, .014), at, .35)
+    return reverb(x, .5, .16)
+
+
 def amb_house():
     """Pusty dom: wiatr w kominie, trzeszczące deski i kroki kogoś, kogo nie widać."""
     d = 28.0
@@ -1083,7 +1100,7 @@ SOUNDS = {
     **{"step_wood%d" % i: (lambda: step("wood"), .5) for i in (1, 2, 3)}, **{"step_stone%d" % i: (lambda: step("stone"), .5) for i in (1, 2, 3)},
     "gunshot": (gunshot, .97), "empty": (lambda: click(2600), .4), "bite": (bite, .7), "thud": (thud, .8), "impact": (impact, .7), "rip": (rip, .85), "bell": (bell, .85), "sting": (sting, .8),
     "reload": (reload, .55), "long_reload": (break_reload, .6), "shells_in": (lambda: np.concatenate([latch(.9)[:int(.25 * SR)], shell_in(), shell_in(), latch(.72)]), .5), "shotgun": (shotgun, .98),
-    "swing": (swing, .5), "stab": (stab, .75), "heave": (heave, .55), "clang": (clang, .7), **{"club%d" % (i + 1): (lambda k=k: club(k), .85) for i, k in enumerate((1.0, .93, 1.08))}, "draw": (draw, .45), "rifle": (rifle, .98), "rifle_reload": (rifle_reload, .6), "boards": (boards, .95), **{"chop%d" % (i + 1): (lambda k=k: chop(k), .9) for i, k in enumerate((1.0, .9))}, "pencil": (pencil, .4), "quill": (quill, .45), "cork": (cork, .6), "torch": (torch, .5), "gulp": (gulp, .65), "lighter": (lighter, .55), "smash": (smash, .8), "burst": (burst, .95), "fire": (fire_loop, .6), "tie": (tie, .55),
+    "swing": (swing, .5), "stab": (stab, .75), "heave": (heave, .55), "clang": (clang, .7), **{"club%d" % (i + 1): (lambda k=k: club(k), .85) for i, k in enumerate((1.0, .93, 1.08))}, "draw": (draw, .45), "rifle": (rifle, .98), "rifle_reload": (rifle_reload, .6), "boards": (boards, .95), **{"chop%d" % (i + 1): (lambda k=k: chop(k), .9) for i, k in enumerate((1.0, .9))}, "pencil": (pencil, .4), "quill": (quill, .45), "cork": (cork, .6), "torch": (torch, .5), "gulp": (gulp, .65), "lighter": (lighter, .55), "smash": (smash, .8), "burst": (burst, .95), "fire": (fire_loop, .6), "tie": (tie, .55), "water": (water, .6),
     **{"pant%d" % (i + 1): (lambda q=q: breath(*q), .55) for i, q in enumerate(((.36, .50, .04, .55, 118), (.32, .56, .03, .75, 112), (.40, .46, .05, .40, 124), (.34, .60, .04, .65, 108)))},
     **{"wheeze%d" % (i + 1): (lambda q=q: breath(*q), .55) for i, q in enumerate(((.70, .95, .10, .80, 104, .5), (.60, 1.10, .08, .90, 98, .7), (.80, .85, .14, .70, 110, .6)))},
     **{"pig_grunt%d" % (i + 1): (lambda q=q: pig_grunt(*q), .7) for i, q in enumerate(((78, 58), (92, 66), (68, 50)))}, "pig_snort": (pig_snort, .85), "pig_hurt": (lambda: pig_squeal(.5, [420, 760, 520, 300]), .85), "crash": (crash, .95),

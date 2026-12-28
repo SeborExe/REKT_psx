@@ -707,23 +707,25 @@ func spot_in_reach() -> Dictionary:
 
 
 # ------------------------------------------------------------------- walka ---
-func closest_enemy(from: Vector3, reach: float) -> Enemy:
+## ahead: jak dokładnie musi stać w kierunku direction (cosinus kąta), -1: gdziekolwiek.
+func closest_enemy(from: Vector3, reach: float, direction := Vector3.ZERO, ahead := -1.0) -> Enemy:
 	var best: Enemy = null
 	for z in enemies:
-		var d := z.global_position.distance_to(from)
-		if not z.lying() and d < reach and sees(from + Vector3.UP, z.global_position + Vector3.UP):
+		var to := z.global_position - from
+		var d := to.length()
+		if not z.lying() and d < reach and direction.dot(to.normalized()) >= ahead and sees(from + Vector3.UP, z.global_position + Vector3.UP):
 			best = z
 			reach = d
 	return best
 
 
 ## Leżące ciało przed graczem, wszystko jedno czy martwe.
-func closest_body(from: Vector3, direction: Vector3, reach: float) -> Enemy:
+func closest_body(from: Vector3, direction: Vector3, reach: float, ahead := 0.5) -> Enemy:
 	var best: Enemy = null
 	for z in enemies:
 		var to := z.near_point(from) - from
 		to.y = 0.0
-		if z.lying() and to.length() < reach and direction.dot(to.normalized()) > 0.5:
+		if z.lying() and to.length() < reach and direction.dot(to.normalized()) > ahead:
 			best = z
 			reach = to.length()
 	return best
@@ -838,9 +840,10 @@ func _on_struck(target: Enemy, blow: String) -> void:
 		var gap := target.near_point(from) - from
 		gap.y = 0.0
 		if gap.length() < Player.STAB_REACH:
-			target.stab(player.facing(), blow in ["smash", "hew"])
 			if blow == "hew":
-				Sfx.play_any("chop", 2)
+				target.hew(player.facing(), from + player.facing() * gap.length())
+			else:
+				target.stab(player.facing(), blow == "smash")
 		return
 	if Game.weapon == "axe":
 		_swing_axe(from, blow == "cleave")

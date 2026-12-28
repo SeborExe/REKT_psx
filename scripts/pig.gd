@@ -18,6 +18,7 @@ const CLUB := 0.75
 const HEAVY := 1.7
 const CHOP := 1.1          # siekiera: zwykłe rąbnięcie i to znad głowy
 const HEW := 2.4
+const MAIMED := 3.0         # tyle strzałów warta jest utrata ręki
 const BONES := {"head": 14, "chest": 46, "arm.L": 12, "arm.R": 12, "thigh.L": 8, "thigh.R": 8}
 
 # czym odmiany wieprza różnią się między sobą
@@ -277,7 +278,7 @@ func _pounces(_dist: float, _off: float) -> bool:
 
 
 func _swipe() -> void:
-	_left = not _left
+	_left = not _left and "arm.L" not in _torn
 	_strike_with("claw_left" if _left else "claw", 0.36, claw_damage, claw_range + 0.05)
 
 
@@ -547,6 +548,17 @@ func _writhe() -> void:
 		_flinch(1.0)
 
 
+## Żywemu siekiera odbierze najwyżej lewą rękę, bo bez prawej nie miałby czym bić, a bez nogi nie wstałby wcale. Martwemu wszystko.
+func _loose() -> Array:
+	return super().filter(func(l: String) -> bool: return dead() or l == "arm.L")
+
+
+func _maimed() -> void:
+	if not dead():
+		_life -= MAIMED
+		_writhe()
+
+
 func _get_up() -> void:
 	state = State.RISING
 	collision_layer = 4
@@ -596,7 +608,7 @@ func _singe(worth: float) -> void:
 
 
 func _tinder() -> Array:
-	return ["chest", "head", "hips", "belly", "arm.L", "arm.R", "thigh.L", "thigh.R"].filter(func(b: String) -> bool: return bone_index(b) >= 0)
+	return ["chest", "head", "hips", "belly", "arm.L", "arm.R", "thigh.L", "thigh.R"].filter(func(b: String) -> bool: return bone_index(b) >= 0 and b not in _torn)
 
 
 func lying() -> bool:

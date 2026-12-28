@@ -41,6 +41,15 @@ def rename(bone):
     return None
 
 
+def picture():
+    """Tekstura wczytanego modelu jako tablica."""
+    image = next(i for i in bpy.data.images if i.size[0] >= 1024)
+    px = np.zeros(image.size[0] * image.size[1] * 4, np.float32)
+    image.pixels.foreach_get(px)
+    px = px.reshape(image.size[1], image.size[0], 4)[::-1, :, :3]
+    return np.asarray(Image.fromarray((np.clip(px, 0, 1) * 255).astype(np.uint8)).resize((2048, 2048), Image.BOX), np.float32) / 255
+
+
 class Scan:
     def __init__(self, name):
         source = os.path.join(SOURCE, name + ".glb")
@@ -83,11 +92,7 @@ class Scan:
         uv = np.zeros(len(me.loops) * 2, np.float32)
         me.uv_layers.active.data.foreach_get("uv", uv)
         self.uv = uv.reshape(-1, 2)[np.array([q.loops[:] for q in me.loop_triangles])]
-        image = next(i for i in bpy.data.images if i.size[0] >= 1024)
-        px = np.zeros(image.size[0] * image.size[1] * 4, np.float32)
-        image.pixels.foreach_get(px)
-        px = px.reshape(image.size[1], image.size[0], 4)[::-1, :, :3]
-        self.tex = np.asarray(Image.fromarray((np.clip(px, 0, 1) * 255).astype(np.uint8)).resize((2048, 2048), Image.BOX), np.float32) / 255
+        self.tex = picture()
         # sklejone szwy uv
         _, first, back = np.unique(np.round(v, 5), axis=0, return_index=True, return_inverse=True)
         self.v, self.w, self.t = v[first], w[first], back.reshape(-1)[t]
@@ -344,3 +349,39 @@ class Scan:
         tall = Image.new("RGB", (SIZE, SIZE))
         tall.paste(im, (0, SIZE - im.size[1]))
         return human.Part(v, f, [[i * 3, i * 3 + 1, i * 3 + 2] for i in range(len(f))], uv, w, tall)
+
+
+class Statue(Scan):
+    """Model z Meshy bez szkieletu, bo automat nie zna postaci o pięciu rękach. Kości i wagi dokłada ten, kto go używa."""
+
+    def __init__(self, name, height, top=.03):
+        """height: wysokość czubka głowy, czyli najwyższego punktu nie dalej niż top od osi ciała."""
+        source = os.path.join(SOURCE, name + ".glb")
+        if not os.path.exists(source):
+            raise SystemExit("brak modelu z Meshy: " + source)
+        old = set(bpy.data.objects)
+        bpy.ops.import_scene.gltf(filepath=source)
+        new = [o for o in bpy.data.objects if o not in old]
+        ob = max((o for o in new if o.type == "MESH"), key=lambda o: len(o.data.polygons))
+        me, W = ob.data, np.array(ob.matrix_world)
+        v = np.array([p.co[:] for p in me.vertices]) @ W[:3, :3].T + W[:3, 3]
+        v[:, 2] -= v[:, 2].min()
+        v *= height / v[np.abs(v[:, 0]) < top, 2].max()
+        me.calc_loop_triangles()
+        t = np.array([q.vertices[:] for q in me.loop_triangles])
+        uv = np.zeros(len(me.loops) * 2, np.float32)
+        me.uv_layers.active.data.foreach_get("uv", uv)
+        self.uv = uv.reshape(-1, 2)[np.array([q.loops[:] for q in me.loop_triangles])]
+        self.tex = picture()
+        _, first, back = np.unique(np.round(v, 5), axis=0, return_index=True, return_inverse=True)
+        self.v, self.t = v[first], back.reshape(-1)[t]
+        for o in new:
+            bpy.data.objects.remove(o, do_unlink=True)
+        self.peel()
+
+    def twin(self, faces, place):
+        """Dokłada kopię wybranych trójkątów, przestawioną przez place(wierzchołki)."""
+        used, back = np.unique(self.t[faces], return_inverse=True)
+        self.t = np.concatenate([self.t, back.reshape(-1, 3) + len(self.v)])
+        self.v = np.concatenate([self.v, place(self.v[used])])
+        self.uv = np.concatenate([self.uv, self.uv[faces]])

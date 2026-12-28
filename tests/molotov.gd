@@ -18,6 +18,7 @@ func _ready() -> void:
 		if a.begins_with("--shots="):
 			shots = a.trim_prefix("--shots=")
 			DirAccess.make_dir_recursive_absolute(shots)
+			RenderingServer.render_loop_enabled = false  # rysuje tylko przed zrzutem; wymaga --fixed-fps i trzeba to usunąć, jeśli gra dostanie cząsteczki GPU
 	seed(7)
 	Game.save_path = "user://proba_koktajlu_%d.sav"
 	for slot in range(1, Game.SLOTS + 1):  # zapis z poprzedniej próby zmieniłby ekran tytułowy
@@ -68,8 +69,11 @@ func snap(what: String) -> void:
 	if shots == "":
 		return
 	_n += 1
-	await RenderingServer.frame_post_draw
+	RenderingServer.render_loop_enabled = true
+	for i in 5:
+		await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("%s/%02d_%s.png" % [shots, _n, what])
+	RenderingServer.render_loop_enabled = false
 
 
 ## Pusty plac, nowy przeciwnik i bohater z koktajlami przed nim.
@@ -124,7 +128,8 @@ func _join() -> void:
 	await tap("right")
 	await tap("action")
 	await snap("menu")
-	await tap("forward")
+	await tap("back")
+	await tap("back")
 	await tap("action")
 	await tap("right")
 	await tap("right")

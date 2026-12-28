@@ -147,7 +147,7 @@ func _title() -> bool:
 	var harbour := Harbour.new()
 	ui.add_child(harbour)
 	ui.art(ui, "res://assets/ui/logo.png", Rect2(6, 5, 200, 90))
-	ui.label(ui, "demo 2.8", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
+	ui.label(ui, "demo 2.9", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
 	ui.label(ui, "Strzałki: wybór     {ok}: zatwierdź", Rect2(16, 224, 200, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_LEFT, 10)
 	fade(1.0, 1.5)
 	var fresh := true
@@ -799,6 +799,8 @@ func _on_interact(spot: Dictionary) -> void:
 		world.player.hold(Game.weapon)
 	elif spot.has("notebook"):
 		await _notebook(spot)
+	elif spot.has("wash"):
+		await _wash(id)
 	elif spot.has("doc"):
 		await _document(spot)
 	elif spot.has("clock"):
@@ -827,6 +829,22 @@ func _on_interact(spot: Dictionary) -> void:
 		await ui.say(Story.ALL_FOUND)
 	await _thaw()
 	_busy = false
+
+
+## Opłukuje twarz i ręce z krwi. Niczego to nie zmienia poza wyglądem.
+func _wash(id: String) -> void:
+	if not world.player.grime.on_skin():
+		await ui.say(Story.LOOK[id])
+		return
+	if not await ui.ask(Story.LINES["wash"]):
+		return
+	await fade(0.0, 0.35)
+	Sfx.play("water", -3.0)
+	world.player.grime.rinse()
+	world.player.turn_towards(Vector3(world.player.position.x + 1.0, 0.0, world.player.position.z), PI)
+	await get_tree().create_timer(2.7).timeout
+	await fade(1.0, 0.6)
+	await ui.say(Story.LINES["washed"])
 
 
 ## Zbliżenie na coś na ścianie: zdjęcie w domu przy placu albo tablicę pod wieżą.

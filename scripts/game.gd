@@ -26,6 +26,8 @@ const POCKETS := 8        # miejsca w ekwipunku na początku gry
 const MOST_POCKETS := 12  # i po wszystkich powiększeniach
 const BAGS := {"backpack": 2}  # powiększenia ekwipunku: nosi się je na sobie i nie zajmują miejsca
 const LOOSE := ["pen", "medal"]  # drobiazgi, które leżą w teczce i nie zajmują miejsca
+## Tylko to można wyrzucić z ekwipunku. Broń, klucze i rzeczy potrzebne dalej zostają, bo bez nich nie dałoby się skończyć gry.
+const DISPOSABLE := ["ammo", "shells", "slugs", "bandage", "medicine", "antidote", "bottle", "molotov"]
 const SLOTS := 4          # miejsca na zapis gry
 const SAVE_VERSION := 3
 
@@ -225,6 +227,10 @@ func any_save() -> bool:
 
 func has(item: String) -> bool:
 	return item in items or item in LOOSE and counts.get(item, 0) > 0
+
+
+func disposable(item: String) -> bool:
+	return item in DISPOSABLE
 
 
 func full() -> bool:

@@ -1,4 +1,4 @@
-﻿REKT, demo 2.8
+﻿REKT, demo 2.9
 ==============
 
 URUCHOMIENIE
@@ -25,6 +25,12 @@ Esc / kółko              pomija plansze i film na początku
 
 W Opcjach można włączyć sterowanie nowoczesne, wyłączyć filtr CRT i zmienić ostrość postaci.
 Grę zapisuje się piórem w zeszycie, na piętrze domu przy zboczu.
+Tam też jest umywalka, w której można zmyć krew z twarzy i rąk.
+Naboje, apteczki i butelki można wyrzucić z ekwipunku. Broni i kluczy nie da się wyrzucić.
+Leżącego przeciwnika broń trzyma się sama. Obrót w lewo albo w prawo wybiera innego.
+
+NOWE W TEJ WERSJI
+Niemy wygląda inaczej, więcej znosi i czai się dalej od bohatera. Siekiera odcina leżącym ręce i nogi.
 
 CO NAS CIEKAWI
 1. Czy po wstępie było wiadomo, kim jest bohater i dokąd ma iść?

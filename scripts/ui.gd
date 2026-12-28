@@ -273,13 +273,13 @@ func say(pages: Array) -> void:
 
 
 ## Pytanie Tak / Nie w oknie tekstu.
-func ask(question: String) -> bool:
+## yes: która odpowiedź jest zaznaczona na początku.
+func ask(question: String, yes := true) -> bool:
 	modal = true
 	await frame()
 	var p := panel(Rect2(10, 178, 300, 56))
 	var l := label(p, question, Rect2(12, 5, 276, 32))
 	await _type(l)
-	var yes := true
 	var a := title(p, "TAK", Rect2(66, 34, 70, 16), 13, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
 	var b := title(p, "NIE", Rect2(164, 34, 70, 16), 13, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
 	var arrow := _tip(p, Vector2(76, 44), Vector2.RIGHT)
@@ -807,6 +807,8 @@ func inventory() -> String:
 				joining = current
 				paired.position = (spot.call(cell_of(selected)) as Rect2).position
 				paired.visible = true
+			elif choice == 3:
+				rebuild = await _discard(current)
 	if result == "":
 		Sfx.play("ui_back")
 	for n: Node in get_children():
@@ -1248,7 +1250,7 @@ func _read_answer(heading: Label, hint: Label) -> void:
 		await frame()
 
 
-## Małe menu przy wybranym przedmiocie. Zwraca 0 (użyj), 1 (obejrzyj), 2 (połącz) albo -1.
+## Małe menu przy wybranym przedmiocie. Zwraca 0 (użyj), 1 (obejrzyj), 2 (połącz), 3 (wyrzuć, tylko przy rzeczach, które można stracić) albo -1.
 func _item_menu(item: String, cell: Rect2) -> int:
 	var verb := "Użyj"
 	if Game.WEAPONS.has(item):
@@ -1256,10 +1258,16 @@ func _item_menu(item: String, cell: Rect2) -> int:
 	elif AMMO.has(item):
 		verb = "Załaduj"
 	var x := cell.position.x - 78 if cell.position.x > 220 else minf(cell.end.x + 3, SIZE.x - 78)
-	var box := panel(Rect2(x, clampf(cell.position.y - 2, 27, 124), 76, 60))
+	var rows: Array[Label] = []
+	var names := [verb, "Obejrzyj", "Połącz"]
+	if Game.disposable(item):
+		names.append("Wyrzuć")
+	var tall := 12.0 + 16.0 * names.size()
+	var box := panel(Rect2(x, clampf(cell.position.y - 2, 27, 184 - tall), 76, tall))
 	var smear := art(box, "res://assets/ui/smuga.png", Rect2(6, 6, 66, 17))
 	smear.stretch_mode = TextureRect.STRETCH_SCALE
-	var rows: Array[Label] = [title(box, verb, Rect2(13, 5, 60, 16), 13), title(box, "Obejrzyj", Rect2(13, 21, 60, 16), 13), title(box, "Połącz", Rect2(13, 37, 60, 16), 13)]
+	for k in names.size():
+		rows.append(title(box, names[k], Rect2(13, 5 + k * 16, 60, 16), 13))
 	var at := 0
 	while true:
 		smear.position.y = 7 + at * 16
@@ -1278,6 +1286,17 @@ func _item_menu(item: String, cell: Rect2) -> int:
 			break
 	box.queue_free()
 	return at
+
+
+## Wyrzuca całą kupkę, ale najpierw pyta. Zaznaczone jest NIE, bo tego nie da się cofnąć. Zwraca, czy coś zniknęło.
+func _discard(item: String) -> bool:
+	var amount: int = Game.counts[item]
+	var sure := await ask("Wyrzucić: %s%s?\nTen przedmiot przepadnie na zawsze." % [ITEMS[item]["name"], "" if amount == 1 else " (%d szt.)" % amount], false)
+	modal = true
+	if sure:
+		Game.take(item, amount)
+		Sfx.play("thud", -8.0, 1.3)
+	return sure
 
 
 ## Używa przedmiotu. Zwraca "" albo powód, dla którego się nie da.

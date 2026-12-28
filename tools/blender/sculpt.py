@@ -11,6 +11,9 @@ import numpy as np
 
 import figure
 
+ROOM = .905  # wyżej w atlasie zostaje pas na wygląd rany
+WOUND = 44   # bok obrazka rany w tekselach
+
 
 def unit(v):
     v = np.array(v, float)
@@ -261,8 +264,10 @@ class Model:
         self.f += [[a + k for a in t] for t in f]
         self.kind += [kind] * len(f)
 
-    def build(self, name, dense=lambda c, kind: 1.0):
-        """Obiekt Blendera z rozłożoną teksturą. dense(środki ścian, rodzaje): ile razy więcej tekseli dostaje dana ściana."""
+    def build(self, name, dense=lambda c, kind: 1.0, limbs=False):
+        """Obiekt Blendera z rozłożoną teksturą. dense(środki ścian, rodzaje): ile razy więcej tekseli dostaje dana ściana.
+
+        limbs: potwór może stracić rękę albo nogę, więc w atlasie zostaje miejsce na ranę."""
         me = bpy.data.meshes.new(name)
         me.from_pydata(self.v.tolist(), [], self.f)
         ob = bpy.data.objects.new(name, me)
@@ -311,6 +316,11 @@ class Model:
         bpy.ops.uv.select_all(action="SELECT")
         bpy.ops.uv.pack_islands(rotate=True, scale=True, margin_method="FRACTION", margin=.003)
         bpy.ops.object.mode_set(mode="OBJECT")
+        if limbs:
+            uv = np.zeros(len(me.loops) * 2)
+            me.uv_layers.active.data.foreach_get("uv", uv)
+            uv[1::2] *= ROOM
+            me.uv_layers.active.data.foreach_set("uv", uv)
         return ob
 
     def paint(self, ob, color, path):
@@ -330,18 +340,54 @@ class Model:
             shade *= 1 - k * np.clip(1 - self.clay(P + N * d) / d, 0, 1)
         shade = np.where(K == 0, shade, .5 + .5 * shade)
         c = np.clip(color(P, N, K), 0, 1) * (shade * (.90 + .14 * N[:, 2]))[:, None]
-        out, full = np.zeros((n, n, 3), np.float32), on.copy()
+        out = np.zeros((n, n, 3), np.float32)
         out[on] = c
-        for _ in range(4):  # rozlanie koloru poza wyspy
-            total, count = np.zeros_like(out), np.zeros((n, n), np.float32)
-            for ax, by in ((0, 1), (0, -1), (1, 1), (1, -1)):
-                g = np.roll(full, by, ax)
-                total += np.roll(out, by, ax) * g[..., None]
-                count += g
-            new = ~full & (count > 0)
-            out[new], full = total[new] / count[new][:, None], full | new
-        Image.fromarray((np.round(np.clip(out, 0, 1) * 31) / 31 * 255).astype(np.uint8)).convert("RGBA").save(path)
+        save(out, on, path)
         print("  tekstura zajęta w %d%%" % (100 * on.mean()), flush=True)
+
+
+def save(out, full, path):
+    """Rozlewa kolor poza wyspy, dokłada wygląd rany i zostawia 15 bitów jak na PlayStation."""
+    from PIL import Image
+    n, room, full = len(out), not full[:WOUND, :WOUND].any(), full.copy()
+    for _ in range(4):
+        total, count = np.zeros_like(out), np.zeros((n, n), np.float32)
+        for ax, by in ((0, 1), (0, -1), (1, 1), (1, -1)):
+            g = np.roll(full, by, ax)
+            total += np.roll(out, by, ax) * g[..., None]
+            count += g
+        new = ~full & (count > 0)
+        out[new], full = total[new] / count[new][:, None], full | new
+    if room:
+        raw = figure.stump((0., 0., 0.), (0., 0., 1.), 1, 0, 1).tex.convert("RGB").resize((WOUND, WOUND), Image.BILINEAR)
+        out[:WOUND, :WOUND] = np.asarray(raw, np.float32) / 255
+    Image.fromarray((np.round(np.clip(out, 0, 1) * 31) / 31 * 255).astype(np.uint8)).convert("RGBA").save(path)
+
+
+def severed(ob, bones, cuts=(("arm", "fore", .52), ("thigh", "shin", .70))):
+    """Odcina ręce i nogi do osobnych siatek. Zwraca je razem z kikutami, które gra pokazuje dopiero po stracie kończyny.
+
+    bones: kość: (rodzic, początek, koniec), cuts: kość, następna kość i w którym miejscu między nimi wypada cięcie."""
+    out = []
+    side = {i: g.name for i, g in enumerate(ob.vertex_groups)}
+    for s in (".L", ".R"):
+        for name, after, t in cuts:
+            p, q = (np.array(bones[b + s][1], float) for b in (name, after))
+            at, d, v = p + (q - p) * t, unit(q - p), verts(ob.data).astype(float)
+            ours = np.array([sum(g.weight for g in w.groups if side[g.group] in (name + s, after + s)) > .5 for w in ob.data.vertices])
+            r = v - at
+            wide = np.linalg.norm(r - np.outer(r @ d, d), axis=1)[ours & (np.abs(r @ d) < .035)]
+            cap = figure.stump(at, d, float(np.quantile(wide, .5)), 0, 1)
+            me = bpy.data.meshes.new("stump")
+            me.from_pydata(cap.v.tolist(), [], cap.faces)
+            uv = np.concatenate([cap.uvs[f] for f in cap.fuv]) * (WOUND - 4) + 2
+            me.uv_layers.new(name="UVMap").data.foreach_set("uv", np.stack([uv[:, 0], figure.ATLAS - WOUND + uv[:, 1]], 1).ravel() / figure.ATLAS)
+            me.shade_smooth()
+            stump = bpy.data.objects.new("stump_" + (name + s).replace(".", "_"), me)
+            bpy.context.scene.collection.objects.link(stump)
+            stump.vertex_groups.new(name=name + s).add(list(range(len(cap.v))), 1.0, "REPLACE")
+            out += [figure.sever(ob, tuple(at), tuple(d), name + s), stump]
+    return out
 
 
 def spots(p, size, seed, level, soft=.12):

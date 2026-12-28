@@ -79,12 +79,19 @@ func _stare() -> void:
 	await wait(1.0)
 	check(m.position.distance_to(from) < 0.02, "zatrzymuje się w pół kroku, gdy Marek znów spojrzy")
 	world.player.yaw += PI
-	await wait(20.0)
-	check(_gap(m) > 0.9 and _gap(m) < 1.6 and Game.hp == 100, "staje tuż za plecami i nic nie robi (%.2f m)" % _gap(m))
+	var nearest := 9.0
+	for i in 200:
+		await wait(0.1)
+		nearest = minf(nearest, _gap(m))
+	check(nearest > Mute.KEEP - 0.2 and _gap(m) < Mute.KEEP + 0.5 and Game.hp == 100, "czai się w oddaleniu i nic nie robi (%.2f m, najbliżej %.2f m)" % [_gap(m), nearest])
+	Input.action_press("back")  # Marek się do niego cofa, więc ustępuje
+	await wait(2.5)
+	Input.action_release("back")
+	check(_gap(m) > 1.6 and m.state_name() == "WAIT", "nie daje na siebie wejść (%.2f m)" % _gap(m))
 	Input.action_press("forward")  # zwykły marsz go nie drażni
 	await wait(2.5)
 	Input.action_release("forward")
-	check(m.state_name() == "WAIT" and _gap(m) < 3.0, "idzie za Markiem krok w krok (%.1f m, %s)" % [_gap(m), m.state_name()])
+	check(m.state_name() == "WAIT" and _gap(m) < Mute.KEEP + 1.4, "idzie za Markiem krok w krok (%.1f m, %s)" % [_gap(m), m.state_name()])
 	Input.action_press("forward")
 	Input.action_press("run")
 	await wait(0.7)
@@ -139,8 +146,12 @@ func _blow() -> void:
 	m.cut(world.player.facing())
 	await wait(0.3)
 	check(m.state_name() in ["ROAR", "HIT"], "cios go budzi (%s)" % m.state_name())
-	await wait(4.0)
-	m.perish()
+	var shots := 0
+	m.state = Pig.State.CHASE
+	while not m.dead() and shots < 60:
+		m.shot(1, world.player.facing())
+		shots += 1
+	check(shots >= 15, "wytrzymuje %d strzałów z rewolweru" % shots)
 	await wait(2.0)
 	check(m.dead() and m.lying(), "umiera")
 
@@ -170,7 +181,7 @@ func _villa() -> void:
 	world.player.position = _in(Vector2(3.0, -4.5))
 	world.player.yaw = PI / 2.0
 	await wait(18.0)
-	check(_gap(m) < 1.9, "przechodzi za nim z biblioteki do holu (%.1f m)" % _gap(m))
+	check(_gap(m) < Mute.KEEP + 0.6, "przechodzi za nim z biblioteki do holu (%.1f m)" % _gap(m))
 	check(all[2].lying() and all[3].lying(), "zwłoki dalej leżą")
 	m.hear()
 	await wait(6.0)

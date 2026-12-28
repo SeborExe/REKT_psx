@@ -208,6 +208,7 @@ const ROOMS := {
 		{"id": "desk", "at": Vector2(0.38, 2.25), "r": 1.6, "notebook": true, "camera": "schron_zeszyt"},
 		{"id": "refuge_pens", "at": Vector2(-0.82, 2.28), "r": 1.35, "spark": true, "height": 0.72, "item": "pen", "amount": 2},
 		{"id": "stove", "at": Vector2(2.75, 0.62), "r": 1.5},
+		{"id": "washbasin", "at": Vector2(3.0, 1.70), "r": 1.35, "wash": true},
 		{"id": "armchair", "at": Vector2(2.4, -1.5), "r": 1.65, "item": "bottle", "prop": [0.262, 30.0, -90.0, 0.0], "on": Vector2(1.72, -1.28)},
 		{"id": "radio", "at": Vector2(1.55, -2.35), "r": 1.4},
 		{"id": "shelf", "at": Vector2(2.85, -0.78), "r": 1.5, "spark": true, "height": 1.65, "item": "antidote", "prop": [1.528, 90.0, -90.0, 0.0], "on": Vector2(3.17, -0.845)},
@@ -388,6 +389,8 @@ static var marks: Array = PUZZLES.keys() + SPOTS.filter(func(s: Dictionary) -> b
 
 ## Pojedyncze kwestie w scenkach.
 const LINES := {
+	"wash": "Mam krew na twarzy i rękach.\nOpłukać się?",
+	"washed": ["Woda spływa czerwona, potem różowa, a na końcu czysta.", "Ręce wyglądają jak dawniej. Tylko wyglądają."],
 	"no_pen": ["Nie mam czym pisać. Kałamarz jest pełny, ale potrzebuję pióra."],
 	"bell": ["Dzwon w kościele. A przecież wrota są zamknięte."],
 	"unlocked": ["Klucz pasuje. Zamek puścił.", "Już mi się nie przyda, więc zostawiam go w drzwiach."],
@@ -442,6 +445,7 @@ const LOOK := {
 	"refuge_pens": ["Stolik nocny. Świeca wypaliła się dopiero do połowy."],
 	"refuge_pens_take": ["Leżą na nim dwa gęsie pióra. Zaostrzone."],
 	"stove": ["Piecyk jest gorący. Ktoś dołożył do ognia niedawno.", "Dziwne. Na schodach nie było żadnych śladów."],
+	"washbasin": ["Umywalka. Z kranu leci zimna, czysta woda, jedyna w tym mieście bez soli.", "Lustro zmatowiało i niczego już nie odbija. Może to i lepiej."],
 	"armchair": ["Wytarty fotel. Aż kusi, żeby usiąść.", "Zegar nad nim stanął na 3:07."],
 	"armchair_take": ["Obok, na stosie książek, stoi butelka whisky.\nKtoś próbował tu zapomnieć."],
 	"radio": ["Radio. Na każdej stacji ten sam szum.", "Kiedy podkręcam głośność, szum zaczyna oddychać."],
