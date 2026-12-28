@@ -1181,7 +1181,7 @@ SOUNDS = {
     **{"step_flesh%d" % i: (step_flesh, .55) for i in (1, 2, 3)}, "clink": (lambda: reverb(metal_hit([(2100, 1), (3320, .6), (5150, .35)], .3, .05), .6, .2), .5),
     "film_przybycie": (film, .8),
     "placz1": (lambda: crying(3), .55), "placz2": (lambda: crying(11), .55), "zostaw_mnie": (leave_me, .6), "skomlenie1": (lambda: whimper(5), .5), "skomlenie2": (lambda: whimper(8), .5),
-    "klotnia": (quarrel, .9), "radio_letter": (lambda: radio("sąsiedzi nic nie słyszeli"), .5), "radio_hand": (lambda: radio("drzwi były zamknięte od środka"), .5), "radio_church_key": (lambda: radio("wciąż nie chce otworzyć"), .5), "gasna": (snuffed, .7),
+    "klotnia": (quarrel, .9), "radio_letter": (lambda: radio("sąsiedzi nic nie słyszeli"), .5), "radio_hand": (lambda: radio("drzwi były zamknięte od środka"), .5), "radio_town_hall_key": (lambda: radio("wciąż nie chce otworzyć"), .5), "gasna": (snuffed, .7),
     "mute_breath": (mute_breath, .5), "mute_call": (mute_call, .95), "mute_hurt": (mute_hurt, .75), "mute_death": (lambda: mute_hurt(2.1, .3), .8), "mute_step1": (mute_step, .45), "mute_step2": (mute_step, .45),
     "amb_house": (amb_house, .45), "amb_church": (amb_church, .5), "amb_mine": (amb_mine, .6), "unlock": (unlock, .6), "pry": (pry, .75), "slab": (slab, .8),
     "glass": (glass, .75), "tick": (tick, .5), "chime": (chime, .6), "roar": (roar, .95),

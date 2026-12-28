@@ -15,7 +15,7 @@ const WEAPONS := {
 	"molotov": {"holds": 1, "clips": "throw_", "aim_idle": "throw_idle", "shoot": "throw", "thrown": true},
 }
 ## Co z czego powstaje. Kolejność nie ma znaczenia, a z każdej kupki schodzi jedna sztuka.
-const RECIPES := [["bandage", "bottle", "molotov"]]
+const RECIPES := [["bandage", "bottle", "molotov"], ["gear", "axle", "clockwork"]]
 const HEALS := {"bandage": 40, "medicine": 100, "bottle": 15}  # mała apteczka, duża i whisky, która krzepi tylko trochę
 const DRUNK := 45.0       # ile sekund szumi w głowie po jednej butelce
 const CURES := ["medicine", "antidote"]
@@ -29,7 +29,7 @@ const LOOSE := ["pen", "medal"]  # drobiazgi, które leżą w teczce i nie zajmu
 ## Tylko to można wyrzucić z ekwipunku. Broń, klucze i rzeczy potrzebne dalej zostają, bo bez nich nie dałoby się skończyć gry.
 const DISPOSABLE := ["ammo", "shells", "slugs", "bandage", "medicine", "antidote", "bottle", "molotov"]
 const SLOTS := 4          # miejsca na zapis gry
-const SAVE_VERSION := 3
+const SAVE_VERSION := 4
 
 const KEYS := {
 	"forward": [KEY_W, KEY_UP], "back": [KEY_S, KEY_DOWN], "left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT],

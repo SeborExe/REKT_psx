@@ -551,9 +551,10 @@ def main():
     import cave
     import cellars
     import houses
+    import town
     import villa
     data = dict(rooms={}, cameras={}, lights=[], colliders=[], occluders=[])
-    for room, build in {**ROOMS, **houses.ROOMS, **cellars.ROOMS, **cave.ROOMS, "willa": villa.willa}.items():
+    for room, build in {**ROOMS, **houses.ROOMS, **cellars.ROOMS, **cave.ROOMS, "willa": villa.willa, **town.ROOMS}.items():
         bpy.ops.wm.read_factory_settings(use_empty=True)
         kit._mats.clear(); kit.FONT.clear(); kit.LIGHTS.clear()
         d = build()

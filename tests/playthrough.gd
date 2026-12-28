@@ -20,12 +20,12 @@ const INSIDE_DAY := {
 	"pokoj": ["notes", "attic_bottle", "attic_plan", "attic_bed", "attic_helmet", "attic_window", "attic_wardrobe"],
 }
 ## Całość nocy: najpierw zamknięty sklep, potem wszystko, co się da, a kościół na końcu.
-const ROUTE := ["journal", "notice", "sailor", "hut", "ladder", "hatch", "shop", "house5", "stairs", "cart", "house4", "pool", "shop", "town_hall", "stall", "house8", "townsman", "shrine", "mayor", "barn11",
-	"mine", "salt", "field", "house16", "bridge", "barn13", "hay", "well", "priest", "chained", "villa_note", "villa", "grave", "boat", "tomb", "cross", "boat_back", "church"]
+const ROUTE := ["journal", "notice", "sailor", "hut", "ladder", "hatch", "shop", "house5", "stairs", "cart", "house4", "pool", "shop", "town_hall", "stall", "house8", "townsman", "shrine", "mayor", "town_hall", "mayor", "barn11",
+	"mine", "salt", "field", "house16", "bridge", "barn13", "hay", "well", "priest", "chained", "villa_note", "villa", "grave", "boat", "tomb", "cross", "boat_back", "town_hall", "church"]
 ## Najkrótsza droga gracza, który nie zagląda wszędzie: --quick.
-const QUICK := ["notice", "sailor", "hut", "house5", "stairs", "shop", "town_hall", "stall", "barn13", "mayor", "church"]
-const NEEDED := ["revolver", "ammo", "crowbar", "shop_key", "barn_key", "clock_hand", "church_key", "shotgun", "shells"]  # po te rzeczy bot wróci, gdy nie ma na nie miejsca
-const KEY_THINGS := ["revolver", "crowbar", "shop_key", "clock_hand", "church_key"]  # bez tych nie ma przejścia
+const QUICK := ["notice", "sailor", "hut", "house5", "stairs", "shop", "town_hall", "stall", "barn13", "mayor", "town_hall", "house16", "chained", "town_hall", "church"]
+const NEEDED := ["revolver", "ammo", "crowbar", "shop_key", "barn_key", "clock_hand", "town_hall_key", "foreman_key", "cutters", "axle", "gear", "church_key", "shotgun", "shells"]  # po te rzeczy bot wróci, gdy nie ma na nie miejsca
+const KEY_THINGS := ["revolver", "crowbar", "shop_key", "clock_hand", "town_hall_key", "foreman_key", "cutters", "axle", "gear", "church_key"]  # bez tych nie ma przejścia
 const GUNS := ["revolver", "shotgun", "rifle"]
 const INSIDE := {
 	"chata": ["crowbar", "note", "hut_ammo", "hut_ladder", "hut_bed", "hut_net"],
@@ -34,7 +34,12 @@ const INSIDE := {
 	"gospodarz": ["host_bandage", "host_bed", "host_stand", "host_wardrobe", "host_drawers", "host_window"],
 	"pokoj": ["letter", "attic_plan", "attic_bed", "attic_helmet", "attic_window", "attic_wardrobe"],
 	"sklep": ["shotgun", "shop_crate", "shop_meat", "shop_scales", "shop_back", "ledger", "hand"],
-	"burmistrz": ["backpack", "rifle", "mayor_portrait", "mayor_gate", "mayor_books", "mayor_letter", "mayor_ammo", "clock"],
+	"burmistrz": ["backpack", "mayor_fire", "mayor_portrait", "mayor_gate", "mayor_books", "mayor_letter", "mayor_ammo", "clock"],
+	"ratusz": ["hall_table", "hall_banner", "hall_portraits", "register", "payroll", "archive_shelves", "archive_slate", "widow", "mayor_key", "church_key", "office_safe", "office_cabinet", "tag_board"],
+	"wieza": ["wheel_note", "tower_dial", "tower_bench", "mechanism"],
+	"sztygar": ["foreman_table", "foreman_stove", "foreman_cabinet", "foreman_coat", "foreman_diary", "foreman_bed", "cutters", "axle"],
+	"kopalnia14": ["hydra", "mine14_fall", "mine14_crates", "mine14_sacks", "mine14_hooks", "furnaces", "gear"],
+	"pietro9": ["mayor_diary", "mayor_dresser", "mayor_wardrobe", "mayor_bed"],
 	"kosciol": ["church_ammo", "church_bandage", "prayer", "font", "altar", "flesh_cross", "slab"],
 	"stodola": ["axe", "barn_medicine", "barn_tools", "barn_ladder", "barn_cocoon", "barn_meat"],
 	"podziemia": ["crypt_rubble", "crypt_brine", "crypt_table", "crypt_signs", "medal"],
@@ -43,7 +48,7 @@ const INSIDE := {
 }
 
 ## Pokoje, z których wychodzi się do innego pokoju, a nie na ulicę.
-const BACK := {"pokoj": "attic_door", "gospodarz": "host_door", "pietro": "landing_stairs"}
+const BACK := {"pokoj": "attic_door", "gospodarz": "host_door", "pietro": "landing_stairs", "wieza": "tower_stairs", "pietro9": "mayor_stairs"}
 
 var main: Control
 var shots := ""
@@ -58,6 +63,7 @@ var reach := false
 var shots_fired := 0
 var stabs := 0
 var swings := 0
+var toured := {}  # pokoje już zwiedzone: za drugim razem liczą się tylko drzwi, maszyna i to, czego nie dało się zabrać
 var _path: Array = []     # którędy właśnie idzie
 var _plan := 0.0          # kiedy znów rozejrzy się za lepszą drogą
 var _wary: Array[Rect2i] = []
@@ -635,7 +641,7 @@ func _errand() -> void:
 	var things := _surplus()
 	var room := World.room_name(main.world.player.position)
 	print("do skrzyni z %s: %s" % [room, things])
-	if things.is_empty() or room not in ["chata", "sklep", "burmistrz", "stodola", ""]:
+	if things.is_empty() or room not in ["chata", "sklep", "burmistrz", "stodola", "ratusz", "sztygar", "kopalnia14", ""]:
 		return
 	if room != "":
 		await _pass(main.world.spots.filter(func(s: Dictionary) -> bool: return s.get("room", "") == room and s.has("exit"))[0]["id"])
@@ -692,6 +698,10 @@ func _open_trunk() -> void:
 
 func visit(id: String) -> void:
 	var s := spot(id)
+	if id == "tag_board" and not Game.flags.get(id, false):
+		await _make_room("foreman_key")
+	if s.has("machine"):
+		Game.combine("gear", "axle")
 	var at: Vector2 = s["at"]
 	await travel(at)
 	await shot(id)
@@ -719,8 +729,23 @@ func visit(id: String) -> void:
 	if s.has("clock"):
 		await _solve_clock()
 		return
+	if s.has("puzzle") and not Game.flags.get(id, false):
+		if s["puzzle"] == "tags":
+			await _solve_tags()
+		else:
+			await _solve_furnaces()
+		if s.has("door"):  # teraz jest już dokąd iść
+			await visit(id)
+		return
+	if s.has("machine") and Game.has("clockwork"):
+		await _tower_medal()
+		return
 	var locked: bool = s.has("needs") and not Game.has(s["needs"]) and not Game.flags.get("open_" + id, false)
 	await skip_text()
+	while s.has("camera") and s.has("item") and main._busy:  # zbliżenie przygasza obraz, zanim zapyta, czy wziąć
+		if main.ui.modal:
+			await tap("action")
+		await wait(0.15)
 	if s.has("boat"):
 		while main._fade > 0.05:
 			await wait(0.1)
@@ -744,7 +769,7 @@ func visit(id: String) -> void:
 	if s.has("door"):
 		if locked:
 			await _settle()
-			await check(World.room_at(main.world.player.position).is_empty(), "zamknięte bez klucza: " + id)
+			await check(World.room_name(main.world.player.position) == s.get("room", ""), "zamknięte bez klucza: " + id)
 		elif s["door"] == "schronienie":
 			await _refuge(s["door"])
 		else:
@@ -767,9 +792,12 @@ func _inside(room: String) -> void:
 	await shot("wnetrze_" + room)
 	var things: Array = INSIDE_DAY[room] if Game.day() and INSIDE_DAY.has(room) else INSIDE[room]
 	for id: String in things:
-		if quick and not (spot(id).has("item") or spot(id).has("doc") or spot(id).has("door") or id in ["clock", "slab", "medal"]):
+		if quick and not (spot(id).has("item") or spot(id).has("doc") or spot(id).has("door") or id in ["clock", "slab", "medal", "furnaces", "mechanism"]):
+			continue
+		if room in toured and not (spot(id).has("door") or spot(id).has("machine") or spot(id).has("item") and not Game.flags.get(id, false)):
 			continue
 		await visit(id)
+	toured[room] = true
 	if room == "kosciol":
 		await _bottom()
 		return
@@ -905,13 +933,95 @@ func _solve_clock() -> void:
 	await tap("action")
 	await wait(7.4)
 	await shot("zegar_otwarty")
-	while not Game.flags.get("church_key", false):
+	while not Game.flags.get("town_hall_key", false):
 		await tap("action")
 		await wait(0.1)
-	await check(Game.has("church_key"), "klucz do kościoła")
+	await check(Game.has("town_hall_key"), "klucz do ratusza")
 	await wait(1.6)
 	await shot("okno")
 	await _settle()
+
+
+## Czeka, aż zagadka będzie na ekranie. Po drodze przeklikuje opisy.
+func _puzzle() -> void:
+	while not main.ui.puzzle:
+		if main.ui.modal:
+			await tap("action")
+		await wait(0.15)
+	await wait(0.2)
+
+
+## Tablica w ratuszu: zdejmuje pięć znaczków i przesuwa ją w bok.
+func _solve_tags() -> void:
+	await _puzzle()
+	await shot("tablica")
+	var at := 0
+	for n: int in Story.LOST:
+		var i := Story.TAGS.find(n)
+		if i >= 7 and at < 7:
+			await tap("back")
+			at += 7
+		while at != i:
+			await tap("right")
+			at = at / 7 * 7 + (at + 1) % 7
+		await tap("action")
+	await shot("tablica_bez_pieciu")
+	await tap("back")
+	await tap("action")
+	while not Game.flags.get("tag_board", false):
+		await tap("action")
+		await wait(0.1)
+	await wait(1.4)
+	await shot("przejscie")
+	while main._busy:
+		if main.ui.modal:
+			await tap("action")
+		await wait(0.1)
+	await _settle()
+	await check(Game.has("foreman_key"), "klucz do domu sztygara")
+
+
+## Piece: mięso trafia do czwartego, ósmego i jedenastego, a potem dźwignia.
+func _solve_furnaces() -> void:
+	await _puzzle()
+	await shot("piece")
+	var at := 0
+	for n: int in Story.HEADS:
+		if n > 6 and at < 6:
+			await tap("back")
+			at += 6
+		while at != n - 1:
+			await tap("right")
+			at = at / 6 * 6 + (at + 1) % 6
+		await tap("action")
+	await shot("piece_z_miesem")
+	await tap("forward")
+	await tap("forward")
+	await tap("action")
+	await wait(0.9)
+	await shot("piece_ogien")
+	while not Game.flags.get("furnaces", false):
+		await tap("action")
+		await wait(0.1)
+	await wait(1.2)
+	await shot("krata")
+	await _settle()
+
+
+## Zegar na wieży rusza i oddaje medalion burmistrza.
+func _tower_medal() -> void:
+	var last := ""
+	while not Game.flags.get("medal_ratusz", false) or main._busy:
+		var now: String = main.world.camera_name
+		if now != last:
+			last = now
+			await wait(0.6)
+			await shot("zegar_na_wiezy_" + now)
+		if main.ui.modal:
+			await tap("action")
+		await wait(0.1)
+	await _settle()
+	await check(Game.has("medal") and Game.flags.get("medal_1", false), "medalion burmistrza")
 
 
 ## Zejście pod kościół, medalion i ekran końcowy.
@@ -944,7 +1054,7 @@ func _bottom() -> void:
 			await shot("medalion")
 		await tap("action")
 		await wait(0.2)
-	await check(Game.has("medal"), "pierwszy medalion")
+	await check(Game.has("medal"), "medalion księdza")
 	release()
 	var last := ""
 	while main._leave != "end":

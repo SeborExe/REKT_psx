@@ -1,5 +1,5 @@
-﻿REKT, cały wstęp: puste miasto, dziura w kominku i pierwsza noc (wersja 3.3.2)
-============================================================================
+﻿REKT, etap 4: droga do pierwszego medalionu, wieża ratusza (wersja 3.4)
+=======================================================================
 
 URUCHOMIENIE
 Rozpakuj cały ZIP i uruchom REKT.exe. Windows może ostrzec, że nie zna tej gry, bo plik
@@ -29,15 +29,19 @@ Grę zapisuje się piórem w zeszycie, w pokoju na piętrze domu przy zboczu (nu
 więc wstęp najlepiej przejść za jednym razem.
 
 NOWE W TEJ WERSJI
-Po pierwszej walce na ulicach jest siedem zombie zamiast piętnastu i trochę mniej nabojów.
-Zombie bez nogi czołga się dookoła przeszkód. Żeby zacząć od razu od nocy, wciśnij F1 i wpisz: etap noc
+Po wstępie zaczyna się szukanie medalionów. Pierwszy jest w zegarze na wieży ratusza. Nowe miejsca: ratusz i jego
+wieża, dom sztygara za mostkiem (16), kopalnia pod domem przy zboczu (14) i piętro domu burmistrza (9).
+Demo kończy się przy drugim medalionie, pod kościołem. Zapisy ze starszych wersji nie działają.
+
+Żeby zacząć od razu od nowej części, wciśnij F1 i wpisz: etap burmistrz
+Dalsze miejsca: etap ratusz, etap sztygar, etap kopalnia, etap piece, etap mechanizm
 
 CO NAS CIEKAWI
-1. Czy scenka z psem straszy? Czy coś w niej trwa za długo albo za krótko?
-2. Pierwsza walka: za łatwa, za trudna?
-3. Czy w nocy widać, dokąd iść, i czy jest dość ciemno?
-4. Czy nabojów brakuje tak, że trzeba wybierać, z kim walczyć, ale da się grać dalej?
-5. Gdzie zdarzyło się zginąć i czy to było uczciwe?
-6. Czy obraz szedł płynnie? Podaj, jaką masz kartę graficzną.
+1. Czy zawsze było wiadomo, dokąd iść dalej? Jeśli nie, to w którym miejscu?
+2. Tablica ze znaczkami: za łatwa, za trudna? Skąd było wiadomo, które zdjąć?
+3. Dwanaście pieców: czy wierszyk wystarczył? Ile było prób?
+4. Czy łączenie przedmiotów w ekwipunku było oczywiste?
+5. Czy brakowało miejsca w kieszeniach?
+6. Gdzie zdarzyło się zginąć i czy to było uczciwe?
 
 Przy błędzie najbardziej pomaga zrzut ekranu i jedno zdanie, co działo się chwilę wcześniej.

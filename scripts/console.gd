@@ -7,13 +7,18 @@ const LINES := 400
 const KINDS := {"zombie": "zombie", "z": "zombie", "wieprz": "pig", "swinia": "pig", "pig": "pig", "rzeznik": "butcher", "butcher": "butcher", "scierwo": "meat", "mieso": "meat", "latajacy": "meat", "meat": "meat", "pajak": "spider", "spider": "spider", "niemy": "mute", "mute": "mute"}
 ## Nazwy rzeczy po polsku, żeby nie trzeba było znać tych z kodu.
 const THINGS := {"noz": "knife", "rura": "pipe", "siekiera": "axe", "mysliwska": "rifle", "rewolwer": "revolver", "strzelba": "shotgun", "dwururka": "shotgun", "naboje": "ammo", "srut": "shells", "kule": "slugs", "bandaz": "bandage", "lekarstwo": "medicine", "lek": "medicine", "antidotum": "antidote", "plecak": "backpack", "butelka": "bottle", "whisky": "bottle", "alkohol": "bottle", "koktajl": "molotov", "molotow": "molotov", "pioro": "pen", "lom": "crowbar",
-	"klucz_sklep": "shop_key", "klucz_stodola": "barn_key", "wskazowka": "clock_hand", "klucz_kosciol": "church_key", "medalion": "medal"}
+	"klucz_sklep": "shop_key", "klucz_stodola": "barn_key", "wskazowka": "clock_hand", "klucz_ratusz": "town_hall_key", "klucz_16": "foreman_key", "klucz_krata": "mayor_key", "nozyce": "cutters", "kolo": "gear", "os": "axle", "kolo_na_osi": "clockwork", "klucz_kosciol": "church_key", "medalion": "medal"}
 const AMOUNTS := {"ammo": 24, "shells": 12, "slugs": 9, "bandage": 3, "medicine": 2, "antidote": 2, "bottle": 2, "molotov": 3, "pen": 3}
 ## Etapy: miejsce startu, co już załatwione i co jest w kieszeniach. Te z flagą "day" dzieją się przed zmrokiem, "noc" i "pies" to początek pierwszej nocy, a reszta jest po walce przy psie.
 const BEFORE_HOLE := ["day", "crowbar", "hut_knife", "hut_bed", "sailor", "house5", "notes"]
 const BEFORE_ITEMS := {"knife": 1, "revolver": 1, "ammo": 6, "crowbar": 1, "bottle": 2}
 const WOKEN := ["woke", "crowbar", "hut_knife", "hut_bed", "sailor", "house5", "notes", "cold", "hole", "cave_bottle", "chase", "met_pig"]
 const AT_NIGHT := ["woke", "met_zombie", "dead_pies", "alone"]
+const AFTER_CLOCK := AT_NIGHT + ["letter", "suitcases", "pipe", "open_shop", "shotgun", "hand", "backroom", "met_butcher", "dead_rzeznik", "shop_crate", "shop_meat", "open_barn13", "axe", "clock_hand_in", "clock_open", "town_hall_key", "window"]
+const AFTER_TAGS := AFTER_CLOCK + ["open_town_hall", "mark_tag_board", "register", "payroll", "widow", "tag_board", "foreman_key"]
+const AFTER_CUTTERS := AFTER_TAGS + ["wheel_note", "open_house16", "foreman_diary", "cutters", "axle"]
+const AFTER_TOWER := AFTER_CUTTERS + ["open_chained", "hydra", "mark_furnaces", "furnaces", "gear", "clock_runs", "medal_ratusz", "medal_1", "church_key"]
+const LATER_ITEMS := {"revolver": 1, "ammo": 10, "crowbar": 1, "bandage": 2, "shotgun": 1, "shells": 4, "axe": 1, "backpack": 1}
 const STAGES := {
 	"start": {"room": "", "at": Story.START, "yaw": PI / 2.0, "flags": ["day"], "items": {}},
 	"dom5": {"room": "dom", "flags": ["day", "crowbar", "hut_knife", "hut_bed", "sailor", "house5"], "items": {"knife": 1, "revolver": 1, "ammo": 6, "crowbar": 1, "bottle": 1}},
@@ -28,8 +33,16 @@ const STAGES := {
 	"dom": {"room": "", "at": Vector2(636, 688), "yaw": 0.0, "flags": AT_NIGHT, "items": {"revolver": 1, "ammo": 10, "crowbar": 1}},
 	"sklep": {"room": "sklep", "flags": AT_NIGHT + ["letter", "suitcases", "pipe", "open_shop"], "items": {"revolver": 1, "ammo": 10, "pipe": 1, "crowbar": 1, "bandage": 1}},
 	"burmistrz": {"room": "burmistrz", "flags": AT_NIGHT + ["letter", "suitcases", "pipe", "open_shop", "shotgun", "hand", "shop_crate", "shop_meat", "open_barn13", "axe"], "items": {"revolver": 1, "ammo": 10, "pipe": 1, "crowbar": 1, "bandage": 2, "shotgun": 1, "shells": 4, "axe": 1, "clock_hand": 1}},
-	"kosciol": {"room": "", "at": Vector2(564, 477), "yaw": PI / 2.0, "flags": AT_NIGHT + ["letter", "suitcases", "pipe", "open_shop", "shotgun", "hand", "shop_crate", "shop_meat", "open_barn13", "axe", "rifle", "clock_hand_in", "clock_open", "church_key", "window"], "items": {"revolver": 1, "ammo": 10, "pipe": 1, "crowbar": 1, "bandage": 2, "shotgun": 1, "shells": 4, "axe": 1, "rifle": 1, "slugs": 2, "church_key": 1, "backpack": 1}},
-	"podziemia": {"room": "podziemia", "flags": AT_NIGHT + ["letter", "suitcases", "pipe", "open_shop", "shotgun", "hand", "backroom", "met_butcher", "dead_rzeznik", "shop_crate", "shop_meat", "open_barn13", "axe", "rifle", "clock_hand_in", "clock_open", "church_key", "window", "open_church", "congregation", "slab_moved", "slab"], "items": {"revolver": 1, "ammo": 10, "pipe": 1, "crowbar": 1, "bandage": 2, "shotgun": 1, "shells": 4, "axe": 1, "rifle": 1, "slugs": 2, "backpack": 1}},
+	"ratusz": {"room": "", "at": Vector2(703, 643), "yaw": PI / 2.0, "flags": AFTER_CLOCK, "items": LATER_ITEMS, "gives": {"town_hall_key": 1}},
+	"tablica": {"room": "ratusz", "at": Vector2(-1.2, 2.7), "yaw": PI, "flags": AFTER_CLOCK + ["open_town_hall", "register", "payroll", "widow"], "items": LATER_ITEMS},
+	"wieza": {"room": "wieza", "flags": AFTER_TAGS, "items": LATER_ITEMS, "gives": {"foreman_key": 1}},
+	"sztygar": {"room": "sztygar", "flags": AFTER_TAGS + ["wheel_note", "open_house16"], "items": LATER_ITEMS},
+	"kopalnia": {"room": "kopalnia14", "flags": AFTER_CUTTERS + ["open_chained"], "items": LATER_ITEMS, "gives": {"axle": 1}},
+	"piece": {"room": "kopalnia14", "at": Vector2(5.95, 1.7), "yaw": PI, "flags": AFTER_CUTTERS + ["open_chained", "hydra"], "items": LATER_ITEMS, "gives": {"axle": 1}},
+	"mechanizm": {"room": "wieza", "flags": AFTER_CUTTERS + ["open_chained", "hydra", "mark_furnaces", "furnaces", "gear"], "items": LATER_ITEMS, "gives": {"clockwork": 1}},
+	"pietro9": {"room": "pietro9", "flags": AFTER_TAGS + ["mayor_key", "open_mayor_gate"], "items": LATER_ITEMS},
+	"kosciol": {"room": "", "at": Vector2(564, 477), "yaw": PI / 2.0, "flags": AFTER_TOWER, "items": LATER_ITEMS, "gives": {"church_key": 1, "medal": 1}},
+	"podziemia": {"room": "podziemia", "flags": AFTER_TOWER + ["open_church", "congregation", "slab_moved", "slab"], "items": LATER_ITEMS, "gives": {"medal": 1}},
 }
 
 ## Pierwsze spotkania: like to etap, z którego bierze się reszta, plus: co jeszcze już się stało, gives: co jeszcze jest w kieszeniach.
@@ -37,13 +50,13 @@ const MEETINGS := {
 	"zombie": {"like": "pies"},
 	"spider": {"like": "dom", "room": "dom", "at": Vector2(3.2, -2.35), "yaw": -PI / 2.0, "plus": ["letter", "attic_window"], "gives": {"antidote": 1}},
 	"butcher": {"like": "sklep", "room": "sklep", "at": Vector2(-1.4, -0.2), "yaw": -PI / 2.0, "plus": ["shotgun", "hand"], "gives": {"shotgun": 1, "shells": 4, "clock_hand": 1}},
-	"meat": {"like": "burmistrz", "room": "", "at": Vector2(655, 715), "yaw": PI, "plus": ["backroom", "dead_rzeznik"]},
-	"pig": {"like": "kosciol", "at": Vector2(700, 552), "yaw": PI / 2.0},
+	"meat": {"like": "kosciol", "at": Vector2(655, 675), "yaw": PI},
+	"pig": {"like": "kosciol", "at": Vector2(700, 552), "yaw": PI / 2.0, "plus": ["medal_2"]},
 	"mute": {"like": "kosciol", "room": "willa"},
 }
 const ENEMIES := "zombie|wieprz|rzeznik|scierwo|pajak|niemy"
 ## Inne nazwy pokojów, pod którymi można ich szukać w poleceniu „pokoj”.
-const ROOM_NAMES := {"brat": "pokoj", "pokoj_brata": "pokoj", "bezpieczny": "schronienie", "zapis": "schronienie", "krypta": "podziemia", "nora": "pod_wieza", "wieza": "pod_wieza", "villa": "willa", "port": "chata"}
+const ROOM_NAMES := {"brat": "pokoj", "pokoj_brata": "pokoj", "bezpieczny": "schronienie", "zapis": "schronienie", "krypta": "podziemia", "nora": "pod_wieza", "villa": "willa", "port": "chata"}
 
 var is_open := false
 var overlay := false       # podgląd położenia, kamery i liczby klatek
@@ -631,11 +644,12 @@ func _begin(stage: Dictionary) -> void:
 		Game.begin()
 	for f: String in stage["flags"]:
 		Game.flags[f] = true
-	for item: String in stage["items"]:
-		Game.give(item, stage["items"][item])
-		if Game.WEAPONS.has(item):
-			Game.loaded[item] = Game.WEAPONS[item]["holds"]
-			Game.weapon = item
+	for list: String in ["items", "gives"]:
+		for item: String in stage.get(list, {}):
+			Game.give(item, stage[list][item])
+			if Game.WEAPONS.has(item):
+				Game.loaded[item] = Game.WEAPONS[item]["holds"]
+				Game.weapon = item
 	var at := Vector2.ZERO
 	var yaw: float = stage.get("yaw", 0.0)
 	if stage["room"] != "":

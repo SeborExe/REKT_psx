@@ -4,6 +4,8 @@ extends Control
 ## Na końcu wszystko przechodzi przez shaders/screen.gdshader.
 
 const BACKROOM := Vector2(3.15, -2.35)  # tu staje rzeźnik, gdy wyjdzie z zaplecza sklepu
+const FURNACE_MOUTHS := [Vector2(3.9, 2.75), Vector2(7.9, 2.75)]  # tu wypełzają z pieców
+const LAST_MEDAL := 2  # ten kończy demo
 ## Zdarzenie: ujęcia, które po nim wyglądają inaczej.
 const CHANGES := {
 	"backroom": {"sklep_srodek": "sklep_srodek_po", "sklep_zaplecze": "sklep_zaplecze_po"},
@@ -11,7 +13,12 @@ const CHANGES := {
 	"letter": {"molo": "molo_krzyz", "molo_dom": "molo_dom_krzyz", "pomost": "pomost_krzyz", "plac_fontanna": "plac_fontanna_krzyz", "plac_poludnie_2": "plac_poludnie_2_krzyz", "plac_zachod": "plac_zachod_krzyz"},
 	"hand": {"dziewiatka": "dziewiatka_krzyz", "zachodnia_2": "zachodnia_2_krzyz", "dom_wejscie": "dom_wejscie_po", "dom_schody": "dom_schody_po", "dom_kominek": "dom_kominek_po"},
 	"chase": {"jaskinia_komora": "jaskinia_komora_po"},
-	"church_key": {"kosciol": "kosciol_krzyz", "kosciol_droga": "kosciol_droga_krzyz", "altanka_wejscie": "altanka_wejscie_krzyz"},
+	"tag_board": {"rat_sala": "rat_sala_po", "rat_tablica": "rat_tablica_po", "rat_przejscie": "rat_przejscie_po"},
+	"clock_runs": {"wieza_tarcza": "wieza_tarcza_po", "wieza_warsztat": "wieza_warsztat_po", "wieza_mechanizm": "wieza_mechanizm_po"},
+	"cutters": {"szt_warsztat": "szt_warsztat_po"},
+	"gear": {"k14_krata": "k14_krata_pusta"},  # stoi przed piecami, bo z dwóch wersji ujęcia wygrywa ta, która jest tu wcześniej
+	"furnaces": {"k14_komora": "k14_komora_po", "k14_piece": "k14_piece_po", "k14_krata": "k14_krata_po", "k14_za_krata": "k14_za_krata_po"},
+	"town_hall_key": {"kosciol": "kosciol_krzyz", "kosciol_droga": "kosciol_droga_krzyz", "altanka_wejscie": "altanka_wejscie_krzyz"},
 }
 
 var world: World
@@ -152,7 +159,7 @@ func _title() -> bool:
 	var harbour := Harbour.new()
 	ui.add_child(harbour)
 	ui.art(ui, "res://assets/ui/logo.png", Rect2(6, 5, 200, 90))
-	ui.label(ui, "etap 3 (3.3.2)", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
+	ui.label(ui, "etap 4 (3.4)", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
 	ui.label(ui, "Strzałki: wybór     {ok}: zatwierdź", Rect2(16, 224, 200, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_LEFT, 10)
 	fade(1.0, 1.5)
 	var fresh := true
@@ -279,7 +286,7 @@ func _play() -> void:
 	for room: String in Story.ROOMS:
 		for spot: Dictionary in Story.ROOMS[room]["spots"]:
 			_add_spot(spot, World.in_room(room, spot["at"]), room)
-	if not Game.flags.get("church_key", false):  # potem wstają i idą do kościoła
+	if not Game.flags.get("town_hall_key", false):  # potem wstają i idą do kościoła
 		world.add_corpse("dockworker", "sit", World.px(Vector2(566, 648.6)), 0.0)
 		if not Game.day():
 			world.add_corpse("townsman", "lie", World.px(Vector2(757.75, 538)), 180.0)
@@ -347,20 +354,12 @@ func _add_enemies() -> void:
 	if Game.flags.get("window", false):
 		_add_enemy("zombie", "burmistrz_9", World.in_room("burmistrz", Vector2(2.7, -2.75)), 180.0, "wander", 2)
 	for i in Story.ZOMBIES.size():
-		if i == 0 and Game.flags.get("church_key", false):  # w altance żeruje już ktoś większy
+		if i == 0 and Game.flags.get("medal_2", false):  # w altance żeruje już ktoś większy
 			continue
 		_add_enemy("zombie", str(i), World.px(Story.ZOMBIES[i]), -89.0 if i == 0 else randf_range(-180, 180), "feed" if i == 0 else "wander", i % 3)
-	if Game.flags.get("letter", false):
-		_add_monsters()
 	for event: String in Story.LATE:
 		if Game.flags.get(event, false):
 			_add_late(event)
-
-
-## Inne potwory wychodzą dopiero wtedy, gdy Marek przeczyta list brata. Pierwsza noc należy do zombie.
-func _add_monsters() -> void:
-	for m: Dictionary in Story.MONSTERS:
-		_add_enemy(m["kind"], m["id"], World.px(m["px"]), m["yaw"], m["mode"])
 
 
 func _add_spot(spot: Dictionary, at: Vector2, room := "") -> void:
@@ -645,10 +644,7 @@ func _butcher_breaks_in() -> void:
 func _window_breaks() -> void:
 	world.remove_figure("dockworker")
 	world.remove_figure("townsman")
-	for z in world.enemies.filter(func(o: Enemy) -> bool: return o.id == "0" and not o.dead()):  # kto ominął zombie w altance, ten już go nie spotka, bo znalazł go wieprz
-		z.perish()
-		z.visible = false
-	_add_late("church_key")
+	_add_late("town_hall_key")
 	var at := World.in_room("burmistrz", Vector2(2.7, -2.75))
 	var z := world.add_enemy("zombie", "burmistrz_9", at, 180.0, "feed", 2)
 	Game.flags["window"] = true
@@ -710,8 +706,8 @@ func _boards(id: String) -> void:
 	_mark(id, "locked")
 
 
-## Koniec demo: bohater ma pierwszy medalion, a świece gasną.
-func _finale() -> void:
+## Bohater zdejmuje medalion księdza z kamienia, a świece gasną.
+func _crypt_goes_dark() -> void:
 	await _thaw()
 	for e in world.enemies:
 		e.process_mode = Node.PROCESS_MODE_DISABLED
@@ -726,13 +722,28 @@ func _finale() -> void:
 	await ui.wait(1.9)
 	Sfx.play("skomlenie1", -12.0, 0.8)
 	await ui.wait(1.6)
+	bars.queue_free()
 	_freeze()
-	await ui.say(Story.LINES["medal_dark"])
+	if await _another_medal():
+		return
+	await fade(0.0, 0.5)  # zapala latarkę i idzie dalej
+	for e in world.enemies:
+		e.process_mode = Node.PROCESS_MODE_INHERIT
+	world.player.visible = true
+	_end_scene()
 	await _thaw()
+	await fade(1.0, 0.6)
+
+
+## Koniec demo, razem z ostatnim medalionem, który da się w nim zdobyć.
+func _finale() -> void:
+	await _thaw()
+	for e in world.enemies:
+		e.process_mode = Node.PROCESS_MODE_DISABLED
+	Sfx.music("")
 	Sfx.play("sting", -2.0)
 	await ui.wait(0.5)
 	_fade = 0.0
-	bars.queue_free()
 	Sfx.ambience("")
 	await ui.wait(0.8)
 	Sfx.play("bell", -3.0, 0.7)
@@ -824,6 +835,16 @@ func _on_interact(spot: Dictionary) -> void:
 		await ui.say(Story.LOOK[id])
 		if await ui.ask("Popłynąć na wyspę?" if id == "boat" else "Wrócić do miasteczka?"):
 			await _sail(id == "boat")
+	elif id == "tag_board" and not await _tags():
+		pass
+	elif spot.get("puzzle", "") == "furnaces":
+		await _furnaces()
+	elif spot.has("machine"):
+		await _machine()
+	elif spot.has("gate") and not Game.flags.get(spot["gate"], false):
+		await _close_look(spot)
+		_freeze()
+		await ui.say(Story.LOOK[id + "_shut"])
 	elif spot.has("door"):
 		if await _unlocked(spot):
 			await _enter(spot)
@@ -935,10 +956,13 @@ func _unlocked(spot: Dictionary) -> bool:
 		await ui.say(Story.LOOK[id])
 		_mark(id, "locked")
 		return false
-	Sfx.play("unlock")
+	Sfx.play("unlock" if id != "chained" else "snap")
 	Game.take(spot["needs"])
 	Game.flags["open_" + id] = true
-	await ui.say(Story.LINES["unlocked"])
+	if id == "chained":
+		await ui.wait(0.5)
+		Sfx.play("clang", -5.0, 0.8)
+	await ui.say(Story.LINES["cut" if id == "chained" else "unlocked"])
 	return true
 
 
@@ -985,7 +1009,6 @@ func _document(spot: Dictionary) -> void:
 		Sfx.play("pickup")
 		ui.toast(Ui.ITEMS["pen"]["name"])
 	if id == "letter":
-		_add_monsters()
 		_add_late("letter")
 		await ui.say(Story.LOOK["letter_take"])
 	if gift != "":
@@ -1000,7 +1023,7 @@ func _item(spot: Dictionary) -> void:
 	if id == "medal" and world.in_danger(8.0):
 		await ui.say(Story.LINES["too_close"])
 		return
-	var gone: bool = id in ["sailor", "townsman"] and Game.flags.get("church_key", false)
+	var gone: bool = id in ["sailor", "townsman"] and Game.flags.get("town_hall_key", false)
 	if Game.flags.get("rest_" + id, false):
 		await _spare(id)
 		return
@@ -1045,7 +1068,7 @@ func _item(spot: Dictionary) -> void:
 	elif id == "medal":
 		if Game.flags.has("mark_hatch"):
 			await ui.say(Story.LINES["medal_known"])
-		await _finale()
+		await _crypt_goes_dark()
 	elif id == "refuge_pens":
 		world.set_camera(world.camera_name)
 	if Story.SPARE.has(id):
@@ -1069,7 +1092,7 @@ func _spare(id: String) -> void:
 
 ## Zagadka w salonie burmistrza. Pierwsza wizyta bez wskazówki tylko podpowiada, czego brakuje.
 func _clock() -> void:
-	if Game.flags.get("church_key", false):
+	if Game.flags.get("town_hall_key", false):
 		await ui.say(Story.LINES["clock_done"])
 		return
 	if not Game.flags.get("clock_open", false):
@@ -1084,8 +1107,179 @@ func _clock() -> void:
 		if not await ui.clock():
 			return
 		Game.flags["clock_open"] = true
-	if await _take("church_key", "church_key", 1):
+	if await _take("town_hall_key", "town_hall_key", 1):
 		await _window_breaks()
+
+
+## Tablica ze znaczkami w ratuszu. Zwraca true, gdy przejście za nią jest otwarte i można iść na wieżę.
+func _tags() -> bool:
+	if not Game.flags.get("tag_board", false):
+		if not Game.flags.has("mark_tag_board"):
+			await ui.say(Story.LOOK["tag_board"] + Story.LINES["tags_blind"])
+			_mark("tag_board", "puzzle")
+		if not await ui.tags():
+			return false
+		await _thaw()
+		var bars := ui.bars()
+		_scene("rat_przejscie")
+		world.player.visible = false
+		await ui.wait(0.6)
+		Sfx.play("slab", -3.0, 1.15)
+		await fade(0.0, 0.5)
+		_done("tag_board")
+		world.set_camera("rat_przejscie")
+		await ui.wait(0.8)
+		await fade(1.0, 0.5)
+		await ui.wait(1.4)
+		world.player.visible = true
+		_end_scene()
+		bars.queue_free()
+		_freeze()
+		await _foreman_key()
+		return false
+	if not Game.flags.get("foreman_key", false):
+		await _foreman_key()
+	return true
+
+
+func _foreman_key() -> void:
+	await ui.say(Story.LINES["tags_key"])
+	await _take("foreman_key", "foreman_key", 1)
+
+
+## Dwanaście pieców pod domem przy zboczu. Zła odpowiedź niczego nie zamyka, ale z pieca potrafi coś wypełznąć.
+func _furnaces() -> void:
+	if Game.flags.get("furnaces", false):
+		await ui.say(Story.LINES["furnace_done"])
+		return
+	if world.in_danger(5.0):
+		await ui.say(Story.LINES["too_close"])
+		return
+	if not Game.flags.has("mark_furnaces"):
+		await ui.say(Story.LINES["furnace_blind"])
+		_mark("furnaces", "puzzle")
+	match await ui.furnaces():
+		"right":
+			await _thaw()
+			var bars := ui.bars()
+			world.player.visible = false
+			_scene("k14_za_krata")
+			await ui.wait(0.6)
+			Sfx.play("slab", -2.0, 0.9)
+			await fade(0.0, 0.5)
+			_done("furnaces")
+			world.set_camera("k14_za_krata")
+			await fade(1.0, 0.5)
+			await ui.wait(1.8)
+			world.player.visible = true
+			_end_scene()
+			bars.queue_free()
+		"wrong":
+			await _crawls_out()
+
+
+## Najwyżej Story.CRAWLERS razy z któregoś pieca wypełza na wpół spalony zombie. Wybiera ten dalej od gracza.
+func _crawls_out() -> void:
+	var nth: int = Game.flags.get("crawlers", 0)
+	if nth >= Story.CRAWLERS:
+		return
+	Game.flags["crawlers"] = nth + 1
+	await ui.say(Story.LINES["furnace_crawl"])
+	await _thaw()  # w zatrzymanym świecie nie miałby się o co oprzeć
+	var at := World.in_room("kopalnia14", FURNACE_MOUTHS[0])
+	for m: Vector2 in FURNACE_MOUTHS:
+		var p := World.in_room("kopalnia14", m)
+		var me := Vector2(world.player.position.x, world.player.position.z)
+		at = p if p.distance_to(me) > at.distance_to(me) else at
+	var z := world.add_enemy("zombie", "piec_%d" % nth, at, 0.0, "still", nth) as Zombie
+	z.crawl_out()
+	Sfx.play("thud", -2.0, 0.8)
+	Sfx.play("sting", -5.0)
+
+
+## Mechanizm zegara na wieży ratusza: brakuje koła, które trzeba najpierw osadzić na osi.
+func _machine() -> void:
+	if Game.flags.get("clock_runs", false):
+		if Game.flags.get("medal_ratusz", false):
+			await ui.say(Story.LINES["machine_runs"])
+		else:
+			await _tower_medal()
+		return
+	if not Game.has("clockwork"):
+		var parts := int(Game.has("gear")) + int(Game.has("axle"))
+		await ui.say(Story.LINES[["machine_blind", "machine_half", "machine_parts"][parts]])
+		_mark("mechanism", "puzzle")
+		return
+	await ui.say(Story.LINES["machine_fits"])
+	Game.take("clockwork")
+	await _thaw()
+	var bars := ui.bars()
+	world.player.visible = false
+	_scene("wieza_mechanizm")
+	await ui.wait(0.9)
+	Sfx.play("clang", -6.0, 0.9)
+	await fade(0.0, 0.3)
+	_done("clock_runs")
+	world.set_camera("wieza_mechanizm")
+	await fade(1.0, 0.4)
+	for i in 6:
+		Sfx.play("tick", 0.0, 0.62 if i % 2 else 0.55)
+		await ui.wait(0.5)
+	Sfx.play("bell", 0.0, 0.8)
+	await ui.wait(1.6)
+	_scene("wieza_medal")
+	Sfx.play("clink", -2.0, 0.8)
+	await ui.wait(1.5)
+	bars.queue_free()
+	_freeze()
+	await _tower_medal()
+	await _thaw()
+	world.player.visible = true
+	if _leave == "":
+		_end_scene()
+
+
+## Medalion burmistrza. Dzwon na wieży ściąga pod ratusz wszystkich z okolicy.
+func _tower_medal() -> void:
+	await ui.say(Story.LINES["medal_falls"])
+	if not await _take("medal_ratusz", "medal", 1):
+		return
+	if await _another_medal():
+		return
+	_add_late("medal_ratusz")
+	await _thaw()
+	var bars := ui.bars()
+	Sfx.play("bell", -1.0, 0.8)
+	await ui.wait(0.9)
+	var who := world.enemies.filter(func(o: Enemy) -> bool: return o.id == "medal_ratusz_0")
+	if who:
+		_scene(world.camera_for(who[0].position))
+		Sfx.play("zombie_idle1", -2.0)
+		await ui.wait(1.1)
+		Sfx.play("bell", -4.0, 0.8)
+		await ui.wait(2.0)
+	_scene("wieza_medal")
+	bars.queue_free()
+	_freeze()
+	await ui.say(Story.LINES["square"])
+
+
+## Każdy medalion coś zmienia w miasteczku, wszystko jedno, który to. Na razie drugi kończy demo i wtedy zwraca true.
+func _another_medal() -> bool:
+	var nth := 1
+	while Game.flags.get("medal_%d" % nth, false):
+		nth += 1
+	Game.flags["medal_%d" % nth] = true
+	if nth == 2:
+		for z in world.enemies.filter(func(o: Enemy) -> bool: return o.id == "0" and not o.dead()):  # kto ominął zombie w altance, ten już go nie spotka, bo znalazł go wieprz
+			z.perish()
+			z.visible = false
+	_add_late("medal_%d" % nth)
+	await ui.say(Story.LINES["medal_%d" % nth])
+	if nth < LAST_MEDAL:
+		return false
+	await _finale()
+	return true
 
 
 ## Płyta za ołtarzem: potrzebny łom i chwila spokoju.

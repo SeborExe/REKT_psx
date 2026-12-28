@@ -430,6 +430,33 @@ def rod(a, b, r, mat, seg=8):
     return lathe(a, [(r, 0), (r, (b - a).length)], mat, seg, b - a)
 
 
+def cog(c, r, teeth, w, mat, axis=(0, 1, 0), spokes=5, turn=0.0, hub=True):
+    """Koło zębate o promieniu r i grubości w, ze szprychami i piastą. turn w stopniach."""
+    before = set(bpy.data.objects)
+    rim, hole = r * .86, r * .70 if spokes else r * .16
+    out = []
+    for i in range(teeth):
+        for t, q in ((-.30, rim), (-.17, r), (.17, r), (.30, rim)):
+            out.append((2 * math.pi * (i + t) / teeth, q))
+    n, v, f = len(out), [], []
+    for z in (-w / 2, w / 2):
+        v += [(q * math.cos(a), q * math.sin(a), z) for a, q in out] + [(hole * math.cos(a), hole * math.sin(a), z) for a, _ in out]
+    for i in range(n):
+        k = (i + 1) % n
+        f += [(i, n + i, n + k, k), (2 * n + i, 2 * n + k, 3 * n + k, 3 * n + i), (i, k, 2 * n + k, 2 * n + i), (n + i, 3 * n + i, 3 * n + k, n + k)]
+    mesh(v, f, mat, "zebatka")
+    for i in range(spokes):
+        a = 2 * math.pi * i / spokes
+        d = Vector((math.cos(a), math.sin(a), 0))
+        beam(d * r * .08, d * r * .75, r * .11, mat, w * .7)
+    if hub:
+        lathe((0, 0, -w * .9), [(r * .17, 0), (r * .20, w * .15), (r * .20, w * 1.65), (r * .17, w * 1.8)], mat, 18)
+    M = Matrix.Translation(c) @ Vector(axis).to_track_quat("Z", "Y").to_matrix().to_4x4() @ Matrix.Rotation(math.radians(turn), 4, "Z")
+    bpy.context.view_layer.update()
+    for o in set(bpy.data.objects) - before:
+        o.matrix_world = M @ o.matrix_world
+
+
 def quill(at, to, up, size, bend=.10):
     """Gęsie pióro do pisania: stalówka w at, chorągiewka w stronę to, wierzch zwrócony ku up. Zwraca bryły."""
     x = Vector(to).normalized(); y = Vector(up).cross(x).normalized(); z = x.cross(y)

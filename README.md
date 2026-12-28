@@ -4,6 +4,8 @@ Survival horror w stylu Resident Evil 2 (1998) i Silent Hill (1999). Gracz przyp
 
 Gra obejmuje całe Salt Town z zewnątrz, odtworzone z mapy oryginalnego REKT z Minecrafta: 17 lokacji, plac z fontanną, park, altanka, pola, mostek i wyspa, na którą pływa się łódką. Do kilku budynków można wejść, reszta otworzy się w następnych etapach.
 
+Wersja 3.4 zaczyna właściwą grę: szukanie trzech medalionów. Pierwszy ukrył burmistrz w zegarze na wieży ratusza. Droga do niego prowadzi przez zegar w jego salonie, ratusz z tablicą górniczych znaczków, dom sztygara za mostkiem i jego prywatną kopalnię, w której dwanaście pieców pilnuje brakującego koła. Dochodzi pięć nowych wnętrz, dwie zagadki, sześć dokumentów i łączenie przedmiotów, bez którego zegar nie ruszy. Nowe gatunki potworów wychodzą teraz na ulice z każdym zdobytym medalionem. Demo kończy się przy drugim, a klucz do kościoła wisi na razie w gabinecie burmistrza. Zapisy ze starszych wersji nie działają.
+
 Wersja 3.3 dodaje trzeci etap i domyka wstęp. Marek wychodzi z domu przy placu we wczesną, mglistą noc. Ktoś zatacza się przed domem naprzeciwko, Marek woła za nim i znajduje go pod zadaszeniem, klęczącego nad martwym psem. Po tej scence jest pierwsza walka, a potem całe miasteczko stoi otworem: deski na drzwiach są zerwane, a w różnych częściach miasta krąży piętnaście zombie. Nabojów nigdy nie wystarczy na wszystkich, więc trzeba wybierać, z kim walczyć, a kogo minąć. Pozostałe potwory pojawiają się dopiero po przeczytaniu listu brata.
 
 Wersja 3.3.2 rozstawia zombie na ulicach według mapy autora. Po pierwszej walce chodzi ich siedem: między polami, przed domem księdza, w parku, na drodze do willi, w altance, na cmentarzu i przed większym domem. Razem z nimi ubyło nabojów, więc nadal nie wystarczy ich na wszystkich. Zombie bez nogi czołga się teraz dookoła ławek, lady i fontanny, a nie prosto w nie.
@@ -76,7 +78,7 @@ Wersja 0.4 poprawiła wygląd i walkę: nowe drzewa i altanka, chód i bieg z na
 
 ### Najprościej: gotowy plik, bez Godota
 
-1. Weź plik `REKT-etap-3-v3.3.2-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`. Obok leży `CZYTAJ.txt` dla testerów: sterowanie i pytania o wrażenia.
+1. Weź plik `REKT-etap-4-v3.4-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`. Obok leży `CZYTAJ.txt` dla testerów: sterowanie i pytania o wrażenia.
 2. Windows może pokazać niebieskie okno „System Windows ochronił ten komputer”, bo plik nie jest podpisany cyfrowo. Kliknij **Więcej informacji**, a potem **Uruchom mimo to**.
 
 ### Z kodu źródłowego, w Godocie
@@ -153,7 +155,7 @@ Klawisz `~` (nad Tabem) albo F1 zatrzymuje grę i otwiera konsolę. Tab dopowiad
 | `etap start`, `dom5`, `kominek` | zaczyna pierwszy etap od przystani, od wejścia do domu przy placu albo z piętra, tuż przed odkryciem dziury |
 | `etap dziura`, `jaskinia`, `butelka`, `ucieczka` | zaczyna drugi etap przy kominku, na początku jaskini, przed pustą butelką albo od razu z wieprzami za plecami |
 | `etap noc`, `etap pies` | zaczyna trzeci etap w domu przy placu zaraz po przebudzeniu albo od scenki przed domem |
-| `etap port`, `dom`, `sklep`, `burmistrz`, `kosciol`, `podziemia` | zaczyna noc od tego momentu, już po pierwszej walce, z pasującym ekwipunkiem |
+| `etap port`, `dom`, `sklep`, `burmistrz`, `ratusz`, `tablica`, `wieza`, `sztygar`, `kopalnia`, `piece`, `mechanizm`, `pietro9`, `kosciol`, `podziemia` | zaczyna noc od tego momentu, już po pierwszej walce, z pasującym ekwipunkiem |
 | `scenka wieprz`, `scenka rzeznik`, `scenka scierwo`, `scenka pajak` | powtarza pierwsze spotkanie |
 | `scenka zaplecze` | rzeźnik wchodzi do sklepu |
 | `tempo 0.5`, `info` | zwolnione tempo, podgląd położenia, kamery i liczby klatek |
@@ -175,9 +177,14 @@ Droga do końca dema:
 - Klucz do stodoły wisi w sklepie na haku, między mięsem. Otwiera większą stodołę na polach (numer 13). W pieńku tkwi tam siekiera, na warsztacie pod poddaszem stoi lekarstwo, a na ścianie czeka pająk. Do ukończenia dema nie jest potrzebna.
 - Plecak stoi w salonie burmistrza pod schodami, między regałem a kratą.
 - Antidotum stoi na parapecie w pokoju brata, na półce z puszkami w save roomie i w chrzcielnicy zaraz za drzwiami kościoła. W stodole i w kościele jest też lekarstwo, które leczy i rany, i truciznę.
-- Strzelba myśliwska stoi przy kominku burmistrza, a naboje do niej są też za książkami w jego salonie i na ścieżce w polu pszenicy.
+- Strzelby myśliwskiej na razie nie da się znaleźć. Wróci razem z willą.
 - Willa jest otwarta i do ukończenia dema nie jest potrzebna. Kartkę na kolumnie przed wejściem warto przeczytać, zanim się wejdzie. W holu, obok telefonu, leży zeszyt gospodyni, na stole w bibliotece są naboje do rewolweru, w kredensie w jadalni naboje do dwururki, a na stole apteczka. Kto się nie spieszy, ten nie obudzi Niemego.
-- Zegar stoi w salonie burmistrza. Trzeba ustawić godzinę, o której wszystko stanęło. Pokazuje ją ratusz: 3:07.
+- Zegar stoi w salonie burmistrza. Trzeba ustawić godzinę, o której wszystko stanęło. Pokazuje ją ratusz: 3:07. W środku jest klucz do ratusza.
+- Ratusz: z tablicy zdejmij pięć znaczków, 9, 18, 23, 31 i 34. Czterech górników nie odebrało wypłaty (lista leży w archiwum), a o piątym pisze wdowa w liście na biurku burmistrza. Za tablicą wisi klucz do domu numer 16 i są schody na wieżę. W gabinecie wiszą też klucz do kościoła i kluczyk do kraty w domu burmistrza.
+- Dom za mostkiem (16): nożyce do łańcuchów wiszą nad warsztatem, a w pudle obok leży oś.
+- Dolne drzwi domu przy zboczu (14): nożyce przecinają łańcuch. Mięso trzeba włożyć do pieców 4, 8 i 11 i pociągnąć dźwignię. Podpowiada to bajka o hydrze w bocznym chodniku. Zła odpowiedź niczego nie psuje, ale dwa razy coś wypełznie.
+- Koło i oś połącz w ekwipunku („Połącz”), a potem włóż do mechanizmu na wieży ratusza.
+- Piętro burmistrza, za kratą w jego salonie, nie jest potrzebne do ukończenia dema. Są tam naboje, lekarstwo, antidotum i dziennik.
 - W kościele płyta jest za ołtarzem. Podniesiesz ją, gdy w promieniu czterech metrów nikt nie stoi. Zombie można odciągnąć między ławki i obiec.
 - Pod kościołem idź w stronę świec. Medalion stoi na kamieniu w ostatnim pomieszczeniu. Drabiną można wrócić na górę.
 - Pod wieżę, przez klapę obok niej, da się zejść od początku gry. Do ukończenia dema nie jest to potrzebne, ale tam widać, do czego służą medaliony.
@@ -187,7 +194,7 @@ Reszta miasteczka:
 1. Rewolwer ma martwy przewoźnik pod południową ścianą chaty rybackiej, tuż obok miejsca startu.
 2. Naboje: wózek na placu, kapliczka w parku, hałda soli przy kopalni, świeży grób na cmentarzu, mieszkaniec w altance.
 3. Bandaże: pokój gospodarza, a po dwa: stragan na placu, łóżko brata i sterta siana przy większej stodole. Lekarstwo: warsztat w większej stodole, stół w jadalni willi i ławka pod ścianą kościoła. Whisky: przy fotelu w save roomie, na łóżku w chacie rybackiej i na ladzie w sklepie.
-4. Po pierwszej walce po miasteczku krąży siedem zombie, a po ważnych wydarzeniach przybywa następnych. Dwa ścierwa i wieprz czekają na głównej drodze, pozostałe pilnują basenu, kopalni i willi. Jeden pająk czeka w domu przy placu, drugi w kościele, trzeci w większej stodole, a czwarty przy kopalni. Na jednego schodzi średnio sześć nabojów, więc na wszystkich ich nie starczy. Od większości można uciec. Kto szybko wyrwie się z uścisku, ten przewraca napastnika.
+4. Po pierwszej walce po miasteczku krąży siedem zombie, a po ważnych wydarzeniach przybywa następnych. Po pierwszym medalionie na ulice wychodzą ścierwa, po drugim wieprze, po trzecim pająki. Jeden pająk czeka w domu przy placu, drugi w kościele, a trzeci w większej stodole. Na jednego schodzi średnio sześć nabojów, więc na wszystkich ich nie starczy. Od większości można uciec. Kto szybko wyrwie się z uścisku, ten przewraca napastnika.
 5. Łódka na wyspę stoi przy małym pomoście na południe od chaty.
 6. Save room jest na piętrze domu przy zboczu. Wejdź po schodach od wschodniej strony, między domem a kościołem.
 7. Nazwa miejsca trafia na mapę, gdy podejdziesz do jego drzwi. Obejście wszystkich siedemnastu nie jest potrzebne do ukończenia dema.
@@ -223,7 +230,8 @@ To propozycje. Każdą można zmienić.
 | Wieprz | Szarżuje prosto, bez chwytania | Ma być groźny i szybki, ale uczciwy: parsknięcie zawsze zapowiada szarżę. |
 | Amunicja | Wszystkie naboje w grze, zebrane co do sztuki i wystrzelone bez pudła, starczą najwyżej na 80% życia przeciwników. Pilnuje tego `tests/ammo.tscn` | To zasada autora gry: amunicji ma być zawsze za mało, żeby zabić każdego. Po dodaniu naboi albo przeciwników trzeba uruchomić tę próbę. |
 | Trudność nocy | Ciosy przeciwników są o jedną piątą słabsze niż w dawnym demo, a bandaży jest trochę więcej | Naboi ubyło, a zombie przybyło, więc błędy muszą kosztować mniej. |
-| Pierwsza noc | Inne potwory niż zombie wychodzą dopiero po liście brata | Pierwsze spotkanie należy do zombie, reszta ma czas się pokazać. |
+| Potwory na ulicach | Inne niż zombie wychodzą dopiero z kolejnymi medalionami, wszystko jedno, w jakiej kolejności gracz je zdobędzie | Każdy medalion ma być słychać i widać w całym mieście. |
+| Zła odpowiedź przy piecach | Mięso wraca na haki, a z pieca wypełza zombie, najwyżej dwa razy | Zgadywanie kosztuje, ale zagadki nie da się zepsuć ani użyć do nabijania wrogów. |
 | Skrzynia | Bez dna, przekłada całą kupkę przedmiotów | Kolejne save roomy pokażą tę samą zawartość. |
 
 Tła, przedmioty, dźwięk i muzyka powstały na potrzeby tej gry ze skryptów w `tools/`. Zasoby z zewnątrz są cztery. Modele postaci wygenerowano w [Meshy](https://www.meshy.ai) na płatnym planie autora gry, a skrypty uprościły je, przemalowały i podłączyły do szkieletu gry. Chód i bieg to nagrania z mocap.cs.cmu.edu, bazy Carnegie Mellon University (The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217). Można ich używać także w grach płatnych. Instrumenty w muzyce save roomu to próbki FluidR3 GM (Frank Wen, licencja MIT), sam utwór jest własny. Czcionki to [Alegreya SC](https://fonts.google.com/specimen/Alegreya+SC), [Crimson Text](https://fonts.google.com/specimen/Crimson+Text) i [Courier Prime](https://fonts.google.com/specimen/Courier+Prime) na licencji SIL OFL (`assets/fonts/*-OFL.txt`).
@@ -284,6 +292,7 @@ godot --headless --path . --fixed-fps 30 res://tests/playthrough.tscn -- --reach
 godot --headless --path . --fixed-fps 30 res://tests/intro.tscn      # plansze, film z napisami, przybycie i pomijanie wstępu
 godot --headless --path . --fixed-fps 30 res://tests/hole.tscn       # drugi etap: skok, butelka, śmierć i powrót, wieprze nie do zabicia, przebudzenie
 godot --headless --path . --fixed-fps 30 res://tests/night.tscn      # trzeci etap: scenka z psem, pierwsza walka, śmierć i powrót, zombie w mieście
+godot --headless --path . --fixed-fps 30 res://tests/town_hall.tscn  # czwarty etap: droga do medalionu z ratusza, obie zagadki i zegar na wieży
 godot --headless --path . --fixed-fps 30 res://tests/ammo.tscn       # czy nabojów jest za mało na wszystkich
 godot --headless --path . --fixed-fps 30 res://tests/pad.tscn        # od ekranu tytułowego do strzału samymi przyciskami pada
 godot --headless --path . --fixed-fps 30 res://tests/combat.tscn     # 30 walk: trafienia, upadki, powroty, skoki, oderwane kończyny

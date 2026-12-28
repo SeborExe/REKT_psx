@@ -1,0 +1,246 @@
+extends StageTest
+## Próba drogi do medalionu z ratusza: klucz z zegara, tablica ze znaczkami, dom sztygara, piece i zegar na wieży.
+##   godot --headless --path . --fixed-fps 30 res://tests/town_hall.tscn
+##   --only=zagadki,klucz,tablica,sztygar,piece,mechanizm,kolejnosc i --shots=KATALOG opisuje StageTest
+
+
+func _init() -> void:
+	title = "droga do ratusza"
+	parts = ["zagadki", "klucz", "tablica", "sztygar", "piece", "mechanizm", "kolejnosc"]
+
+
+func spot(id: String) -> Dictionary:
+	return main.world.spots.filter(func(s: Dictionary) -> bool: return s["id"] == id).front()
+
+
+## Staje przy miejscu, bez spacerowania, i naciska akcję. Obchodzi się bez zombie, bo o nie chodzi w innych próbach.
+func use(id: String) -> bool:
+	main.world.clear_enemies()
+	await until(in_hand, 20.0)
+	var s := spot(id)
+	var p := Vector3(s["at"].x, 0, s["at"].y)
+	var best := Vector3.INF
+	for i in 96:
+		var at: Vector3 = p + Vector3(0, 0, 0.35 + s.get("r", 1.2) * 0.1 * (i / 16)).rotated(Vector3.UP, TAU * (i % 16) / 16.0)
+		if best == Vector3.INF and main.world.fits(at) and World.room_name(at) == s.get("room", "") and main.world.route(main.world.player.position, at).size() > 0:
+			best = at
+	if best == Vector3.INF:
+		check(false, "nie ma gdzie stanąć przy: " + id)
+		return false
+	main.world.player.position = best
+	await face(s["at"])
+	await tap("action")
+	return true
+
+
+## Przeklikuje okna, aż gracz znów steruje.
+func finish(limit := 30.0) -> bool:
+	return await until(in_hand, limit)
+
+
+func puzzle(limit := 12.0) -> bool:
+	var end := _t + limit
+	while not main.ui.puzzle and _t < end:
+		await wait(0.15)
+		if main.ui.modal and not main.ui.puzzle:
+			await tap("action")
+	await wait(0.1)
+	return main.ui.puzzle
+
+
+## Obie zagadki mają jedno rozwiązanie, a wierszyk i papiery z archiwum na nie wskazują.
+func _zagadki() -> void:
+	var text := func(doc: String) -> String: return "\n".join(Story.DOCS[doc]["pages"])
+	for n: int in Story.TAGS:
+		check(RegEx.create_from_string("(?m)^%d +\\p{Lu}" % n).search(text.call("register")) != null, "znaczek %d jest w księdze zjazdów" % n)
+	var names := {}
+	for m in RegEx.create_from_string("(?m)^(\\d+) +(\\p{L}+)").search_all(text.call("register")):
+		names[m.get_string(2)] = m.get_string(1).to_int()
+	var lost: Array = names.keys().filter(func(who: String) -> bool: return "%s: nie przyszedł" % who in text.call("payroll")).map(func(who: String) -> int: return names[who])
+	check(lost.size() == 4 and names["Sowa"] not in lost and "Sowa" in text.call("widow"), "z listy wypłat wynika czterech, a piąty z podania wdowy")
+	lost.append(names["Sowa"])
+	lost.sort()
+	check(lost == Story.LOST, "nie wrócili: %s" % [lost])
+	var fits := []
+	for up in range(1, 7):
+		for a in range(7, 13):
+			for b in range(a + 1, 13):
+				if [1, 6, 7, 12].any(func(corner: int) -> bool: return corner in [up, a, b]):  # skrajne cztery spały
+					continue
+				if b - a == 3 and up + 6 not in [a, b] and (up + a + b) % 2 == 1:
+					fits.append([up, a, b])
+	check(fits == [Story.HEADS], "bajka o hydrze ma jedno rozwiązanie: %s" % [fits])
+
+
+## Klucz do ratusza jest w zegarze burmistrza, a klucz do kościoła nie.
+func _klucz() -> void:
+	await stage("burmistrz")
+	Game.take("pipe")
+	Game.give("backpack")
+	await use("clock")
+	check(await puzzle(), "zegar czeka na godzinę")
+	for i in 5:
+		await tap("forward")
+	for i in 7:
+		await tap("right")
+	await tap("action")
+	check(await until(func() -> bool: return Game.flags.get("town_hall_key", false), 20.0), "w zegarze jest klucz")
+	check(Game.has("town_hall_key") and not Game.has("church_key"), "do ratusza, a nie do kościoła")
+	await finish()
+	check(Story.goal()[1] == 7, "cel: %s" % [Story.goal()])
+
+
+func _tablica() -> void:
+	await stage("ratusz")
+	await use("town_hall")
+	check(await until(func() -> bool: return World.room_name(main.world.player.position) == "ratusz", 12.0), "klucz otwiera ratusz")
+	await finish()
+	for id: String in ["register", "payroll", "widow"]:
+		await use(id)
+		check(await until(func() -> bool: return id in Game.docs, 20.0), "przeczytano: " + id)
+		await finish()
+	await use("tag_board")
+	check(await puzzle(), "tablica ze znaczkami")
+	await _pick_tags([4, 9])
+	await _slide()
+	await wait(1.0)
+	check(not Game.flags.get("tag_board", false), "złe znaczki nie przesuwają tablicy")
+	check(await puzzle() and _said.has(Story.LINES["tags_wrong"][0]), "i można spróbować od nowa")
+	await _pick_tags(Story.LOST)
+	await wait(0.6)
+	await _slide()
+	check(await until(func() -> bool: return Game.flags.get("tag_board", false), 20.0), "pięć właściwych przesuwa")
+	await finish()
+	check(Game.has("foreman_key"), "za tablicą wisi klucz do domu sztygara, w kieszeniach %d z %d: %s" % [Game.items.size(), Game.pockets, Game.items])
+	check(main.world.changed.get("rat_sala", "") == "rat_sala_po", "sala wygląda inaczej")
+	await use("tag_board")
+	check(await until(func() -> bool: return World.room_name(main.world.player.position) == "wieza", 15.0), "za tablicą są schody na wieżę")
+	await finish()
+	await use("mechanism")
+	await finish()
+	check(_said.has(Story.LINES["machine_blind"][1]) and not Game.flags.get("clock_runs", false), "bez koła zegar nie ruszy")
+	await use("tower_stairs")
+	check(await until(func() -> bool: return World.room_name(main.world.player.position) == "ratusz", 15.0), "i z powrotem na dół")
+	await finish()
+
+
+## Kursor zaczyna przy ostatnio wybranym znaczku, dlatego trzeba pamiętać, gdzie jest.
+var _cursor := Vector2i.ZERO
+
+
+func _pick_tags(numbers: Array) -> void:
+	for n: int in numbers:
+		var i := Story.TAGS.find(n)
+		await _aim(Vector2i(i % 7, i / 7), 7, 3)
+		await tap("action")
+
+
+func _slide() -> void:
+	await _aim(Vector2i(_cursor.x, 2), 7, 3)
+	await tap("action")
+
+
+func _aim(to: Vector2i, wide: int, tall: int) -> void:
+	while _cursor.y != to.y:
+		await tap("back")
+		_cursor.y = (_cursor.y + 1) % tall
+	while _cursor.x != to.x:
+		await tap("right")
+		_cursor.x = (_cursor.x + 1) % wide
+
+
+func _sztygar() -> void:
+	await stage("sztygar")
+	for id: String in ["foreman_diary", "cutters", "axle"]:
+		await use(id)
+		check(await until(func() -> bool: return Game.flags.get(id, false), 20.0), "zabrano: " + id)
+		await finish()
+	check(main.world.changed.get("szt_warsztat", "") == "szt_warsztat_po", "nożyc nie ma już na ścianie")
+	await use("foreman_door")
+	check(await until(func() -> bool: return World.room_name(main.world.player.position) == "", 15.0), "wyjście na mostek")
+	await finish()
+	main.world.move_player(World.px(Vector2(716, 416)), PI / 2.0)
+	await use("chained")
+	check(await until(func() -> bool: return World.room_name(main.world.player.position) == "kopalnia14", 25.0), "nożyce przecinają łańcuch na dolnych drzwiach")
+	await finish()
+	check(not Game.has("cutters"), "i zostają przy drzwiach")
+
+
+func _piece() -> void:
+	await stage("piece")
+	await use("gear")
+	await finish()
+	check(not Game.has("gear") and _said.has(Story.LOOK["gear_shut"][0]), "koło jest za kratą")
+	for round in 3:
+		await use("furnaces")
+		check(await puzzle(), "piece, próba %d" % (round + 1))
+		await _feed([1, 2, 3])
+		await wait(2.5)
+		check(await until(func() -> bool: return not main.ui.puzzle and _said.has(Story.LINES["furnace_wrong"][0]), 20.0), "zła odpowiedź: ogień gaśnie")
+		await finish()
+		var out: Array = main.world.enemies.filter(func(e: Enemy) -> bool: return e.id.begins_with("piec_"))
+		check(out.size() == int(round < Story.CRAWLERS), "z pieca wypełzło: %d" % out.size())
+		if out:
+			check(out[0].crawling(), "i czołga się")
+			await wait(2.0)
+	check(not Game.flags.get("furnaces", false), "krata stoi")
+	await use("furnace_lever")
+	check(await puzzle(), "do pieców można też podejść od strony dźwigni")
+	await _feed(Story.HEADS)
+	check(await until(func() -> bool: return Game.flags.get("furnaces", false), 20.0), "4, 8 i 11 podnoszą kratę")
+	await finish()
+	check(main.world.changed.get("k14_krata", "") == "k14_krata_po", "widać podniesioną kratę")
+	await use("gear")
+	check(await until(func() -> bool: return Game.has("gear"), 20.0), "jest koło zegara")
+	await finish()
+	check(main.world.changed.get("k14_krata", "") == "k14_krata_pusta", "i pusty szyb")
+
+
+## Kursor w piecach zaczyna przy jedynce, a dźwignia jest nad górnym rzędem.
+func _feed(numbers: Array) -> void:
+	_cursor = Vector2i(0, 1)
+	for n: int in numbers:
+		await _aim(Vector2i((n - 1) % 6, 1 + (n - 1) / 6), 6, 3)
+		await tap("action")
+	await wait(0.6)
+	await _aim(Vector2i(_cursor.x, 0), 6, 3)
+	await tap("action")
+
+
+func _mechanizm() -> void:
+	await stage("mechanizm")
+	Game.take("clockwork")
+	Game.give("gear")
+	Game.give("axle")
+	await use("mechanism")
+	await finish()
+	check(_said.has(Story.LINES["machine_parts"][1]) and not Game.flags.get("clock_runs", false), "koło i oś trzeba najpierw połączyć")
+	check(Game.combine("gear", "axle") and Game.has("clockwork") and not Game.has("gear"), "„Połącz” składa je w jedną część")
+	await use("mechanism")
+	check(await until(func() -> bool: return Game.flags.get("medal_ratusz", false), 40.0), "zegar rusza, a z podestu wypada medalion")
+	check(await finish(40.0), "gracz znów steruje")
+	check(Game.counts.get("medal", 0) == 1 and Game.flags.get("medal_1", false) and not Game.flags.get("medal_2", false), "to pierwszy medalion")
+	check(_seen.has("wieza_medal") and main._leave == "", "i gra toczy się dalej")
+	var town: Array = main.world.enemies.map(func(e: Enemy) -> String: return e.kind)
+	check(town.count("zombie") == 3 and town.count("meat") == Story.LATE["medal_1"].size(), "dzwon ściągnął zombie na plac, a do miasta wychodzą ścierwa: %s" % [town])
+	check(Story.goal()[1] == 10, "cel: %s" % [Story.goal()])
+
+
+## Kościół można załatwić wcześniej. Demo kończy się przy drugim medalionie, wszystko jedno którym.
+func _kolejnosc() -> void:
+	await stage("podziemia")
+	for f: String in ["medal_ratusz", "medal_1"]:
+		Game.flags.erase(f)
+	Game.counts.erase("medal")
+	await use("medal")
+	check(await until(func() -> bool: return Game.flags.get("medal_1", false), 40.0), "medalion księdza jako pierwszy")
+	check(await finish(40.0) and main.world.player.visible, "po ciemnej scence gracz wraca do gry")
+	await use("crypt_ladder")
+	check(await until(func() -> bool: return World.room_name(main.world.player.position) == "kosciol", 15.0), "i wychodzi na górę")
+	await finish()
+	await stage("mechanizm")
+	Game.flags["medal"] = true
+	Game.flags["medal_1"] = true
+	Game.give("medal")
+	await use("mechanism")
+	check(await until(func() -> bool: return main._leave == "end", 60.0), "drugi medalion kończy demo")

@@ -1,6 +1,6 @@
 """Przedmioty do ekwipunku: ikony 120x72 i arkusze obrotu do oglądania (24 klatki po 320x240, 6 w rzędzie).
 
-    python items.py [revolver ammo knife pipe axe shotgun shells rifle slugs book bandage medicine antidote backpack crowbar shop_key barn_key church_key clock_hand medal] [--ikony]
+    python items.py [revolver ammo knife pipe axe shotgun shells rifle slugs book bandage medicine antidote backpack crowbar shop_key barn_key church_key clock_hand town_hall_key foreman_key mayor_key cutters gear axle clockwork medal] [--ikony]
 """
 import math
 import os
@@ -349,7 +349,65 @@ def plain_bow(m):
     sweep(pts, .11, .10, m, (0, 1, 0), True)
 
 
-ITEMS = {"medal": (medal, 16, 2.5), "antidote": (antidote, 14, 2.5), "backpack": (backpack, 24, 2.75), "medicine": (medicine, 14, 2.6), "barn_key": (barn_key, 16, 2.5), "molotov": (molotov, 14, 2.9), "bottle": (bottle, 14, 2.6), "crowbar": (crowbar, 12, 2.5), "shop_key": (shop_key, 16, 2.5), "church_key": (church_key, 16, 2.4), "clock_hand": (clock_hand, 14, 2.5), "revolver": (revolver, 14, 2.75), "shotgun": (shotgun, 14, 3.1), "shells": (shells, 24, 2.4), "rifle": (rifle, 14, 3.35), "slugs": (slugs, 24, 2.4), "axe": (axe, 14, 3.0), "knife": (knife, 14, 2.6), "pipe": (pipe, 14, 3.75), "ammo": (ammo, 28, 2.5), "book": (book, 22, 2.35), "pen": (pen, 10, 2.5), "bandage": (bandage, 24, 2.2)}
+def town_hall_key():
+    """Klucz do ratusza: uchwyt jak dwa skrzyżowane kilofy w kole."""
+    def bow(m):
+        ring_bow(m)
+        for s in (-1, 1):
+            rod((-.68 - .20, 0, -.20 * s), (-.68 + .20, 0, .20 * s), .035, m, 8)
+    old_key((0.42, 0.29, 0.10), bow, ((.50, .22), (.66, .34), (.82, .26)), "RATUSZ")
+
+
+def foreman_key():
+    old_key((0.20, 0.15, 0.10), plain_bow, ((.60, .20), (.76, .36)), "16")
+
+
+def mayor_key():
+    """Mały mosiężny klucz od kraty na schodach."""
+    def bow(m):
+        sweep([(-.66 + .30 * math.cos(2 * math.pi * i / 28) * (1 + .25 * math.cos(6 * math.pi * i / 28)), 0, .30 * math.sin(2 * math.pi * i / 28) * (1 + .25 * math.cos(6 * math.pi * i / 28))) for i in range(28)], .065, .065, m, (0, 1, 0), True)
+    old_key((0.56, 0.38, 0.12), bow, ((.66, .22), (.82, .16)))
+
+
+def cutters():
+    """Nożyce do łańcuchów, szczękami w prawo."""
+    red, ir, dk = flat((0.30, 0.035, 0.025), .5, .3, .4), metal((0.15, 0.15, 0.16), .8, .35), flat((0.03, 0.03, 0.03), .8)
+    for s in (-1, 1):
+        sweep([(-1.42, 0, .30 * s), (-.70, 0, .23 * s), (-.10, 0, .10 * s), (.20, 0, .07 * s)], .09, .09, red, (0, 1, 0)); rod((-1.50, 0, .31 * s), (-1.02, 0, .262 * s), .075, dk, 12)
+        out = [(.14, .02), (.30, .19), (.62, .22), (.94, .10), (1.10, .015), (.66, .035)]
+        n = len(out)
+        kit.mesh([(x, y, z * s) for y in (-.05, .05) for x, z in out], [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))] + [(i, i + n, (i + 1) % n + n, (i + 1) % n) for i in range(n)], ir, "szczeka")
+        lathe((.32, -.07, .11 * s), [(.045, 0), (.045, .02), (.0, .03)], metal((0.45, 0.33, 0.12), .8, .3), 12, (0, -1, 0))
+    bx(.12, -.075, -.16, .42, .075, .16, ir); lathe((.24, -.08, 0), [(.06, 0), (.05, .025), (.0, .03)], metal((0.45, 0.33, 0.12), .8, .3), 14, (0, -1, 0))
+
+
+def gear():
+    """Koło z zegara wieżowego. W piaście jest pusty otwór."""
+    br = metal((0.50, 0.34, 0.11), .72, .30)
+    kit.cog((0, 0, 0), 1.0, 28, .17, br, (0, -1, 0), 6, 4)
+    lathe((0, -.155, 0), [(.12, 0), (.12, .006), (.0, .006)], flat((0.01, 0.01, 0.01)), 20, (0, -1, 0))
+
+
+def axle():
+    """Oś z czopami i małym kołem na jednym końcu."""
+    st, br = metal((0.24, 0.235, 0.23), .85, .28), metal((0.50, 0.34, 0.11), .72, .30)
+    rod((-1.15, 0, 0), (1.15, 0, 0), .075, st, 18)
+    for a, b, r in ((-1.30, -1.15, .045), (1.15, 1.30, .045), (-.32, -.10, .13), (.30, .38, .16)):
+        rod((a, 0, 0), (b, 0, 0), r, st, 18)
+    kit.cog((.72, 0, 0), .30, 12, .22, br, (1, 0, 0), 0); bx(-.30, -.03, .10, -.12, .03, .16, br)
+
+
+def clockwork():
+    """Koło osadzone na osi: brakująca część zegara."""
+    br, st = metal((0.50, 0.34, 0.11), .72, .30), metal((0.24, 0.235, 0.23), .85, .28)
+    kit.cog((-.05, 0, 0), .92, 28, .15, br, (.55, -.83, 0), 6, 4)
+    d = Vector((.55, -.83, 0))
+    for a, b, r in ((-1.0, 1.0, .07), (-1.12, 1.12, .04), (-.24, -.08, .13)):
+        rod(Vector((-.05, 0, 0)) + d * a, Vector((-.05, 0, 0)) + d * b, r, st, 16)
+    kit.cog(Vector((-.05, 0, 0)) + d * .62, .26, 12, .18, br, tuple(d), 0)
+
+
+ITEMS = {"medal": (medal, 16, 2.5), "antidote": (antidote, 14, 2.5), "backpack": (backpack, 24, 2.75), "medicine": (medicine, 14, 2.6), "barn_key": (barn_key, 16, 2.5), "molotov": (molotov, 14, 2.9), "bottle": (bottle, 14, 2.6), "crowbar": (crowbar, 12, 2.5), "shop_key": (shop_key, 16, 2.5), "church_key": (church_key, 16, 2.4), "clock_hand": (clock_hand, 14, 2.5), "town_hall_key": (town_hall_key, 16, 2.5), "foreman_key": (foreman_key, 16, 2.5), "mayor_key": (mayor_key, 16, 2.4), "cutters": (cutters, 14, 2.9), "gear": (gear, 24, 2.4), "axle": (axle, 24, 2.9), "clockwork": (clockwork, 14, 2.6), "revolver": (revolver, 14, 2.75), "shotgun": (shotgun, 14, 3.1), "shells": (shells, 24, 2.4), "rifle": (rifle, 14, 3.35), "slugs": (slugs, 24, 2.4), "axe": (axe, 14, 3.0), "knife": (knife, 14, 2.6), "pipe": (pipe, 14, 3.75), "ammo": (ammo, 28, 2.5), "book": (book, 22, 2.35), "pen": (pen, 10, 2.5), "bandage": (bandage, 24, 2.2)}
 TURNS, COLS = 24, 6
 ICON, ROOM = (120, 72), (110, 62)  # rozmiar ikony i miejsce, które ma w niej zająć przedmiot
 VIEW = (320, 240)

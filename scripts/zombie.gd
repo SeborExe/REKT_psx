@@ -643,6 +643,15 @@ func _start_crawl() -> void:
 	Sfx.play_any("zombie_idle", 2)
 
 
+## Wypełza z pieca: zwęglony i bez nogi.
+func crawl_out() -> void:
+	_tear("thigh.L", facing() * -0.6)
+	_charred = 0.75
+	material.set_shader_parameter("charred", _charred)
+	_life = 3.0
+	_start_crawl()
+
+
 func _crawl(player: Player, dist: float, delta: float) -> void:
 	_moans(delta)
 	_claw = maxf(0.0, _claw - delta)

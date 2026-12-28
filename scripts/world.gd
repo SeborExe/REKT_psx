@@ -682,7 +682,7 @@ func _physics_process(delta: float) -> void:
 		_moonlight(a.material)
 		if a == player:  # odbite światło własnej latarki
 			a.material.set_shader_parameter("bounce", Vector3(1.0, 0.92, 0.76) * 0.034 * _torch)
-		if not a.grounded:
+		if not a.grounded or not a.visible:  # bohater, którego scenka schowała, nie rzuca cienia
 			continue
 		var hips := a.bone_position("hips")
 		shadows.append(Vector4(hips.x, 0.0, hips.z, 0.62))
@@ -769,6 +769,8 @@ func spot_in_reach() -> Dictionary:
 		var d := to.length()
 		var ahead := f.dot(to / maxf(d, 0.01))
 		var score := d * (1.6 - ahead)  # z dwóch miejsc obok siebie wygrywa to, na które się patrzy
+		if s.has("item") and Game.flags.get(s["id"], false):  # a puste ustępuje temu, w którym coś jeszcze jest
+			score *= 2.5
 		if d < s.get("r", 1.2) and (d < 0.45 or ahead > 0.25) and score < best_d:
 			best = s
 			best_d = score

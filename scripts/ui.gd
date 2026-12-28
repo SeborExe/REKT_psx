@@ -56,13 +56,30 @@ const ITEMS := {
 		"look": ["Ciężki, kowalska robota. W kółko wplątało się kilka źdźbeł słomy.", "Pachnie mięsem. Długo musiał wisieć między połciami."]},
 	"clock_hand": {"name": "Wskazówka zegara", "about": "Duża wskazówka od zegara szafkowego.",
 		"look": ["Czarna stalowa wskazówka z mosiężną tulejką.", "Pokazywała minuty. Zegar bez niej nie zna całej prawdy."]},
-	"medal": {"name": "Medalion", "about": "Pierwszy z trzech. Krzyż jest odwrócony.", "look": ["Ciężki krążek z brązu. Pośrodku krzyż, głową w dół.", "Na odwrocie wyryto trzy koła, takie same jak na klapie pod wieżą."]},
+	"medal": {"name": "Medalion", "about": "Jeden z trzech. Krzyż jest odwrócony.", "look": ["Ciężki krążek z brązu. Pośrodku krzyż, głową w dół.", "Na odwrocie wyryto trzy koła, takie same jak na klapie pod wieżą."]},
 	"church_key": {"name": "Klucz do kościoła", "about": "Mosiężny, z uchwytem w kształcie krzyża.",
-		"look": ["Ciężki mosiężny klucz. Uchwyt tworzą trzy kółka ułożone w krzyż.", "Jest ciepły, chociaż wisiał w zimnej skrytce."]},
+		"look": ["Ciężki mosiężny klucz. Uchwyt tworzą trzy kółka ułożone w krzyż.", "Jest ciepły, chociaż wisiał w zimnym gabinecie."]},
+	"town_hall_key": {"name": "Klucz do ratusza", "short": "Kl. ratusza", "about": "Ciężki, z herbem miasteczka na uchwycie.",
+		"look": ["Na uchwycie jest herb Salt Town: kilof i trzy koła.", "W zębach klucza siedzi sól, jakby zamek dawno nie był używany."]},
+	"foreman_key": {"name": "Klucz z numerem 16", "short": "Klucz 16", "about": "Do domu za mostkiem.",
+		"look": ["Prosty żelazny klucz z mosiężną blaszką. Na blaszce wybito „16”.", "Dom za mostkiem. Mieszkał tam sztygar Gawron."]},
+	"mayor_key": {"name": "Klucz do kraty", "short": "Klucz kraty", "about": "Mały mosiężny kluczyk. Krata w domu burmistrza.",
+		"look": ["Kluczyk z papierową zawieszką. Jest na niej jedno słowo: „krata”.", "Burmistrz zamknął schody w swoim domu, a klucz zostawił tutaj."]},
+	"cutters": {"name": "Nożyce do łańcuchów", "short": "Nożyce", "about": "Przetną łańcuch, ale nie grubą kłódkę.",
+		"look": ["Długie ramiona z czerwonymi rączkami i krótkie, stępione szczęki.", "Wystarczą na jeden porządny łańcuch. Więcej nie wytrzymają."]},
+	"gear": {"name": "Koło zegara", "short": "Koło", "about": "Mosiężne koło z wieży. Brakuje mu osi.",
+		"look": ["Duże mosiężne koło zębate. Leżało w soli, a nie zaśniedziało.", "Pośrodku jest okrągły otwór. Coś musi go trzymać."]},
+	"axle": {"name": "Oś", "about": "Stalowa oś z zegara na wieży.",
+		"look": ["Gładki stalowy wałek, na końcach zwężony. Pachnie oliwą.", "W połowie ma rowek. Tu siedziało koło."]},
+	"clockwork": {"name": "Koło na osi", "about": "Pasuje do mechanizmu na wieży ratusza.",
+		"look": ["Koło siedzi na osi i nie ma prawa się ruszyć.", "Tego brakuje zegarowi na wieży ratusza."]},
 }
 const AMMO := {"ammo": "revolver", "shells": "shotgun", "slugs": "rifle"}  # naboje: broń
 const CLOCK_START := 600  # dziesiąta zero zero
 const CLOCK_ANSWER := 187 # trzecia siedem
+## Środki znaczków i pieców na obrazkach z tools/blender/boards.py, które wypisuje te liczby.
+static var TAG_CELLS: Array = range(14).map(func(i: int) -> Vector2: return Vector2(40 + i % 7 * 40, 97.7 if i < 7 else 159.2))
+static var FURNACE_CELLS: Array = range(12).map(func(i: int) -> Vector2: return Vector2(43.1 + i % 6 * 46.76, 112.6 if i < 6 else 172.9))
 const MAP_VIEW := Rect2(170, 38, 1380, 1035)  # wycinek mapy z Minecrafta widoczny na assets/ui/mapa.png
 
 var console: Console  # gdy jest otwarta, klawisze należą do niej
@@ -664,6 +681,10 @@ func _pictogram(what: String, at: Vector2) -> Array:
 			return [path.call([[-5, -4.5], [5, -4.5], [5, 4.5], [-5, 4.5], [-5, -4.5]]), path.call([[-5, -4.5], [5, 4.5]]), path.call([[5, -4.5], [-5, 4.5]])]
 		"padlock":
 			return [path.call([[-4.5, -0.5], [4.5, -0.5], [4.5, 5.5], [-4.5, 5.5], [-4.5, -0.5]]), path.call([[-2.8, -0.5], [-2.8, -4], [-1, -5.8], [1, -5.8], [2.8, -4], [2.8, -0.5]]), path.call([[0, 1.5], [0, 3.6]])]
+		"tags":  # trzy znaczki na haczykach
+			return [path.call([[-7, -4], [7, -4]]), ring.call(Vector2(-4.6, 0.6), 2.0), ring.call(Vector2(0, 0.6), 2.0), ring.call(Vector2(4.6, 0.6), 2.0)]
+		"gear":
+			return [ring.call(Vector2.ZERO, 4.0), ring.call(Vector2.ZERO, 1.4)] + range(8).map(func(i: int) -> Vector2: return Vector2.from_angle(i * TAU / 8.0)).map(func(d: Vector2) -> PackedVector2Array: return PackedVector2Array([at + d * 4.0, at + d * 6.2]))
 		"circles":
 			return [ring.call(Vector2(-3.2, -2.4), 2.6), ring.call(Vector2(3.2, -2.4), 2.6), ring.call(Vector2(0, 3.0), 2.6)]
 	return [path.call([[-5, -4.5], [5, -4.5], [5, 4.5], [-5, 4.5], [-5, -4.5]]), path.call([[-1.7, -4.5], [-1.7, 4.5]]), path.call([[1.7, -4.5], [1.7, 4.5]]), path.call([[-5, 0], [5, 0]])]
@@ -1135,6 +1156,176 @@ func clock() -> bool:
 	await frame()
 	modal = false
 	return solved
+
+
+## Wycinek z obrazka zagadki w innym stanie, położony dokładnie tam, skąd pochodzi.
+func _patch(parent: Node, path: String, cut: Rect2) -> TextureRect:
+	var part := AtlasTexture.new()
+	part.atlas = load(path)
+	part.region = cut
+	var t := TextureRect.new()
+	t.texture = part
+	t.position = cut.position
+	t.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	parent.add_child(t)
+	return t
+
+
+## Tablica ze znaczkami górników w ratuszu. Akcja zdejmuje albo wiesza znaczek, a w najniższym rzędzie przesuwa całą tablicę.
+## Zwraca true, gdy zostały na niej tylko znaczki tych, którzy wyjechali.
+func tags() -> bool:
+	modal = true
+	var view := picture(self, "res://assets/ui/tablica.png", Vector2.ZERO)
+	var bare: Array[TextureRect] = []
+	for i in Story.TAGS.size():
+		bare.append(_patch(view, "res://assets/ui/tablica_pusta.png", Rect2(TAG_CELLS[i] - Vector2(20, 20), Vector2(40, 36))))
+		bare[i].visible = false
+	var push := panel(Rect2(82, 187, 156, 20), view)
+	title(push, "PRZESUŃ TABLICĘ", Rect2(0, 2, 156, 16), 12, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+	var hint := panel(Rect2(4, 218, 312, 19))
+	label(hint, "Strzałki: wybór     {act}: zdejmij albo powieś", Rect2(0, 1, 312, 16), CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+	var at := 0
+	var row := 0  # 2 to tablica
+	var solved := false
+	var frame_of := func() -> Rect2: return Rect2(82, 187, 156, 20) if row == 2 else Rect2(TAG_CELLS[row * 7 + at] - Vector2(17, 18), Vector2(35, 34))
+	var marker := _marker(view, frame_of.call())
+	await frame()
+	puzzle = true
+	while true:
+		await frame()
+		_aim(marker, frame_of.call())
+		var side := int(pressed("right")) - int(pressed("left"))
+		var down := int(pressed("back")) - int(pressed("forward"))
+		if side != 0 and row < 2 or down != 0:
+			at = posmod(at + (side if row < 2 else 0), 7)
+			row = posmod(row + down, 3)
+			Sfx.play("ui_move")
+		if pressed("cancel"):
+			Sfx.play("ui_back")
+			break
+		if not pressed("action"):
+			continue
+		if row < 2:
+			var tag := bare[row * 7 + at]
+			tag.visible = not tag.visible
+			Sfx.play("clink", -6.0, 1.15 if tag.visible else 0.95)
+			continue
+		var gone := range(Story.TAGS.size()).filter(func(i: int) -> bool: return bare[i].visible).map(func(i: int) -> int: return Story.TAGS[i])
+		solved = gone == Story.LOST
+		Sfx.play("thud", -5.0, 1.1)
+		var home := view.position
+		var t := create_tween()
+		for x: float in [5.0, 0.0] if not solved else [6.0]:
+			t.tween_property(view, "position", home + Vector2(x, 0), 0.14)
+		await wait(0.6)
+		if solved:
+			await say(Story.LINES["tags_right"])
+			break
+		puzzle = false
+		await say(Story.LINES["tags_wrong"])
+		modal = true
+		puzzle = true
+		for tag in bare:
+			tag.visible = false
+		Sfx.play("clink", -6.0)
+	puzzle = false
+	view.queue_free()
+	hint.queue_free()
+	await frame()
+	modal = false
+	return solved
+
+
+## Dwanaście pieców i trzy kawałki mięsa. Akcja wkłada mięso albo je wyjmuje, a przy dźwigni pod górną krawędzią rozpala ogień.
+## Zwraca "right", "wrong" albo "", gdy gracz odszedł.
+func furnaces() -> String:
+	const LEVER := Rect2(255, 4, 26, 58)
+	const HOOKS := [Rect2(84, 20, 29.5, 34), Rect2(113.5, 20, 26.5, 34), Rect2(140, 20, 46, 34)]
+	modal = true
+	var view := picture(self, "res://assets/ui/piece.png", Vector2.ZERO)
+	var bare: Array = HOOKS.map(func(r: Rect2) -> TextureRect: return _patch(view, "res://assets/ui/piece_puste.png", r))
+	var meat: Array[TextureRect] = []
+	var fire: Array[TextureRect] = []
+	for i in 12:
+		for state: String in ["mieso", "ogien"]:
+			(meat if state == "mieso" else fire).append(_patch(view, "res://assets/ui/piece_%s_%d.png" % [state, (i + 1) % 2], Rect2(FURNACE_CELLS[i] - Vector2(34, 27), Vector2(54, 49))))
+	var pulled := _patch(view, "res://assets/ui/piece_ogien_1.png", LEVER)
+	var chosen: Array[int] = []
+	var show_now := func(lit: bool) -> void:
+		for i in 12:
+			meat[i].visible = i + 1 in chosen
+			fire[i].visible = lit and i + 1 in chosen
+		for i in 3:
+			bare[i].visible = i >= 3 - chosen.size()
+		pulled.visible = lit
+	show_now.call(false)
+	var hint := panel(Rect2(4, 218, 312, 19))
+	label(hint, "Strzałki: wybór     {act}: włóż mięso, wyjmij albo pociągnij dźwignię", Rect2(0, 1, 312, 16), CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+	var at := 0
+	var row := 1  # 0 to dźwignia
+	var answer := ""
+	var frame_of := func() -> Rect2: return LEVER if row == 0 else Rect2(FURNACE_CELLS[(row - 1) * 6 + at] - Vector2(21, 21), Vector2(42, 42))
+	var marker := _marker(view, frame_of.call())
+	await frame()
+	puzzle = true
+	while true:
+		await frame()
+		_aim(marker, frame_of.call())
+		var side := int(pressed("right")) - int(pressed("left"))
+		var down := int(pressed("back")) - int(pressed("forward"))
+		if side != 0 and row > 0 or down != 0:
+			at = posmod(at + (side if row > 0 else 0), 6)
+			row = posmod(row + down, 3)
+			Sfx.play("ui_move")
+		if pressed("cancel"):
+			Sfx.play("ui_back")
+			break
+		if not pressed("action"):
+			continue
+		if row > 0:
+			var number := (row - 1) * 6 + at + 1
+			if number in chosen:
+				chosen.erase(number)
+				Sfx.play("squelch", -4.0, 1.1)
+			elif chosen.size() < 3:
+				chosen.append(number)
+				Sfx.play("squelch", -2.0, 0.9)
+				Sfx.play("clang", -14.0, 0.8)
+			else:
+				Sfx.play("empty", -4.0, 0.6)
+			show_now.call(false)
+			continue
+		if chosen.size() < 3:
+			Sfx.play("locked", -4.0)
+			puzzle = false
+			await say(Story.LINES["furnace_hooks"])
+			modal = true
+			puzzle = true
+			continue
+		Sfx.play("clang", -3.0, 0.7)
+		marker.visible = false
+		hint.visible = false
+		show_now.call(true)
+		Sfx.play("burst", -12.0, 0.7)
+		await wait(1.6)
+		chosen.sort()
+		answer = "right" if chosen == Story.HEADS else "wrong"
+		if answer == "right":
+			await say(Story.LINES["furnace_right"])
+		else:
+			Sfx.play("gasna", -2.0)
+			chosen.clear()
+			show_now.call(false)
+			await wait(0.5)
+			Sfx.play("squelch", -2.0, 0.7)
+			await say(Story.LINES["furnace_wrong"])
+		break
+	puzzle = false
+	view.queue_free()
+	hint.queue_free()
+	await frame()
+	modal = false
+	return answer
 
 
 func _hand(on: Control, from: Vector2, angle: float, length: float, width: float) -> void:

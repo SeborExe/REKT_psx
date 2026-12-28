@@ -7,13 +7,16 @@ const MOST := 0.80                    # i nawet wtedy wystarczyłoby najwyżej n
 const LIFE := {"zombie": 5.0, "pig": 12.0, "butcher": 18.0, "meat": 2.0, "spider": 6.0, "mute": 17.0}
 const WORTH := {"ammo": 1.15, "slugs": World.RIFLE, "shells": 4.0}  # rewolwer co siódmy raz trafia podwójnie, a dwa naboje dwururki z bliska to 8 strzałów
 const NEEDS := {"ammo": "revolver", "slugs": "rifle", "shells": "shotgun"}
-const LOCKED := {"sklep": "shop_key", "kosciol": "church_key", "podziemia": "church_key", "stodola": "barn_key"}
+const LOCKED := {"sklep": "shop_key", "stodola": "barn_key", "ratusz": "town_hall_key", "wieza": "town_hall_key", "pietro9": "mayor_key", "sztygar": "foreman_key", "kopalnia14": "cutters", "kosciol": "church_key", "podziemia": "church_key"}
 ## Chwile w grze: co jest już otwarte i jakie zdarzenia są za graczem.
 const MOMENTS := [
 	["po pierwszym spotkaniu", [], []],
 	["po liście brata", [], ["letter"]],
 	["ze wskazówką zegara", ["shop_key", "barn_key"], ["letter", "hand"]],
-	["w kościele i pod nim", ["shop_key", "barn_key", "church_key"], ["letter", "hand", "church_key"]],
+	["w ratuszu", ["shop_key", "barn_key", "town_hall_key", "mayor_key"], ["letter", "hand", "town_hall_key"]],
+	["w domu sztygara", ["shop_key", "barn_key", "town_hall_key", "mayor_key", "foreman_key"], ["letter", "hand", "town_hall_key"]],
+	["w kopalni pod domem", ["shop_key", "barn_key", "town_hall_key", "mayor_key", "foreman_key", "cutters"], ["letter", "hand", "town_hall_key"]],
+	["w kościele i pod nim", ["shop_key", "barn_key", "town_hall_key", "mayor_key", "foreman_key", "cutters", "church_key"], ["letter", "hand", "town_hall_key", "medal_ratusz", "medal_1"]],
 ]
 
 var failed := 0
@@ -21,7 +24,7 @@ var failed := 0
 
 func _ready() -> void:
 	for m: Array in MOMENTS:
-		var lives := foes(m[2])
+		var lives := foes(m[1], m[2])
 		var power := fire(m[1])
 		var share: float = power["all"] / lives["all"]
 		print("%s: przeciwnicy %d, życie %.0f, naboje %s warte %.0f, czyli na %.0f%% z nich" % [m[0], lives["count"], lives["all"], power["rounds"], power["all"], share * 100.0])
@@ -33,18 +36,18 @@ func _ready() -> void:
 	get_tree().quit(mini(failed, 1))
 
 
-func foes(events: Array) -> Dictionary:
+func foes(keys: Array, events: Array) -> Dictionary:
 	var kinds: Array = ["zombie"]  # ten od psa
 	for i in Story.ZOMBIES.size():
 		kinds.append("zombie")
 	for room: String in Story.ROOMS:
+		if LOCKED.has(room) and LOCKED[room] not in keys:
+			continue
 		for z: Dictionary in Story.ROOMS[room].get("zombies", []):
 			kinds.append(z.get("kind", "zombie"))
-	if "letter" in events:
-		kinds.append_array(Story.MONSTERS.map(func(m: Dictionary) -> String: return m["kind"]))
 	if "hand" in events:
 		kinds.append("butcher")
-	if "church_key" in events:
+	if "town_hall_key" in events:
 		kinds.append("zombie")  # wchodzi przez okno do domu burmistrza
 	for e: String in Story.LATE:
 		if e in events:
