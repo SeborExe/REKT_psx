@@ -657,13 +657,16 @@ func _crawl(player: Player, dist: float, delta: float) -> void:
 	if dist > LOSE or world.unseen or player.state == Player.State.DEAD:
 		play("crawl_idle", 1.0, 0.3)
 		return
-	var off := turn_towards(player.global_position, 0.8 * delta)
-	if dist < 1.2 and off < 0.6 and _claw == 0.0:
+	# do kogoś za ławką albo ladą czołga się dookoła, po trasie, a nie prosto w przeszkodę
+	var goal := _way_to(player.global_position, delta)
+	var direct := goal == player.global_position
+	var off := turn_towards(goal, 0.8 * delta)
+	if dist < 1.2 and direct and off < 0.6 and _claw == 0.0:
 		_timer = length_of("crawl_bite")
 		_strike = 0.36
 		_claw = _timer + randf_range(0.5, 1.4)
 		play("crawl_bite", 1.0, 0.1, true)
-	elif dist < 0.8:
+	elif dist < 0.8 and direct:
 		play("crawl_idle", 1.0, 0.25)
 	else:
 		# rusza się tylko wtedy, gdy ręka akurat ciągnie

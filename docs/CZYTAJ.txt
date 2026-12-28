@@ -1,13 +1,13 @@
-﻿REKT, etapy 1 i 2: puste miasto i dziura w kominku (wersja 3.2)
-===============================================================
+﻿REKT, cały wstęp: puste miasto, dziura w kominku i pierwsza noc (wersja 3.3.2)
+============================================================================
 
 URUCHOMIENIE
 Rozpakuj cały ZIP i uruchom REKT.exe. Windows może ostrzec, że nie zna tej gry, bo plik
 nie jest podpisany cyfrowo. Kliknij "Więcej informacji", a potem "Uruchom mimo to".
 
-Najlepiej grać wieczorem i w słuchawkach. To początek pełnej gry: kwadrans, a ze zwiedzaniem dłużej.
-W miasteczku nikt nie atakuje. W drugim etapie jest jedna ucieczka: trzeba biec i nie stawać.
-Kto zginie, zaczyna od początku ucieczki.
+Najlepiej grać wieczorem i w słuchawkach. To początek pełnej gry: wstęp trwa około kwadransa, a potem
+całe miasteczko stoi otworem. Za dnia nikt nie atakuje. W drugim etapie jest ucieczka: trzeba biec i nie stawać.
+W nocy po mieście chodzą zombie. Nabojów nigdy nie starczy na wszystkich, więc kogo się da, tego lepiej minąć.
 
 STEROWANIE (klawiatura / pad PlayStation)
 W, S / strzałki          do przodu i do tyłu
@@ -25,19 +25,19 @@ Esc / Create             pauza
 Esc / kółko              pomija plansze i film na początku
 
 W Opcjach można włączyć sterowanie nowoczesne, wyłączyć filtr CRT i zmienić ostrość postaci.
-W tych etapach nie ma jeszcze zapisu gry, więc najlepiej przejść go za jednym razem.
+Grę zapisuje się piórem w zeszycie, w pokoju na piętrze domu przy zboczu (numer 14). Otwarty jest dopiero w nocy,
+więc wstęp najlepiej przejść za jednym razem.
 
 NOWE W TEJ WERSJI
-Drugi etap: po zejściu z piętra w kominku jest dziura, za nią jaskinia, a w jaskini ktoś jeszcze.
-Żeby zacząć od razu od niego, wciśnij F1 i wpisz: etap kominek
+Po pierwszej walce na ulicach jest siedem zombie zamiast piętnastu i trochę mniej nabojów.
+Zombie bez nogi czołga się dookoła przeszkód. Żeby zacząć od razu od nocy, wciśnij F1 i wpisz: etap noc
 
 CO NAS CIEKAWI
-1. Czy było wiadomo, dokąd iść?
-2. Czy puste miasto trzyma w napięciu, czy zaczyna nudzić? W którym miejscu?
-3. Czy w domu przy placu jest dość ciemno i dość jasno, żeby widzieć, co leży na podłodze?
-4. Czy ściany jaskini wyglądają na żywe? Czy ruch nie męczy oczu?
-5. Ucieczka: za łatwa, za trudna? Czy zmiany kamery myliły drogę?
-6. Które miejsce w drugim etapie najmocniej działa, a które najsłabiej?
-7. Czy obraz szedł płynnie? Podaj, jaką masz kartę graficzną.
+1. Czy scenka z psem straszy? Czy coś w niej trwa za długo albo za krótko?
+2. Pierwsza walka: za łatwa, za trudna?
+3. Czy w nocy widać, dokąd iść, i czy jest dość ciemno?
+4. Czy nabojów brakuje tak, że trzeba wybierać, z kim walczyć, ale da się grać dalej?
+5. Gdzie zdarzyło się zginąć i czy to było uczciwe?
+6. Czy obraz szedł płynnie? Podaj, jaką masz kartę graficzną.
 
 Przy błędzie najbardziej pomaga zrzut ekranu i jedno zdanie, co działo się chwilę wcześniej.

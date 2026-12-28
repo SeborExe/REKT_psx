@@ -85,7 +85,7 @@ func _miasto() -> void:
 	for e: Enemy in outside:
 		var p := World.map_px(e.position)
 		districts["%s%s" % ["zachód" if p.x < 600 else "środek" if p.x < 800 else "wschód", " północ" if p.y < 400 else " południe" if p.y > 700 else ""]] = true
-	check(outside.size() >= 10 and districts.size() >= 5, "na ulicach chodzi %d zombie, w %d częściach miasteczka: %s" % [outside.size(), districts.size(), ", ".join(districts.keys())])
+	check(outside.size() == Story.ZOMBIES.size() and districts.size() >= 4, "na ulicach chodzi %d zombie, w %d częściach miasteczka: %s" % [outside.size(), districts.size(), ", ".join(districts.keys())])
 	check(outside.all(func(e: Enemy) -> bool: return e is Zombie), "na ulicach są tylko zombie")
 	check(outside.all(func(e: Enemy) -> bool: return e.position.distance_to(main.world.player.position) > 14.0), "nikt więcej nie wtrąca się do pierwszej walki")
 	var stuck := outside.filter(func(e: Enemy) -> bool: return not main.world.fits(e.start)).map(func(e: Enemy) -> Array: return [World.map_px(e.start), World.map_px(main.world.free_spot(e.start))])

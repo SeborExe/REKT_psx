@@ -210,17 +210,17 @@ const SPOTS := [
 	{"id": "journal", "px": Vector2(511, 631), "r": 1.5, "spark": true, "height": 1.0, "doc": true},
 	{"id": "townsman", "when": "night", "px": Vector2(757.75, 538), "r": 1.4, "spark": true, "height": 0.35, "item": "ammo", "amount": 4},
 	{"id": "stall", "px": Vector2(697, 610), "r": 1.9, "spark": true, "height": 1.1, "item": "bandage", "amount": 2},
-	{"id": "cart", "px": Vector2(597, 691), "r": 2.0, "spark": true, "height": 0.9, "item": "ammo", "amount": 4},
-	{"id": "shrine", "px": Vector2(642, 459), "r": 2.8, "spark": true, "height": 0.9, "item": "ammo", "amount": 5},
-	{"id": "salt", "px": Vector2(526, 233), "r": 1.6, "spark": true, "height": 0.6, "item": "ammo", "amount": 6},
+	{"id": "cart", "px": Vector2(597, 691), "r": 2.0, "spark": true, "height": 0.9, "item": "ammo", "amount": 2},
+	{"id": "shrine", "px": Vector2(642, 459), "r": 2.8, "spark": true, "height": 0.9, "item": "ammo", "amount": 3},
+	{"id": "salt", "px": Vector2(526, 233), "r": 1.6, "spark": true, "height": 0.6, "item": "ammo", "amount": 3},
 	{"id": "hay", "px": Vector2(604, 366), "r": 2.3, "spark": true, "height": 0.9, "item": "bandage", "amount": 2},
-	{"id": "grave", "px": Vector2(860, 636), "r": 1.3, "spark": true, "height": 0.7, "item": "ammo", "amount": 5},
+	{"id": "grave", "px": Vector2(860, 636), "r": 1.3, "spark": true, "height": 0.7, "item": "ammo", "amount": 3},
 
 	{"id": "fountain", "px": Vector2(644, 639), "r": 6.6},
 	{"id": "well", "px": Vector2(655, 409), "r": 1.8, "spark": true, "height": 1.0, "item": "pen"},
 	{"id": "gazebo", "px": Vector2(744, 519), "r": 1.6},
 	{"id": "bridge", "px": Vector2(750.5, 238), "r": 1.7},
-	{"id": "field", "px": Vector2(634, 236), "r": 1.6, "spark": true, "height": 0.3, "item": "slugs", "amount": 3},
+	{"id": "field", "px": Vector2(634, 236), "r": 1.6, "spark": true, "height": 0.3, "item": "slugs", "amount": 2},
 ]
 
 ## Wnętrza. back i back_yaw: gdzie staje się po wyjściu na dwór, yaw: dokąd patrzy się po wejściu,
@@ -339,7 +339,7 @@ const ROOMS := {
 		{"id": "villa_cellar", "at": Vector2(0.0, 2.1), "r": 1.3, "sound": true},
 		{"id": "villa_pram", "at": Vector2(-3.9, 1.6), "r": 1.3},
 		{"id": "villa_study", "at": Vector2(-10.15, -4.9), "r": 1.2, "sound": true},
-		{"id": "villa_reading", "at": Vector2(-7.6, -2.35), "r": 1.35, "spark": true, "height": 0.84, "item": "ammo", "amount": 6},
+		{"id": "villa_reading", "at": Vector2(-7.6, -2.35), "r": 1.35, "spark": true, "height": 0.84, "item": "ammo", "amount": 3},
 		{"id": "villa_shelves", "at": Vector2(-8.05, 0.5), "r": 1.0},
 		{"id": "villa_shut", "at": Vector2(7.3, -3.25), "r": 1.0, "sound": true},
 		{"id": "villa_hearth", "at": Vector2(5.8, 1.45), "r": 1.35},
@@ -399,19 +399,19 @@ const ROOMS := {
 		{"id": "board", "at": Vector2(2.6, 0.15), "r": 1.35, "camera": "nora_tablica"},
 		{"id": "den_claws", "at": Vector2(2.6, 1.35), "r": 1.0},
 		{"id": "den_bed", "at": Vector2(-1.3, 1.5), "r": 1.35},
-		{"id": "den_crates", "at": Vector2(1.75, -1.5), "r": 1.25, "spark": true, "height": 0.75, "item": "ammo", "amount": 4},
+		{"id": "den_crates", "at": Vector2(1.75, -1.5), "r": 1.25, "spark": true, "height": 0.75, "item": "ammo", "amount": 2},
 	]},
 }
 
 ## Zasada całej gry: naboi jest zawsze mniej, niż potrzeba na wszystkich. Kto chce przejść dalej, musi omijać, uciekać i bić z bliska.
 ## Pilnuje tego tests/ammo.tscn. Kto dokłada tu naboje albo zabiera przeciwników, niech go uruchomi.
 ## Naboje, które leżą razem z bronią: miejsce: [co, ile].
-const SPARE := {"sailor": ["ammo", 6], "shotgun": ["shells", 2], "rifle": ["slugs", 2]}
+const SPARE := {"sailor": ["ammo", 6], "shotgun": ["shells", 2], "rifle": ["slugs", 1]}
 
-## Zombie w miasteczku. Pierwszy żeruje w altance. Ten od psa jest osobno, w Night.
+## Zombie w miasteczku po scence z psem, w miejscach zaznaczonych przez autora na mapie (28 grudnia).
+## Pierwszy żeruje w altance. Ten od psa jest osobno, w Night.
 const ZOMBIES := [
-	Vector2(762.1, 544.2), Vector2(845, 612), Vector2(643, 246), Vector2(664, 790), Vector2(1015, 445), Vector2(602, 835), Vector2(738, 200),
-	Vector2(572, 545), Vector2(568, 420), Vector2(566, 272), Vector2(648, 384), Vector2(648, 472), Vector2(836, 463), Vector2(925, 445), Vector2(580, 772),
+	Vector2(762.1, 544.2), Vector2(641.4, 246.8), Vector2(768.4, 377.5), Vector2(1029.2, 445.1), Vector2(650.2, 481.2), Vector2(842.3, 627.2), Vector2(611.2, 834.2),
 ]
 ## Ci pojawiają się dopiero po danym zdarzeniu: flaga i miejsca, na ulicach (px) albo w pokoju (room i at).
 const LATE := {
@@ -458,7 +458,7 @@ const LINES := {
 	"unlocked": ["Klucz pasuje. Zamek puścił.", "Już mi się nie przyda, więc zostawiam go w drzwiach."],
 	"too_close": ["Nie teraz. Są za blisko!"],
 	"shotgun": ["Pod ladą stoi pudełko po nabojach. Zostały w nim dwa.", "Dwururka. Oba naboje idą naraz, więc po każdym strzale trzeba ładować.\nBroń zmienia się {swap}."],
-	"rifle": ["Strzelba myśliwska. Jedna kula, ale nic nie ustoi po niej na nogach.\nMieści trzy naboje, wchodzą pojedynczo.", "W kieszeni na kolbie są jeszcze dwa naboje.\nBroń zmienia się {swap_rifle}."],
+	"rifle": ["Strzelba myśliwska. Jedna kula, ale nic nie ustoi po niej na nogach.\nMieści trzy naboje, wchodzą pojedynczo.", "W kieszeni na kolbie został jeszcze jeden nabój.\nBroń zmienia się {swap_rifle}."],
 	"axe": ["Szybsza i mocniejsza od rury, ale trzeba podejść bliżej.\nPrzytrzymany cios idzie znad głowy.", "Broń zmienia się {swap_axe}."],
 	"pipe": ["Celowanie: {aim}.\nZamach: {fire}.", "Przytrzymany cios idzie znad głowy: jest wolniejszy, ale zwala z nóg.\nBroń zmienia się {swap_pipe}."],
 	"pry": ["Zabita gwoździami. Łom powinien wystarczyć."],
