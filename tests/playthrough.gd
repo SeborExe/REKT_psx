@@ -299,6 +299,9 @@ func travel(to: Vector2) -> void:
 	var end := _t + 150.0
 	var patient := _t + 40.0  # potem przestaje kluczyć i idzie prosto, choćby przez kogoś
 	while _t < end:
+		if main.world and main.world.player.state == Player.State.DEAD:  # zanim fail() zakończy próbę, musi minąć kilka klatek
+			await get_tree().process_frame
+			continue
 		_steer_clear(_t < patient)
 		var cells := nav.get_id_path(_nearest(here()), _nearest(to))
 		if cells.is_empty():
