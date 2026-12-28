@@ -32,7 +32,7 @@ func _init() -> void:
 	rage = 2.3
 	tough = 4.5
 	charges = false
-	claw_damage = 14
+	claw_damage = 11
 	claw_range = 1.6       # długie ręce sięgają dalej niż racica
 	combo = 0.5
 	breather = Vector2(0.6, 1.1)

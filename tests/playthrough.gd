@@ -1,9 +1,11 @@
 extends Node
 ## Automatyczne przejście gry: steruje postacią wirtualnymi klawiszami i robi zrzuty ekranu.
 ##   godot --path . --fixed-fps 30 res://tests/playthrough.tscn -- --shots=/tmp/shots
-## Domyślnie przechodzi pierwszy etap, od przybycia przez dziurę w kominku do przebudzenia. --noc przechodzi noc z dawnego demo, a --quick jej najkrótszą drogę.
+## Domyślnie przechodzi cały wstęp: od przybycia przez dziurę w kominku i przebudzenie do pierwszej walki w nocy.
+## --noc przechodzi miasteczko po tej walce, a --quick jego najkrótszą drogę.
 ##   --reach tylko liczy, z ilu pól da się sięgnąć do każdego miejsca, --menus sprawdza menu, śmierć i sterowanie nowoczesne,
 ##   a --tour=a,b,c idzie tylko do wybranych miejsc i nie spotyka zombie,
+##   --seed=5 powtarza zawsze ten sam przebieg,
 ##   z --give=shop_key,ammo:20 zaczyna wycieczkę z tymi przedmiotami
 ## Kończy się kodem 0, gdy bot zobaczy ekran końcowy, a w nocy, gdy odkryje wszystkie 17 miejsc.
 
@@ -56,6 +58,9 @@ var reach := false
 var shots_fired := 0
 var stabs := 0
 var swings := 0
+var _path: Array = []     # którędy właśnie idzie
+var _plan := 0.0          # kiedy znów rozejrzy się za lepszą drogą
+var _wary: Array[Rect2i] = []
 var _checked := {}
 var _dead := false
 var _lost := false
@@ -75,6 +80,8 @@ func _ready() -> void:
 			tour = a.trim_prefix("--tour=").split(",")
 		if a.begins_with("--give="):
 			gifts = a.trim_prefix("--give=").split(",")
+		if a.begins_with("--seed="):
+			seed(int(a.trim_prefix("--seed=")))
 		menus = menus or a == "--menus"
 		quick = quick or a == "--quick"
 		night = night or a in ["--noc", "--quick"]
@@ -97,6 +104,9 @@ func _process(delta: float) -> void:
 		if not menus and main.world.player.state == Player.State.DEAD and not _dead:
 			_dead = true
 			print("bot zginął, naboje %d + %d, bandaże %d, pokonane zombie %d, czas %.0f s" % [ammo_left("revolver"), ammo_left("shotgun"), Game.counts.get("bandage", 0), Game.kills(), Game.played])
+			for z: Enemy in main.world.enemies:
+				if z.dangerous() and z.position.distance_to(main.world.player.position) < 8.0:
+					print("  obok: %s %s, %s, %.1f m" % [z.kind, z.id, z.state_name(), z.position.distance_to(main.world.player.position)])
 			fail("bot zginął")
 	if _t > _last_shot + 200.0 and main.world and not _dead:
 		_dead = true
@@ -174,7 +184,7 @@ func release() -> void:
 
 func turn_to(p: Vector2) -> void:
 	var pl: Player = main.world.player
-	while true:
+	while not main._busy:  # w scence i tak się nie obróci
 		var d := p - Vector2(pl.position.x, pl.position.z)
 		var diff := wrapf(atan2(d.x, d.y) - pl.yaw, -PI, PI)
 		if absf(diff) < 0.12:
@@ -280,7 +290,10 @@ func here() -> Vector2:
 
 ## Idzie najkrótszą drogą, a po drodze walczy, jeśli coś go goni.
 func travel(to: Vector2) -> void:
-	for attempt in 40:
+	var end := _t + 150.0
+	var patient := _t + 40.0  # potem przestaje kluczyć i idzie prosto, choćby przez kogoś
+	while _t < end:
+		_steer_clear(_t < patient)
 		var cells := nav.get_id_path(_nearest(here()), _nearest(to))
 		if cells.is_empty():
 			await fail("brak drogi do %s" % World.map_px(Vector3(to.x, 0, to.y)))
@@ -290,7 +303,13 @@ func travel(to: Vector2) -> void:
 			if i == cells.size() - 1 or i > 0 and cells[i + 1] - cells[i] != cells[i] - cells[i - 1]:
 				points.append(Vector2(cells[i]) * CELL)
 		_lost = false
-		await go(points, true, _threat)
+		_path = points
+		_plan = _t + 2.0
+		await go(points, true, func() -> bool: return _threat() or _plan < _t and _on_street() and main.world.in_danger(8.0))
+		if _lost and not main._busy:  # zahaczył o róg, więc robi krok w tył
+			press("back", true)
+			await wait(0.4)
+			release()
 		if main._busy:
 			await _cutscene()
 			if main.world == null:  # to była scenka końcowa
@@ -299,13 +318,48 @@ func travel(to: Vector2) -> void:
 				continue
 		if _threat():
 			await fight()
-		elif not _lost:
+		elif not _lost and here().distance_to(Vector2(_nearest(to)) * CELL) < 0.6:
 			return
-	if _lost:
+	if _lost or _t >= end:
 		for z: Enemy in main.world.enemies:
 			if z.position.distance_to(main.world.player.position) < 3.0:
 				print("obok: %s, stan %s, %s, warstwa %d, czołga się %s" % [z.id, z.state_name(), z.position, z.collision_layer, z.crawling()])
 		await fail("utknął w drodze do %s, gracz %s" % [World.map_px(Vector3(to.x, 0, to.y)), here()])
+
+
+func _on_street() -> bool:
+	return World.room_at(main.world.player.position).is_empty()
+
+
+## Nabojów nie wystarczy na wszystkich, więc na ulicy bot szuka drogi z dala od tych, którzy stoją na nogach.
+func _steer_clear(wary := true) -> void:
+	for r: Rect2i in _wary:
+		nav.fill_weight_scale_region(r, 1.0)
+	_wary.clear()
+	if not wary or not _on_street():
+		return
+	for z: Enemy in main.world.enemies:
+		if (z.dangerous() or z is Pig and not z.dead()) and z.position.distance_to(main.world.player.position) < 14.0:
+			var c := Vector2i((Vector2(z.position.x, z.position.z) / CELL).round())
+			for reach: Array in [[8, 4.0], [5, 14.0]]:
+				var area := Rect2i(c - Vector2i.ONE * reach[0], Vector2i.ONE * (2 * reach[0] + 1)).intersection(nav.region)
+				nav.fill_weight_scale_region(area, reach[1])
+				_wary.append(area)
+
+
+## Czy ktoś stoi na drodze, którą bot właśnie biegnie.
+func _in_way(z: Enemy) -> bool:
+	var at := Vector2(z.position.x, z.position.z)
+	var from := here()
+	var far := 0.0
+	for p: Vector2 in _path.slice(_path.find_custom(func(q: Vector2) -> bool: return q.distance_to(from) > 0.4 and (q - from).dot(Vector2(sin(main.world.player.yaw), cos(main.world.player.yaw))) > 0.0)):
+		if Geometry2D.get_closest_point_to_segment(at, from, p).distance_to(at) < 1.25:
+			return true
+		far += from.distance_to(p)
+		if far > 4.0:
+			break
+		from = p
+	return false
 
 
 func _threat() -> bool:
@@ -313,8 +367,12 @@ func _threat() -> bool:
 		return true
 	if _best_gun() == "":
 		return false
-	var outside: bool = World.room_at(main.world.player.position).is_empty()
+	var outside := _on_street()
 	var z: Enemy = main.world.closest_enemy(main.world.player.position, 4.5 if outside else 6.5)
+	if outside and z is Pig and not z is Mute:  # wieprza też da się zgubić, byle nie stać mu na drodze
+		return z.dangerous() and (_in_way(z) or z.position.distance_to(main.world.player.position) < 2.4)
+	if outside and z is Zombie:  # obok zombie da się przebiec
+		return z.dangerous() and (_in_way(z) or z.position.distance_to(main.world.player.position) < (2.0 if z.state in [Zombie.State.LUNGE, Zombie.State.COIL] else 1.5))
 	if z is Butcher and World.room_name(main.world.player.position) == "sklep" and Game.has("clock_hand"):
 		return false  # z ciasnego sklepu lepiej uciec
 	return z != null and z.dangerous()
@@ -384,6 +442,9 @@ func fight() -> void:
 			continue
 		if z == null or not z.dangerous():
 			outcome = "nikogo w zasięgu" if z == null else z.state_name()
+			break
+		if last and z != last and _on_street() and z is Zombie and not _threat():
+			outcome = "droga wolna"
 			break
 		last = z
 		var gun := _best_gun()
@@ -773,25 +834,53 @@ func _cave() -> void:
 		points.append(Vector2(cells[i]) * CELL)
 	await go(points, true, func() -> bool: return main._busy)
 	await check(Game.flags.get("woke", false), "bot dobiegł tam, gdzie była dziura")
+	await _watch_scene(func() -> bool: return not Game.day() and main.world != null and main.world.player != null and not main._busy and main._fade > 0.99)
+	await _first_night()
+
+
+## Ogląda scenkę ujęcie po ujęciu, aż spełni się warunek.
+func _watch_scene(over: Callable) -> void:
 	var last := ""
-	while main._leave != "end":
-		if main.world.camera_name != last and main._fade > 0.9:
+	while not over.call():
+		if main.world and main.world.camera_name != last and main._fade > 0.9:
 			last = main.world.camera_name
 			await shot("scena_" + last)
 		await wait(0.1)
-	while main.world != null:
+
+
+## Wychodzi z domu nr 5, ogląda scenkę z psem i walczy z pierwszym zombie.
+func _first_night() -> void:
+	_build_nav("dom")
+	await shot("noc_w_domu")
+	await check(main.world.enemies.is_empty(), "do pierwszego spotkania w nocy nikogo nie ma")
+	await travel(spot("house_door")["at"])
+	await use(spot("house_door")["at"])
+	await _watch_scene(func() -> bool: return Game.flags.get("met_zombie", false) and not main._busy)
+	_build_nav()
+	await shot("pierwsza_walka")
+	await check(main.world.enemies.size() > 20, "w mieście jest już %d przeciwników" % main.world.enemies.size())
+	while not Game.flags.get("alone", false) or main._busy:
+		if main.ui.modal:
+			await tap("action")
+		elif main.world.in_danger(7.0) and not main._busy:
+			await fight()
 		await wait(0.1)
-	await wait(1.6)
-	await shot("koniec_etapu")
+	print("po pierwszej walce: HP %d, naboje %d" % [Game.hp, ammo_left("revolver")])
+	await shot("miasto_do_zwiedzania")
 
 
-## Czeka na noc: ten sam port i ta sama plaża, tylko z tymi, którzy wychodzą po zmroku.
+## Zaczyna tam, gdzie kończy się drugi etap: w domu nr 5, z tym, co gracz ma ze sobą po przebudzeniu.
+## Wycieczki i próby menu zaczynają w porcie, już po pierwszej walce i z pustymi rękami.
 func _nightfall() -> void:
-	main.console.run("etap port")
+	var whole := tour.is_empty() and not menus and not reach
+	main.console.run("etap noc" if whole else "etap port")
 	await wait(0.2)
 	while main.world == null or Game.day() or main._busy or main._fade < 1.0:
 		await wait(0.1)
-	_build_nav()
+	if whole:
+		await _first_night()
+	else:
+		_build_nav()
 
 
 ## Zegar: najpierw zła godzina, potem trzecia siedem.
@@ -843,7 +932,7 @@ func _bottom() -> void:
 	var medal: Vector2 = spot("medal")["at"]
 	while not Game.flags.get("medal", false):
 		if not main._busy and main.world.in_danger(8.0):
-			if _best_gun() != "":
+			if _best_gun() != "" or _club_name() != "knife":
 				await fight()
 			else:
 				await _retreat(48)
@@ -876,7 +965,7 @@ func _bottom() -> void:
 func _descend() -> void:
 	while World.room_name(main.world.player.position) != "podziemia":
 		if not main._busy and main.world.in_danger(4.0):
-			if _best_gun() != "":
+			if _best_gun() != "" or _club_name() != "knife":
 				await fight()
 			else:
 				await _retreat(48)
@@ -1026,7 +1115,6 @@ func _script() -> void:
 			if not z.id.begins_with("kosciol_"):  # bez wiernych nie byłoby scenki w kościele
 				main.world.enemies.erase(z)
 				z.queue_free()
-		Game.flags["awake"] = true
 		for item in gifts:
 			Game.give(item.get_slice(":", 0), maxi(1, item.get_slice(":", 1).to_int()))
 		for id in tour:
@@ -1040,7 +1128,7 @@ func _script() -> void:
 		await check(["knife", "revolver", "ammo", "crowbar", "bottle", "bandage"].all(Game.has) and Game.items.size() == 6, "zebrane rzeczy: %s" % [Game.items])
 		await check(Game.places_found() == 17, "wszystkie 17 miejsc")
 		print("kamery użyte: %d z %d" % [seen_cameras.size(), World.data()["cameras"].size()])
-		print("OK, dwa etapy zajęły %.0f s" % Game.played)
+		print("OK, cały wstęp zajął %.0f s" % Game.played)
 		get_tree().quit(0)
 		return
 	for id: String in QUICK if quick else ROUTE:
@@ -1230,8 +1318,7 @@ func _menus() -> void:
 	await shot("mapa")
 	await tap("cancel")
 	await wait(0.3)
-	var gazebo := World.px(Vector2(764, 520))
-	pl.position = Vector3(gazebo.x, 0, gazebo.y)
+	pl.position = Night.spot(Vector2(763, 533))  # przed altanką, w której żeruje zombie
 	Game.save_checkpoint(pl.position, 0.0)
 	Game.hp = 12
 	while pl.state != Player.State.DEAD:
@@ -1246,10 +1333,9 @@ func _menus() -> void:
 		await tap("action")
 		await wait(0.1)
 	await wait(1.2)
-	await check(Game.hp == 65 and main.world.player.position.distance_to(Game.checkpoint["at"]) < 1.0 and not Game.flags.get("awake", false), "powrót do punktu kontrolnego")
-	while not Game.flags.get("awake", false) or main._busy:
-		await wait(0.1)
-	await tap("cancel")
+	await check(Game.hp == 65 and main.world.player.position.distance_to(Game.checkpoint["at"]) < 1.0, "powrót do punktu kontrolnego")
+	await wait(1.0)
+	await tap("pause")
 	await wait(0.4)
 	await shot("pauza")
 	await tap("forward")

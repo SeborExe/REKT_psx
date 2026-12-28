@@ -1226,12 +1226,12 @@ func ending() -> void:
 	add_child(bay)
 	black().color = Color(0, 0, 0, 0.55)
 	art(self, "res://assets/ui/logo.png", Rect2(70, 2, 180, 81))
-	title(self, "KONIEC ETAPU 2" if Game.day() else "KONIEC DEMA", Rect2(0, 84, 320, 24), 20, RED, HORIZONTAL_ALIGNMENT_CENTER)
-	label(self, Story.THE_END_DAY if Game.day() else Story.THE_END, Rect2(0, 109, 320, 16), CREAM, HORIZONTAL_ALIGNMENT_CENTER, 13)
+	title(self, "KONIEC DEMA", Rect2(0, 84, 320, 24), 20, RED, HORIZONTAL_ALIGNMENT_CENTER)
+	label(self, Story.THE_END, Rect2(0, 109, 320, 16), CREAM, HORIZONTAL_ALIGNMENT_CENTER, 13)
 	var box := panel(Rect2(62, 132, 196, 88))
 	var t := int(Game.played)
 	for row: Array in [[0, "Czas", "%d:%02d:%02d" % [t / 3600, t / 60 % 60, t % 60]], [1, "Odkryte miejsca", "%d z %d" % [Game.places_found(), Story.PLACES.size()]],
-			[2, "Zabrane rzeczy", "%d z %d" % Story.found_by_day()] if Game.day() else [2, "Pokonane zombie", str(Game.kills())], [3, "Dokumenty", str(Game.docs.size()) if Game.day() else "%d z %d" % [Game.docs.size(), Story.DOCS.size()]]]:
+			[2, "Pokonane zombie", str(Game.kills())], [3, "Dokumenty", "%d z %d" % [Game.docs.size(), Story.DOCS.size()]]]:
 		title(box, row[1], Rect2(16, 8 + row[0] * 17, 120, 18), 13, CREAM)
 		title(box, row[2], Rect2(80, 8 + row[0] * 17, 100, 18), 13, GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
 	await wait(1.5)

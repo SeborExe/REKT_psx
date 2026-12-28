@@ -18,6 +18,7 @@ var world: World
 var ui: Ui
 var console: Console
 var hole: Hole  # drugi etap
+var night: Night  # i trzeci
 
 var _view: SubViewport
 var _screen: TextureRect
@@ -60,6 +61,7 @@ func _ready() -> void:
 	ui = Ui.new()
 	layer.add_child(ui)
 	hole = Hole.new(self)
+	night = Night.new(self)
 	console = Console.new(self)
 	add_child(console)
 	ui.console = console
@@ -150,7 +152,7 @@ func _title() -> bool:
 	var harbour := Harbour.new()
 	ui.add_child(harbour)
 	ui.art(ui, "res://assets/ui/logo.png", Rect2(6, 5, 200, 90))
-	ui.label(ui, "etap 2 (3.2)", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
+	ui.label(ui, "etap 3 (3.3)", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
 	ui.label(ui, "Strzałki: wybór     {ok}: zatwierdź", Rect2(16, 224, 200, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_LEFT, 10)
 	fade(1.0, 1.5)
 	var fresh := true
@@ -277,16 +279,12 @@ func _play() -> void:
 	for room: String in Story.ROOMS:
 		for spot: Dictionary in Story.ROOMS[room]["spots"]:
 			_add_spot(spot, World.in_room(room, spot["at"]), room)
-		var i := 0
-		for z: Dictionary in Story.ROOMS[room].get("zombies", []) if not Game.day() else []:
-			_add_enemy(z.get("kind", "zombie"), "%s_%d" % [room, i], World.in_room(room, z["at"]), z["yaw"], z["mode"], z.get("model", 0))
-			i += 1
 	if not Game.flags.get("church_key", false):  # potem wstają i idą do kościoła
 		world.add_corpse("dockworker", "sit", World.px(Vector2(566, 648.6)), 0.0)
 		if not Game.day():
 			world.add_corpse("townsman", "lie", World.px(Vector2(757.75, 538)), 180.0)
 	_repaint()
-	if not Game.day():
+	if Night.begun():
 		_add_enemies()
 	if fresh:
 		var at := World.px(Story.START)
@@ -308,12 +306,12 @@ func _play() -> void:
 		_atmosphere()
 		_voices()
 		await hole.watch()
+		if _leave == "":
+			await night.watch()
 		if _leave != "":
 			break
 		if not _busy and not Game.day():
-			if not Game.flags.get("awake", false) and _sees_feeding():
-				await _meet_zombie()
-			elif _butcher_waits():
+			if _butcher_waits():
 				await _butcher_breaks_in()
 			elif _new_monster():
 				await _meet_monster(_new_monster())
@@ -326,22 +324,43 @@ func _play() -> void:
 	_drop_world()
 
 
-## Wszyscy, którzy po zmroku chodzą po miasteczku.
+## Po pierwszym spotkaniu zombie są już wszędzie: na ulicach i w domach. Woła to scenka z psem.
+func populate() -> void:
+	_add_enemies()
+	world.remove_spot("letter_wait")  # dopiero teraz na biurku brata leży list
+	for spot: Dictionary in Story.ROOMS["pokoj"]["spots"]:
+		if spot["id"] == "letter":
+			_add_spot(spot, World.in_room("pokoj", spot["at"]), "pokoj")
+
+
+## Wszyscy, którzy po zmroku chodzą po miasteczku i po domach. Ten od psa wraca tu tylko po wczytaniu gry.
 func _add_enemies() -> void:
+	if not world.enemies.any(func(e: Enemy) -> bool: return e.id == Night.ID):
+		_add_enemy("zombie", Night.ID, World.px(Night.KNEELS), 180.0, "feed", 1)
+	for room: String in Story.ROOMS:
+		var n := 0
+		for z: Dictionary in Story.ROOMS[room].get("zombies", []):
+			_add_enemy(z.get("kind", "zombie"), "%s_%d" % [room, n], World.in_room(room, z["at"]), z["yaw"], z["mode"], z.get("model", 0))
+			n += 1
 	if Game.flags.get("backroom", false):
 		_add_enemy("butcher", "rzeznik", World.in_room("sklep", BACKROOM), 90.0, "still")
 	if Game.flags.get("window", false):
 		_add_enemy("zombie", "burmistrz_9", World.in_room("burmistrz", Vector2(2.7, -2.75)), 180.0, "wander", 2)
 	for i in Story.ZOMBIES.size():
-		var feeding: bool = i == 0 and not Game.flags.get("awake", false)
-		var z := _add_enemy("zombie", str(i), World.px(Story.ZOMBIES[i]), -89.0 if i == 0 else randf_range(-180, 180), "feed" if feeding else "wander", i % 3)
-		if feeding and z:
-			z.wakes = 0.0  # ten czeka na swoją scenkę
-	for m: Dictionary in Story.MONSTERS:
-		_add_enemy(m["kind"], m["id"], World.px(m["px"]), m["yaw"], m["mode"])
+		if i == 0 and Game.flags.get("church_key", false):  # w altance żeruje już ktoś większy
+			continue
+		_add_enemy("zombie", str(i), World.px(Story.ZOMBIES[i]), -89.0 if i == 0 else randf_range(-180, 180), "feed" if i == 0 else "wander", i % 3)
+	if Game.flags.get("letter", false):
+		_add_monsters()
 	for event: String in Story.LATE:
 		if Game.flags.get(event, false):
 			_add_late(event)
+
+
+## Inne potwory wychodzą dopiero wtedy, gdy Marek przeczyta list brata. Pierwsza noc należy do zombie.
+func _add_monsters() -> void:
+	for m: Dictionary in Story.MONSTERS:
+		_add_enemy(m["kind"], m["id"], World.px(m["px"]), m["yaw"], m["mode"])
 
 
 func _add_spot(spot: Dictionary, at: Vector2, room := "") -> void:
@@ -365,21 +384,28 @@ func _repaint() -> void:
 	for f: String in CHANGES:
 		if Game.flags.get(f, false):
 			world.changed.merge(CHANGES[f])
-	if Game.day():
+	var woken: bool = not Game.day() or Game.flags.get("woke", false)  # Marek leżał kilka godzin i za oknami jest już noc
+	world.late = woken
+	world.hearth = 0
+	if woken and not Game.flags.get("hand", false):  # kominek zgasł, a dom zmieni się dopiero, gdy Marek znajdzie wskazówkę
+		world.hearth = World.OUT
+		_paint(["_noc"])
+	elif Game.day():
 		var endings := ["_dzien"]
-		if Game.flags.get("woke", false):  # Marek leżał kilka godzin i za oknami jest już noc
-			endings = ["_noc", "_dzien"]
-			world.hearth = World.OUT
-			world.late = true
-		elif Game.flags.get("notes", false):  # ogień gaśnie, gdy bohater jest na piętrze, i wtedy otwiera się dziura
+		if Game.flags.get("notes", false):  # ogień gaśnie, gdy bohater jest na piętrze, i wtedy otwiera się dziura
 			endings = ["_dziura", "_zgasl", "_dzien"]
 			world.hearth = World.HOLE
-		world.relight()
-		for cam_name: String in World.data()["cameras"]:
-			for ending: String in endings:
-				if ResourceLoader.exists(World.BG_PATH % (cam_name + ending)):
-					world.changed[cam_name] = cam_name + ending
-					break
+		_paint(endings)
+	world.relight()
+
+
+## Dla każdego ujęcia bierze pierwszą z wersji, która istnieje.
+func _paint(endings: Array) -> void:
+	for cam_name: String in World.data()["cameras"]:
+		for ending: String in endings:
+			if ResourceLoader.exists(World.BG_PATH % (cam_name + ending)):
+				world.changed[cam_name] = cam_name + ending
+				break
 
 
 ## Pokonani nie wracają, więc zamiast nich wynikiem jest null.
@@ -434,13 +460,6 @@ func _voices() -> void:
 			return
 
 
-func _sees_feeding() -> bool:
-	for z in world.enemies:
-		if z.id == "0" and z.state == Zombie.State.FEEDING:
-			return z.global_position.distance_to(world.player.global_position) < 5.0
-	return false
-
-
 func _drop_world() -> void:
 	if world:
 		world.queue_free()
@@ -459,28 +478,6 @@ func _thaw() -> void:
 	await get_tree().physics_frame
 	if world:
 		world.process_mode = Node.PROCESS_MODE_INHERIT
-
-
-## Pierwsze spotkanie: cięcie na zbliżenie, zombie powoli odwraca głowę.
-func _meet_zombie() -> void:
-	_busy = true
-	var z: Enemy = world.enemies.filter(func(o: Enemy) -> bool: return o.id == "0")[0]
-	_scene("altanka_zblizenie")
-	for i in 3:
-		Sfx.play("bite", -4.0, randf_range(0.8, 1.0))
-		await ui.wait(0.45)
-	z.play("turn_head", 1.0, 0.2)
-	await ui.wait(1.3)
-	Sfx.play("sting", -2.0)
-	await ui.wait(1.7)
-	Sfx.play("zombie_idle1")
-	_free_camera()
-	z.rise()
-	z.wakes = 3.2
-	Game.flags["awake"] = true
-	await ui.wait(1.0)
-	world.player.state = Player.State.FREE
-	_busy = false
 
 
 ## Potwór nowego rodzaju, który żeruje w pobliżu i nikt go jeszcze nie widział.
@@ -648,11 +645,9 @@ func _butcher_breaks_in() -> void:
 func _window_breaks() -> void:
 	world.remove_figure("dockworker")
 	world.remove_figure("townsman")
-	if not Game.flags.get("awake", false):  # kto ominął zombie w altance, ten już go nie spotka, bo znalazł go wieprz
-		Game.flags["awake"] = true
-		for z in world.enemies.filter(func(o: Enemy) -> bool: return o.id == "0"):
-			z.perish()
-			z.visible = false
+	for z in world.enemies.filter(func(o: Enemy) -> bool: return o.id == "0" and not o.dead()):  # kto ominął zombie w altance, ten już go nie spotka, bo znalazł go wieprz
+		z.perish()
+		z.visible = false
 	_add_late("church_key")
 	var at := World.in_room("burmistrz", Vector2(2.7, -2.75))
 	var z := world.add_enemy("zombie", "burmistrz_9", at, 180.0, "feed", 2)
@@ -857,7 +852,7 @@ func _on_interact(spot: Dictionary) -> void:
 		await _item(spot)
 	elif spot.has("camera"):
 		await _close_look(spot)
-	elif spot.has("hearth") and Game.flags.get("cold", false):
+	elif spot.has("hearth") and Game.day() and Game.flags.get("cold", false):
 		await hole.offer()
 	elif Game.day() and id in Story.BOARDED:
 		await _boards(id)
@@ -869,6 +864,8 @@ func _on_interact(spot: Dictionary) -> void:
 		if id == "radio" and Story.look_now(id) != id:
 			Sfx.play(Story.look_now(id), -4.0)
 		await ui.say(Story.look(id))
+		if id == "dog":
+			Game.flags["dog"] = true
 		if Story.PUZZLES.has(id):
 			_mark(id, "puzzle")
 		elif spot.get("sound", false) and spot.has("place") and spot.get("mark", true):
@@ -988,6 +985,7 @@ func _document(spot: Dictionary) -> void:
 		Sfx.play("pickup")
 		ui.toast(Ui.ITEMS["pen"]["name"])
 	if id == "letter":
+		_add_monsters()
 		_add_late("letter")
 		await ui.say(Story.LOOK["letter_take"])
 	if gift != "":

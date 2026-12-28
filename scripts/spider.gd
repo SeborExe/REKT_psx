@@ -17,9 +17,9 @@ const SPIT_AT := 0.42       # w tej chwili animacji
 const BITE_START := 1.55
 const BITE_RANGE := 1.2
 const BITE_AT := 0.28
-const BITE_DAMAGE := 10
+const BITE_DAMAGE := 8
 const VENOM := 0.6         # szansa, że ugryzienie zatruje
-const LEAP_DAMAGE := 8
+const LEAP_DAMAGE := 7
 const GRAVITY := 11.0
 
 var state := State.ROAM

@@ -9,9 +9,11 @@ const KINDS := {"zombie": "zombie", "z": "zombie", "wieprz": "pig", "swinia": "p
 const THINGS := {"noz": "knife", "rura": "pipe", "siekiera": "axe", "mysliwska": "rifle", "rewolwer": "revolver", "strzelba": "shotgun", "dwururka": "shotgun", "naboje": "ammo", "srut": "shells", "kule": "slugs", "bandaz": "bandage", "lekarstwo": "medicine", "lek": "medicine", "antidotum": "antidote", "plecak": "backpack", "butelka": "bottle", "whisky": "bottle", "alkohol": "bottle", "koktajl": "molotov", "molotow": "molotov", "pioro": "pen", "lom": "crowbar",
 	"klucz_sklep": "shop_key", "klucz_stodola": "barn_key", "wskazowka": "clock_hand", "klucz_kosciol": "church_key", "medalion": "medal"}
 const AMOUNTS := {"ammo": 24, "shells": 12, "slugs": 9, "bandage": 3, "medicine": 2, "antidote": 2, "bottle": 2, "molotov": 3, "pen": 3}
-## Etapy: miejsce startu, co już załatwione i co jest w kieszeniach. Te z flagą "day" dzieją się przed zmrokiem, reszta to noc z dawnego demo.
+## Etapy: miejsce startu, co już załatwione i co jest w kieszeniach. Te z flagą "day" dzieją się przed zmrokiem, "noc" i "pies" to początek pierwszej nocy, a reszta jest po walce przy psie.
 const BEFORE_HOLE := ["day", "crowbar", "hut_knife", "hut_bed", "sailor", "house5", "notes"]
 const BEFORE_ITEMS := {"knife": 1, "revolver": 1, "ammo": 6, "crowbar": 1, "bottle": 2}
+const WOKEN := ["woke", "crowbar", "hut_knife", "hut_bed", "sailor", "house5", "notes", "cold", "hole", "cave_bottle", "chase", "met_pig"]
+const AT_NIGHT := ["woke", "met_zombie", "dead_pies", "alone"]
 const STAGES := {
 	"start": {"room": "", "at": Story.START, "yaw": PI / 2.0, "flags": ["day"], "items": {}},
 	"dom5": {"room": "dom", "flags": ["day", "crowbar", "hut_knife", "hut_bed", "sailor", "house5"], "items": {"knife": 1, "revolver": 1, "ammo": 6, "crowbar": 1, "bottle": 1}},
@@ -20,19 +22,21 @@ const STAGES := {
 	"jaskinia": {"room": "jaskinia", "flags": BEFORE_HOLE + ["cold", "hole"], "items": BEFORE_ITEMS},
 	"butelka": {"room": "jaskinia", "at": Vector2(7.4, -4.6), "yaw": PI / 2.0, "flags": BEFORE_HOLE + ["cold", "hole"], "items": BEFORE_ITEMS},
 	"ucieczka": {"room": "jaskinia", "at": Hole.ESCAPE, "yaw": -PI / 2.0, "flags": BEFORE_HOLE + ["cold", "hole", "cave_bottle", "chase", "met_pig"], "items": BEFORE_ITEMS},
-	"port": {"room": "", "at": Story.START, "yaw": PI / 2.0, "flags": [], "items": {}},
-	"dom": {"room": "", "at": Vector2(636, 688), "yaw": 0.0, "flags": ["awake"], "items": {"revolver": 1, "ammo": 14, "crowbar": 1}},
-	"sklep": {"room": "sklep", "flags": ["awake", "letter", "suitcases", "pipe", "open_shop"], "items": {"revolver": 1, "ammo": 14, "pipe": 1, "crowbar": 1, "bandage": 1}},
-	"burmistrz": {"room": "burmistrz", "flags": ["awake", "letter", "suitcases", "pipe", "open_shop", "shotgun", "hand", "shop_crate", "shop_meat", "open_barn13", "axe"], "items": {"revolver": 1, "ammo": 14, "pipe": 1, "crowbar": 1, "bandage": 2, "shotgun": 1, "shells": 10, "axe": 1, "clock_hand": 1}},
-	"kosciol": {"room": "", "at": Vector2(564, 477), "yaw": PI / 2.0, "flags": ["awake", "letter", "suitcases", "pipe", "open_shop", "shotgun", "hand", "shop_crate", "shop_meat", "open_barn13", "axe", "rifle", "clock_hand_in", "clock_open", "church_key", "window"], "items": {"revolver": 1, "ammo": 14, "pipe": 1, "crowbar": 1, "bandage": 2, "shotgun": 1, "shells": 12, "axe": 1, "rifle": 1, "slugs": 6, "church_key": 1, "backpack": 1}},
-	"podziemia": {"room": "podziemia", "flags": ["awake", "letter", "suitcases", "pipe", "open_shop", "shotgun", "hand", "backroom", "met_butcher", "dead_rzeznik", "shop_crate", "shop_meat", "open_barn13", "axe", "rifle", "clock_hand_in", "clock_open", "church_key", "window", "open_church", "congregation", "slab_moved", "slab"], "items": {"revolver": 1, "ammo": 14, "pipe": 1, "crowbar": 1, "bandage": 2, "shotgun": 1, "shells": 12, "axe": 1, "rifle": 1, "slugs": 6, "backpack": 1}},
+	"noc": {"room": "dom", "at": Vector2(0.15, -1.5), "yaw": 0.0, "flags": WOKEN, "items": BEFORE_ITEMS},
+	"pies": {"room": "", "at": Vector2(637, 693.5), "yaw": PI, "flags": WOKEN, "items": BEFORE_ITEMS},
+	"port": {"room": "", "at": Story.START, "yaw": PI / 2.0, "flags": AT_NIGHT, "items": {}},
+	"dom": {"room": "", "at": Vector2(636, 688), "yaw": 0.0, "flags": AT_NIGHT, "items": {"revolver": 1, "ammo": 10, "crowbar": 1}},
+	"sklep": {"room": "sklep", "flags": AT_NIGHT + ["letter", "suitcases", "pipe", "open_shop"], "items": {"revolver": 1, "ammo": 10, "pipe": 1, "crowbar": 1, "bandage": 1}},
+	"burmistrz": {"room": "burmistrz", "flags": AT_NIGHT + ["letter", "suitcases", "pipe", "open_shop", "shotgun", "hand", "shop_crate", "shop_meat", "open_barn13", "axe"], "items": {"revolver": 1, "ammo": 10, "pipe": 1, "crowbar": 1, "bandage": 2, "shotgun": 1, "shells": 4, "axe": 1, "clock_hand": 1}},
+	"kosciol": {"room": "", "at": Vector2(564, 477), "yaw": PI / 2.0, "flags": AT_NIGHT + ["letter", "suitcases", "pipe", "open_shop", "shotgun", "hand", "shop_crate", "shop_meat", "open_barn13", "axe", "rifle", "clock_hand_in", "clock_open", "church_key", "window"], "items": {"revolver": 1, "ammo": 10, "pipe": 1, "crowbar": 1, "bandage": 2, "shotgun": 1, "shells": 4, "axe": 1, "rifle": 1, "slugs": 2, "church_key": 1, "backpack": 1}},
+	"podziemia": {"room": "podziemia", "flags": AT_NIGHT + ["letter", "suitcases", "pipe", "open_shop", "shotgun", "hand", "backroom", "met_butcher", "dead_rzeznik", "shop_crate", "shop_meat", "open_barn13", "axe", "rifle", "clock_hand_in", "clock_open", "church_key", "window", "open_church", "congregation", "slab_moved", "slab"], "items": {"revolver": 1, "ammo": 10, "pipe": 1, "crowbar": 1, "bandage": 2, "shotgun": 1, "shells": 4, "axe": 1, "rifle": 1, "slugs": 2, "backpack": 1}},
 }
 
 ## Pierwsze spotkania: like to etap, z którego bierze się reszta, plus: co jeszcze już się stało, gives: co jeszcze jest w kieszeniach.
 const MEETINGS := {
-	"zombie": {"like": "port", "at": Vector2(700, 552), "yaw": PI / 2.0},
+	"zombie": {"like": "pies"},
 	"spider": {"like": "dom", "room": "dom", "at": Vector2(3.2, -2.35), "yaw": -PI / 2.0, "plus": ["letter", "attic_window"], "gives": {"antidote": 1}},
-	"butcher": {"like": "sklep", "room": "sklep", "at": Vector2(-1.4, -0.2), "yaw": -PI / 2.0, "plus": ["shotgun", "hand"], "gives": {"shotgun": 1, "shells": 8, "clock_hand": 1}},
+	"butcher": {"like": "sklep", "room": "sklep", "at": Vector2(-1.4, -0.2), "yaw": -PI / 2.0, "plus": ["shotgun", "hand"], "gives": {"shotgun": 1, "shells": 4, "clock_hand": 1}},
 	"meat": {"like": "burmistrz", "room": "", "at": Vector2(655, 715), "yaw": PI, "plus": ["backroom", "dead_rzeznik"]},
 	"pig": {"like": "kosciol", "at": Vector2(700, 552), "yaw": PI / 2.0},
 	"mute": {"like": "kosciol", "room": "willa"},

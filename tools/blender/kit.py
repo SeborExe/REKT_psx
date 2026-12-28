@@ -563,6 +563,8 @@ class Face:
     def window(self, u, z, w=0.85, h=1.25, lit=False, shutters=None, boarded=False, frame=None, arch=False):
         if DAY and z < 2 and not lit and not boarded:
             nailed(self, u, z, w, h, .7)
+        elif z < 2 and not lit and not boarded:
+            torn(self, u, z, w, h, .7)
         fr = frame or flat((0.16, 0.15, 0.13), 0.7)
         a, b, t = u - w / 2, u + w / 2, 0.07
         self.box(a, b, -0.05, 0.015, z, z + h, glow(lit if isinstance(lit, tuple) else (1.0, 0.5, 0.16), 1.6) if lit else glass())
@@ -889,12 +891,15 @@ def tuft(x, y, z=0.0, s=1.0, kind="grass", seed=0):
     put(shared(kind + str(k), make, _rough_bush if kind == "bush" else None), x, y, z, seed * 1.7, s)
 
 
-def hedge(a, b, h=1.0):
+def hedge(a, b, h=1.0, skip=None):
+    """skip(x, y): miejsca, w których krzak ma nie wyrosnąć. Losowanie i tak przechodzi przez wszystkie, więc reszta wygląda tak samo."""
     a, b = Vector((*a, 0)), Vector((*b, 0))
     n = max(1, round((b - a).length / .5))
     for i in range(n + 1):
         p = a.lerp(b, i / n)
-        tuft(p.x + R.uniform(-.05, .05), p.y + R.uniform(-.05, .05), -.05, h * R.uniform(.92, 1.12), "bush", R.randrange(99))
+        at = (p.x + R.uniform(-.05, .05), p.y + R.uniform(-.05, .05), -.05, h * R.uniform(.92, 1.12), "bush", R.randrange(99))
+        if not (skip and skip(p.x, p.y)):
+            tuft(*at)
 
 
 def low_wall(a, b, h=.62):
@@ -966,6 +971,45 @@ def nailed(f, u, z, w, h, chance=1.0, heavy=False):
     if heavy:  # jedna na skos, przybita w pośpiechu
         s = rr.choice((-1, 1))
         beam(f.p(u - s * w * .55, .245, z + h * .16), f.p(u + s * w * .55, .245, z + h * .84), .035, wood[2], .17)
+
+
+def torn(f, u, z, w, h, chance=1.0, heavy=False):
+    """To samo okno albo drzwi po zmroku: deski zerwano. Przy framudze wiszą ułamki, a reszta leży na ziemi."""
+    rr = random.Random(round(u * 100) * 7 + round(f.c * 100) * 13 + round(z * 100))
+    if rr.random() > chance:
+        return
+    wood = [planks(c, .2, "x") for c in ((0.19, 0.135, 0.085), (0.145, 0.105, 0.070), (0.215, 0.165, 0.115))]
+    raw, side = timber((0.36, 0.26, 0.16), "x"), .20 if heavy else .13
+    n = max(3, round(h / .36))
+    for i in range(n):
+        if rr.random() < (.35 if heavy else .55):
+            continue
+        s, k, wide = rr.choice((-1, 1)), z + (i + .5) * h / n + rr.uniform(-.05, .05), rr.uniform(.15, .20)
+        off, drop, long_ = .20 if heavy else .10, rr.uniform(-.05, .30), rr.uniform(.16, .30 if heavy else .24) * w
+        a, b = (u + s * (w / 2 + side), k), (u + s * (w / 2 - long_), k - drop * w)
+        beam(f.p(a[0], off, a[1]), f.p(b[0], off + rr.uniform(.0, .12), b[1]), .035, rr.choice(wood), wide)
+        for d in (-.05, .0, .045):  # postrzępiony koniec
+            e = rr.uniform(.05, .14)
+            beam(f.p(b[0] + s * .02, off + .03, b[1] + d), f.p(b[0] - s * e, off + .05, b[1] + d - e * .3), .022, raw, .035)
+        for d in (-.04, .04):
+            box(f.p(a[0] - s * .07, off + .025, a[1] + d), (.022, .022, .022), IRON())
+    for i in range(rr.randint(4, 6) if heavy else rr.randint(0, 2)):  # na ziemi
+        l, far, turn = rr.uniform(.5, 1.0) * (w + .3), rr.uniform(.45, 1.9 if heavy else .75), rr.uniform(0, 180)
+        c = f.p(u + rr.uniform(-.75, .75) * (w if heavy else .6), far, .012 + .03 * i)
+        box(c, (l, rr.uniform(.15, .20), .032), rr.choice(wood), turn, rr.uniform(-2, 2), rr.uniform(-1, 3))
+        if rr.random() < .6:
+            a = math.radians(turn)
+            box((c[0] + l * .42 * math.cos(a), c[1] + l * .42 * math.sin(a), c[2] + .034), (.014, .014, .05), IRON())
+
+
+def ajar(f, u, w, h, mat, turn=38):
+    """Drzwi, które już nikogo nie zatrzymają: jedno skrzydło uchylone, a za nim ciemność."""
+    f.box(u, u + w / 2 - .01, .022, .030, .12, h - .02, flat((0.0015, 0.0015, 0.002), .95, .0, .0))
+    c, s = math.cos(math.radians(turn)) * (w / 2 - .02), math.sin(math.radians(turn)) * (w / 2 - .02)
+    a, b, t = (u + w / 2 - .01, .05), (u + w / 2 - .01 - c, .05 + s), .045
+    v = [f.p(q[0] + e * s / w * 2 * t, q[1] + e * c / w * 2 * t, z) for z in (.13, h - .03) for q, e in ((a, 0), (b, 0), (b, 1), (a, 1))]
+    mesh(v, BOX_F, mat, "door")
+    f.box(u - .035, u + .012, .02, .05, .12, h - .02, mat)
 
 
 def beamwork(f, a, b, z0, z1):

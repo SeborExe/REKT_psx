@@ -5,6 +5,7 @@ Fontanna na placu to środek świata, a jeden piksel to 16 cm. Wszystko, po czym
 leży na wysokości 0. Renderowaniem i eksportem zajmuje się render.py.
 """
 import math
+import os
 
 import bpy
 import numpy as np
@@ -84,6 +85,16 @@ ISLAND = (300, 690, 372, 806)
 STARTS = [(500, 640), (330, 700)]  # miasteczko i wyspa
 WALK["wyspa"] = ISLAND
 WALK["wyspa_brzeg"] = (366, 738, 412, 758)
+# Zadaszenie dobudowano, gdy reszta miasteczka była już gotowa. Losowe rozmieszczenie roślin i śmieci go nie zna,
+# dlatego drzewa, żywopłoty i trawa rosną tam, gdzie rosły, a tylko to, co wchodziło w zadaszenie, znika.
+SHELTER = (675, 552, 697, 594)
+WALK["zadaszenie"] = SHELTER
+OLD_WALK = {k: q for k, q in WALK.items() if k != "zadaszenie"}
+
+
+def in_shelter(x, y, m=0.0):
+    a, b, c, d = rc(*SHELTER)
+    return a - m < x < c + m and b - m < y < d + m
 
 
 def ground_strip(name, mat, z=0.0, grow=1.0):
@@ -207,6 +218,7 @@ def streets():
     piers["poklad"] = (piers["molo"][2], *piers["poklad"][1:])  # molo i pokład chaty zachodzą na siebie
     for i, q in enumerate(piers.values()):
         deck(q, 31 + i)
+    ground_strip("zadaszenie", dirt)
     side = rc(505, 607, 541, 613)  # wąski pomost do cumowania łodzi, na północ od chaty
     deck(side, 40, False)
     old = kit.old_deck((0.095, 0.074, 0.054))
@@ -462,7 +474,154 @@ def gazebo():
     rod((m, cy, 2.55), (m, cy, top - .1), .01, IRON())
 
 
-# ---------------------------------------------------------------- 17 lokacji ---
+def shelter():
+    """Zadaszenie przy ósemce, na mapie trójkątny dach od wschodu: drewutnia i warsztat pod jednym spadem, otwarte na plac.
+
+    W nocy leży tu martwy pies, przy którym Marek spotyka pierwszego zombie."""
+    x0, y0, x1, y1 = rc(*BUILDINGS["8"])[2], Y(588), X(698), Y(549)  # od ściany domu na wschód
+    top, low, rr = 3.05, 2.28, random.Random(41)
+    post, along = kit.timber((0.145, 0.095, 0.056), "z"), kit.timber((0.135, 0.088, 0.052), "y")
+    grey, dark = planks((0.155, 0.118, 0.080), .19, "z"), planks((0.095, 0.062, 0.040), .17, "y")
+    slope = lambda x: top + (low - top) * (x - x0) / (x1 - x0)
+    # słupy z zastrzałami, oczepy, krokwie
+    ys = [y0 + .12 + (y1 - y0 - .24) * i / 3 for i in range(4)]
+    for i, y in enumerate(ys):
+        bx(x1 - .26, y - .15, -.1, x1 + .04, y + .15, .10, stone((0.22, 0.215, 0.20), .8, False))
+        beam((x1 - .11, y, .1), (x1 - .11 + rr.uniform(-.02, .02), y, low - .20), .15, post); cc(x1 - .11, y, .15)
+        for s in (-1, 1):
+            if 0 <= i + s < 4:
+                beam((x1 - .11, y, low - .78), (x1 - .11, y + s * .56, low - .20), .08, post)
+    beam((x1 - .11, y0 - .10, low - .12), (x1 - .11, y1 + .10, low - .12), .15, along)
+    beam((x0 + .08, y0 - .10, top - .16), (x0 + .08, y1 + .10, top - .16), .15, along)
+    n = 8
+    for i in range(n + 1):
+        y = y0 + .06 + (y1 - y0 - .12) * i / n
+        beam((x0 + .02, y, slope(x0) - .04), (x1 + .38, y, slope(x1 + .38) - .04), .09, kit.timber((0.12, 0.08, 0.048), "x"), .13)
+    # dach: deski, a na nich gont; przy okapie kilka gontów brakuje
+    a, b, c, d = x0, y0 - .28, x1 + .45, y1 + .28
+    for o, t, m in ((.02, .05, dark), (.05, .10, WOODROOF("y"))):
+        v = [(a, b, slope(a) + o), (c, b, slope(c) + o), (c, d, slope(c) + o), (a, d, slope(a) + o)]
+        mesh(v + [(x, y, z + t - o) for x, y, z in v], kit.BOX_F, m, "roof")
+        c -= .04
+    # ściana od północy: pionowe deski, niektóre krótsze albo z wyrwą
+    x = x0 + .04
+    while x < x1 - .1:
+        w = rr.uniform(.15, .22)
+        h = slope(x) - .12 - (rr.uniform(.2, .7) if rr.random() < .16 else 0)
+        box((x + w / 2, y1 - .06, .02), (w - .014, .03, h), grey, 0, rr.uniform(-.7, .7))
+        x += w
+    for z in (.5, 1.7):
+        beam((x0, y1 - .10, z), (x1 - .1, y1 - .10, z), .07, kit.timber((0.13, 0.085, 0.05), "x"))
+    cr(x0, y1 - .16, x1, y1 + .1)
+    # od wschodu niska ścianka z desek
+    for i, y in enumerate(ys[:-1]):
+        for k in range(4):
+            if (i, k) != (0, 3):
+                beam((x1 - .10, y + .06, .16 + k * .24 + rr.uniform(-.02, .02)), (x1 - .10, ys[i + 1] - .06, .16 + k * .24 + rr.uniform(-.02, .02)), .035, planks((0.15, 0.112, 0.074), .2, "y"), .20)
+    cr(x1 - .2, y0, x1, y1)
+    # drewno na opał ułożone pod ścianą domu
+    bark_, cut, wa, wb = flat((0.075, 0.052, 0.036), .95, 1.0), flat((0.30, 0.215, 0.13), .85, .5), y0 + 1.75, y1 - 1.0
+    for row in range(7):
+        y, z = wa + .08 * (row % 2) + rr.uniform(0, .05), .09 + row * .148
+        while y < wb - (0 if row < 5 else rr.uniform(.6, 1.6)):
+            r, l = rr.uniform(.068, .086), rr.uniform(.44, .54)
+            lathe((x0 + .05, y, z), [(r, 0), (r, l)], bark_, 8, (1, 0, 0)); lathe((x0 + .05 + l, y, z), [(r, 0), (r * .92, .008), (0, .009)], cut, 8, (1, 0, 0))
+            y += r * 2 + .006
+    for y in (wa - .12, wb + .10):
+        beam((x0 + .30, y, 0), (x0 + .30, y, 1.25), .07, post)
+    cr(x0, wa - .1, x0 + .62, wb + .1)
+    # pieniek z drzazgami
+    lathe((x0 + .55, y0 + .95, 0), [(.24, 0), (.21, .08), (.20, .42)], bark_, 14); lathe((x0 + .55, y0 + .95, .42), [(.20, 0), (.19, .012), (0, .013)], cut, 14); cc(x0 + .55, y0 + .95, .25)
+    for i in range(22):
+        box((x0 + .55 + rr.gauss(0, .42), y0 + .95 + rr.gauss(0, .38), .0), (rr.uniform(.05, .13), rr.uniform(.015, .03), .014), cut, rr.uniform(0, 180))
+    # stół warsztatowy pod północną ścianą, na nim imadło, młotek i puszki
+    tx0, tx1, ty0, ty1 = x0 + 1.55, x1 - .35, y1 - .80, y1 - .18
+    bx(tx0, ty0, .80, tx1, ty1, .87, planks((0.17, 0.12, 0.075), .2, "x")); bx(tx0 + .06, ty0 + .08, .26, tx1 - .06, ty1, .30, planks((0.13, 0.09, 0.06), .2, "x"))
+    for u in (tx0 + .08, tx1 - .08):
+        for w in (ty0 + .08, ty1 - .06):
+            beam((u, w, 0), (u, w, .80), .08, post)
+    cr(tx0, ty0, tx1, ty1)
+    iron = IRON()
+    box((tx0 + .35, ty0 + .12, .87), (.12, .20, .13), iron); box((tx0 + .35, ty0 + .02, .95), (.14, .05, .09), iron); rod((tx0 + .35, ty0 + .02, .97), (tx0 + .35, ty0 - .14, .97), .014, iron); rod((tx0 + .26, ty0 - .13, .97), (tx0 + .44, ty0 - .13, .97), .008, iron)
+    beam((tx1 - .75, ty0 + .22, .89), (tx1 - .42, ty0 + .30, .89), .025, kit.timber((0.22, 0.15, 0.09), "x")); box((tx1 - .41, ty0 + .30, .87), (.05, .13, .045), iron, 14)
+    for u, h, r in ((.16, .15, .055), (.30, .11, .06), (1.3, .16, .05)):
+        lathe((tx1 - u, ty1 - .14, .87), [(r, 0), (r, h), (r * .9, h), (r * .9, h - .01), (0, h - .01)], metal((0.13, 0.10, 0.085), .45), 12)
+    for u, l in ((.9, .5), (1.15, .62), (1.6, .44)):  # narzędzia na ścianie
+        beam((x0 + 1.2 + u, y1 - .12, 1.92), (x0 + 1.2 + u, y1 - .12, 1.92 - l), .025, kit.timber((0.20, 0.14, 0.085), "z")); box((x0 + 1.2 + u, y1 - .13, 1.92 - l - .04), (.15, .03, .06), iron)
+    # latarnia na haku
+    lx, ly = x1 - .55, y0 + 3.3
+    rod((lx, ly, slope(lx) - .1), (lx, ly, 2.06), .008, iron); lamp_head((lx, ly, 1.74), True, WARM, 42, True)
+    if not kit.DAY:
+        dead_dog(X(683.5), Y(566))
+
+
+DOG_TURN = 90
+
+
+def dead_dog(x, y):
+    """Pies z rozszarpanym brzuchem, obroża ma ten sam kolor co smycz przy budzie. Źródło: tools/cache/meshy/pies.glb."""
+    old = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "cache", "meshy", "pies.glb"))
+    dog = next(o for o in set(bpy.data.objects) - old if o.type == "MESH")
+    me = dog.data
+    me.transform(dog.matrix_world)
+    v = np.array([p.co for p in me.vertices])
+    k = .74
+    m = Matrix.Translation((x, y, 0)) @ Matrix.Rotation(math.radians(DOG_TURN), 4, "Z") @ Matrix.Scale(k, 4)
+    me.transform(m @ Matrix.Translation((0, 0, -float(np.percentile(v[:, 2], .5)))))
+    dog.matrix_world = Matrix.Identity(4)
+    dog.name = "pies"
+    nt = me.materials[0].node_tree  # mokra, przygaszona sierść
+    skin = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+    src = skin.inputs["Base Color"].links[0].from_socket
+    dull = nt.nodes.new("ShaderNodeHueSaturation")
+    dull.inputs["Saturation"].default_value, dull.inputs["Value"].default_value = .62, .62
+    nt.links.new(src, dull.inputs["Color"]); nt.links.new(dull.outputs[0], skin.inputs["Base Color"])
+    skin.inputs["Roughness"].default_value = .55
+    # rozdarty brzuch: skóra zapada się do środka i zmienia w mięso o postrzępionym brzegu
+    rr, belly = random.Random(6), Vector((x + .02, y - .10, .15))
+    torn, wet = me.materials.append(flesh()) or len(me.materials) - 1, me.materials.append(flat((0.10, 0.005, 0.005), .12, .5, .6)) or len(me.materials) - 1
+    far = lambda q: math.sqrt(((q.x - belly.x) / 1.55) ** 2 + (q.y - belly.y) ** 2 + (q.z - belly.z) ** 2) + .018 * math.sin(q.x * 71) + .016 * math.sin(q.z * 93 + q.x * 40)
+    for p in me.vertices:
+        t = far(p.co)
+        if t < .125:
+            p.co += Vector((0, .075, -.01)) * (1 - (t / .125) ** 2)
+    for f in me.polygons:
+        t = far(f.center)
+        if t < .112:
+            f.material_index = torn
+        elif t < .150:
+            f.material_index = wet
+    # wnętrzności wywleczone na bruk
+    gut = flat((0.23, 0.050, 0.045), .16, .5, .7)
+    for i, (u, reach) in enumerate(((-.10, .30), (-.02, .42), (.07, .34), (.13, .22))):
+        pts, side = [], rr.uniform(-.08, .08)
+        for j in range(26):
+            t = j / 25
+            pts.append((belly.x + u + side * t + .055 * math.sin(t * 13 + i * 2) * min(1, t * 3), belly.y + .04 - reach * t + .03 * math.cos(t * 17 + i), max(.026 + .010 * (i % 2), belly.z - .03 - .42 * t) + .008 * math.sin(t * 31)))
+        sweep(pts, .040 - .004 * i, .040 - .004 * i, gut, cut=.42)
+    for i in range(9):
+        heap((belly.x + rr.uniform(-.16, .18), belly.y - rr.uniform(.05, .34), .0), rr.uniform(.025, .055), rr.uniform(.025, .05), flesh(), i)
+    # kałuża, rozmazy od ciągnięcia i krople
+    red, dry = flat((0.080, 0.005, 0.005), .10, .15, .5), flat((0.040, 0.005, 0.004), .40, .1, .5)
+
+    def blot(cx, cy, size, seed, mat, z, wide=1.0, turn=0.0):
+        q = random.Random(seed); a, b, c = (q.uniform(0, 6.3) for _ in "abc")
+        n = 40
+        ring = []
+        for i in range(n):
+            t = 2 * math.pi * i / n
+            r = size * (1 + .20 * math.sin(3 * t + a) + .13 * math.sin(5 * t + b) + .07 * math.sin(11 * t + c))
+            u, w = r * math.cos(t) * wide, r * math.sin(t)
+            ring.append((cx + u * math.cos(turn) - w * math.sin(turn), cy + u * math.sin(turn) + w * math.cos(turn), z))
+        mesh([(cx, cy, z)] + ring, [(0, i + 1, (i + 1) % n + 1) for i in range(n)], mat, "krew")
+    blot(x - .02, y - .16, .56, 3, dry, .004, 1.35, .1); blot(x + .04, y - .20, .44, 4, red, .007, 1.4, .15); blot(x + .50, y + .05, .17, 5, red, .007, 1.2)
+    for i in range(5):  # ślad ciągnięcia od placu
+        blot(x + .35 + .05 * i, y - .75 - .55 * i, .13 - .012 * i, 30 + i, dry if i % 2 else red, .005, .8 + rr.random(), 1.45)
+    for i in range(46):
+        g, d = rr.uniform(0, 6.3), .5 + abs(rr.gauss(0, .5))
+        blot(x + d * math.cos(g) * 1.2, y - .12 + d * math.sin(g), rr.uniform(.010, .042), 50 + i, red if i % 3 else dry, .008)
+
 def houses():
     limb = lambda f, a, b, z0, z1: beamwork(f, a, b, z0, z1)
     pl = lambda *c: plaster(c, wear=.62)
@@ -912,10 +1071,10 @@ def greenery(height):
     """Las wokół miasteczka, żywopłoty i trawa przy ścieżkach."""
     kit.R.seed(77)
     r = kit.R
-    clear = [rc(q[0] - 9, q[1] - 9, q[2] + 9, q[3] + 9) for q in list(WALK.values()) + list(BUILDINGS.values()) + [(495, 268, 555, 318), (578, 212, 820, 266)]]
+    clear = [rc(q[0] - 9, q[1] - 9, q[2] + 9, q[3] + 9) for q in list(OLD_WALK.values()) + list(BUILDINGS.values()) + [(495, 268, 555, 318), (578, 212, 820, 266)]]
     hit = lambda x, y, m=0: any(a - m < x < c + m and b - m < y < d + m for a, b, c, d in clear)
     def in_view(x, y):  # żadne drzewo nie może stanąć tuż przed kamerą
-        for (a, b, z), (c, d, _), _f in SHOTS.values():
+        for (a, b, z), (c, d, _), _f in (v for k, v in SHOTS.items() if k not in SHELTER_SHOTS):
             p, q = Vector(P2(a, b)), Vector(P2(c, d))
             t = max(-.15, min(1, (Vector((x, y)) - p).dot(q - p) / (q - p).length_squared))
             if (p.lerp(q, t) - Vector((x, y))).length < 3.8 + 1.5 * max(t, 0):
@@ -936,10 +1095,10 @@ def greenery(height):
         n += 1
     for px, py, h in ((440, 555, 6.5), (478, 560, 6.2), (541, 588, 5.6), (585, 432, 5.8), (585, 480, 6.2), (586, 538, 6.0), (582, 356, 6.2), (535, 330, 6.5), (836, 300, 6.5), (820, 345, 6.0), (826, 375, 6.2), (900, 426, 6.5), (985, 464, 6.0), (1062, 400, 6.4), (1090, 466, 6.2), (488, 985, 7.5), (490, 925, 7.0), (675, 970, 7.0), (655, 865, 6.5), (850, 480 - 40, 6.0)):
         x, y = P2(px, py)
-        if not any(a - .3 < x < c + .3 and b - .3 < y < d + .3 for a, b, c, d in [rc(*q) for q in WALK.values()]):
+        if not any(a - .3 < x < c + .3 and b - .3 < y < d + .3 for a, b, c, d in [rc(*q) for q in OLD_WALK.values()]):
             oak(x, y, h, px, py)
     n = 0
-    walk = [rc(*q) for k, q in WALK.items() if k not in ("molo", "poklad", "pomost", "wyspa", "wyspa_brzeg", "plac")]
+    walk = [rc(*q) for k, q in OLD_WALK.items() if k not in ("molo", "poklad", "pomost", "wyspa", "wyspa_brzeg", "plac")]
     while n < 5200:  # kępy trawy, najgęściej przy brzegach ścieżek
         a, b, c, d = r.choice(walk)
         if r.random() < .5:
@@ -948,7 +1107,10 @@ def greenery(height):
             x, y = r.choice((a - abs(r.gauss(0, .8)), c + abs(r.gauss(0, .8)))), r.uniform(b - 2.5, d + 2.5)
         if height(x, y)[1] < 2.5 or any(e < x < g and f < y < h for e, f, g, h in walk + [rc(*q) for q in BUILDINGS.values()]):
             n += 1; continue
-        tuft(x, y, max(-.05, height(x, y)[0]), r.uniform(.7, 1.5), "grass", r.randrange(99)); n += 1
+        size, kind = r.uniform(.7, 1.5), r.randrange(99)
+        n += 1
+        if not in_shelter(x, y, .15):
+            tuft(x, y, max(-.05, height(x, y)[0]), size, "grass", kind)
     for _ in range(420):  # trawnik w parku i na cmentarzu
         q = rc(604, 380, 706, 490) if _ % 3 else rc(795, 588, 886, 664)
         tuft(r.uniform(q[0], q[2]), r.uniform(q[1], q[3]), -.04, r.uniform(.45, .8), "grass", r.randrange(99))
@@ -972,17 +1134,17 @@ def lights_and_clutter():
     boat(X(476), Y(660), -1.45, 80, 4.6); boat(X(511), Y(688), -1.45, 95, 4.2, (0.16, 0.05, 0.04))
     kit.R.seed(12)
     for i in range(260):
-        q = rc(*kit.R.choice([v for k, v in WALK.items() if k not in ("pomost", "wyspa", "wyspa_brzeg")]))
+        q = rc(*kit.R.choice([v for k, v in OLD_WALK.items() if k not in ("pomost", "wyspa", "wyspa_brzeg")]))
         box((kit.R.uniform(q[0], q[2]), kit.R.uniform(q[1], q[3]), .0), (kit.R.uniform(.05, .2), kit.R.uniform(.04, .15), .012), flat((0.3, 0.27, 0.2)) if i % 3 else planks((0.2, 0.15, 0.1), .2, "x"), kit.R.uniform(0, 180))
 
 
 # --------------------------------------------------- granice terenu do chodzenia ---
-def walk_grid():
+def walk_grid(where=None):
     x0, y0, x1, y1 = X(270), Y(980), X(1180), Y(170)
     nx, ny = int((x1 - x0) / CELL), int((y1 - y0) / CELL)
     gx, gy = np.meshgrid(x0 + (np.arange(nx) + .5) * CELL, y0 + (np.arange(ny) + .5) * CELL)
     m = np.zeros((ny, nx), bool)
-    for q in WALK.values():
+    for q in (where or WALK).values():
         a, b, c, d = rc(*q)
         m |= (gx > a) & (gx < c) & (gy > b) & (gy < d)
     return m, gx, gy, x0, y0
@@ -1016,6 +1178,7 @@ def borders():
     m, gx, gy, x0, y0 = walk_grid()
     ring = binary_dilation(m, iterations=3) & ~m
     COL.extend(("r", *q) for q in runs(ring, x0, y0))
+    m = walk_grid(OLD_WALK)[0]
     hard = np.zeros(m.shape, bool)
     for a, b, c, d in [B(k) for k in BUILDINGS]:
         hard |= (gx > a - .8) & (gx < c + .8) & (gy > b - .8) & (gy < d + .8)
@@ -1035,7 +1198,7 @@ def borders():
         elif qx > 805 or qy < 345:
             rail_fence(a, b)
         elif 594 < qx < 720 and 365 < qy < 600 or 730 < qy < 800:
-            hedge(a, b)
+            hedge(a, b, skip=lambda x, y: in_shelter(x, y, .3))
         elif int(qx / 37) % 3 == 0:
             low_wall(a, b)
         else:
@@ -1064,14 +1227,18 @@ def borders():
                     i += 1
 
 
-FOG = dict(color=(0.030, 0.041, 0.052), start=9.0, density=0.019)
-SKY = (0.024, 0.036, 0.053)
-MOON = dict(color=(0.55, 0.72, 1.0), energy=0.62, spread=3)
+# Wczesna noc po przebudzeniu: mgła z popołudnia została, tylko pociemniała.
+FOG = dict(color=(0.0135, 0.0185, 0.025), start=6.5, density=0.036)
+SKY = (0.013, 0.020, 0.031)
+MOON = dict(color=(0.55, 0.72, 1.0), energy=0.36, spread=6)
 # Późne popołudnie, w które Marek przypływa: gęsta szara mgła, światło bez kierunku, latarnie już zapalone.
 FOG_DAY = dict(color=(0.040, 0.044, 0.046), start=5.5, density=0.050)
 SKY_DAY = (0.070, 0.080, 0.088)
 MOON_DAY = dict(color=(0.88, 0.94, 1.0), energy=0.24, spread=70)
 NAILED = {"9e": ("E", Y(477), 1.5, 2.6), "14": ("W", Y(416), 1.4, 2.4), "17": ("S", X(1107), 1.9, 3.0), "4": ("N", X(587), 1.2, 2.2)}  # drzwi zabite deskami do zmroku: dom, ściana, środek, szerokość, wysokość
+
+
+AJAR = {"9e": OXBLOOD, "17": (0.07, 0.035, 0.025)}
 
 
 def by_day():
@@ -1103,12 +1270,34 @@ def nail_doors():
         beam((x - .14, y - .08 - .01 * (i % 2), z - d), (x + 1.52, y - .08 - .01 * (i % 2), z + d), .035, planks((0.19, 0.135, 0.085), .2, "x"), .19)
 
 
+def break_doors():
+    """Noc: coś zerwało deski, które do zmroku trzymały te drzwi. Dom burmistrza i willa stoją otworem."""
+    for k, (side, u, w, h) in NAILED.items():
+        q = B(k)
+        f = Face(side, {"S": q[1], "N": q[3], "W": q[0], "E": q[2]}[side])
+        kit.torn(f, u, .12, w, h - .2, heavy=True)
+        if k in AJAR:
+            kit.ajar(f, u, w, h, DOOR(AJAR[k]))
+    rr, wd = random.Random(23), planks((0.19, 0.135, 0.085), .2, "x")
+    x, y = P2(569, 748)  # deski z klapy przy wieży i sprzed schodów na zboczu
+    for dx, dy, r in ((1.25, .55, 24), (1.10, -.80, -52), (-1.15, -.35, 81)):
+        box((x + dx, y + dy, .012), (rr.uniform(.8, 1.6), .19, .035), wd, r)
+    x, y = B("14s")[2], Y(474) - .10
+    for a in (.02, 1.36):
+        beam((x + a, y, 0), (x + a + rr.uniform(-.12, .12), y - .08, 1.75), .12, planks((0.13, 0.085, 0.05), .2, "z"))
+    beam((x - .14, y - .10, .40), (x + .42, y - .16, .27), .035, wd, .19); beam((x + 1.52, y - .10, 1.10), (x + 1.02, y - .20, .92), .035, wd, .19)
+    for dx, dy, r in ((.35, -.75, 12), (1.05, -1.20, -31), (.1, -1.5, 63)):
+        box((x + dx, y + dy, .012), (rr.uniform(.7, 1.5), .19, .035), wd, r)
+
+
 def build():
     height = land()
-    streets(); plaza(); park(); gazebo(); houses(); fields(); island(); lights_and_clutter(); borders(); greenery(height)
+    streets(); plaza(); park(); gazebo(); houses(); shelter(); fields(); island(); lights_and_clutter(); borders(); greenery(height)
     print("zatkane szpary:", seal())
     if kit.DAY:
         nail_doors()
+    else:
+        break_doors()
     sun = bpy.data.lights.new("moon", "SUN")
     sun.color, sun.energy, sun.angle = MOON["color"], MOON["energy"], math.radians(MOON["spread"])
     ob = bpy.data.objects.new("moon", sun)
@@ -1145,6 +1334,16 @@ SHOTS = {
     "podjazd": ((1128, 440, 4.8), (1107, 396, .8), 52),
     "altanka_zblizenie": ((774.2, 535.2, .72), (762.4, 543.6, .95), 42),
 }
+# zadaszenie domu nr 8 i scenka z psem, pierwsza noc
+SHELTER_SHOTS = {
+    "zadaszenie": ((690.3, 603.5, 2.45), (683.6, 570, .55), 54),
+    "noc_drzwi": ((645, 676, 1.45), (636, 694, 1.5), 40),
+    "noc_sylwetka": ((672, 690, 1.7), (684, 590, 1.5), 34),
+    "pies": ((694.5, 574, .5), (683, 568, .42), 46),
+    "pies_zblizenie": ((692, 582, .85), (684.6, 572, 1.0), 34),
+    "pies_marek": ((688.5, 577, 1.35), (685.5, 589, 1.5), 36),
+}
+SHOTS.update(SHELTER_SHOTS)
 
 
 def shot(name):
@@ -1154,5 +1353,5 @@ def shot(name):
 
 CAMERAS = {k: shot(k) for k in SHOTS}
 CAMERAS["altanka_zblizenie"]["fill"] = [((20.6, 14.2, 2.6), COLD, 60)]
-CLAIMS = {"piatka": (618, 676, 652, 706)}  # przed tymi drzwiami ma działać właśnie ta kamera, bo z innych ich nie widać: x0, y0, x1, y1 na mapie
-CUTS = ("altanka_zblizenie", "wyspa_krzyz")  # ujęcia tylko do scenek, bez stref
+CLAIMS = {"piatka": (618, 676, 652, 706), "zadaszenie": (675, 552, 697, 595)}  # przed tymi drzwiami ma działać właśnie ta kamera, bo z innych ich nie widać: x0, y0, x1, y1 na mapie
+CUTS = ("altanka_zblizenie", "wyspa_krzyz", "noc_drzwi", "noc_sylwetka", "pies", "pies_zblizenie", "pies_marek")  # ujęcia tylko do scenek, bez stref

@@ -716,13 +716,14 @@ func show_now(a: Actor) -> void:
 	_moonlight(a.material)
 
 
-## Przed zmrokiem mgła jest gęstsza i szara. W pokojach nie ma jej wcale, więc zostaje ta nocna, której z bliska nie widać.
+## Przed zmrokiem mgła jest szara, w nocy prawie czarna, taka sama jak na tłach. W pokojach nie ma jej wcale, więc zostaje ta, której z bliska nie widać.
 func _fog(m: ShaderMaterial) -> void:
-	if Game.day() or _room.has("fog"):
-		var fog: Dictionary = _room["fog"] if _room.has("fog") else data()["day"]["fog"] if _room.is_empty() else {"color": [0.030, 0.041, 0.052], "start": 7.0, "density": 0.022}
-		m.set_shader_parameter("fog_color", vec(fog["color"]))
-		m.set_shader_parameter("fog_start", fog["start"])
-		m.set_shader_parameter("fog_density", fog["density"])
+	var fog: Dictionary = _room.get("fog", {"color": [0.030, 0.041, 0.052], "start": 7.0, "density": 0.022})
+	if _room.is_empty():
+		fog = data()["day"]["fog"] if Game.day() else data()["fog"]
+	m.set_shader_parameter("fog_color", vec(fog["color"]))
+	m.set_shader_parameter("fog_start", fog["start"])
+	m.set_shader_parameter("fog_density", fog["density"])
 
 
 func _moonlight(m: ShaderMaterial) -> void:

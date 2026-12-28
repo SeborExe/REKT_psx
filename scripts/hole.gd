@@ -1,11 +1,10 @@
 class_name Hole
-extends RefCounted
+extends Scenes
 ## Drugi etap: dziura w kominku, jaskinia z żywego mięsa, ucieczka i przebudzenie.
 ## Tu są tylko sceny i to, co je uruchamia. Teksty są w Story, ruchy bohatera w tools/blender/characters.py (scene_anims),
 ## a jaskinia w tools/blender/cave.py. Flagi po kolei: cold (Marek zobaczył dziurę), hole (skoczył), chase (wieprze wyszły ze ściany), woke (ocknął się).
 
 const CAVE := "jaskinia"
-const DIM := {"dom_gardziel": 0.07, "dom_palenisko": 0.12, "dom_podloga": 0.25, "jaskinia_dziura": 0.6, "jaskinia_sciana": 0.25, "jaskinia_krzyk": 0.4, "jaskinia_butelka": 0.5, "jaskinia_rozdarta": 0.5}  # siła latarki w zbliżeniach
 const FRONT := Vector2(-1.12, -1.72)     # tu kuca przed kominkiem
 const MOUTH := Vector2(-0.86, -2.75)     # i tędy wchodzi do dziury
 const BOTTLE := Vector2(9.05, -5.0)
@@ -18,22 +17,9 @@ const PIGS := [
 ]
 const NO_WAY := -7.0                     # kto w pierwszym korytarzu dobiegnie aż tu, ten widzi, że wyjścia nie ma
 
-var _main: Node
-var _world: World:
-	get: return _main.world
-var _ui: Ui:
-	get: return _main.ui
-var _hero: Player:
-	get: return _main.world.player
-
-
-func _init(main: Node) -> void:
-	_main = main
-
 
 static func _at(p: Vector2, room := CAVE) -> Vector3:
-	var q := World.in_room(room, p)
-	return Vector3(q.x, 0, q.y)
+	return spot(p, room)
 
 
 ## Czy trwa ucieczka.
@@ -42,49 +28,7 @@ static func hunted() -> bool:
 
 
 func _place(p: Vector2, yaw: float, room := CAVE) -> void:
-	_hero.position = _at(p, room)
-	_hero.yaw = yaw
-	_hero.lift = 0.0
-
-
-## Idzie tam między meblami, tak jak poszedłby gracz.
-func _walk(to: Vector2, room: String, pace := 0.95) -> void:
-	var goal := _at(to, room)
-	var path := _world.route(_hero.position, goal)
-	path.append(Vector2(goal.x, goal.z))
-	_hero.walk_to(path.slice(1) if path.size() > 2 else path, pace)
-
-
-func _arrive() -> void:
-	while _main.world and _hero.walking():
-		await _ui.frame()
-
-
-func _shot(camera: String) -> void:
-	_world.camera_locked = true
-	_world.set_camera(camera)
-	_world.dim = DIM.get(camera, 1.0)
-
-
-## Rusza scenę. Bohater chowa broń, bo potrzebuje rąk.
-func _begin() -> Control:
-	_main._busy = true
-	_hero.state = Player.State.SCRIPTED
-	_hero.play("idle", 1.0, 0.2)
-	_hero.hold("")
-	_world.camera_locked = true
-	return _ui.bars()
-
-
-func _finish(bars: Control) -> void:
-	bars.queue_free()
-	_main._end_scene()
-
-
-func _move(property: String, to: Variant, seconds: float, ease := Tween.EASE_IN_OUT) -> Tween:
-	var t := _main.create_tween()
-	t.tween_property(_hero, property, to, seconds).set_trans(Tween.TRANS_SINE).set_ease(ease)
-	return t
+	super(p, yaw, room)
 
 
 # ----------------------------------------------------------- dziura w kominku ---
@@ -433,6 +377,9 @@ func _wake() -> void:
 	_hero.play("idle", 1.0, 0.3)
 	await _ui.caption(Story.SCENES["awake"], 4.0)
 	await _ui.wait(0.8)
-	await _main.fade(0.0, 1.8)
+	await _main.fade(0.0, 1.0)
 	bars.queue_free()
-	_main._leave = "end"
+	# odtąd jest noc: miasteczko wczytuje się od nowa, z otwartymi domami
+	Game.flags.erase("day")
+	Game.save_checkpoint(_hero.position, _hero.yaw)
+	_main._leave = "jump"

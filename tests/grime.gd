@@ -66,7 +66,7 @@ func _errand() -> void:
 	main.console.run("czysto")
 	var spots: Array = world.spots
 	var by := func(id: String) -> Dictionary: return spots.filter(func(s: Dictionary) -> bool: return s["id"] == id)[0]
-	check(Story.GOALS[1][0] == "suitcases" and Story.GOALS[1][1] == 14, "drugi cel prowadzi do domu przy zboczu")
+	check(Story.GOALS.map(func(g: Array) -> Array: return g.slice(0, 2)).slice(0, 3) == [["met_zombie", 5], ["letter", 5], ["suitcases", 14]], "pierwsze cele nocy: wyjść na dwór, list brata, dom przy zboczu")
 	check(not by.call("letter").has("gives") and by.call("suitcases")["gives"] == "shop_key", "klucz do sklepu leży w walizce")
 	check(by.call("shop_meat")["item"] == by.call("barn13")["needs"], "klucz ze sklepu otwiera stodołę")
 	check(World.room_name(Vector3(by.call("pipe")["at"].x, 0, by.call("pipe")["at"].y)) == "schronienie", "rura jest w bezpiecznym pokoju")

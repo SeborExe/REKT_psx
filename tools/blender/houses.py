@@ -1178,7 +1178,7 @@ def burmistrz():
     box((-3.05, -2.30, .78), (.62, .42, .006), flat((0.03, 0.055, 0.035), .8), 0); paper(-3.05, -2.28, .787, 5); paper(-2.86, -2.35, .79, -12); oil_lamp(-3.70, -2.42, .78, 13, 1.1)
     for i in range(4):
         box((-2.42, -2.42, .78 + i * .045), (.26, .19, .043), flat(((0.05, 0.06, 0.09), (0.13, 0.03, 0.025), (0.16, 0.10, 0.045), (0.035, 0.06, 0.045))[i], .7), 11 * i - 14)
-    rooms.chair(-3.05, -2.95, 0); block(-3.3, y0, -2.8, -2.75)
+    rooms.chair(-3.05, -2.95, 0); block(-3.95, y0, -2.15, -2.75)  # za biurkiem jest za ciasno, żeby tam wejść
     frame(s.S, -3.05, 1.55, .9, .66, rooms.picture(rooms.os.path.join(rooms.ROOT, "assets", "ui", "mapa.png")))
     # zegar
     placed(-.55, y0, 180, tall_clock); block(-.92, y0, -.18, y0 + .40)
