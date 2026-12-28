@@ -366,8 +366,8 @@ const ROOMS := {
 		{"id": "flesh_cross", "at": Vector2(7.6, 1.2), "r": 1.2},
 		{"id": "slab", "at": Vector2(6.6, 0.0), "r": 1.3, "slab": true},
 	], "zombies": [
-		{"at": Vector2(4.05, -0.62), "yaw": 90.0, "mode": "feed", "model": 4},
-		{"at": Vector2(4.05, 0.62), "yaw": 90.0, "mode": "feed", "model": 3},
+		{"at": Vector2(4.05, -0.62), "yaw": 90.0, "mode": "pray", "model": 4},
+		{"at": Vector2(4.05, 0.62), "yaw": 90.0, "mode": "pray", "model": 3},
 		{"at": Vector2(3.05, -1.75), "yaw": 82.0, "mode": "still", "model": 0},
 		{"at": Vector2(3.15, 1.55), "yaw": 100.0, "mode": "still", "model": 2},
 		{"kind": "spider", "at": Vector2(-1.9, -4.36), "yaw": 0.0, "mode": "wall"},

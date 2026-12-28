@@ -6,6 +6,8 @@ Gra obejmuje całe Salt Town z zewnątrz, odtworzone z mapy oryginalnego REKT z 
 
 Wersja 3.3 dodaje trzeci etap i domyka wstęp. Marek wychodzi z domu przy placu we wczesną, mglistą noc. Ktoś zatacza się przed domem naprzeciwko, Marek woła za nim i znajduje go pod zadaszeniem, klęczącego nad martwym psem. Po tej scence jest pierwsza walka, a potem całe miasteczko stoi otworem: deski na drzwiach są zerwane, a w różnych częściach miasta krąży piętnaście zombie. Nabojów nigdy nie wystarczy na wszystkich, więc trzeba wybierać, z kim walczyć, a kogo minąć. Pozostałe potwory pojawiają się dopiero po przeczytaniu listu brata.
 
+Wersja 3.3.1 poprawia trzy animacje: Marek wczołguje się do dziury na rękach i kolanach, w jaskini zasłania twarz każdą dłonią po swojej stronie, a zombie przy psie gryzie i szarpie z twarzą w ranie.
+
 Wersja 3.2 dodaje drugi etap. Gdy Marek schodzi z piętra, w kominku nie ma już ognia, tylko dziura, a mięso, które z niej wyszło, zarasta kawałek pokoju. Gracz sam decyduje, czy skoczyć. Dalej jest jaskinia z żywego mięsa: ściany oddychają, a światło pod skórą bije razem z sercem. Na końcu leży pusta butelka, ze ściany wychodzą dwa wieprze i zaczyna się ucieczka, którą steruje gracz. Etap kończy się przebudzeniem przy zimnym kominku, już po zmroku.
 
 Wersja 3.1 poprawia pierwszy etap po uwagach z gry. W mieście i w domach jest ciemniej, molo ułożono z osobnych, starych desek, a pomost obok chaty stoi na palach. Kominek w domu przy placu jest mniejszy, a w tylnej ścianie paleniska zostało miejsce na dziurę z drugiego etapu. Marek nie mówi już przewoźnikowi o zapłacie, bo ten wiezie go za darmo.

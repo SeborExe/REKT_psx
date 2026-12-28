@@ -7,6 +7,7 @@ extends Scenes
 const CAVE := "jaskinia"
 const FRONT := Vector2(-1.12, -1.72)     # tu kuca przed kominkiem
 const MOUTH := Vector2(-0.86, -2.75)     # i tędy wchodzi do dziury
+const HEARTHSTONE := 0.055               # wysokość kamiennej płyty przed kominkiem
 const BOTTLE := Vector2(9.05, -5.0)
 const LOOKS := Vector2(9.16, -4.41)      # tu stoi, gdy podnosi butelkę
 const ESCAPE := Vector2(6.7, -4.55)      # a tu gracz przejmuje ucieczkę
@@ -85,23 +86,26 @@ func _jump() -> void:
 	Game.flags["hole"] = true
 	await _main.fade(0.0, 0.35)
 	var bars := _begin()
-	_place(Vector2(-0.87, -1.85), 0.0, "dom")
-	_shot("dom_palenisko")
+	_place(Vector2(MOUTH.x, -1.5), 0.0, "dom")
+	_shot("dom_skok")
 	await _main._thaw()
-	_hero.play("crouch", 1.3, 0.0, true)
+	_hero.play("crouch", 1.2, 0.0, true)
 	await _main.fade(1.0, 0.5)
+	await _ui.wait(0.8)
+	# na czworakach do paleniska, które jest o próg wyżej niż podłoga; naprzód przesuwa go sama animacja
+	_hero.play("crawl_in", 0.9, 0.25, true)
+	for i in 3:
+		await _ui.wait(0.55)
+		Sfx.play("squelch", -15.0, randf_range(1.2, 1.4))
+		if i == 1:
+			_move("lift", HEARTHSTONE, 0.6)
 	await _ui.wait(0.75)
-	_hero.play("crawl_in", 1.0, 0.2, true)
-	await _ui.wait(0.5)
-	_move("position:z", _hero.position.z + 0.55, 1.5)
-	await _ui.wait(1.35)
 	Sfx.play("squelch", -3.0, 0.9)
+	await _ui.wait(0.5)
 	_shot("dom_gardziel")
-	_move("position:z", _hero.position.z + 1.15, 2.2, Tween.EASE_IN)
-	_move("lift", 0.12, 0.7)
-	await _ui.wait(1.0)
+	await _ui.wait(0.35)
 	Sfx.play("squelch", -1.0, 0.75)
-	await _ui.wait(0.75)
+	await _ui.wait(0.35)
 	await _main.fade(0.0, 0.35)
 	Sfx.play("swallow", 0.0)
 	_place(Vector2(-8.9, 7.5), PI / 2.0)

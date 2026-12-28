@@ -3,7 +3,7 @@ extends CharacterBody3D
 ## Postać low-poly: model, materiał w stylu PS1, animacje z domieszką fizyki i kolizja.
 
 const ANIM_FPS := 30.0
-const LOOPS := ["idle", "idle_hurt", "walk", "run", "back", "turn", "limp", "aim_idle", "grabbed", "bite", "feed", "rush", "crawl", "crawl_idle", "sleep", "knife_idle", "pipe_idle",
+const LOOPS := ["idle", "idle_hurt", "walk", "run", "back", "turn", "limp", "aim_idle", "grabbed", "bite", "feed", "pray", "rush", "crawl", "crawl_idle", "sleep", "knife_idle", "pipe_idle",
 	"run_hurt", "back_hurt", "turn_hurt", "long_run_hurt", "long_back_hurt", "long_turn_hurt", "idle_tired", "long_idle", "long_idle_hurt", "long_idle_tired", "long_walk", "long_run", "long_back", "long_turn", "long_limp", "long_aim_idle", "throw_idle", "charge", "fly", "lurk", "tumble", "squirm", "hush", "hush_walk", "crouch_idle", "bottle_idle", "pound"]
 const SHADER := preload("res://shaders/character.gdshader")
 const STIFFNESS := 190.0  # sprężyna, która cofa szarpniętą kość

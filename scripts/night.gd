@@ -74,12 +74,14 @@ func _stranger() -> void:
 	_gnaw(z)
 	await _ui.wait(0.5)
 	await _ui.caption(Story.SCENES["dog"], 2.6)
-	# usłyszał go
-	_shot("pies_zblizenie")
+	# usłyszał go: przestaje jeść i podnosi głowę znad psa
+	_shot("pies")
 	_gnaw(z)
-	await _ui.wait(0.8)
-	z.play("turn_head", 1.0, 0.2)
+	await _ui.wait(0.7)
+	z.play("turn_head", 1.0, 0.25)
 	_main.create_tween().tween_property(z, "yaw", PI - LOOKS_BACK, 1.5).set_trans(Tween.TRANS_SINE).set_delay(0.3)
+	await _ui.wait(0.6)
+	_shot("pies_zblizenie")
 	await _dribble(z, 0.7)
 	Sfx.play("sting", -2.0)
 	while z.anim.current_animation_position < 1.35:

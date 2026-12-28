@@ -506,14 +506,64 @@ def scene_anims(A):
     A.make("feel", [(0, peer), (.8, toward), (1.35, near), (1.75, near), (1.88, jerk), (2.05, add(jerk, {"spine": (4, 0, 0)})), (2.7, add(peer, {"spine": (-4, 0, 0)})), (3.2, peer)])
     A.make("crouch_up", [(0, peer), (.3, down), (.85, add(STAND, {"spine": (16, 0, 0), "head": (-6, 0, 0), "thigh.L": (-30, 0, 0), "shin.L": (38, 0, 0), "thigh.R": (-10, 0, 0), "shin.R": (26, 0, 0)})), (1.3, STAND)])
 
-    # na czworakach do dziury, a na końcu płasko, z rękami przed sobą
-    four = {"hips": (80, 0, 0), "spine": (-6, 0, 0), "chest": (-6, 0, 0), "neck": (-14, 0, 0), "head": (-30, 0, 0), "thigh.L": (-82, -4, 0), "shin.L": (92, 0, 0), "foot.L": (60, 0, 0), "thigh.R": (-82, 4, 0), "shin.R": (92, 0, 0), "foot.R": (60, 0, 0),
-            "arm.L": (-72, -4, 0), "fore.L": (-6, 0, 0), "hand.L": (62, 0, 0), "arm.R": (-72, 4, 0), "fore.R": (-6, 0, 0), "hand.R": (62, 0, 0)}
-    pace = {"arm.L": (-34, 0, 0), "fore.L": (-14, 0, 0), "thigh.R": (-22, 0, 0), "shin.R": (10, 0, 0), "thigh.L": (14, 0, 0), "arm.R": (22, 0, 0), "chest": (0, 0, 7), "hips": (0, 0, -5)}
+    # na czworakach do dziury: dłonie i kolana stoją tam, gdzie je postawił, a ciało przesuwa się nad nimi; potem na łokciach, głową naprzód
     flat_ = merge(LIE_FRONT, {"head": (-26, 0, 0), "arm.L": (-158, -10, 0), "arm.R": (-158, 10, 0), "fore.L": (-14, 0, 0), "fore.R": (-14, 0, 0), "thigh.L": (-4, -6, 0), "thigh.R": (-4, 6, 0)})
-    pull = {"arm.L": (44, -16, 0), "fore.L": (-60, 0, 0), "chest": (0, 0, 10), "hips": (0, 0, -8), "thigh.R": (-14, 24, 0), "shin.R": (44, 0, 0), "head": (0, 0, -6)}
-    keys = [(0, peer), (.55, four)] + [(.55 + .42 * (i + 1), add(four, pace if i % 2 == 0 else mir(pace))) for i in range(3)] + [(2.2, merge(flat_, {"air": .10}))]
-    A.make("crawl_in", keys + [(2.2 + .45 * (i + 1), merge(add(flat_, pull if i % 2 == 0 else mir(pull)), {"air": .10})) for i in range(4)] + [(4.45, merge(flat_, {"air": .10}))])
+    deg = lambda m: tuple(math.degrees(v) for v in Matrix(m.tolist()).to_euler("XYZ"))
+    ease = lambda k: k * k * (3 - 2 * k)
+
+    def palm(side, fingers, face):
+        """Obrót otwartej dłoni: palce w stronę fingers, wnętrze w stronę face."""
+        F = unit(fingers)
+        N = unit(np.array(face, float) - F * np.dot(face, F))
+        return own(F, N) @ own(np.array([0, 0, -1.]), np.array([-1. if side == ".L" else 1., 0, 0])).T
+
+    def aim(old, new):
+        """Najkrótszy obrót z kierunku old na new."""
+        return np.array(Vector(old).rotation_difference(Vector(new)).to_matrix(), float)
+
+    def track(t, marks):
+        """Gdzie dłoń albo kolano jest w chwili t. marks: (od, do, dokąd); między krokami stoi w miejscu, a w kroku unosi się i ląduje."""
+        at = np.array(marks[0], float)
+        for a, b, to in marks[1:]:
+            k = min(1, max(0, (t - a) / (b - a)))
+            at = at + (np.array(to, float) - at) * ease(k) + np.array([0, 0, .07 * math.sin(math.pi * k)])
+        return at
+
+    def smooth(t, marks):
+        for (a, x), (b, y) in zip(marks, marks[1:]):
+            if t < b:
+                return x + (y - x) * ease(max(0, (t - a) / (b - a)))
+        return marks[-1][1]
+    HANDS = {".L": [(.17, -.58, .05), (1.10, 1.55, (.17, -.98, .05)), (2.05, 2.50, (.15, -1.46, .085)), (3.30, 3.80, (.13, -2.0, .08))],
+             ".R": [(-.17, -.54, .05), (.62, 1.05, (-.17, -.80, .05)), (1.60, 2.02, (-.16, -1.30, .085)), (2.70, 3.15, (-.13, -1.78, .085))]}
+    KNEES = {".L": [(.11, -.02, .06), (.66, 1.08, (.12, -.22, .06)), (2.10, 2.50, (.13, -.60, .06)), (3.30, 3.75, (.14, -1.06, .06))],
+             ".R": [(-.11, .02, .06), (1.14, 1.58, (-.12, -.40, .06)), (2.70, 3.12, (-.14, -.86, .06))]}
+
+    def creeping(t, stoop=None):
+        """stoop: dłonie i prawe kolano są już na podłodze, a lewa noga jeszcze nie: kierunek uda, kierunek łydki i pochylenie bioder."""
+        way = smooth(t, [(.5, .0), (1.1, .16), (1.6, .34), (2.1, .50), (2.6, .70), (3.2, .98), (3.9, 1.34)])
+        high = smooth(t, [(.5, .50), (1.6, .48), (2.3, .42), (3.0, .34), (3.9, .26)])
+        sink = smooth(t, [(.5, 0), (1.6, 0), (2.3, 1), (3.9, 1.25)])        # klatka schodzi w dół, żeby zmieścić się pod górnym brzegiem
+        sway = math.sin((t - .6) * math.pi / .5) * smooth(t, [(.5, 0), (.8, 1), (4, 1)])
+        q = {"hips": (76 + 12 * sink, 1.5 * sway, 4 * sway), "spine": (4 + 2 * sink, 0, -3 * sway), "chest": (4 + 3 * sink, 0, -6 * sway), "neck": (-14 - 4 * sink, 0, 2 * sway), "head": (-34 - 6 * sink, 0, 5 * sway)}
+        if stoop:
+            q.update({"hips": (stoop[2], 0, 0), "spine": (14, 0, 0), "chest": (12, 0, 0), "head": (-26, 0, 0)})
+        off = np.array([.012 * sway, -way, high - SKELETON["hips"][1].z])
+        for side, k in ((".L", 1), (".R", -1)):
+            wrist = track(t, HANDS[side]) - off
+            q.update(bent(q, side, wrist, palm(side, (-.18 * k, -1, .05), (0, 0, -1)), (.55 * k - .25 * k * min(1, sink), .55 - .5 * min(1, sink), .25 - 1.25 * min(1, sink))))
+            hr, S = reach(q, "thigh" + side)
+            hr = reach(q, "hips")[0]
+            joint = [np.array(SKELETON[b + side][1], float) for b in ("thigh", "shin", "foot")]
+            toe = np.array(SKELETON["foot" + side][2], float)
+            thigh = aim(joint[1] - joint[0], track(t, KNEES[side]) - off - S)
+            shin = aim(joint[2] - joint[1], (.06 * k, 1, .02))
+            foot = aim(toe - joint[2], (.10 * k, .93, -.36))
+            if stoop and k > 0:
+                thigh, shin, foot = aim(joint[1] - joint[0], stoop[0]), aim(joint[2] - joint[1], stoop[1]), aim(toe - joint[2], (0, -1, -.35 + stoop[1][1] * -.8))
+            q.update({"thigh" + side: deg(hr.T @ thigh), "shin" + side: deg(thigh.T @ shin), "foot" + side: deg(shin.T @ foot)})
+        return merge(q, {"at": (float(off[0]), -way), "air": A.solve(q) + float(off[2])})
+    A.make("crawl_in", [(0, peer), (.30, creeping(.5, ((.12, -1, .10), (0, .10, -1), 46))), (.43, creeping(.5, ((.14, -.75, -.45), (.02, 1, -.42), 60)))] + [(.55 + .1 * i, creeping(.55 + .1 * i)) for i in range(35)])
 
     # wypada z dziury w ścianie głową w dół, ląduje na dłoniach i barku i powoli wstaje
     slide = merge(flat_, {"hips": (92, 0, 0), "arm.L": (-150, -16, 0), "arm.R": (-140, 18, 0), "head": (-30, 0, 8)})
@@ -545,9 +595,16 @@ def scene_anims(A):
     blow = {"arm.L": (40, 0, 0), "fore.L": (14, 0, 0), "chest": (4, 0, -8), "spine": (3, 0, -3)}
     A.make("pound", [(0, fists), (.16, add(fists, blow)), (.34, fists), (.50, add(fists, mir(blow))), (.68, fists)])
     guard = add(STAND, {"hips": (0, 0, 0), "spine": (-8, 0, 4), "chest": (-6, 0, 6), "neck": (6, 0, 0), "head": (16, 0, 10), "thigh.L": (-14, 0, 0), "shin.L": (30, 0, 0), "thigh.R": (-10, 0, 0), "shin.R": (32, 0, 0), "foot.L": (-12, 0, 0), "foot.R": (-16, 0, 0)})
-    own_face = lambda q, k=0.0: merge(q, bent(q, ".L", np.array([-.10, -.25, 1.74 + k]), turned((-150, 0, 62)), (.7, -.6, -.1)), bent(q, ".R", np.array([.10, -.21, 1.65 + k]), turned((-150, 0, -62)), (-.7, -.6, -.1)))
-    A.make("cower", [(0, fists), (.25, add(STAND, {"spine": (-10, 0, 0), "chest": (-6, 0, 0), "head": (-12, 0, 0), "arm.L": (-40, -30, 0), "arm.R": (-40, 30, 0), "fore.L": (-50, 0, 0), "fore.R": (-50, 0, 0), "shin.L": (14, 0, 0), "shin.R": (16, 0, 0)})), (.55, own_face(guard)),
-                     (1.0, own_face(add(guard, {"thigh.L": (-10, 0, 0), "shin.L": (16, 0, 0), "thigh.R": (-10, 0, 0), "shin.R": (18, 0, 0), "spine": (6, 0, 0)}), -.08)), (2.4, own_face(add(guard, {"thigh.L": (-14, 0, 0), "shin.L": (22, 0, 0), "thigh.R": (-14, 0, 0), "shin.R": (24, 0, 0), "spine": (10, 0, 0), "head": (6, 0, 0)}), -.13))])
+
+    def own_face(q, k=0.0):
+        """Każda dłoń zasłania swoją połowę twarzy i idzie za głową. Łokcie są w dole, więc ręce się nie krzyżują. k: ile dłoniom brakuje do twarzy."""
+        r, p = reach(q, "head")
+        for side, m, up in ((".L", 1, .012), (".R", -1, -.012)):
+            wrist = p + r @ (np.array([m * (.062 + .5 * k), FACE - k, 1.545 + up]) - np.array(SKELETON["head"][1], float))
+            q = merge(q, bent(q, side, wrist, r @ palm(side, (-.16 * m, .10, 1), (-.25 * m, 1, 0)), (.35 * m, -.55, -.75)))
+        return q
+    A.make("cower", [(0, fists), (.25, add(STAND, {"spine": (-10, 0, 0), "chest": (-6, 0, 0), "head": (-12, 0, 0), "arm.L": (-40, -30, 0), "arm.R": (-40, 30, 0), "fore.L": (-50, 0, 0), "fore.R": (-50, 0, 0), "shin.L": (14, 0, 0), "shin.R": (16, 0, 0)})), (.42, own_face(guard, .10)), (.55, own_face(guard)),
+                     (1.0, own_face(add(guard, {"thigh.L": (-10, 0, 0), "shin.L": (16, 0, 0), "thigh.R": (-10, 0, 0), "shin.R": (18, 0, 0), "spine": (6, 0, 0)}))), (2.4, own_face(add(guard, {"thigh.L": (-14, 0, 0), "shin.L": (22, 0, 0), "thigh.R": (-14, 0, 0), "shin.R": (24, 0, 0), "spine": (10, 0, 0), "head": (6, 0, 0)})))])
 
     # budzi się na podłodze: palce, głowa, łokcie, klęk i dopiero nogi
     out = merge(LIE_FRONT, {"arm.L": (-150, -34, 0), "fore.L": (-10, -40, 0)})
@@ -791,11 +848,37 @@ def zombie_anims(A, style="reach"):
     slam = merge(LIE_BACK, {"arm.L": (-130, -40, 0), "arm.R": (-120, 36, 0), "head": (-16, 0, 20), "thigh.L": (-42, -9, 0), "thigh.R": (-36, 12, 0), "shin.L": (40, 0, 0), "shin.R": (34, 0, 0), "at": (0, .55)})
     A.make("blast", [(0, Z), (.05, merge(fold, {"at": (0, .05), "air": .04})), (.17, merge(fly, {"at": (0, .22), "air": .26})), (.32, merge(add(fly, {"hips": (-26, 0, 0), "head": (-24, 0, 0), "spine": (-12, 0, 0)}), {"at": (0, .42), "air": .24})), (.46, slam),
                      (.54, merge(add(slam, {"head": (22, 0, 0), "spine": (8, 0, 0), "arm.L": (40, 0, 0), "arm.R": (50, 0, 0)}), {"at": (0, .55), "air": .05})), (.66, merge(add(LIE_BACK, {"thigh.L": (-12, 0, 0), "shin.L": (16, 0, 0)}), {"at": (0, .55)})), (.82, merge(LIE_BACK, {"at": (0, .55)})), (1.7, merge(LIE_BACK, {"at": (0, .55)}))])
-    F = {"hips": (30, 0, 0), "spine": (26, 0, 0), "chest": (22, 0, 0), "neck": (8, 0, 0), "head": (14, 6, 0), "thigh.L": (-92, -12, 0), "shin.L": (126, 0, 0), "foot.L": (44, 0, 0), "thigh.R": (-84, 12, 0), "shin.R": (122, 0, 0), "foot.R": (44, 0, 0),
-         "arm.L": (-62, 8, 0), "fore.L": (-34, 0, 0), "arm.R": (-66, -8, 0), "fore.R": (-30, 0, 0)}
-    A.make("feed", [(0, F), (.3, add(F, {"head": (12, -9, 9), "arm.L": (-7, 0, 0), "chest": (4, 0, 0)})), (.55, add(F, {"head": (-7, 7, -7), "arm.R": (-12, 0, 0), "fore.R": (-22, 0, 0)})), (.85, add(F, {"head": (9, 9, 5), "chest": (3, 3, 0)})), (1.2, F)])
-    T = add(F, {"spine": (-18, 0, -16), "chest": (-16, 0, -22), "neck": (-14, 0, -18), "head": (-26, -10, -42), "arm.L": (16, 0, 0), "arm.R": (20, 0, 0)})
-    A.make("turn_head", [(0, F), (.5, add(F, {"spine": (-10, 0, 0), "head": (-14, 0, 0)})), (1.5, T), (2.6, add(T, {"head": (-3, 7, 3)}))])
+    # żeruje na obu kolanach, z twarzą w zdobyczy: gryzie, szarpie łbem w tył, żuje i znowu się pochyla, a dłonie cały czas trzymają padlinę
+    def kneel(hips, thigh, y, **bones):
+        """hips: pochylenie bioder, thigh: o ile stopni uda wychodzą przed biodra, y: przesunięcie bioder w przód. Golenie leżą na ziemi."""
+        q = {"hips": (hips, 0, 0), "at": (0, -y)}
+        for side, k in ((".L", 1), (".R", -1)):
+            q.update({"thigh" + side: (-thigh - hips, -11 * k, 0), "shin" + side: (thigh + 88, 0, 0), "foot" + side: (52, 0, 0)})
+        return merge(q, bones)
+
+    def holding(q, claw=0.0):
+        """Dłonie zostają na zdobyczy, cokolwiek robi tułów. claw: o ile prawa podciąga do siebie ochłap; jej łokieć jest z tyłu, żeby nie zasłaniał twarzy."""
+        lift = np.array([0, q["at"][1], -A.solve(q)])
+        for side, k in ((".L", 1), (".R", -1)):
+            back = claw if k < 0 else 0
+            wrist = np.array([.19 * k, (-.60 if k > 0 else -.47) + back, .20 + .6 * back]) - lift
+            q = merge(q, bent(q, side, wrist, turned(np.array([-52., 0, -14 * k])), (.75, .5, .1) if k > 0 else (-.6, .25, -.7)))
+        return q
+    low = kneel(62, 52, .10, spine=(24, 0, 0), chest=(16, 0, 0), neck=(6, 0, 0), head=(-24, 0, 0))
+    gnaw = lambda **q: holding(add(low, q))
+    torn = lambda side: add(low, {"hips": (-10, 0, 0), "thigh.L": (10, 0, 0), "thigh.R": (10, 0, 0), "spine": (-14, 0, 5 * side), "chest": (-12, 4 * side, 8 * side), "neck": (-8, 0, 0), "head": (-8, 12 * side, 10 * side)})
+    F = holding(low)
+    A.make("feed", [(0, F), (.16, gnaw(head=(8, 14, 10), chest=(3, 0, 3))), (.32, gnaw(head=(0, -15, -10), chest=(4, 0, -3))), (.48, gnaw(head=(10, 10, 6), chest=(5, 0, 0))),
+                    (.60, gnaw(head=(2, 4, 0), chest=(4, 0, 0))), (.74, holding(torn(1))), (.86, holding(add(torn(1), {"head": (6, -16, -14)}), .05)), (1.04, holding(add(torn(1), {"head": (12, 0, 0), "chest": (3, 0, 0)}), .05)), (1.18, holding(add(torn(1), {"head": (4, -4, 0), "chest": (2, 0, 0)}), .03)),
+                    (1.32, holding(add(torn(1), {"head": (12, 2, 0), "chest": (4, 0, 0)}))), (1.62, gnaw(head=(6, -8, -6))), (1.78, gnaw(head=(0, 14, 9), chest=(4, 0, 2))), (1.94, gnaw(head=(9, -12, -8), chest=(3, 0, -2))), (2.10, F)])
+    T = kneel(24, 24, 0, spine=(8, 0, -16), chest=(6, 0, -22), neck=(-6, 0, -18), head=(-12, -4, -42))
+    T.update({"arm.L": (-46, 8, 0), "fore.L": (-34, 0, 0), "arm.R": (-46, -8, 0), "fore.R": (-30, 0, 0)})
+    A.make("turn_head", [(0, F), (.5, holding(add(low, {"spine": (-12, 0, 0), "chest": (-6, 0, 0), "head": (-10, 0, 0)}))), (1.5, T), (2.6, add(T, {"head": (-3, 7, 3)}))])
+    # klęczy wyprostowany ze zwieszoną głową i kołysze się, jak wierni w kościele
+    P = kneel(10, 8, 0, spine=(14, 0, 0), chest=(14, 0, 0), neck=(12, 0, 0), head=(22, 5, 0))
+    P.update({"arm.L": (-26, -4, 0), "fore.L": (-22, 0, 0), "arm.R": (-20, 4, 0), "fore.R": (-26, 0, 0)})
+    A.make("pray", alive(P, 5.0, {"spine": (3, 3, 2), "chest": (2, 2, 3), "neck": (3, 2, 2), "head": (4, 5, 4), "arm.L": (3, 2, 0), "arm.R": (3, 2, 0)}, 13))
+    A.make("pray_turn", [(0, P), (.5, add(P, {"spine": (-6, 0, 0), "head": (-16, 0, 0)})), (1.5, add(P, {"spine": (-12, 0, -16), "chest": (-12, 0, -22), "neck": (-14, 0, -18), "head": (-26, -8, -40)})), (2.6, add(P, {"spine": (-12, 0, -16), "chest": (-12, 0, -22), "neck": (-14, 0, -18), "head": (-29, -1, -37)}))])
     U = {"hips": (26, 0, 0), "spine": (26, 6, 0), "chest": (14, 0, 0), "head": (-12, 16, 0), "thigh.L": (-98, -6, 0), "shin.L": (96, 0, 0), "foot.L": (-20, 0, 0), "thigh.R": (-34, 6, 0), "shin.R": (104, 0, 0), "foot.R": (34, 0, 0), "arm.L": (-24, -8, 0), "fore.L": (-20, 0, 0), "arm.R": (-46, 8, 0), "fore.R": (-10, 0, 0)}
     # podnoszenie się po upadku: najpierw drgnięcie, potem jednym szarpnięciem do góry
     sit = merge(LIE_BACK, {"hips": (-52, 0, 0), "spine": (26, 6, 0), "chest": (22, 0, 0), "neck": (10, 0, 0), "head": (-20, 22, 16), "arm.L": (34, -22, 0), "fore.L": (-10, 0, 0), "arm.R": (40, 20, 0), "fore.R": (-8, 0, 0),
@@ -931,6 +1014,7 @@ CHARS = {
     "townsman": dict(anims=corpse_anims, height=1.77, curl={".L": (.6, .8, .8), ".R": (.5, .6, .7)}, look=dead_look(6)),
 }
 EYES = 1.69
+FACE = -.155  # o tyle przed osią ciała są nadgarstki dłoni zasłaniających twarz
 
 
 def skeleton(h, R, T, k, floor):

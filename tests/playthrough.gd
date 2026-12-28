@@ -1125,7 +1125,8 @@ func _script() -> void:
 	if not night:
 		for id in ROUTE_DAY:
 			await visit(id)
-		await check(["knife", "revolver", "ammo", "crowbar", "bottle", "bandage"].all(Game.has) and Game.items.size() == 6, "zebrane rzeczy: %s" % [Game.items])
+		# naboje mogły się skończyć w pierwszej walce
+		await check(["knife", "revolver", "crowbar", "bottle", "bandage"].all(Game.has) and Game.items.size() == 5 + int(Game.has("ammo")), "zebrane rzeczy: %s" % [Game.items])
 		await check(Game.places_found() == 17, "wszystkie 17 miejsc")
 		print("kamery użyte: %d z %d" % [seen_cameras.size(), World.data()["cameras"].size()])
 		print("OK, cały wstęp zajął %.0f s" % Game.played)

@@ -782,6 +782,7 @@ def dom():
         **{k + "_dziura": dict(cam(*v), stan=HOLE, pora="dzien") for k, v in views.items()},  # ogień zgasł, gdy bohater był na piętrze, i w kominku jest dziura
         **{k + "_noc": dict(cam(*v), stan=OUT, pora="noc") for k, v in views.items()},      # po przebudzeniu: ciemno, zimno i ani śladu mięsa
         "dom_palenisko": dict(cam((-.42, -.72, 1.02), (-.90, -2.62, .50), 50), stan=HOLE, pora="dzien", fill=[((.9, -.4, 2.1), (.72, .82, .95), 26)]),
+        "dom_skok": dict(cam((.02, -.62, 1.28), (-.86, -2.02, .34), 56), stan=HOLE, pora="dzien", fill=[((.9, -.4, 2.1), (.72, .82, .95), 26)]),
         "dom_gardziel": dict(cam((-.80, -3.62, .22), (-.87, -1.0, .62), 58), stan=HOLE, pora="dzien", near=.02),
         "dom_podloga": dict(cam((-1.95, -.62, .52), (-.35, -1.55, .30), 52), stan=OUT, pora="noc", fill=[((-1.6, -.2, 2.1), (.62, .76, 1.0), 14)]),
         "dom_zdjecie": dict(pos=(1.72, 2.05, 1.60), at=(1.81, 2.88, 1.555), fov=34, zone=[], hold=[], fill=[((1.35, 1.75, 1.95), (1.0, .84, .62), 14)])})

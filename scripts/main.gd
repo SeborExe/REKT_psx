@@ -152,7 +152,7 @@ func _title() -> bool:
 	var harbour := Harbour.new()
 	ui.add_child(harbour)
 	ui.art(ui, "res://assets/ui/logo.png", Rect2(6, 5, 200, 90))
-	ui.label(ui, "etap 3 (3.3)", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
+	ui.label(ui, "etap 3 (3.3.1)", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
 	ui.label(ui, "Strzałki: wybór     {ok}: zatwierdź", Rect2(16, 224, 200, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_LEFT, 10)
 	fade(1.0, 1.5)
 	var fresh := true
@@ -684,7 +684,7 @@ func _congregation() -> void:
 	await ui.wait(2.4)
 	for z: Enemy in here:
 		if z.state == Zombie.State.FEEDING:
-			z.play("turn_head", 1.0, 0.2)
+			z.play("pray_turn", 1.0, 0.2)
 	await ui.wait(1.2)
 	Sfx.play("sting", -2.0)
 	await ui.wait(1.5)

@@ -5,7 +5,7 @@ extends RefCounted
 
 ## Siła latarki w zbliżeniach: z bliska świeciłaby za mocno.
 const DIM := {
-	"dom_gardziel": 0.07, "dom_palenisko": 0.12, "dom_podloga": 0.25, "jaskinia_dziura": 0.6, "jaskinia_sciana": 0.25, "jaskinia_krzyk": 0.4, "jaskinia_butelka": 0.5, "jaskinia_rozdarta": 0.5,
+	"dom_gardziel": 0.07, "dom_palenisko": 0.12, "dom_skok": 0.2, "dom_podloga": 0.25, "jaskinia_dziura": 0.6, "jaskinia_sciana": 0.25, "jaskinia_krzyk": 0.4, "jaskinia_butelka": 0.5, "jaskinia_rozdarta": 0.5,
 	"noc_drzwi": 0.5, "pies": 0.25, "pies_zblizenie": 0.25, "pies_marek": 0.4,
 }
 
