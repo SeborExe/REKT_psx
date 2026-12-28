@@ -182,7 +182,7 @@ Reszta miasteczka:
 
 1. Rewolwer ma martwy przewoźnik pod południową ścianą chaty rybackiej, tuż obok miejsca startu.
 2. Naboje: wózek na placu, kapliczka w parku, hałda soli przy kopalni, świeży grób na cmentarzu, mieszkaniec w altance.
-3. Bandaże: stragan na placu, pokój gospodarza, łóżko brata i sterta siana przy większej stodole (w obu ostatnich po dwa). Lekarstwo: warsztat w większej stodole, stół w jadalni willi i ławka pod ścianą kościoła. Whisky: przy fotelu w save roomie, na łóżku w chacie rybackiej i na ladzie w sklepie.
+3. Bandaże: pokój gospodarza, a po dwa: stragan na placu, łóżko brata i sterta siana przy większej stodole. Lekarstwo: warsztat w większej stodole, stół w jadalni willi i ławka pod ścianą kościoła. Whisky: przy fotelu w save roomie, na łóżku w chacie rybackiej i na ladzie w sklepie.
 4. Po pierwszej walce po miasteczku krąży piętnaście zombie, a po ważnych wydarzeniach przybywa następnych. Dwa ścierwa i wieprz czekają na głównej drodze, pozostałe pilnują basenu, kopalni i willi. Jeden pająk czeka w domu przy placu, drugi w kościele, trzeci w większej stodole, a czwarty przy kopalni. Na jednego schodzi średnio sześć nabojów, więc na wszystkich ich nie starczy. Od większości można uciec. Kto szybko wyrwie się z uścisku, ten przewraca napastnika.
 5. Łódka na wyspę stoi przy małym pomoście na południe od chaty.
 6. Save room jest na piętrze domu przy zboczu. Wejdź po schodach od wschodniej strony, między domem a kościołem.
