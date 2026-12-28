@@ -151,6 +151,26 @@ def planks(g, c, width=0.18, axis="z", gloss=0.75, wear=0.5):
 
 
 @material
+def old_deck(g, c=(0.150, 0.122, 0.092)):
+    """Deski pomostu po latach nad wodą: poszarzałe, każda inna, z ciemnymi zaciekami, glonami i wyschniętą solą."""
+    one, pos = g.n("NewGeometry").outputs["Random Per Island"], g.pos()
+    grain = g.noise(g.scaled(pos, (26.0, 1.3, 26.0)), 1.6, 7.0, .74)
+    k = g.math("ADD", g.math("MULTIPLY", one, .62), g.math("MULTIPLY", grain, .62))
+    col = g.mix(g.step(k, .22, 1.05), tuple(v * .26 for v in c), tuple(v * 1.30 for v in c))
+    crack = g.step(g.noise(g.scaled(pos, (34.0, .7, 34.0)), 1.0, 3.0, .6), .60, .66)  # pęknięcia wzdłuż słojów
+    col = g.mix(g.math("MULTIPLY", crack, .85), col, (0.010, 0.008, 0.007))
+    big, small = g.noise(pos, .75, 8.0, .74), g.noise(pos, 5.5, 7.0, .76)
+    dirt = g.step(g.math("ADD", g.math("MULTIPLY", big, .75), g.math("MULTIPLY", small, .40)), .46, .63)
+    col = g.mix(g.math("MULTIPLY", dirt, .88), col, (0.022, 0.018, 0.013))
+    weed = g.step(g.math("ADD", g.noise(g.scaled(pos, (1.0, 1.0, .6)), .9, 7.0, .72), g.math("MULTIPLY", small, .22)), .66, .78)
+    col = g.mix(g.math("MULTIPLY", weed, .72), col, (0.030, 0.042, 0.018))
+    pale = g.step(g.noise(pos, 1.7, 9.0, .80), .62, .76, 0.0, .40)
+    col = g.mix(pale, col, (0.250, 0.240, 0.215))
+    h = g.math("SUBTRACT", grain, g.math("MULTIPLY", crack, .9))
+    g.out(col, g.step(dirt, 0.0, 1.0, .92, .50), g.bump(h, .95, .02))
+
+
+@material
 def cobble(g, c=(0.13, 0.13, 0.14), scale=5.5, wet=0.55):
     pos = g.pos()
     wob = g.mix(0.06, pos, g.n("TexNoise", {"Vector": pos, "Scale": 3.0}).outputs[1])

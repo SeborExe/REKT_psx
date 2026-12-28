@@ -203,21 +203,75 @@ def streets():
     for i, a in enumerate(((604, 422, 706, 427), (666, 380, 672, 494), (604, 456, 632, 461), (652, 456, 706, 461))):  # alejki w parku
         w = rc(*a)
         bx(w[0], w[1], -.3, w[2], w[3], .003 + .002 * i, dirt)
-    dk = planks((0.19, 0.14, 0.09), .24, "y")
-    for k in ("molo", "poklad", "pomost"):
-        ground_strip(k, dk)
-    bx(*rc(505, 607, 541, 613)[:2], -.1, *rc(505, 607, 541, 613)[2:], 0, dk)
-    pw = flat((0.09, 0.065, 0.045), .8, .8)
+    piers = {k: rc(WALK[k][0] - 1, WALK[k][1] - 1, WALK[k][2] + 1, WALK[k][3] + 1) for k in ("molo", "poklad", "pomost")}
+    piers["poklad"] = (piers["molo"][2], *piers["poklad"][1:])  # molo i pokład chaty zachodzą na siebie
+    for i, q in enumerate(piers.values()):
+        deck(q, 31 + i)
+    side = rc(505, 607, 541, 613)  # wąski pomost do cumowania łodzi, na północ od chaty
+    deck(side, 40, False)
+    old = kit.old_deck((0.095, 0.074, 0.054))
+    for y in (side[1] + .16, side[3] - .16):
+        beam((side[0] + .05, y, -.13), (side[2] + .3, y, -.13), .12, old, .16)
+    for i in range(5):
+        x = side[0] + .25 + i * 1.32
+        beam((x, side[1] - .22, -.24), (x, side[3] + .22, -.24), .11, old, .13)
+        for k, y in enumerate((side[1] - .10, side[3] + .10)):
+            pile(x, y, .095, (.42, .12)[(i + k) % 2], 60 + 2 * i + k)
     for y in (625, 653):
         for i, x in enumerate(range(480, 545, 12)):
-            lathe((X(x), Y(y), -3.5), [(.14, 0), (.13, 4.05 if i % 2 else 3.6)], pw, 9)
+            pile(X(x), Y(y), .135, .55 if i % 2 else .1, 80 + i + y)
     for x in range(514, 552, 12):
         for y in (674, 683):
-            lathe((X(x), Y(y), -3.5), [(.10, 0), (.09, 3.62)], pw, 8)
+            pile(X(x), Y(y), .095, .12, x + y)
     rope((X(480), Y(653), .5), (X(504), Y(653), .5), .025, flat((0.3, 0.25, 0.16), .95), .16)
     # kamienny mur nabrzeża
     st = stone((0.24, 0.23, 0.21), 1.2, False)
     bx(X(546), Y(716), -3, X(549), Y(683), .32, st); bx(X(546), Y(612), -3, X(588), Y(598), -.02, st)
+
+
+def deck(q, seed=0, base=True):
+    """Pomost z osobnych, starych desek położonych w poprzek (wzdłuż y): każda ma inną szerokość, wysokość i końce, kilka jest ukruszonych. Bohater chodzi po płaskim z = 0."""
+    x0, y0, x1, y1 = q
+    rr, v, f, x = random.Random(seed), [], [], x0
+    while x < x1 - .04:
+        w = min(rr.uniform(.15, .27), x1 - x)
+        gap, top, lean = rr.uniform(.008, .030), rr.uniform(.010, .024), rr.uniform(-.004, .004)
+        a, b = y0 - rr.uniform(-.03, .07), y1 + rr.uniform(-.03, .07)
+        broken = rr.random()
+        if broken < .07:  # ukruszony koniec, tylko przy brzegu
+            a += rr.uniform(.12, .42)
+        elif broken < .14:
+            b -= rr.uniform(.12, .42)
+        cuts = [a, b]
+        if b - a > 2.6 and rr.random() < .6:  # sztukowana na legarze
+            m = a + (b - a) * rr.choice((.35, .5, .65))
+            cuts = [a, m - .006, m + .006, b]
+        for c0, c1 in zip(cuts[::2], cuts[1::2]):
+            n, first, sag = max(3, round((c1 - c0) / .5)), len(v), rr.uniform(-.004, .004)
+            for i in range(n + 1):
+                t = i / n
+                y, z = c0 + (c1 - c0) * t, top + sag * math.sin(math.pi * t) + rr.uniform(-.002, .002)
+                l, r = x + gap / 2 + rr.uniform(0, .008), x + w - gap / 2 - rr.uniform(0, .008)
+                skew = rr.uniform(-.03, .03) if i in (0, n) else 0
+                v += [(l, y - skew, z - .05), (r, y + skew, z - .05), (r, y + skew, z - lean), (l, y - skew, z + lean)]
+            f += [(first, first + 1, first + 2, first + 3), tuple(first + 4 * n + k for k in (3, 2, 1, 0))]
+            for i in range(n):
+                o = first + 4 * i
+                f += [(o + k, o + 4 + k, o + 4 + (k + 1) % 4, o + (k + 1) % 4) for k in range(4)]
+        x += w
+    mesh(v, f, kit.old_deck(), "deski")
+    if base:  # legary i ciemność pod deskami
+        bx(x0 + .05, y0 + .08, -.35, x1 - .05, y1 - .08, -.075, flat((0.016, 0.013, 0.010), .95))
+
+
+def pile(x, y, r, top, seed):
+    """Pal wbity w dno: nierówny, lekko pochylony, u dołu mokry i obrośnięty."""
+    rr = random.Random(seed)
+    lean = (rr.uniform(-.03, .03), rr.uniform(-.03, .03), 1)
+    k = [rr.uniform(.93, 1.07) for _ in range(5)]
+    lathe((x - lean[0] * 3.5, y - lean[1] * 3.5, -3.5), [(r * 1.1, 0), (r * 1.08 * k[0], 2.0), (r * k[1], 2.9), (r * k[2], 3.3), (r * k[3], 3.5 + top * .6), (r * .96 * k[4], 3.5 + top - .03), (r * .72, 3.5 + top)], kit.old_deck((0.085, 0.066, 0.048)), 11, lean)
+    if top > .05:
+        lathe((x, y, top - .001), [(r * .74, 0), (r * .3, .012), (.0, .008)], kit.old_deck((0.10, 0.08, 0.06)), 11)
 
 
 def plaza():
@@ -1014,9 +1068,9 @@ FOG = dict(color=(0.030, 0.041, 0.052), start=9.0, density=0.019)
 SKY = (0.024, 0.036, 0.053)
 MOON = dict(color=(0.55, 0.72, 1.0), energy=0.62, spread=3)
 # Późne popołudnie, w które Marek przypływa: gęsta szara mgła, światło bez kierunku, latarnie już zapalone.
-FOG_DAY = dict(color=(0.074, 0.079, 0.080), start=5.5, density=0.050)
-SKY_DAY = (0.135, 0.150, 0.160)
-MOON_DAY = dict(color=(0.95, 0.97, 1.0), energy=0.42, spread=70)
+FOG_DAY = dict(color=(0.040, 0.044, 0.046), start=5.5, density=0.050)
+SKY_DAY = (0.070, 0.080, 0.088)
+MOON_DAY = dict(color=(0.88, 0.94, 1.0), energy=0.24, spread=70)
 NAILED = {"9e": ("E", Y(477), 1.5, 2.6), "14": ("W", Y(416), 1.4, 2.4), "17": ("S", X(1107), 1.9, 3.0), "4": ("N", X(587), 1.2, 2.2)}  # drzwi zabite deskami do zmroku: dom, ściana, środek, szerokość, wysokość
 
 

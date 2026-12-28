@@ -147,7 +147,7 @@ func _title() -> bool:
 	var harbour := Harbour.new()
 	ui.add_child(harbour)
 	ui.art(ui, "res://assets/ui/logo.png", Rect2(6, 5, 200, 90))
-	ui.label(ui, "etap 1 (3.0)", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
+	ui.label(ui, "etap 1 (3.1)", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
 	ui.label(ui, "Strzałki: wybór     {ok}: zatwierdź", Rect2(16, 224, 200, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_LEFT, 10)
 	fade(1.0, 1.5)
 	var fresh := true
@@ -724,7 +724,7 @@ func _look_in_hearth() -> void:
 	await fade(0.0, 0.4)
 	var bars := ui.bars()
 	Sfx.ambience("")
-	var at := World.in_room("dom", Vector2(-0.95, -1.22))
+	var at := World.in_room("dom", Vector2(-1.0, -1.72))
 	var p := world.player
 	p.position = Vector3(at.x, 0, at.y)
 	p.yaw = 0.0
@@ -735,7 +735,7 @@ func _look_in_hearth() -> void:
 	p.play("pickup", 0.55, 0.3, true)
 	Sfx.play("mute_breath", -12.0, 0.6)
 	await ui.wait(1.3)
-	p.anim.pause()  # zostaje w kucki przed paleniskiem
+	p.process_mode = Node.PROCESS_MODE_DISABLED  # zostaje w kucki przed paleniskiem, inaczej zaraz by wstał
 	await ui.wait(1.6)
 	_freeze()
 	await ui.say(Story.LINES["hearth_breath"])

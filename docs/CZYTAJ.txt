@@ -1,4 +1,4 @@
-﻿REKT, etap 1: puste miasto (wersja 3.0)
+﻿REKT, etap 1: puste miasto (wersja 3.1)
 =======================================
 
 URUCHOMIENIE
@@ -28,7 +28,7 @@ W tym etapie nie ma jeszcze zapisu gry, więc najlepiej przejść go za jednym r
 
 NOWE W TEJ WERSJI
 Miasteczko przed zmrokiem: puste, zamknięte i zabite deskami. Nowy dom przy placu z piętrem.
-Bohater zaczyna bez broni.
+Bohater zaczyna bez broni. Od wersji 3.1 jest ciemniej, molo jest stare i brudne, a kominek mniejszy.
 
 CO NAS CIEKAWI
 1. Czy było wiadomo, dokąd iść?

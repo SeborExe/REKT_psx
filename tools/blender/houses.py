@@ -66,46 +66,47 @@ OUT = 2         # stan domu przy placu, w którym ogień już zgasł
 
 
 # ------------------------------------------------------------------- meble ---
-def hearth(w=2.2, h=1.42, d=.92, top=2.7):
-    """Wielki kominek w domu przy placu. Palenisko jest tak duże, że zmieści się w nim człowiek, a ogień znika w stanie OUT."""
+def hearth(w=1.30, h=.94, d=.70, top=2.7):
+    """Kominek w domu przy placu. W tylnej ścianie paleniska ma się w drugim etapie zmieścić dziura, w którą Marek ledwo się wciśnie. Ogień znika w stanie OUT."""
     st, br, soot = kit.stone((0.215, 0.20, 0.185), .62, False), kit.brick((0.17, 0.070, 0.047), (0.095, 0.045, 0.032), size=.8), kit.brick((0.045, 0.030, 0.024), (0.022, 0.016, 0.013), size=.7)
+    e, k = .27, h / 1.42  # szerokość filarów, wysokość ognia i drew
     for s in (-1, 1):
-        bx(s * w / 2, -d, 0, s * (w / 2 + .40), 0, h, st)
-        bx(s * (w / 2 - .02), -d - .07, 0, s * (w / 2 + .45), -d, .22, st); bx(s * (w / 2 - .02), -d - .07, h - .20, s * (w / 2 + .45), -d, h, st)
+        bx(s * w / 2, -d, 0, s * (w / 2 + e), 0, h, st)
+        bx(s * (w / 2 - .02), -d - .05, 0, s * (w / 2 + e + .04), -d, .16, st); bx(s * (w / 2 - .02), -d - .05, h - .14, s * (w / 2 + e + .04), -d, h, st)
         bx(s * (w / 2 - .05), -d + .04, 0, s * w / 2, 0, h, soot)
-    beam((-w / 2 - .46, -d + .14, h + .15), (w / 2 + .46, -d + .14, h + .15), .30, timber((0.075, 0.043, 0.024), "x"), .34)
-    bx(-w / 2 - .40, -d + .06, h, w / 2 + .40, 0, h + .30, st)
-    bx(-w / 2 - .54, -d - .12, h + .30, w / 2 + .54, 0, h + .39, timber(DARK, "x"))
-    mesh([(-w / 2 - .34, -d + .10, h + .39), (w / 2 + .34, -d + .10, h + .39), (w / 2 + .34, 0, h + .39), (-w / 2 - .34, 0, h + .39), (-w * .32, -.52, top + .3), (w * .32, -.52, top + .3), (w * .32, 0, top + .3), (-w * .32, 0, top + .3)], kit.BOX_F, br, "okap")
+    beam((-w / 2 - e - .04, -d + .11, h + .11), (w / 2 + e + .04, -d + .11, h + .11), .22, timber((0.075, 0.043, 0.024), "x"), .26)
+    bx(-w / 2 - e, -d + .05, h, w / 2 + e, 0, h + .22, st)
+    bx(-w / 2 - e - .10, -d - .09, h + .22, w / 2 + e + .10, 0, h + .29, timber(DARK, "x"))
+    mesh([(-w / 2 - .18, -d + .16, h + .29), (w / 2 + .18, -d + .16, h + .29), (w / 2 + .18, 0, h + .29), (-w / 2 - .18, 0, h + .29), (-w * .36, -.40, top + .3), (w * .36, -.40, top + .3), (w * .36, 0, top + .3), (-w * .36, 0, top + .3)], kit.BOX_F, br, "okap")
     bx(-w / 2, -.05, 0, w / 2, 0, h, soot)
-    bx(-w / 2 - .62, -d - .58, 0, w / 2 + .62, 0, .055, kit.stone((0.16, 0.15, 0.145), .55, False))
+    bx(-w / 2 - .42, -d - .42, 0, w / 2 + .42, 0, .055, kit.stone((0.16, 0.15, 0.145), .55, False))
     ir, y = IRON(), -d * .48
     for s in (-1, 1):
-        rod((s * w * .27, -d + .10, .055), (s * w * .27, -d + .10, .46), .024, ir); rod((s * w * .27, -d + .10, .19), (s * w * .27, -.16, .19), .019, ir)
-        lathe((s * w * .27, -d + .10, .46), [(.02, 0), (.05, .035), (.036, .075), (.01, .10)], BRASS(), 10)
+        rod((s * w * .29, -d + .08, .055), (s * w * .29, -d + .08, .33), .018, ir); rod((s * w * .29, -d + .08, .14), (s * w * .29, -.12, .14), .015, ir)
+        lathe((s * w * .29, -d + .08, .33), [(.016, 0), (.038, .027), (.028, .057), (.008, .076)], BRASS(), 10)
     bark = flat((0.03, 0.02, 0.015), .95, .9, .6)
-    for i, (o, z, a) in enumerate(((-.16, .27, 5), (.10, .27, -6), (-.03, .41, 9), (.02, .53, -13))):
-        k = w * (.36 - .04 * i)
-        rod((-k, y + o + .012 * a, z), (k, y + o - .012 * a, z), .075 - .006 * i, bark, 9)
+    for i, (o, z, a) in enumerate(((-.12, .19, 5), (.08, .19, -6), (-.02, .29, 9), (.01, .37, -13))):
+        l = w * (.38 - .04 * i)
+        rod((-l, y + o + .009 * a, z), (l, y + o - .009 * a, z), .054 - .004 * i, bark, 9)
     heap((0, y, .05), w * .33, .09, flat((0.075, 0.072, 0.068), .95, .8, .4), 3, .55)
     for i in range(7):  # popiół wysypany na płytę
-        heap((-w * .3 + i * w * .11, -d - .12 - .10 * (i * 7 % 3), .055), .07 + .02 * (i % 3), .010, flat((0.085, 0.082, 0.078), .95, .8, .4), i, .7)
+        heap((-w * .3 + i * w * .11, -d - .10 - .08 * (i * 7 % 3), .055), .05 + .02 * (i % 3), .010, flat((0.085, 0.082, 0.078), .95, .8, .4), i, .7)
     before, lit = set(bpy.data.objects), len(kit.LIGHTS)
     hot = glow((1.0, 0.28, 0.05), 10.0)
     for i in range(13):
-        heap((-w * .32 + i * w * .053, y + .09 * math.sin(i * 2.4), .10), .095, .07, hot, i)
+        heap((-w * .32 + i * w * .053, y + .07 * math.sin(i * 2.4), .08), .065, .05, hot, i)
     for row, (o, tall) in enumerate(((.06, 1.55), (-.10, 1.15))):
-        for i, (x, z, k) in enumerate(FLAMES):
-            x, z, k = x * (1.25 - .3 * row) + .03 * row, z * tall, k * 1.35
+        for i, (x, z, thick) in enumerate(FLAMES):
+            x, z, thick = x * (1.25 - .3 * row) + .03 * row, z * tall * k, thick
             lean = .07 * math.sin(i * 2.3 + row)
-            q = sweep([(x * w + lean * t * t, y + o + .04 * math.cos(i * 3), .28 + z * t) for t in (0, .25, .5, .75, 1)], .085 * k, .05, glow((1.0, 0.25, 0.03), (1.9, 3.2)[row]), (0, 1, 0), cut=.45)
+            q = sweep([(x * w + lean * t * t, y + o + .04 * math.cos(i * 3), .20 + z * t) for t in (0, .25, .5, .75, 1)], .085 * thick, .04, glow((1.0, 0.25, 0.03), (1.9, 3.2)[row]), (0, 1, 0), cut=.45)
             for j, v in enumerate(q.data.vertices):
                 t = (j // 8) / 4
                 mid = x * w + lean * t * t
                 v.co.x = mid + (v.co.x - mid) * (.75, 1.1, .8, .42, .04)[j // 8]
     for q in set(bpy.data.objects) - before:
         q.lightgroup, q.visible_shadow = "flicker", False
-    lamp((0, -d - .10, .66), FIRE, 74, .22, True)
+    lamp((0, -d - .10, .50), FIRE, 50, .18, True)
     for q in set(bpy.data.objects) - before:
         q["bez"] = OUT
     for l in kit.LIGHTS[lit:]:
@@ -392,7 +393,7 @@ def chata():
     x0, x1, y0, y1, h = -3.0, 3.0, -2.3, 2.3, 2.5
     s = Shell(x0, x1, y0, y1, h, planks((0.155, 0.105, 0.062), .20, "z", .7), planks((0.13, 0.085, 0.05), .22, "x", .7), beams=(-1.7, -.35, 1.0))
     rooms.door(s.W, -.75)
-    rooms.window(s.S, 1.2, 1.05, .85, 1.0, (0.10, 0.11, 0.08)); rooms.daylight((1.2, y0 + .3, 1.6), 7, 12)
+    rooms.window(s.S, 1.2, 1.05, .85, 1.0, (0.10, 0.11, 0.08)); rooms.daylight((1.2, y0 + .3, 1.6), 7, 6.5)
     boards(s.N, .55, 1.05, .8, 1.0, 3)
 
     rooms.bed(x0 + .06, y1 - 1.02); block(x0, y1 - 1.12, x0 + 2.1, y1)
@@ -564,11 +565,18 @@ def dom():
     rooms.window(s.N, .7, 1.05, .95, 1.1, (0.05, 0.07, 0.06)); rooms.daylight((.7, y1 - .32, 1.65), 8)
     rooms.window(s.W, 1.5, 1.05, .9, 1.1, (0.05, 0.07, 0.06)); rooms.daylight((x0 + .32, 1.5, 1.65), 6)
     warped(((-2.75, .95, 1.5, 2, 1.6), (1.95, 1.25, 1.2, -3, -1.4), (-.75, 1.75, 1.7, 1, 1.0), (1.75, -1.62, 1.1, 4, 1.8), (-3.0, -.35, .9, -5, 2.2)))
-    placed(-.9, y0, 180, hearth, top=h); block(-2.45, y0, .65, y0 + 1.0)
-    for i, x in enumerate((-2.15, -1.80, -.25, .15)):  # na gzymsie
-        (tin if i % 2 else lambda a, b, c, *_: rooms.candle(a, b, c, .12, 7 if i == 0 else 0.01))(x, y0 + .45, 1.81, .05, .13, (0.25, 0.05, 0.03))
-    bottle(-1.45, y0 + .40, 1.81, (0.03, 0.018, 0.01))
-    frame(s.S, -.9, 2.05, .62, .46, flat((0.16, 0.13, 0.085), .6, .4, .9))
+    placed(-.9, y0, 180, hearth, top=h); block(-1.86, y0, .06, y0 + .76)
+    for i, x in enumerate((-1.72, -1.50, -.34, -.12)):  # na gzymsie
+        (tin if i % 2 else lambda a, b, c, *_: rooms.candle(a, b, c, .12, 7 if i == 0 else 0.01))(x, y0 + .66, 1.23, .045, .11, (0.25, 0.05, 0.03))
+    bottle(-1.28, y0 + .68, 1.23, (0.03, 0.018, 0.01))
+    # krzesło gospodarza z pogrzebaczem i resztka drew
+    rooms.chair(-2.32, y0 + .62, 32); block(-2.56, y0 + .36, -2.06, y0 + .88)
+    rod((-2.02, y0 + .52, .02), (-1.97, y0 + .10, .98), .011, IRON()); rod((-1.97, y0 + .10, .98), (-1.90, y0 + .10, 1.00), .013, IRON())
+    for i, (x, y, z, a) in enumerate(((.40, .20, .06, 6), (.42, .33, .06, -5), (.41, .26, .165, 9))):
+        t = math.radians(a)
+        rod((x - .24 * math.cos(t), y0 + y - .24 * math.sin(t), z), (x + .24 * math.cos(t), y0 + y + .24 * math.sin(t), z), .058, timber((0.060, 0.040, 0.026), "x"), 9)
+    block(.10, y0, .72, y0 + .44)
+    frame(s.S, -2.30, 1.72, .46, .36, flat((0.16, 0.13, 0.085), .6, .4, .9))
     placed(x0, -1.15, 90, lambda: rooms.bookcase(-.95, .95, 0, seed=9, gaps=.42)); block(x0, -2.15, x0 + .38, -.15)
     placed(1.72, y0, 180, lambda: rooms.bookcase(-.80, .80, 0, seed=14, gaps=.55)); block(.88, y0, 2.56, y0 + .38)
     for i, (x, y, r, wide) in enumerate(((-3.10, -1.75, 24, 0), (-3.05, -1.15, 80, 1), (-2.72, -.72, -35, 0), (-3.18, -.62, 12, 0), (-2.35, -1.25, 140, 0), (-2.78, -1.42, 58, 0), (1.05, -2.05, 15, 1), (1.62, -2.18, -52, 0), (2.10, -1.95, 33, 0),
@@ -636,7 +644,7 @@ def dom():
         **{k: cam(*v, zones[k]) for k, v in views.items()},
         **{k + "_po": dict(cam(*v), stan=1) for k, v in views.items()},
         **{k + "_zgasl": dict(cam(*v), stan=OUT) for k, v in views.items()},  # ogień zgasł, gdy bohater był na piętrze
-        "dom_palenisko": dict(cam((.72, -.92, 1.34), (-1.12, -2.55, .56), 52), stan=OUT, fill=[((.9, -.4, 2.1), (.72, .82, .95), 34)]),
+        "dom_palenisko": dict(cam((.74, -.96, 1.30), (-1.04, -2.42, .58), 46), stan=OUT, fill=[((.9, -.4, 2.1), (.72, .82, .95), 34)]),
         "dom_zdjecie": dict(pos=(1.72, 2.05, 1.60), at=(1.81, 2.88, 1.555), fov=34, zone=[], hold=[], fill=[((1.35, 1.75, 1.95), (1.0, .84, .62), 14)])})
 
 

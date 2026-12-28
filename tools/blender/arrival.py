@@ -35,7 +35,7 @@ SEA = -1.35
 TAU = 2 * math.pi
 FRAMES = os.path.join(render.ROOT, "tools", "cache", "arrival")
 SHOTS = [("morze", 10.0), ("lodz", 9.5), ("list", 8.0), ("przewoznik", 5.5), ("wyspa", 9.5), ("miasto", 9.0), ("molo", 8.0), ("odplywa", 12.0)]  # nazwa i sekundy
-DUSK = "colorbalance=bs=-.05:bm=-.04:rs=.02,eq=saturation=.62:gamma=1.5:contrast=.96:brightness=.015"  # klatki liczą się po ciemku, a gra zaczyna się późnym popołudniem, więc sklejanie robi z nich szarówkę
+DUSK = "colorbalance=bs=-.05:bm=-.04:rs=.02,eq=saturation=.62:gamma=1.2:contrast=.98:brightness=.004"  # klatki liczą się po ciemku, a gra zaczyna się późnym popołudniem, więc sklejanie robi z nich szarówkę
 AT_SEA = ("morze", "lodz", "list", "przewoznik")  # tu miasteczka jeszcze nie widać, więc nie trzeba go budować
 
 

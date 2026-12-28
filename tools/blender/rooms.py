@@ -84,11 +84,11 @@ def night(g):
     nz = g.noise(g.pos(), 2.2, 5, .6)
     low = g.step(g.height(), 1.0, 2.2, 1.0, .35)
     if kit.DAY:  # szara mgła po sam parapet
-        return g.out((0, 0, 0), .2, emit=(0.52, 0.56, 0.57), estr=g.step(nz, .2, .8, .30, .46))
+        return g.out((0, 0, 0), .2, emit=(0.48, 0.55, 0.59), estr=g.step(nz, .2, .8, .12, .20))
     g.out((0, 0, 0), .2, emit=(0.16, 0.26, 0.42), estr=g.math("MULTIPLY", g.math("MULTIPLY", nz, low), .34))
 
 
-def daylight(p, power, day=6.5):
+def daylight(p, power, day=3.4):
     """Światło z okna: w nocy zimna poświata, po południu day razy więcej szarego światła. Gra dostaje obie wartości."""
     lamp(p, (0.80, 0.90, 1.0) if kit.DAY else COLD, power * (day if kit.DAY else 1), .3)
     kit.LIGHTS[-1].update(power=power, color=list(COLD), day=day)
