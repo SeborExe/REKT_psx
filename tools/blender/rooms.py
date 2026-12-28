@@ -583,8 +583,8 @@ def main():
             if a.cams and name not in a.cams.split(",") or a.dzien and state == 1 or hour and (hour == "dzien") != a.dzien:
                 continue
             for ob in bpy.data.objects:  # to samo miejsce przed zdarzeniem i po nim: "stan" widać tylko w tym stanie, a "bez" w każdym poza nim
-                if "stan" in ob or "bez" in ob:
-                    ob.hide_render = "stan" in ob and ob["stan"] != state or render.gone(ob.get("bez"), state)
+                if any(tag in ob for tag in ("stan", "bez", "tylko", "poza")):  # "tylko" i "poza" zawężają to jeszcze do jednego ujęcia
+                    ob.hide_render = "stan" in ob and ob["stan"] != state or render.gone(ob.get("bez"), state) or ob.get("tylko", name) != name or ob.get("poza") == name
             render.take(s, name, c, a.out, "_dzien" if a.dzien and not hour else "")
     if not a.dzien:
         with open(os.path.join(ROOT, "data", "rooms.json"), "w") as f:

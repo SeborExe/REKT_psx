@@ -240,7 +240,7 @@ Nowa gra zaczyna się przed zmrokiem. Pilnuje tego flaga `day` w `Game.flags`, a
 
 ### Jaskinia
 
-Korytarz i komorę buduje `tools/blender/cave.py` wzdłuż jednej linii (`centreline`), a dziurę i mięso w pokoju `infection()` w `houses.py`. Żywe miejsca zapisują się w kanale alfa map `_kolor.png`: 255 to zwykła powierzchnia, 128 to mięso. Po nim `shaders/background.gdshader` poznaje, co ma falować. Serce bije w `World._beat`: ten sam zegar porusza ścianami, przygasza światło pod skórą i gra dźwięk. Sceny drugiego etapu są w `scripts/hole.gd`, a kwestie w `SCENES` w `scripts/story.gd`. Wieprze ze ściany mają `hunts`: nie da się ich zabić ani zgubić, a biegną tylko tak szybko, żeby dopaść tego, kto stanie.
+Korytarz i komorę buduje `tools/blender/cave.py` wzdłuż jednej linii (`centreline`), a dziurę i mięso w pokoju `infection()` w `houses.py`. W ujęciu od środka dziury (`dom_gardziel`) stoi osobna, dokładniejsza gardziel, `throat()` w `cave.py`: oznaczenie `tylko` pokazuje bryłę w jednym ujęciu, a `poza` ją w nim chowa. Żywe miejsca zapisują się w kanale alfa map `_kolor.png`: 255 to zwykła powierzchnia, 128 to mięso. Po nim `shaders/background.gdshader` poznaje, co ma falować. Serce bije w `World._beat`: ten sam zegar porusza ścianami, przygasza światło pod skórą i gra dźwięk. Sceny drugiego etapu są w `scripts/hole.gd`, a kwestie w `SCENES` w `scripts/story.gd`. Wieprze ze ściany mają `hunts`: nie da się ich zabić ani zgubić, a biegną tylko tak szybko, żeby dopaść tego, kto stanie.
 
 ### Zmiana miasteczka
 

@@ -109,6 +109,68 @@ def tissue(g):
 
 
 @material
+def mucosa(g):
+    """Wnętrze gardzieli z kilkunastu centymetrów: włókna mięśni, marmurek tłuszczu, sine żyły, krew w zagłębieniach i śluz, który leży płatami."""
+    pos = g.pos()
+    fold = g.n("NewGeometry").outputs["Pointiness"]
+    big, mid = g.noise(pos, 5.5, 5, .6), g.noise(pos, 19, 6, .65)
+    fib = g.noise(g.scaled(pos, (1.0, .16, 1.0)), 95, 4, .6)
+    col = g.mix(g.step(big, .36, .64), (0.170, 0.016, 0.018), (0.400, 0.064, 0.056))
+    col = g.mix(g.step(fib, .42, .60, 0, .60), col, (0.110, 0.008, 0.012))
+    col = g.mix(g.step(fold, .505, .56, 0, .70), col, (0.560, 0.190, 0.160))
+    col = g.mix(g.step(g.math("ADD", g.math("MULTIPLY", mid, .6), g.math("MULTIPLY", big, .4)), .555, .595, 0, .70), col, (0.640, 0.400, 0.290))
+    warp = g.n("VectorMath", {0: pos, 1: g.n("VectorMath", {0: g.n("TexNoise", {"Vector": pos, "Scale": 9.0}).outputs[1], 1: (.09, .09, .09)}, operation="MULTIPLY").outputs[0]}, operation="ADD").outputs[0]
+    for size, wide, tone in ((6.0, .011, (0.085, 0.016, 0.050)), (15.0, .014, (0.130, 0.010, 0.022))):
+        col = g.mix(g.step(g.math("ABSOLUTE", g.math("SUBTRACT", g.noise(warp, size, 2, .5), .5)), wide, wide * .3, 0, .80), col, tone)
+    col = g.mix(g.step(fold, .496, .455, 0, .96), col, (0.020, 0.001, 0.003))
+    wet = g.step(g.noise(pos, 8.0, 3, .5), .41, .55)
+    rough = g.math("ADD", g.math("MULTIPLY", wet, -.34), g.step(mid, .3, .7, .56, .70))
+    bump = g.bump(g.math("ADD", g.math("MULTIPLY", fib, .80), g.math("MULTIPLY", mid, .8)), .50, .008)
+    skin_ = g.n("BsdfPrincipled", {"Base Color": col, "Roughness": rough, "Normal": bump, "Subsurface Weight": .45, "Subsurface Radius": (1.0, .22, .12), "Subsurface Scale": .022, "Specular IOR Level": .42})
+    g.t.links.new(skin_.outputs[0], g.n("OutputMaterial").inputs[0])
+    g.n("OutputAOV", {"Value": 1.0}, aov_name="zywe")
+
+
+def throat(c, rx, rz, view):
+    """Gardziel w zbliżeniu, tylko do ujęcia view: patrzy się z niej na pokój, więc fałdy są drobne, nierówne i zachodzą na siebie. c: środek otworu."""
+    before, rr = set(bpy.data.objects), random.Random(5)
+    rings, seg, deep, v = 230, 460, 1.0, []
+
+    def wall(a, t):
+        """Promień względem otworu i przesunięcie w głąb. t: 0 na brzegu, 1 za kamerą."""
+        p = Vector((2.1 * math.cos(a), 2.1 * math.sin(a), t * 4.2))
+        w1, w2 = noise.noise(p * .9), noise.noise(p * 1.7 + Vector((9, 2, 4)))
+        long_ = abs(math.sin(5.5 * a + 3.0 * w1 + 1.2 * w2 + 2.4 * t)) ** .78        # fałdy wzdłuż, z ostrą bruzdą między nimi
+        ring = abs(math.sin(t * 15 + 2.2 * w2 + 1.4 * math.sin(2 * a + 1))) ** .75     # i poprzeczne pierścienie przełyku
+        lip = max(0.0, 1 - t / .08)
+        k = 1.17 + .55 * lip ** 1.7 - (.17 + .13 * w1) * long_ * (1 - .55 * lip) - (.10 + .08 * w2) * ring * min(1, t * 6)
+        k -= .15 * noise.noise(p * 2.2) + .045 * noise.noise(p * 4.6) + .009 * noise.noise(p * 12.0)
+        k = min(k + .05 * math.sin(2 * a + 1), 1.14 + .60 * max(0.0, 1 - t / .055))  # nie szerzej niż otwór w murze, bo przebijałyby cegły
+        return k, .085 * math.sin(math.pi * min(1, lip * 1.05)) + .030 * w2 * lip
+
+    def at(a, t, inward=0.0):
+        k, out = wall(a, t)
+        k -= inward
+        return Vector((c.x + rx * k * math.cos(a) + .02 * t * t, c.y - deep * t + out, c.z + rz * k * math.sin(a) - .16 * t ** 1.8))
+    for j in range(rings):
+        v += [at(2 * math.pi * i / seg, j / (rings - 1)) for i in range(seg)]
+    mesh(v, [(j * seg + i, (j + 1) * seg + i, (j + 1) * seg + (i + 1) % seg, j * seg + (i + 1) % seg) for j in range(rings - 1) for i in range(seg)], mucosa(), "gardziel_z_bliska", True)
+    for i in range(16):                               # błoniaste ścięgna rozpięte nad bruzdami
+        a, t, da, dt = rr.uniform(0, 6.28), rr.uniform(.10, .42), rr.choice((-1, 1)) * rr.uniform(.18, .42), rr.uniform(-.09, .09)
+        p, q, r = at(a, t), at(a + da, t + dt), rr.uniform(.0028, .0060)
+        strand([p.lerp(q, k / 14) + (Vector((c.x, 0, c.z)) - Vector((p.x, 0, p.z))) * .10 * math.sin(math.pi * k / 14) for k in range(15)], [r * (1.9 - 1.2 * math.sin(math.pi * k / 14)) for k in range(15)], mucosa(), 7)
+    for i in range(9):                                # i nitki śluzu, które zwisają z góry
+        a, t, drop = rr.uniform(.9, 2.3), rr.uniform(.03, .26), rr.uniform(.05, .15)
+        p = at(a, t, -.01)
+        strand([p - Vector((.010 * math.sin(k * .5 + i), 0, drop * k / 12)) for k in range(13)], [.0026 * (1 - .6 * k / 12) + (.0030 if k == 11 else 0) for k in range(13)], gristle(), 6)
+    lamp((c.x - .30, c.y + .42, c.z + .42), (.78, .86, 1.0), .7, .16, export=False)      # chłodne światło z pokoju ślizga się po brzegu
+    lamp((c.x + .13, c.y - .36, c.z + .16), (1.0, .60, .48), .50, .06, export=False)  # ciepłe z boku wydobywa fałdy
+    lamp((c.x - .10, c.y - 1.15, c.z - .28), (1.0, .26, .17), 1.7, .10, True, export=False)  # i czerwień z głębi, zza kamery
+    for o in set(bpy.data.objects) - before:
+        o["tylko"] = view
+
+
+@material
 def gristle(g):
     """Blade żyły i ścięgna."""
     nz = g.noise(g.pos(), 9, 5, .7)

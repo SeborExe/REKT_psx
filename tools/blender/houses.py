@@ -118,7 +118,7 @@ def hearth(w=1.30, h=.94, d=.70, top=2.7):
 
 def infection(x, y, w=1.30, d=.70):
     """Dziura w tylnej ścianie paleniska i żywe mięso, które wyszło z niej na kominek, ścianę i podłogę. (x, y): środek kominka przy ścianie, pokój jest od północy."""
-    from cave import gristle, membrane, strand, tissue
+    from cave import gristle, membrane, strand, throat, tissue
     before = set(bpy.data.objects)
     meat, sinew, rr = tissue(), gristle(), random.Random(12)
     c, rx, rz = Vector((x + .04, y + .05, .37)), .285, .265     # środek otworu
@@ -140,6 +140,9 @@ def infection(x, y, w=1.30, d=.70):
         a = 2 * math.pi * i / 40
         balls.append((c.x + (rx + .085) * math.cos(a), c.y + .035 + .02 * math.sin(5 * a), max(.05, c.z + (rz + .085) * math.sin(a)), .085 + .025 * math.sin(3 * a + 1)))
     growth(balls, .022, mat=meat)
+    for o in set(bpy.data.objects) - before:         # od środka widać gardziel z bliska, więc ma tam osobną, dokładniejszą bryłę
+        o["poza"] = "dom_gardziel"
+    throat(c, rx, rz, "dom_gardziel")
 
     def creep(pts, r0, r1, n=26, wob=.03):
         """Odnoga pełznąca przez podane punkty, coraz cieńsza."""
@@ -160,7 +163,7 @@ def infection(x, y, w=1.30, d=.70):
     arms += [[(c.x, B, c.z + .33), (x - .06, B + .15, .86), (x - .10, F - .05, .88), (x - .02, F + .08, 1.02), (x + .10, F + .06, 1.24)], [(x + .22, F + .05, 1.26), (x + .30, y + .42, 1.42), (x + .20, y + .42, 1.85), (x + .32, y + .42, 2.45)],
              [(x - .30, F + .02, 1.26), (x - .34, y + .42, 1.45), (x - .22, y + .42, 1.95), (x - .30, y + .42, 2.30)]]
     for k, pts in enumerate(arms):                   # każda odnoga to skręcone pasma mięśni i ścięgien, a nie jedna kiełbasa
-        core = creep(pts, .052, .014, 34)
+        core, old = creep(pts, .052, .014, 34), set(bpy.data.objects)
         growth(core, .02, mat=meat)
         for m in range(5):
             line, turn = [], 2 * math.pi * m / 5 + k
@@ -176,6 +179,9 @@ def infection(x, y, w=1.30, d=.70):
                 line.append(Vector((px, py + .01, max(.03, pz))))
                 px += .034 * math.cos(a); pz += .034 * math.sin(a); a += rr.uniform(-.5, .5)
             strand(line, [.007 * (1 - .8 * i / (len(line) - 1)) for i in range(len(line))], sinew, 5)
+        if k in (0, 1, 3, 4, 6):                      # te wychodzą prosto z otworu i w zbliżeniu sterczałyby zza brzegu
+            for o in set(bpy.data.objects) - old:
+                o["poza"] = "dom_gardziel"
     # podłoga przed kominkiem: cienka, pofałdowana skóra, po której da się chodzić
     n, v, q = 120, [], []
     X0, X1, Y0, Y1 = x - 1.75, x + 1.75, y + .02, y + 2.15
@@ -218,6 +224,7 @@ def infection(x, y, w=1.30, d=.70):
         o["stan"] = HOLE
     lit = len(kit.LIGHTS)
     a = lamp((c.x + .02, c.y - .55, c.z - .02), (1.0, 0.09, 0.04), 2.6, .08, True); b = lamp((x, F + .35, .95), (1.0, 0.20, 0.10), 2.6, .25, True)
+    a["poza"] = "dom_gardziel"
     for o in (a, b):
         o["stan"] = HOLE
     for l in kit.LIGHTS[lit:]:
