@@ -36,7 +36,7 @@ var _bleed := 0.0
 var _hacks: int = HACKS.pick_random()  # za ile uderzeń siekiery odpadnie następna
 
 
-## mode: "wander" krąży, "still" stoi, dopóki ktoś nie podejdzie, "feed" żeruje, a "lurk" leży i udaje martwego.
+## mode: "wander" krąży, "still" stoi, dopóki ktoś nie podejdzie, "feed" żeruje, "pray" klęczy jak do modlitwy, a "lurk" leży i udaje martwego.
 func begin(_mode: String) -> void:
 	pass
 
@@ -225,7 +225,7 @@ func _half_risen() -> bool:
 
 ## Klęczy nad zdobyczą albo dopiero się znad niej podnosi.
 func _kneeling() -> bool:
-	return anim.current_animation in ["feed", "turn_head"] or anim.current_animation == "rise" and anim.current_animation_position < 0.55 * anim.current_animation_length
+	return anim.current_animation in ["feed", "turn_head", "pray", "pray_turn"] or anim.current_animation == "rise" and anim.current_animation_position < 0.55 * anim.current_animation_length
 
 
 ## Pada na twarz prosto z klęczek. Upadek ma w tym miejscu gotową pozę, więc zaczyna się od niej, a nie od stania.

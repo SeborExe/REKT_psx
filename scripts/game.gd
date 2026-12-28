@@ -164,7 +164,7 @@ func reset() -> void:
 	grime = []
 
 
-## Nowa gra: późne popołudnie, puste miasto i puste ręce. Bez flagi "day" jest noc, z potworami i otwartymi domami.
+## Nowa gra: późne popołudnie, puste miasto i puste ręce. Bez flagi "day" jest noc: domy są otwarte, a po pierwszym spotkaniu (met_zombie) wszędzie chodzą zombie.
 func begin() -> void:
 	reset()
 	flags["day"] = true
@@ -228,6 +228,8 @@ func load_game(slot: int) -> bool:
 	if d.is_empty():
 		return false
 	checkpoint = d["state"]
+	if not checkpoint["flags"].get("day", false):  # w starszych zapisach noc zaczynała się bez przebudzenia i bez psa
+		checkpoint["flags"].merge({"woke": true, "met_zombie": true, "alone": true})
 	restore_checkpoint()
 	return true
 

@@ -48,6 +48,7 @@ const ARRIVAL := [
 
 ## Co dalej: flaga, po której cel jest załatwiony, numer miejsca na mapie i podpowiedź.
 const GOALS := [
+	["met_zombie", 5, "Wyjdź z domu i zobacz, co się stało."],
 	["letter", 5, "Znajdź pokój brata w domu przy placu."],
 	["suitcases", 14, "Znajdź walizkę brata w domu przy zboczu."],
 	["hand", 6, "Znajdź wskazówkę zegara w sklepie."],
@@ -190,6 +191,8 @@ const SPOTS := [
 	{"id": "house5", "px": Vector2(636, 701), "r": 1.5, "place": 5, "door": "dom"},
 	{"id": "shop", "px": Vector2(711, 785), "r": 1.4, "place": 6, "door": "sklep", "needs": "shop_key"},
 	{"id": "town_hall", "px": Vector2(718, 643), "r": 2.4, "sound": true, "place": 7},
+	{"id": "woodshed", "when": "day", "px": Vector2(678, 572), "r": 1.5},
+	{"id": "dog", "when": "night", "px": Vector2(683.5, 566), "r": 1.6},
 	{"id": "house8", "px": Vector2(640, 588), "r": 1.5, "sound": true, "place": 8},
 	{"id": "mayor", "px": Vector2(555, 477), "r": 1.6, "place": 9, "door": "burmistrz"},
 	{"id": "church", "px": Vector2(808, 524), "r": 1.6, "place": 10, "door": "kosciol", "needs": "church_key"},
@@ -205,19 +208,19 @@ const SPOTS := [
 
 	{"id": "sailor", "px": Vector2(566, 648), "r": 1.6, "spark": true, "height": 0.35, "item": "revolver"},
 	{"id": "journal", "px": Vector2(511, 631), "r": 1.5, "spark": true, "height": 1.0, "doc": true},
-	{"id": "townsman", "when": "night", "px": Vector2(757.75, 538), "r": 1.4, "spark": true, "height": 0.35, "item": "ammo", "amount": 6},
-	{"id": "stall", "px": Vector2(697, 610), "r": 1.9, "spark": true, "height": 1.1, "item": "bandage"},
-	{"id": "cart", "px": Vector2(597, 691), "r": 2.0, "spark": true, "height": 0.9, "item": "ammo", "amount": 6},
-	{"id": "shrine", "px": Vector2(642, 459), "r": 2.8, "spark": true, "height": 0.9, "item": "ammo", "amount": 8},
-	{"id": "salt", "px": Vector2(526, 233), "r": 1.6, "spark": true, "height": 0.6, "item": "ammo", "amount": 8},
-	{"id": "hay", "px": Vector2(604, 366), "r": 2.3, "spark": true, "height": 0.9, "item": "bandage"},
-	{"id": "grave", "px": Vector2(860, 636), "r": 1.3, "spark": true, "height": 0.7, "item": "ammo", "amount": 8},
+	{"id": "townsman", "when": "night", "px": Vector2(757.75, 538), "r": 1.4, "spark": true, "height": 0.35, "item": "ammo", "amount": 4},
+	{"id": "stall", "px": Vector2(697, 610), "r": 1.9, "spark": true, "height": 1.1, "item": "bandage", "amount": 2},
+	{"id": "cart", "px": Vector2(597, 691), "r": 2.0, "spark": true, "height": 0.9, "item": "ammo", "amount": 4},
+	{"id": "shrine", "px": Vector2(642, 459), "r": 2.8, "spark": true, "height": 0.9, "item": "ammo", "amount": 5},
+	{"id": "salt", "px": Vector2(526, 233), "r": 1.6, "spark": true, "height": 0.6, "item": "ammo", "amount": 6},
+	{"id": "hay", "px": Vector2(604, 366), "r": 2.3, "spark": true, "height": 0.9, "item": "bandage", "amount": 2},
+	{"id": "grave", "px": Vector2(860, 636), "r": 1.3, "spark": true, "height": 0.7, "item": "ammo", "amount": 5},
 
 	{"id": "fountain", "px": Vector2(644, 639), "r": 6.6},
 	{"id": "well", "px": Vector2(655, 409), "r": 1.8, "spark": true, "height": 1.0, "item": "pen"},
 	{"id": "gazebo", "px": Vector2(744, 519), "r": 1.6},
 	{"id": "bridge", "px": Vector2(750.5, 238), "r": 1.7},
-	{"id": "field", "px": Vector2(634, 236), "r": 1.6, "spark": true, "height": 0.3, "item": "slugs", "amount": 5},
+	{"id": "field", "px": Vector2(634, 236), "r": 1.6, "spark": true, "height": 0.3, "item": "slugs", "amount": 3},
 ]
 
 ## Wnętrza. back i back_yaw: gdzie staje się po wyjściu na dwór, yaw: dokąd patrzy się po wejściu,
@@ -248,7 +251,7 @@ const ROOMS := {
 		{"id": "hut_knife", "when": "day", "at": Vector2(1.95, 1.75), "r": 1.65, "spark": true, "height": 0.9, "item": "knife", "prop": [0.775, 28.0, -90.0, 0.0], "on": Vector2(1.78, 1.76)},
 		{"id": "note", "when": "night", "at": Vector2(1.95, 1.75), "r": 1.65, "spark": true, "height": 0.85, "doc": true},
 		{"id": "hut_crates", "when": "day", "at": Vector2(-2.65, -1.95), "r": 1.6},
-		{"id": "hut_ammo", "when": "night", "at": Vector2(-2.65, -1.95), "r": 1.6, "spark": true, "height": 1.05, "item": "ammo", "amount": 10},
+		{"id": "hut_ammo", "when": "night", "at": Vector2(-2.65, -1.95), "r": 1.6, "spark": true, "height": 1.05, "item": "ammo", "amount": 6},
 		{"id": "hut_ladder", "at": Vector2(2.6, 0.15), "r": 1.45},
 		{"id": "hut_bed", "at": Vector2(-1.9, 1.75), "r": 1.6, "spark": true, "height": 0.65, "item": "bottle", "prop": [0.635, 65.0, 0.0, 200.0], "on": Vector2(-1.45, 1.6)},
 		{"id": "hut_net", "at": Vector2(2.35, -0.95), "r": 1.45},
@@ -295,7 +298,7 @@ const ROOMS := {
 		{"id": "attic_bottle", "when": "day", "at": Vector2(-0.35, 1.1), "r": 1.0, "spark": true, "height": 0.3, "item": "bottle", "prop": [0.082, 40.0, -90.0, 0.0], "on": Vector2(-0.35, 1.15)},
 		{"id": "letter", "when": "night", "at": Vector2(-1.5, 1.55), "r": 1.7, "spark": true, "height": 0.85, "doc": true},
 		{"id": "attic_plan", "at": Vector2(-0.75, 1.95), "r": 1.4},
-		{"id": "attic_bed", "at": Vector2(1.45, 1.5), "r": 1.6, "spark": true, "height": 0.65, "item": "bandage"},
+		{"id": "attic_bed", "at": Vector2(1.45, 1.5), "r": 1.6, "spark": true, "height": 0.65, "item": "bandage", "amount": 2},
 		{"id": "attic_helmet", "at": Vector2(1.05, -1.75), "r": 1.2},
 		{"id": "attic_window", "at": Vector2(2.3, 0.1), "r": 1.25, "spark": true, "height": 1.0, "item": "antidote", "prop": [0.845, 90.0, -90.0, 0.0], "on": Vector2(2.47, 0.12)},
 		{"id": "attic_wardrobe", "at": Vector2(-0.35, -1.7), "r": 1.45, "spark": true, "height": 1.2, "item": "pen"},
@@ -303,7 +306,7 @@ const ROOMS := {
 	"sklep": {"name": "Sklep", "back": Vector2(702, 785), "back_yaw": -PI / 2.0, "yaw": PI / 2.0,
 		"walls": [[Vector2(-3.98, -1.7), Vector2(-3.98, 2.6)], [Vector2(-3.6, -2.96), Vector2(0.5, -2.96)]], "spots": [
 		{"id": "shop_door", "at": Vector2(-4.0, 0.0), "r": 1.3, "exit": true},
-		{"id": "shop_crate", "at": Vector2(-3.25, -2.35), "r": 1.5, "pry": true, "item": "shells", "amount": 8},
+		{"id": "shop_crate", "at": Vector2(-3.25, -2.35), "r": 1.5, "pry": true, "item": "shells", "amount": 4},
 		{"id": "hand", "at": Vector2(1.75, 0.35), "r": 1.05, "spark": true, "height": 1.35, "item": "clock_hand"},
 		{"id": "shotgun", "at": Vector2(1.44, 0.95), "r": 1.15, "spark": true, "height": 1.2, "item": "shotgun", "prop": [1.055, 177.0, 0.0, 90.0]},
 		{"id": "ledger", "at": Vector2(1.45, 1.95), "r": 1.4, "spark": true, "height": 1.15, "doc": true},
@@ -319,12 +322,12 @@ const ROOMS := {
 		{"id": "mayor_door", "at": Vector2(5.0, 0.35), "r": 1.35, "exit": true},
 		{"id": "clock", "at": Vector2(-0.55, -3.1), "r": 1.4, "clock": true},
 		{"id": "mayor_letter", "at": Vector2(-3.05, -2.1), "r": 1.5, "spark": true, "height": 0.85, "doc": "mayor"},
-		{"id": "mayor_ammo", "at": Vector2(1.0, -3.15), "r": 1.3, "spark": true, "height": 1.0, "item": "ammo", "amount": 12},
+		{"id": "mayor_ammo", "at": Vector2(1.0, -3.15), "r": 1.3, "spark": true, "height": 1.0, "item": "ammo", "amount": 8},
 		{"id": "rifle", "at": Vector2(2.12, 3.10), "r": 1.35, "spark": true, "height": 0.9, "item": "rifle", "prop": [0.36, 180.0, -80.0, 0.0]},
 		{"id": "mayor_portrait", "at": Vector2(0.4, 2.5), "r": 2.4},
 		{"id": "mayor_gate", "at": Vector2(-2.85, 2.8), "r": 1.6, "sound": true},
 		{"id": "backpack", "at": Vector2(-3.55, 1.85), "r": 1.35, "spark": true, "height": 0.62, "item": "backpack", "prop": [0.0, 20.0, 0.0, 0.0], "on": Vector2(-3.55, 2.09)},
-		{"id": "mayor_books", "at": Vector2(-4.7, -0.1), "r": 1.4, "spark": true, "height": 1.1, "item": "slugs", "amount": 4},
+		{"id": "mayor_books", "at": Vector2(-4.7, -0.1), "r": 1.4, "spark": true, "height": 1.1, "item": "slugs", "amount": 2},
 	], "zombies": [
 		{"at": Vector2(-3.7, 0.9), "yaw": -80.0, "mode": "still", "model": 0},
 		{"at": Vector2(-1.7, -1.5), "yaw": 200.0, "mode": "wander", "model": 1},
@@ -336,16 +339,16 @@ const ROOMS := {
 		{"id": "villa_cellar", "at": Vector2(0.0, 2.1), "r": 1.3, "sound": true},
 		{"id": "villa_pram", "at": Vector2(-3.9, 1.6), "r": 1.3},
 		{"id": "villa_study", "at": Vector2(-10.15, -4.9), "r": 1.2, "sound": true},
-		{"id": "villa_reading", "at": Vector2(-7.6, -2.35), "r": 1.35, "spark": true, "height": 0.84, "item": "ammo", "amount": 10},
+		{"id": "villa_reading", "at": Vector2(-7.6, -2.35), "r": 1.35, "spark": true, "height": 0.84, "item": "ammo", "amount": 6},
 		{"id": "villa_shelves", "at": Vector2(-8.05, 0.5), "r": 1.0},
 		{"id": "villa_shut", "at": Vector2(7.3, -3.25), "r": 1.0, "sound": true},
 		{"id": "villa_hearth", "at": Vector2(5.8, 1.45), "r": 1.35},
 		{"id": "villa_portrait", "at": Vector2(10.35, 3.9), "r": 1.25},
 		{"id": "villa_belt", "at": Vector2(9.75, 1.35), "r": 1.0},
-		{"id": "villa_table", "at": Vector2(-5.9, 7.2), "r": 1.1},
+		{"id": "villa_table", "at": Vector2(-5.9, 7.2), "r": 1.1, "spark": true, "height": 0.85, "item": "medicine"},
 		{"id": "villa_maids", "at": Vector2(-9.4, 6.9), "r": 1.2, "sound": true},
 		{"id": "villa_kitchen", "at": Vector2(9.4, 5.5), "r": 1.2, "sound": true},
-		{"id": "villa_sideboard", "at": Vector2(9.15, 8.2), "r": 1.35, "spark": true, "height": 1.0, "item": "shells", "amount": 6},
+		{"id": "villa_sideboard", "at": Vector2(9.15, 8.2), "r": 1.35, "spark": true, "height": 1.0, "item": "shells", "amount": 2},
 	], "zombies": [
 		{"kind": "mute", "at": Vector2(-7.3, 2.75), "yaw": -10.0, "mode": "still"},
 		{"at": Vector2(0.4, 9.0), "yaw": -70.0, "mode": "wander", "model": 1},
@@ -356,15 +359,15 @@ const ROOMS := {
 		"walls": [[Vector2(-7.4, 4.36), Vector2(3.4, 4.36), 2.6], [Vector2(-5.8, -4.36), Vector2(5.2, -4.36), 2.6]], "spots": [
 		{"id": "church_door", "at": Vector2(-8.0, 0.0), "r": 1.5, "exit": true},
 		{"id": "prayer", "at": Vector2(-7.0, 2.35), "r": 1.3, "spark": true, "height": 0.95, "doc": true},
-		{"id": "church_ammo", "at": Vector2(-3.0, 3.75), "r": 1.7, "spark": true, "height": 0.6, "item": "shells", "amount": 6},
+		{"id": "church_ammo", "at": Vector2(-3.0, 3.75), "r": 1.7, "spark": true, "height": 0.6, "item": "shells", "amount": 3},
 		{"id": "church_bandage", "at": Vector2(0.5, -3.75), "r": 1.6, "spark": true, "height": 0.6, "item": "medicine", "prop": [0.545, 20.0, -90.0, 0.0], "on": Vector2(0.35, -4.12)},
 		{"id": "font", "at": Vector2(-6.45, -2.2), "r": 1.3, "spark": true, "height": 1.3, "item": "antidote", "prop": [1.10, 60.0, -84.0, 0.0], "on": Vector2(-6.42, -2.14)},
 		{"id": "altar", "at": Vector2(5.3, 0.0), "r": 1.6},
 		{"id": "flesh_cross", "at": Vector2(7.6, 1.2), "r": 1.2},
 		{"id": "slab", "at": Vector2(6.6, 0.0), "r": 1.3, "slab": true},
 	], "zombies": [
-		{"at": Vector2(4.05, -0.62), "yaw": 90.0, "mode": "feed", "model": 4},
-		{"at": Vector2(4.05, 0.62), "yaw": 90.0, "mode": "feed", "model": 3},
+		{"at": Vector2(4.05, -0.62), "yaw": 90.0, "mode": "pray", "model": 4},
+		{"at": Vector2(4.05, 0.62), "yaw": 90.0, "mode": "pray", "model": 3},
 		{"at": Vector2(3.05, -1.75), "yaw": 82.0, "mode": "still", "model": 0},
 		{"at": Vector2(3.15, 1.55), "yaw": 100.0, "mode": "still", "model": 2},
 		{"kind": "spider", "at": Vector2(-1.9, -4.36), "yaw": 0.0, "mode": "wall"},
@@ -385,7 +388,7 @@ const ROOMS := {
 		{"id": "crypt_ladder", "at": Vector2(-4.6, -0.55), "r": 1.15, "door": "kosciol", "enter": Vector2(6.5, 1.35), "enter_yaw": PI, "stairs": true},
 		{"id": "crypt_rubble", "at": Vector2(-6.4, 0.0), "r": 1.25},
 		{"id": "crypt_brine", "at": Vector2(-2.85, 3.15), "r": 1.35},
-		{"id": "crypt_table", "at": Vector2(1.5, 2.7), "r": 1.4, "spark": true, "height": 0.95, "item": "shells", "amount": 4},
+		{"id": "crypt_table", "at": Vector2(1.5, 2.7), "r": 1.4, "spark": true, "height": 0.95, "item": "shells", "amount": 2},
 		{"id": "crypt_signs", "at": Vector2(5.45, 2.7), "r": 1.4},
 		{"id": "medal", "at": Vector2(7.9, 0.0), "r": 1.35, "spark": true, "height": 1.15, "item": "medal", "camera": "pod_medalion"},
 	], "zombies": [
@@ -396,16 +399,19 @@ const ROOMS := {
 		{"id": "board", "at": Vector2(2.6, 0.15), "r": 1.35, "camera": "nora_tablica"},
 		{"id": "den_claws", "at": Vector2(2.6, 1.35), "r": 1.0},
 		{"id": "den_bed", "at": Vector2(-1.3, 1.5), "r": 1.35},
-		{"id": "den_crates", "at": Vector2(1.75, -1.5), "r": 1.25, "spark": true, "height": 0.75, "item": "ammo", "amount": 6},
+		{"id": "den_crates", "at": Vector2(1.75, -1.5), "r": 1.25, "spark": true, "height": 0.75, "item": "ammo", "amount": 4},
 	]},
 }
 
+## Zasada całej gry: naboi jest zawsze mniej, niż potrzeba na wszystkich. Kto chce przejść dalej, musi omijać, uciekać i bić z bliska.
+## Pilnuje tego tests/ammo.tscn. Kto dokłada tu naboje albo zabiera przeciwników, niech go uruchomi.
 ## Naboje, które leżą razem z bronią: miejsce: [co, ile].
-const SPARE := {"sailor": ["ammo", 6], "shotgun": ["shells", 6], "rifle": ["slugs", 5]}
+const SPARE := {"sailor": ["ammo", 6], "shotgun": ["shells", 2], "rifle": ["slugs", 2]}
 
-## Zombie w miasteczku. Pierwszy żeruje w altance i ma własną scenkę.
+## Zombie w miasteczku. Pierwszy żeruje w altance. Ten od psa jest osobno, w Night.
 const ZOMBIES := [
 	Vector2(762.1, 544.2), Vector2(845, 612), Vector2(643, 246), Vector2(664, 790), Vector2(1015, 445), Vector2(602, 835), Vector2(738, 200),
+	Vector2(572, 545), Vector2(568, 420), Vector2(566, 272), Vector2(648, 384), Vector2(648, 472), Vector2(836, 463), Vector2(925, 445), Vector2(580, 772),
 ]
 ## Ci pojawiają się dopiero po danym zdarzeniu: flaga i miejsca, na ulicach (px) albo w pokoju (room i at).
 const LATE := {
@@ -421,7 +427,6 @@ const LATE := {
 const MONSTERS := [
 	{"id": "basen_1", "kind": "meat", "px": Vector2(556, 918), "yaw": 0.0, "mode": "wander"},
 	{"id": "basen_2", "kind": "meat", "px": Vector2(540, 912), "yaw": 90.0, "mode": "wander"},
-	{"id": "mostek", "kind": "pig", "px": Vector2(752, 200), "yaw": 180.0, "mode": "feed"},
 	{"id": "kopalnia", "kind": "meat", "px": Vector2(545, 236), "yaw": 180.0, "mode": "feed"},
 	{"id": "kopalnia_2", "kind": "spider", "px": Vector2(562, 222), "yaw": 200.0, "mode": "wander"},
 	{"id": "willa_2", "kind": "meat", "px": Vector2(1118, 376), "yaw": 0.0, "mode": "wander"},
@@ -452,8 +457,8 @@ const LINES := {
 	"bell": ["Dzwon w kościele. A przecież wrota są zamknięte."],
 	"unlocked": ["Klucz pasuje. Zamek puścił.", "Już mi się nie przyda, więc zostawiam go w drzwiach."],
 	"too_close": ["Nie teraz. Są za blisko!"],
-	"shotgun": ["Pod ladą stoi jeszcze pudełko z sześcioma nabojami.", "Dwururka. Oba naboje idą naraz, więc po każdym strzale trzeba ładować.\nBroń zmienia się {swap}."],
-	"rifle": ["Strzelba myśliwska. Jedna kula, ale nic nie ustoi po niej na nogach.\nMieści trzy naboje, wchodzą pojedynczo.", "W kieszeni na kolbie jest jeszcze pięć nabojów.\nBroń zmienia się {swap_rifle}."],
+	"shotgun": ["Pod ladą stoi pudełko po nabojach. Zostały w nim dwa.", "Dwururka. Oba naboje idą naraz, więc po każdym strzale trzeba ładować.\nBroń zmienia się {swap}."],
+	"rifle": ["Strzelba myśliwska. Jedna kula, ale nic nie ustoi po niej na nogach.\nMieści trzy naboje, wchodzą pojedynczo.", "W kieszeni na kolbie są jeszcze dwa naboje.\nBroń zmienia się {swap_rifle}."],
 	"axe": ["Szybsza i mocniejsza od rury, ale trzeba podejść bliżej.\nPrzytrzymany cios idzie znad głowy.", "Broń zmienia się {swap_axe}."],
 	"pipe": ["Celowanie: {aim}.\nZamach: {fire}.", "Przytrzymany cios idzie znad głowy: jest wolniejszy, ale zwala z nóg.\nBroń zmienia się {swap_pipe}."],
 	"pry": ["Zabita gwoździami. Łom powinien wystarczyć."],
@@ -467,6 +472,8 @@ const LINES := {
 	"slab_down": ["Drabina. Z dołu bije ciepło.", "Pachnie woskiem i czymś słodkim."],
 	"medal_known": ["Pasuje do tablicy pod wieżą. Są tam trzy takie miejsca."],
 	"medal_dark": ["Pierwszy.", "Nie wiem, skąd to wiem. Są jeszcze dwa."],
+	"alone": ["Wołałem do niego jak do człowieka. A on klęczał i jadł.", "Słychać ich więcej, z każdej strony. Na wszystkich nabojów mi nie wystarczy.\nLepiej ich omijać.", "Deski z drzwi są zerwane. Mogę teraz wejść tam, gdzie przed zmrokiem było zabite.\nMuszę znaleźć brata."],
+	"unarmed": ["Nie mam nawet broni. Przewoźnik w porcie trzymał coś w dłoni."],
 	"rot": ["Nie było mnie tu najwyżej godzinę.", "Ściany zgniły, jakby minęły lata."],
 }
 
@@ -481,20 +488,20 @@ const LOOK := {
 	"cross": ["Krzyż wysoki jak dom. Nie jest z drewna.", "To mięso. Ciepłe.\nWydaje mi się, że oddycha."],
 	"tomb": ["Kamienne płyty, a pod nimi zejście do grobowca.", "Zamknięte na mosiężną kłódkę. Klucza nigdzie nie widać."],
 	"tower": ["Wieża rybacka. Na górze wciąż pali się lampa, ale drzwi zabito deskami."],
-	"hatch": ["Klapa w ziemi, tuż obok wieży. Otwarta.", "Ktoś wyrył na deskach trzy koła. Z dołu dochodzi cichy skowyt."],
-	"house4": ["Duży dom z balkonem. Drzwi zastawiono od środka meblami."],
+	"hatch": ["Klapa w ziemi, tuż obok wieży. Desek już nie ma.", "Ktoś wyrył na deskach trzy koła. Z dołu dochodzi cichy skowyt."],
+	"house4": ["Duży dom z balkonem. Deski leżą na progu, wyłamane.", "Drzwi i tak nie puszczą. Od środka ktoś zastawił je meblami."],
 	"pool": ["Basen w ogrodzie. Woda jest czarna i zimna.", "Na dnie majaczy krata. Najpierw trzeba by spuścić wodę."],
-	"house5": ["Dom przy placu. To tutaj brat wynajmował pokój.", "Drzwi są otwarte. W środku ktoś zostawił światło."],
+	"house5": ["Dom przy placu. Tu się ocknąłem."],
 	"shop": ["Sklep. Zamknięty na klucz.", "Spod drzwi czuć zgniłe mięso."],
 	"town_hall": ["Ratusz. Drzwi zamknięte od środka.", "Zegar stanął na 3:07."],
 	"house8": ["Zamknięte. Przez szybę widać salon i pusty bar."],
-	"mayor": ["Dom burmistrza. Drzwi ustępują bez oporu."],
+	"mayor": ["Dom burmistrza. Po deskach zostały wygięte gwoździe.", "Drzwi ustępują bez oporu."],
 	"church": ["Wrota kościoła. Zamknięte.", "Po drugiej stronie ktoś powoli przesuwa ławki."],
 	"barn11": ["Mała stodoła. W środku tylko słoma i zapach kurzu."],
 	"mine": ["Kopalnia soli. Wrota zabezpieczono łańcuchem.", "To tutaj pracował mój brat."],
 	"barn13": ["Większa stodoła. Kłódka na wrotach trzyma mocno.", "Pachnie sianem i czymś jeszcze."],
 	"chained": ["Parter opleciono łańcuchami. Bez narzędzia nie wejdę.", "Zza drzwi ciągnie chłodem, jak z szybu."],
-	"stairs": ["Schody od strony zbocza. Na górze pali się ciepłe światło.", "Drzwi nie są zamknięte."],
+	"stairs": ["Schody od strony zbocza. Ktoś przebił się przez deski.", "Drzwi nie są zamknięte."],
 	"trunk": ["Stary kufer. Zmieści się w nim wszystko, czego nie chcę nosić."],
 	"books": ["Książki o górnictwie, modlitewniki, kilka powieści.", "Połowa ma kartki sztywne od soli."],
 	"desk": ["Otwarty zeszyt. Ktoś liczył w nim dni i worki soli.", "Ostatni wpis to kreska przez całą stronę. Dalej kartki są puste.", "Mógłbym zapisać tu, co mnie spotkało."],
@@ -516,7 +523,7 @@ const LOOK := {
 	"suitcases_empty": ["Walizka brata. Spakował się, ale nigdzie nie wyjechał."],
 	"priest": ["Dom księdza. Zamknięty.", "Na balkonie leży porzucona sutanna."],
 	"house16": ["Dom za mostkiem. Zamknięty na głucho."],
-	"villa": ["Wielka willa. Okna ciemne, a przy drzwiach palą się lampy.", "Za drzwiami ktoś płacze. Cicho, żeby nikt nie usłyszał."],
+	"villa": ["Wielka willa. Deski z drzwi leżą na progu.", "Za drzwiami ktoś płacze. Cicho, żeby nikt nie usłyszał."],
 	"villa_note": ["Do kolumny ktoś przybił kartkę. Jest mokra od krwi."],
 	"villa_note_empty": ["Został gwóźdź i krew. Ślad prowadzi do drzwi, a od drzwi już nie."],
 	"servant": ["Telefon z odłożoną słuchawką i plik nieotwartych listów.", "Pod nimi leży zeszyt gospodyni."],
@@ -534,6 +541,7 @@ const LOOK := {
 	"villa_portrait": ["Portret rodziny. Ojcu ktoś wydłubał twarz, aż do ściany."],
 	"villa_belt": ["Pas przewieszony przez krzesło. Tak, żeby był pod ręką."],
 	"villa_table": ["Stół na dwadzieścia sześć osób. Na talerzach zamiast jedzenia leży sól.", "Krzesło u szczytu stoi trochę dalej od reszty."],
+	"villa_table_take": ["Pod jedną z serwetek ktoś ukrył apteczkę."],
 	"villa_maids": ["Pokój służby. Zamknięty od środka.", "Pukam. Za drzwiami ktoś przestaje oddychać."],
 	"villa_kitchen": ["Drzwi do kuchni. Zabite gwoździami, jeden przy drugim."],
 	"villa_sideboard": ["Kredens. Srebra nikt nie ruszył."],
@@ -559,7 +567,7 @@ const LOOK := {
 	"townsman": ["Mieszkaniec Salt Town. A raczej to, co z niego zostało."],
 	"townsman_take": ["W kieszeni kamizelki ma pudełko nabojów."],
 	"stall": ["Stragan. Wśród zgniłych jabłek stoją miseczki z solą.", "Wygląda to jak ofiara. Albo zapora."],
-	"stall_take": ["Pod ladą leży czysty opatrunek."],
+	"stall_take": ["Pod ladą leżą dwa czyste opatrunki."],
 	"cart": ["Porzucony wózek. Ktoś pakował się w pośpiechu."],
 	"cart_take": ["Pod plandeką są naboje."],
 	"shrine": ["Kapliczka. Świece palą się od niedawna."],
@@ -567,7 +575,7 @@ const LOOK := {
 	"salt": ["Sól z kopalni. Biała i drobna.", "Za drobna jak na sól."],
 	"salt_take": ["W soli zakopano pudełko nabojów."],
 	"hay": ["Sterta siana."],
-	"hay_take": ["Ktoś tu spał. Zostawił bandaż."],
+	"hay_take": ["Ktoś tu spał. Zostawił bandaże."],
 	"grave": ["Świeży grób. Ziemia zapada się od środka."],
 	"grave_take": ["Na płycie leżą naboje. Pewnie nie wystarczyły."],
 	"crowbar": ["Tablica z narzędziami."],
@@ -584,10 +592,13 @@ const LOOK := {
 	"hut_net": ["Zwinięta sieć. Zaplątało się w nią kilka zębów."],
 	"house_table": ["Kolacja na pięć osób. Nikt nie zdążył zjeść.", "Jedno krzesło leży na podłodze, jakby ktoś wstał w złości."],
 	"house_table_hand": ["Jedzenie porosło pleśnią. Godzinę temu było jeszcze ciepłe.", "Krzesła nikt nie podniósł."],
-	"house_fire": ["Ogień jeszcze się pali. Ktoś dołożył niedawno."],
+	"house_fire": ["Kominek jest zimny. W środku tylko popiół i całe cegły.", "Nie ma żadnej dziury. Nie ma nawet szczeliny."],
 	"house_fire_hand": ["Ogień się pali, ale nie grzeje."],
 	"house_dog": ["Dwie miski i smycz na haku. Woda w misce jest świeża.", "Psa nigdzie nie ma."],
+	"house_dog_dog": ["Dwie miski i smycz na haku. Karabińczyk jest pęknięty.", "Teraz wiem, gdzie jest pies."],
 	"house_dog_hand": ["Dwie miski i smycz na haku. Woda zrobiła się czarna.", "Psa nigdzie nie ma."],
+	"dog": ["Owczarek. Jest jeszcze ciepły.", "Na obroży zostało tylko pęknięte kółko."],
+	"woodshed": ["Drewutnia. Ktoś narąbał drewna na całą zimę.", "I nie zabrał ani jednego polana."],
 	"hut_knife": ["Biurko. Butelki, kartki i mapa miasteczka."],
 	"hut_knife_take": ["W blacie leży nóż do ryb. Łuski na ostrzu jeszcze nie wyschły."],
 	"hut_knife_empty": ["Butelki, kartki i mapa miasteczka."],
@@ -611,12 +622,13 @@ const LOOK := {
 	"attic_bottle_empty": ["Puste butelki. Brat nigdy tyle nie pił."],
 	"house_books": ["Powieści, kalendarze, stare roczniki gazety.", "Wszystkie numery z października wyjęto."],
 	"house_photos": ["Rodzina i pies. Twarz ojca ktoś zamazał."],
-	"letter": ["Biurko brata. Na wierzchu leży koperta z moim imieniem."],
+	"letter": ["Biurko brata. Na wierzchu leży koperta z moim imieniem.", "Przedtem jej tu nie było."],
 	"letter_empty": ["Biurko brata. Lampa wciąż ciepła."],
+	"letter_wait": ["Biurko brata. Jego notatki zniknęły.", "Miałem je w ręku kilka godzin temu."],
 	"letter_take": ["Dom przy zboczu. To na górze miasteczka, zaraz za parkiem."],
 	"attic_plan": ["Plan wyrobisk. Brat zakreślił na czerwono komorę 307.", "Od niej prowadzi linia, której nie ma na wydruku. Urywa się pod kościołem."],
 	"attic_bed": ["Niepościelone łóżko."],
-	"attic_bed_take": ["Pod poduszką leży zwinięty bandaż."],
+	"attic_bed_take": ["Pod poduszką leżą zwinięte bandaże."],
 	"attic_bed_empty": ["Niepościelone łóżko. Pod poduszką nic już nie ma."],
 	"attic_helmet": ["Zapasowy kask. Lampka nie działa.", "Swój musiał zabrać ze sobą."],
 	"attic_window": ["Okno na plac. Parapet jest zasypany solą."],
@@ -681,7 +693,7 @@ const LOOK := {
 	"crypt_rubble": ["Korytarz się zawalił. Tędy szło się do kopalni.", "Spod kamieni wysypała się sól. Ktoś próbował się przekopać. Od tamtej strony."],
 	"crypt_brine": ["Beczki z mętną solanką. Z trzech ktoś zdjął wieka.", "Dłonie. Ktoś zakonserwował je starannie, jak zapasy na zimę."],
 	"crypt_table": ["Piła, nóż i słoje. Wszystko ułożone równo, jak w porządnym domu."],
-	"crypt_table_take": ["Pod szmatą leżą cztery naboje do dwururki."],
+	"crypt_table_take": ["Pod szmatą leżą dwa naboje do dwururki."],
 	"crypt_table_empty": ["Piła, nóż i słoje. Etykiety są puste."],
 	"crypt_signs": ["Znaki namalowane krwią. Nie znam ich.", "A jednak ręka sama chce je dokończyć."],
 	"medal": ["Na kamieniu, w misce z solą, stoi medalion z brązu.", "Pośrodku jest krzyż. Głową w dół, jak ten na ścianie."],
@@ -727,13 +739,14 @@ const LOOK_DAY := {
 }
 
 const ALL_FOUND := ["Obszedłem całe Salt Town. Siedemnaście miejsc.", "Większość drzwi wciąż jest zamknięta. Na razie."]
-const THE_END_DAY := "Zapadła noc. Ciąg dalszy nastąpi."
 ## Kwestie w scenkach, bez okna z tekstem.
 const SCENES := {
 	"hole": "„Co to, kurwa, jest...?”",
 	"empty": "„Pusta...?”",
 	"pigs": "„Kurwa, co do diabła!”",
 	"awake": "„Co się tutaj, kurwa, dzieje...”",
+	"hello": "„Halo, przepraszam, halo! Słyszysz mnie?”",
+	"dog": "„Co jest, kurwa...”",
 }
 const THE_END := "Pierwszy medalion z trzech. Ciąg dalszy nastąpi."
 
@@ -758,7 +771,7 @@ const CONTROLS_MODERN := [["WSAD", "ruch względem kamery"], ["Shift", "bieg"], 
 
 ## Klucz tekstu, który pasuje do tego, co już się wydarzyło, na przykład "radio_hand". Liczy się ostatnie ze zdarzeń.
 static func look_now(id: String) -> String:
-	for event: String in ["church_key", "hand", "letter"]:
+	for event: String in ["church_key", "hand", "letter", "dog"]:
 		if Game.flags.get(event, false) and LOOK.has("%s_%s" % [id, event]):
 			return "%s_%s" % [id, event]
 	return id
@@ -775,6 +788,10 @@ static func spot_now(spot: Dictionary, room: String) -> Dictionary:
 		return {}
 	var s := spot.duplicate()
 	if not Game.day():
+		if s["id"] == "letter" and not Game.flags.get("met_zombie", false):  # list pojawia się dopiero po pierwszym spotkaniu
+			for key: String in ["doc", "spark"]:
+				s.erase(key)
+			s["id"] = "letter_wait"
 		return s
 	if s.has("door") and room == "" and s["id"] not in OPEN_BY_DAY:
 		s.erase("door")
@@ -784,12 +801,6 @@ static func spot_now(spot: Dictionary, room: String) -> Dictionary:
 		for key: String in ["item", "spark", "prop"]:
 			s.erase(key)
 	return s
-
-
-## Ile rzeczy z pierwszego etapu ma już gracz i ile ich jest.
-static func found_by_day() -> Array:
-	var things := ["crowbar", "hut_bed", "hut_knife", "sailor", "host_bandage", "attic_bottle"]
-	return [things.filter(func(id: String) -> bool: return Game.flags.get(id, false)).size(), things.size()]
 
 
 ## Pierwszy niezałatwiony cel z GOALS albo pusta tablica.

@@ -3,7 +3,7 @@ extends Pig
 ## Rzeźnik: większy wieprz w białym fartuchu, z tasakiem. Wytrzymalszy, prawie nie odpoczywa i bije seriami do trzech ciosów.
 ## Z kilku kroków doskakuje z tasakiem nad łbem. Szarżuje rzadziej niż zwykły wieprz, ale wtedy tak samo rozbija się o mur.
 
-const CHOP_DAMAGE := 27
+const CHOP_DAMAGE := 22
 const POUNCE_SPEED := 4.3
 
 var _chain := 0            # który to cios w serii
@@ -19,8 +19,8 @@ func _init() -> void:
 	rage = 3.2             # odrobinę szybciej, niż biega gracz
 	tough = 5.5
 	steady = 0.75
-	charge_damage = 24
-	claw_damage = 16
+	charge_damage = 20
+	claw_damage = 13
 	claw_range = 1.45
 	combo = 0.75
 	breather = Vector2(0.35, 0.8)

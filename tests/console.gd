@@ -134,10 +134,12 @@ func _first_meetings() -> void:
 		await wait(0.2)
 		while main.world == null or main.world.player == null or main._fade < 1.0:
 			await wait(0.1)
+		if kind == "zombie":  # pojawia się dopiero w swojej scence
+			await wait(0.5)
 		var w: World = main.world
 		var real: String = Console.KINDS[kind]
 		var where := World.room_name(w.player.position)
-		var near := w.enemies.filter(func(e: Enemy) -> bool: return e.kind == real and e.position.distance_to(w.player.position) < 13.0)
+		var near := w.enemies.filter(func(e: Enemy) -> bool: return e.kind == real and e.position.distance_to(w.player.position) < (17.0 if kind == "zombie" else 13.0))
 		check(real == "butcher" or near.size() > 0, "spotkanie %s: przeciwnik jest na miejscu, pokój „%s”" % [kind, where])
 		var t := 0.0
 		while not main._busy and t < 1.5:

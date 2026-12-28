@@ -1,0 +1,90 @@
+extends Node
+## Zasada całej gry: naboi zawsze jest mniej, niż potrzeba, żeby zabić wszystkich. Liczy to wprost z tego, co leży w Story.
+##   godot --headless --path . --fixed-fps 30 res://tests/ammo.tscn
+## Liczone jest tak, jak byłoby najlepiej dla gracza: nic nie chybia, każdy strzał ma pełną siłę, a przeciwnicy trafili się najsłabsi z możliwych i nie wstają.
+
+const MOST := 0.80                    # i nawet wtedy wystarczyłoby najwyżej na tyle z nich
+const LIFE := {"zombie": 5.0, "pig": 12.0, "butcher": 18.0, "meat": 2.0, "spider": 6.0, "mute": 17.0}
+const WORTH := {"ammo": 1.15, "slugs": World.RIFLE, "shells": 4.0}  # rewolwer co siódmy raz trafia podwójnie, a dwa naboje dwururki z bliska to 8 strzałów
+const NEEDS := {"ammo": "revolver", "slugs": "rifle", "shells": "shotgun"}
+const LOCKED := {"sklep": "shop_key", "kosciol": "church_key", "podziemia": "church_key", "stodola": "barn_key"}
+## Chwile w grze: co jest już otwarte i jakie zdarzenia są za graczem.
+const MOMENTS := [
+	["po pierwszym spotkaniu", [], []],
+	["po liście brata", [], ["letter"]],
+	["ze wskazówką zegara", ["shop_key", "barn_key"], ["letter", "hand"]],
+	["w kościele i pod nim", ["shop_key", "barn_key", "church_key"], ["letter", "hand", "church_key"]],
+]
+
+var failed := 0
+
+
+func _ready() -> void:
+	for m: Array in MOMENTS:
+		var lives := foes(m[2])
+		var power := fire(m[1])
+		var share: float = power["all"] / lives["all"]
+		print("%s: przeciwnicy %d, życie %.0f, naboje %s warte %.0f, czyli na %.0f%% z nich" % [m[0], lives["count"], lives["all"], power["rounds"], power["all"], share * 100.0])
+		if share > MOST:
+			failed += 1
+			print("ŹLE za dużo naboi, wolno najwyżej %.0f%%" % (MOST * 100.0))
+	weakest()
+	print("OK, naboi jest zawsze za mało" if failed == 0 else "BŁĄD: naboje, niespełnione: %d" % failed)
+	get_tree().quit(mini(failed, 1))
+
+
+func foes(events: Array) -> Dictionary:
+	var kinds: Array = ["zombie"]  # ten od psa
+	for i in Story.ZOMBIES.size():
+		kinds.append("zombie")
+	for room: String in Story.ROOMS:
+		for z: Dictionary in Story.ROOMS[room].get("zombies", []):
+			kinds.append(z.get("kind", "zombie"))
+	if "letter" in events:
+		kinds.append_array(Story.MONSTERS.map(func(m: Dictionary) -> String: return m["kind"]))
+	if "hand" in events:
+		kinds.append("butcher")
+	if "church_key" in events:
+		kinds.append("zombie")  # wchodzi przez okno do domu burmistrza
+	for e: String in Story.LATE:
+		if e in events:
+			kinds.append_array(Story.LATE[e].map(func(m: Dictionary) -> String: return m["kind"]))
+	return {"count": kinds.size(), "all": kinds.reduce(func(sum: float, k: String) -> float: return sum + LIFE[k], 0.0)}
+
+
+func fire(keys: Array) -> Dictionary:
+	var rounds := {"ammo": 0, "slugs": 0, "shells": 0}
+	var guns := {}
+	var lists := [Story.SPOTS]
+	for room: String in Story.ROOMS:
+		if not LOCKED.has(room) or LOCKED[room] in keys:
+			lists.append(Story.ROOMS[room]["spots"])
+	for spots: Array in lists:
+		for s: Dictionary in spots:
+			var item: String = s.get("item", "")
+			if rounds.has(item):
+				rounds[item] += s.get("amount", 1)
+			elif Game.WEAPONS.has(item) and Game.WEAPONS[item].has("ammo"):
+				guns[item] = true
+				rounds[Game.WEAPONS[item]["ammo"]] += Game.WEAPONS[item]["holds"]
+				if Story.SPARE.has(s["id"]):
+					rounds[Story.SPARE[s["id"]][0]] += Story.SPARE[s["id"]][1]
+	var all := 0.0
+	for a: String in rounds:
+		if guns.has(NEEDS[a]):
+			all += rounds[a] * WORTH[a]
+	return {"rounds": "%d + %d + %d" % [rounds["ammo"], rounds["slugs"], rounds["shells"]], "all": all}
+
+
+## Czy LIFE nadal zgadza się z tym, ile życia losuje gra.
+func weakest() -> void:
+	var made := {"zombie": Zombie, "pig": Pig, "butcher": Butcher, "meat": Meat, "spider": Spider, "mute": Mute}
+	for kind: String in made:
+		var least := INF
+		for i in 60:
+			var e: Enemy = made[kind].new()
+			least = minf(least, e._life)
+			e.free()
+		if least < LIFE[kind]:
+			failed += 1
+			print("ŹLE %s miewa %.0f życia, a test liczy %.0f" % [kind, least, LIFE[kind]])

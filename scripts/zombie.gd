@@ -12,7 +12,7 @@ const RUSH := 1.55
 const LEAP_SPEED := 4.3
 const TURN := 1.5
 const GRAB_RANGE := 0.92
-const BITE_DAMAGE := 11
+const BITE_DAMAGE := 9
 const SNATCH_DAMAGE := 6
 const NOTICE := 7.5   # z tylu metrów zauważa gracza
 const LOSE := 13.0    # powyżej tylu odpuszcza
@@ -43,6 +43,7 @@ var _lurks := false    # leży i czeka, aż gracz podejdzie
 var _corpse := false   # naprawdę leży jak martwy: podniesie go dopiero wołanie Niemego
 var _patience := 0.0
 var _snatched := false
+var _kneels := "feed"      # co robi na klęczkach: żeruje albo się modli
 var _flight := 0.0         # przez ile sekund leci odrzucony śrutem
 var _wounds := {}          # kończyna: ile razy trafiona
 var _claw := 0.0           # przerwa między atakami z ziemi
@@ -60,10 +61,11 @@ func begin(mode: String) -> void:
 			state = State.WAIT
 			wakes = 2.7
 			play("idle", 0.6)
-		"feed":
+		"feed", "pray":
 			state = State.FEEDING
 			wakes = 3.2
-			play("feed")
+			_kneels = mode
+			play(mode)
 		"lurk", "corpse":
 			_go_down(true, true)
 			state = State.DOWN
@@ -99,8 +101,8 @@ func _physics_process(delta: float) -> void:
 	_timer = maxf(0.0, _timer - delta)
 	match state:
 		State.FEEDING:
-			if anim.current_animation != "turn_head":
-				play("feed")
+			if anim.current_animation not in ["turn_head", "pray_turn"]:
+				play(_kneels)
 			if dist < wakes and not world.unseen and player.state != Player.State.SCRIPTED:
 				rise()
 		State.WAIT:
@@ -304,7 +306,7 @@ func _moans(delta: float) -> void:
 func rise() -> void:
 	state = State.RISING
 	_timer = length_of("rise")
-	play("rise", 1.0, 0.0, true)
+	play("rise", 1.0, 0.3, true)
 
 
 func _grab(player: Player) -> void:
