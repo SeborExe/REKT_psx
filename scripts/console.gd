@@ -10,10 +10,16 @@ const THINGS := {"noz": "knife", "rura": "pipe", "siekiera": "axe", "mysliwska":
 	"klucz_sklep": "shop_key", "klucz_stodola": "barn_key", "wskazowka": "clock_hand", "klucz_kosciol": "church_key", "medalion": "medal"}
 const AMOUNTS := {"ammo": 24, "shells": 12, "slugs": 9, "bandage": 3, "medicine": 2, "antidote": 2, "bottle": 2, "molotov": 3, "pen": 3}
 ## Etapy: miejsce startu, co już załatwione i co jest w kieszeniach. Te z flagą "day" dzieją się przed zmrokiem, reszta to noc z dawnego demo.
+const BEFORE_HOLE := ["day", "crowbar", "hut_knife", "hut_bed", "sailor", "house5", "notes"]
+const BEFORE_ITEMS := {"knife": 1, "revolver": 1, "ammo": 6, "crowbar": 1, "bottle": 2}
 const STAGES := {
 	"start": {"room": "", "at": Story.START, "yaw": PI / 2.0, "flags": ["day"], "items": {}},
 	"dom5": {"room": "dom", "flags": ["day", "crowbar", "hut_knife", "hut_bed", "sailor", "house5"], "items": {"knife": 1, "revolver": 1, "ammo": 6, "crowbar": 1, "bottle": 1}},
-	"kominek": {"room": "pietro", "flags": ["day", "crowbar", "hut_knife", "hut_bed", "sailor", "house5", "notes"], "items": {"knife": 1, "revolver": 1, "ammo": 6, "crowbar": 1, "bottle": 2}},
+	"kominek": {"room": "pietro", "flags": BEFORE_HOLE, "items": BEFORE_ITEMS},
+	"dziura": {"room": "dom", "at": Vector2(-0.9, -0.9), "yaw": 0.0, "flags": BEFORE_HOLE + ["cold"], "items": BEFORE_ITEMS},
+	"jaskinia": {"room": "jaskinia", "flags": BEFORE_HOLE + ["cold", "hole"], "items": BEFORE_ITEMS},
+	"butelka": {"room": "jaskinia", "at": Vector2(7.4, -4.6), "yaw": PI / 2.0, "flags": BEFORE_HOLE + ["cold", "hole"], "items": BEFORE_ITEMS},
+	"ucieczka": {"room": "jaskinia", "at": Hole.ESCAPE, "yaw": -PI / 2.0, "flags": BEFORE_HOLE + ["cold", "hole", "cave_bottle", "chase", "met_pig"], "items": BEFORE_ITEMS},
 	"port": {"room": "", "at": Story.START, "yaw": PI / 2.0, "flags": [], "items": {}},
 	"dom": {"room": "", "at": Vector2(636, 688), "yaw": 0.0, "flags": ["awake"], "items": {"revolver": 1, "ammo": 14, "crowbar": 1}},
 	"sklep": {"room": "sklep", "flags": ["awake", "letter", "suitcases", "pipe", "open_shop"], "items": {"revolver": 1, "ammo": 14, "pipe": 1, "crowbar": 1, "bandage": 1}},

@@ -1,7 +1,7 @@
 extends Node
 ## Automatyczne przejście gry: steruje postacią wirtualnymi klawiszami i robi zrzuty ekranu.
 ##   godot --path . --fixed-fps 30 res://tests/playthrough.tscn -- --shots=/tmp/shots
-## Domyślnie przechodzi pierwszy etap, od przybycia do wygasłego kominka. --noc przechodzi noc z dawnego demo, a --quick jej najkrótszą drogę.
+## Domyślnie przechodzi pierwszy etap, od przybycia przez dziurę w kominku do przebudzenia. --noc przechodzi noc z dawnego demo, a --quick jej najkrótszą drogę.
 ##   --reach tylko liczy, z ilu pól da się sięgnąć do każdego miejsca, --menus sprawdza menu, śmierć i sterowanie nowoczesne,
 ##   a --tour=a,b,c idzie tylko do wybranych miejsc i nie spotyka zombie,
 ##   z --give=shop_key,ammo:20 zaczyna wycieczkę z tymi przedmiotami
@@ -724,9 +724,9 @@ func _inside(room: String) -> void:
 	await use(spot(back)["at"])
 	while World.room_name(main.world.player.position) == room:
 		await wait(0.05)
-	while room == "pietro" and Game.day() and main._busy:  # na dole zgasł ogień
+	while room == "pietro" and Game.day() and main._busy:  # na dole czeka dziura w kominku
 		if main.ui.modal:
-			await shot("ogien_zgasl")
+			await shot("odkrycie_dziury")
 		await tap("action")
 		await wait(0.3)
 	await _settle()
@@ -734,21 +734,50 @@ func _inside(room: String) -> void:
 	await shot(back + "_po")
 
 
-## Koniec pierwszego etapu: ogień zgasł, a kto zajrzy do paleniska, zobaczy ekran końcowy.
+## Dziura w kominku: bot pyta sam siebie, czy skoczyć, i skacze.
 func _hearth() -> void:
-	await check(Game.flags.get("cold", false) and main.world.hearth_out, "ogień zgasł")
+	await check(Game.flags.get("cold", false) and main.world.hearth == World.HOLE, "w kominku jest dziura")
 	await check(main.world.camera_name.begins_with("dom_"), "gracz znów steruje w domu przy placu")
 	var at: Vector2 = spot("house_fire")["at"]
 	await travel(at)
-	await shot("wygasly_kominek")
+	await shot("dziura_w_kominku")
 	await use(at)
+	while not main.ui.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == "Skoczyć do dziury?"):
+		await tap("action")
+		await wait(0.1)
+	await wait(1.0)
+	await tap("left")
+	await shot("pytanie")
+	await tap("action")
+	await _cave()
+
+
+## Jaskinia: do butelki idzie, a z powrotem ucieka i nie ogląda się za siebie.
+func _cave() -> void:
+	while not (Game.flags.get("hole", false) and not main._busy and main.world.player.state == Player.State.FREE):
+		if main.ui.modal:
+			await tap("action")
+		await wait(0.1)
+	_build_nav(Hole.CAVE)
+	await shot("jaskinia")
+	var at: Vector2 = spot("cave_bottle")["at"]
+	await travel(at + Vector2(-0.6, 0.0))
+	await shot("pusta_butelka")
+	await use(at)
+	while not (Game.flags.get("chase", false) and not main._busy):
+		await wait(0.1)
+	await shot("ucieczka")
+	var cells := nav.get_id_path(_nearest(here()), _nearest(World.in_room(Hole.CAVE, Vector2(-8.3, 7.5))))
+	var points: Array = []
+	for i in range(6, cells.size(), 6):
+		points.append(Vector2(cells[i]) * CELL)
+	await go(points, true, func() -> bool: return main._busy)
+	await check(Game.flags.get("woke", false), "bot dobiegł tam, gdzie była dziura")
 	var last := ""
 	while main._leave != "end":
-		if main.world.camera_name != last:
+		if main.world.camera_name != last and main._fade > 0.9:
 			last = main.world.camera_name
-			await wait(2.6)
-			await shot("palenisko_" + last)
-		await tap("action")
+			await shot("scena_" + last)
 		await wait(0.1)
 	while main.world != null:
 		await wait(0.1)
@@ -1011,7 +1040,7 @@ func _script() -> void:
 		await check(["knife", "revolver", "ammo", "crowbar", "bottle", "bandage"].all(Game.has) and Game.items.size() == 6, "zebrane rzeczy: %s" % [Game.items])
 		await check(Game.places_found() == 17, "wszystkie 17 miejsc")
 		print("kamery użyte: %d z %d" % [seen_cameras.size(), World.data()["cameras"].size()])
-		print("OK, pierwszy etap zajął %.0f s" % Game.played)
+		print("OK, dwa etapy zajęły %.0f s" % Game.played)
 		get_tree().quit(0)
 		return
 	for id: String in QUICK if quick else ROUTE:

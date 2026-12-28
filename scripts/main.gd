@@ -10,12 +10,14 @@ const CHANGES := {
 	"refuge_pens": {"schron_lozko": "schron_lozko_po", "schron_piec": "schron_piec_po"},
 	"letter": {"molo": "molo_krzyz", "molo_dom": "molo_dom_krzyz", "pomost": "pomost_krzyz", "plac_fontanna": "plac_fontanna_krzyz", "plac_poludnie_2": "plac_poludnie_2_krzyz", "plac_zachod": "plac_zachod_krzyz"},
 	"hand": {"dziewiatka": "dziewiatka_krzyz", "zachodnia_2": "zachodnia_2_krzyz", "dom_wejscie": "dom_wejscie_po", "dom_schody": "dom_schody_po", "dom_kominek": "dom_kominek_po"},
+	"chase": {"jaskinia_komora": "jaskinia_komora_po"},
 	"church_key": {"kosciol": "kosciol_krzyz", "kosciol_droga": "kosciol_droga_krzyz", "altanka_wejscie": "altanka_wejscie_krzyz"},
 }
 
 var world: World
 var ui: Ui
 var console: Console
+var hole: Hole  # drugi etap
 
 var _view: SubViewport
 var _screen: TextureRect
@@ -57,6 +59,7 @@ func _ready() -> void:
 	_view.add_child(layer)
 	ui = Ui.new()
 	layer.add_child(ui)
+	hole = Hole.new(self)
 	console = Console.new(self)
 	add_child(console)
 	ui.console = console
@@ -147,7 +150,7 @@ func _title() -> bool:
 	var harbour := Harbour.new()
 	ui.add_child(harbour)
 	ui.art(ui, "res://assets/ui/logo.png", Rect2(6, 5, 200, 90))
-	ui.label(ui, "etap 1 (3.1)", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
+	ui.label(ui, "etap 2 (3.2)", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
 	ui.label(ui, "Strzałki: wybór     {ok}: zatwierdź", Rect2(16, 224, 200, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_LEFT, 10)
 	fade(1.0, 1.5)
 	var fresh := true
@@ -298,10 +301,15 @@ func _play() -> void:
 		await _thaw()
 		_busy = false
 	else:
+		if Hole.hunted():
+			hole.resume()
 		await fade(1.0, 0.9)
 	while _leave == "":
 		_atmosphere()
 		_voices()
+		await hole.watch()
+		if _leave != "":
+			break
 		if not _busy and not Game.day():
 			if not Game.flags.get("awake", false) and _sees_feeding():
 				await _meet_zombie()
@@ -312,6 +320,7 @@ func _play() -> void:
 		await get_tree().process_frame
 	if _leave == "dead":
 		await ui.wait(2.6)
+		world.rage = 0.0
 	Sfx.music("")
 	await fade(0.0, 1.0)
 	_drop_world()
@@ -337,7 +346,7 @@ func _add_enemies() -> void:
 
 func _add_spot(spot: Dictionary, at: Vector2, room := "") -> void:
 	var s := Story.spot_now(spot, room)
-	if s.is_empty():
+	if s.is_empty() or room == Hole.CAVE and Hole.hunted():
 		return
 	s["at"] = at
 	s["spark"] = s.get("spark", false) and not Game.flags.get(s["id"], false)
@@ -357,10 +366,17 @@ func _repaint() -> void:
 		if Game.flags.get(f, false):
 			world.changed.merge(CHANGES[f])
 	if Game.day():
-		var cold: bool = Game.flags.get("notes", false)  # ogień gaśnie, gdy bohater jest na piętrze
-		world.hearth_out = cold
+		var endings := ["_dzien"]
+		if Game.flags.get("woke", false):  # Marek leżał kilka godzin i za oknami jest już noc
+			endings = ["_noc", "_dzien"]
+			world.hearth = World.OUT
+			world.late = true
+		elif Game.flags.get("notes", false):  # ogień gaśnie, gdy bohater jest na piętrze, i wtedy otwiera się dziura
+			endings = ["_dziura", "_zgasl", "_dzien"]
+			world.hearth = World.HOLE
+		world.relight()
 		for cam_name: String in World.data()["cameras"]:
-			for ending: String in ["_zgasl", "_dzien"] if cold else ["_dzien"]:
+			for ending: String in endings:
 				if ResourceLoader.exists(World.BG_PATH % (cam_name + ending)):
 					world.changed[cam_name] = cam_name + ending
 					break
@@ -391,8 +407,10 @@ func _atmosphere() -> void:
 	var room := World.room_name(world.player.position)
 	if room != "":
 		var r: Dictionary = Story.ROOMS[room]
-		Sfx.ambience(r.get("ambience", "amb_house"), -5.0)
-		if r.has("music"):
+		Sfx.ambience("amb_flesh" if world.fleshy() else r.get("ambience", "amb_house"), -3.0 if r.get("flesh", false) else -5.0)
+		if Hole.hunted():
+			Sfx.music("music_chase", -4.0)
+		elif r.has("music"):
 			Sfx.music(r["music"], -11.0)
 		else:
 			Sfx.music("music_danger" if world.in_danger() else "", -7.0)
@@ -697,57 +715,6 @@ func _boards(id: String) -> void:
 	_mark(id, "locked")
 
 
-## Bohater schodzi z piętra, a w kominku, który przed chwilą huczał, nie ma już ognia.
-func _fire_out() -> void:
-	Game.flags["cold"] = true
-	var bars := ui.bars()
-	Sfx.ambience("amb_mine", -16.0)
-	_scene(world.camera_for(world.player.position))
-	await ui.wait(1.1)
-	_scene("dom_palenisko")
-	await ui.wait(1.2)
-	Sfx.play("mute_breath", -15.0, 0.6)
-	await ui.wait(2.6)
-	_end_scene()
-	bars.queue_free()
-	_freeze()
-	await ui.say(Story.LINES["fire_out"])
-	Game.save_checkpoint(world.player.position, world.player.yaw)
-
-
-## Wygasłe palenisko. Kto do niego zajrzy, kończy pierwszy etap, zanim cokolwiek zobaczy.
-func _look_in_hearth() -> void:
-	await ui.say(Story.LINES["hearth"])
-	if not await ui.ask("Zajrzeć do środka?"):
-		return
-	Game.flags["hearth"] = true
-	await fade(0.0, 0.4)
-	var bars := ui.bars()
-	Sfx.ambience("")
-	var at := World.in_room("dom", Vector2(-1.0, -1.72))
-	var p := world.player
-	p.position = Vector3(at.x, 0, at.y)
-	p.yaw = 0.0
-	await _thaw()
-	_scene("dom_palenisko")
-	await fade(1.0, 0.7)
-	await ui.wait(0.9)
-	p.play("pickup", 0.55, 0.3, true)
-	Sfx.play("mute_breath", -12.0, 0.6)
-	await ui.wait(1.3)
-	p.process_mode = Node.PROCESS_MODE_DISABLED  # zostaje w kucki przed paleniskiem, inaczej zaraz by wstał
-	await ui.wait(1.6)
-	_freeze()
-	await ui.say(Story.LINES["hearth_breath"])
-	Sfx.play("mute_breath", -3.0, 0.5)
-	await ui.wait(1.8)
-	_fade = 0.0
-	Sfx.play("thud", 0.0, 0.6)
-	bars.queue_free()
-	await ui.wait(2.6)
-	_leave = "end"
-
-
 ## Koniec demo: bohater ma pierwszy medalion, a świece gasną.
 func _finale() -> void:
 	await _thaw()
@@ -884,12 +851,14 @@ func _on_interact(spot: Dictionary) -> void:
 		await _clock()
 	elif spot.has("slab"):
 		await _slab()
+	elif spot.has("empty"):
+		await hole.bottle()
 	elif spot.has("item"):
 		await _item(spot)
 	elif spot.has("camera"):
 		await _close_look(spot)
 	elif spot.has("hearth") and Game.flags.get("cold", false):
-		await _look_in_hearth()
+		await hole.offer()
 	elif Game.day() and id in Story.BOARDED:
 		await _boards(id)
 	elif id == "shop_back" and Game.flags.get("backroom", false):
@@ -984,7 +953,7 @@ func _enter(spot: Dictionary) -> void:
 	if spot.has("place") and spot.get("mark", true):
 		_mark(spot["id"], "open")
 	if room == "dom" and Game.day() and Game.flags.get("notes", false) and not Game.flags.get("cold", false):
-		await _fire_out()
+		await hole.discovery()
 	if room == "dom" and Game.flags.get("hand", false) and not Game.flags.get("rot", false):
 		Game.flags["rot"] = true
 		_freeze()

@@ -13,7 +13,7 @@ const int BODIES = 5;
 uniform sampler2D image_on : filter_nearest, repeat_disable;
 uniform sampler2D image_off : filter_nearest, repeat_disable;
 uniform sampler2D depth_map : filter_nearest, repeat_disable;
-uniform sampler2D colour_map : filter_nearest, repeat_disable; // kolor powierzchni bez światła
+uniform sampler2D colour_map : filter_nearest, repeat_disable; // kolor powierzchni bez światła, a w alfie, czy to żywe mięso: 1 nie, 0.5 tak
 uniform sampler2D side_map : filter_nearest, repeat_disable;   // i kierunek, w który jest zwrócona
 uniform float far = 200.0;
 uniform float flicker = 1.0;
@@ -28,6 +28,9 @@ uniform vec4 bodies[BODIES];   // xyz: stopy tych, którzy rzucają cień w świ
 uniform int body_count = 0;
 uniform float mist = 0.35;
 uniform float water_level = -0.9;
+uniform float heart = 0.0;     // uderzenie serca, od 0 do 1: mięso puchnie i ciemnieje od krwi
+uniform float rage = 0.0;      // 1, gdy jaskinia chce kogoś zatrzymać: ściany falują mocniej i szybciej
+uniform vec4 bulges[2];        // xyz: miejsce, w którym coś pcha się przez ścianę, w: jak bardzo
 uniform int stain_count = 0;
 uniform vec4 stain_at[STAINS];   // xyz: rana, w: jak daleko poleciała krew
 uniform vec4 stain_way[STAINS];  // xyz: kierunek, w: siła
@@ -55,6 +58,13 @@ float value_noise(vec2 p) {
 	vec2 i = floor(p), f = fract(p);
 	f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+// Jak bardzo w tym miejscu jest wypchnięta żywa ściana. Fala idzie wzdłuż korytarza, a drobne mięśnie drgają każdy po swojemu.
+float swell(vec3 p, float t) {
+	float wave = sin(p.x * 1.9 + p.z * 1.6 + p.y * 0.8 - t * (1.5 + 1.6 * rage));
+	float lumps = value_noise(p.xz * 2.1 + vec2(p.y * 1.7 + t * 0.35, p.y * 2.3 - t * 0.28)) * 2.0 - 1.0;
+	return 0.45 * wave + 0.75 * lumps + (0.5 + 0.7 * lumps) * heart;
 }
 
 vec3 world_at(vec2 uv, float z, mat4 proj, mat4 inv_view) {
@@ -187,20 +197,46 @@ void fragment() {
 			uv = uv2;
 		}
 	}
+	// żywe mięso: próbka ucieka za wybrzuszeniem, ale nigdy poza mięso ani przez krawędź
+	float alive = sky ? 0.0 : clamp((1.0 - texture(colour_map, uv).a) * 2.0, 0.0, 1.0), rise = 0.0;
+	vec3 lean = vec3(0.0);
+	if (alive > 0.25) {
+		float t = floor(TIME * 15.0) / 15.0;
+		const float STEP = 0.12;
+		vec3 x = INV_VIEW_MATRIX[0].xyz, y = INV_VIEW_MATRIX[1].xyz;
+		rise = swell(wp, t);
+		vec2 slope = vec2(swell(wp + x * STEP, t), swell(wp + y * STEP, t)) - rise;
+		vec2 push = -slope * (2.6 + 2.2 * rage) * clamp(4.0 / z, 0.35, 1.6);
+		for (int i = 0; i < 2; i++) {
+			vec3 d = wp - bulges[i].xyz;
+			float k = bulges[i].w * exp(-dot(d, d) * 3.2);
+			push += vec2(dot(d, x), dot(d, y)) * k * 26.0 * clamp(3.0 / z, 0.3, 1.5);
+			rise += k * 1.6;
+		}
+		vec2 uv2 = uv - vec2(push.x, -push.y) / vec2(320.0, 240.0);
+		if (texture(colour_map, uv2).a < 0.75 && abs(read_depth(uv2) - z) < 0.25 + 0.06 * z) {
+			uv = uv2;
+		}
+		lean = -(x * slope.x + y * slope.y) * 1.1;
+	}
 	vec3 c = mix(texture(image_off, uv).rgb, texture(image_on, uv).rgb, flicker);
+	if (alive > 0.25) {
+		c *= 1.0 + 0.16 * rise;
+		c.gb *= 1.0 - 0.22 * rage;
+	}
 
-	vec3 skin = to_linear(texture(colour_map, uv).rgb);
+	vec3 skin = to_linear(texture(colour_map, uv).rgb) * mix(vec3(1.0), vec3(0.50, 0.20, 0.17), alive); // mięso oddaje z białego światła tylko czerwień
 	if (torch_at.w > 0.0) {
 		vec3 from = torch_at.xyz, eye = INV_VIEW_MATRIX[3].xyz;
 		float grain = fract(52.98 * fract(dot(floor(uv * vec2(320.0, 240.0)), vec2(0.0671, 0.00584)))); // równy wzór zamiast szumu
 		vec3 more = vec3(0.0);
 		if (!sky) {
-			vec3 to = normalize(from - wp), n = normalize(texture(side_map, uv).rgb * 2.0 - 1.0);
+			vec3 to = normalize(from - wp), n = normalize(texture(side_map, uv).rgb * 2.0 - 1.0 + lean);
 			float blaze = torch_beam(wp, from, torch_dir) * max(dot(n, to), 0.0);
 			if (blaze > 0.001) {
 				blaze *= torch_shade(wp, grain, PROJECTION_MATRIX, VIEW_MATRIX);
 				float shine = pow(max(dot(n, normalize(to + normalize(eye - wp))), 0.0), 40.0);
-				more = (skin + 0.10 * shine) * blaze * (1.0 - fog_amount(z));
+				more = (skin + (0.10 - 0.02 * alive) * shine) * blaze * (1.0 - fog_amount(z));
 			}
 		}
 		// kurz w snopie światła

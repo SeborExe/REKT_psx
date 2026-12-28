@@ -62,12 +62,12 @@ class Shell:
 
 
 FLAMES = ((-.20, .24, .8), (-.13, .36, 1.1), (-.05, .27, .9), (.02, .46, 1.3), (.09, .33, 1.0), (.17, .38, 1.1), (.23, .20, .7))  # języki ognia: gdzie, jak wysokie i jak grube
-OUT = 2         # stan domu przy placu, w którym ogień już zgasł
+OUT, HOLE = 2, 3  # stany domu przy placu: ogień już zgasł, a potem w kominku jest dziura i mięso zaraża kawałek pokoju
 
 
 # ------------------------------------------------------------------- meble ---
 def hearth(w=1.30, h=.94, d=.70, top=2.7):
-    """Kominek w domu przy placu. W tylnej ścianie paleniska ma się w drugim etapie zmieścić dziura, w którą Marek ledwo się wciśnie. Ogień znika w stanie OUT."""
+    """Kominek w domu przy placu. W stanie HOLE w tylnej ścianie jest dziura, w którą Marek ledwo się wciśnie (infection), a drwa leżą rozepchnięte na boki. Ogień znika w stanach OUT i HOLE."""
     st, br, soot = kit.stone((0.215, 0.20, 0.185), .62, False), kit.brick((0.17, 0.070, 0.047), (0.095, 0.045, 0.032), size=.8), kit.brick((0.045, 0.030, 0.024), (0.022, 0.016, 0.013), size=.7)
     e, k = .27, h / 1.42  # szerokość filarów, wysokość ognia i drew
     for s in (-1, 1):
@@ -85,9 +85,12 @@ def hearth(w=1.30, h=.94, d=.70, top=2.7):
         rod((s * w * .29, -d + .08, .055), (s * w * .29, -d + .08, .33), .018, ir); rod((s * w * .29, -d + .08, .14), (s * w * .29, -.12, .14), .015, ir)
         lathe((s * w * .29, -d + .08, .33), [(.016, 0), (.038, .027), (.028, .057), (.008, .076)], BRASS(), 10)
     bark = flat((0.03, 0.02, 0.015), .95, .9, .6)
+    before = set(bpy.data.objects)
     for i, (o, z, a) in enumerate(((-.12, .19, 5), (.08, .19, -6), (-.02, .29, 9), (.01, .37, -13))):
         l = w * (.38 - .04 * i)
         rod((-l, y + o + .009 * a, z), (l, y + o - .009 * a, z), .054 - .004 * i, bark, 9)
+    for q in set(bpy.data.objects) - before:
+        q["bez"] = HOLE
     heap((0, y, .05), w * .33, .09, flat((0.075, 0.072, 0.068), .95, .8, .4), 3, .55)
     for i in range(7):  # popiół wysypany na płytę
         heap((-w * .3 + i * w * .11, -d - .10 - .08 * (i * 7 % 3), .055), .05 + .02 * (i % 3), .010, flat((0.085, 0.082, 0.078), .95, .8, .4), i, .7)
@@ -108,9 +111,134 @@ def hearth(w=1.30, h=.94, d=.70, top=2.7):
         q.lightgroup, q.visible_shadow = "flicker", False
     lamp((0, -d - .10, .50), FIRE, 50, .18, True)
     for q in set(bpy.data.objects) - before:
-        q["bez"] = OUT
+        q["bez"] = (OUT, HOLE)
     for l in kit.LIGHTS[lit:]:
-        l["bez"] = OUT
+        l["bez"] = (OUT, HOLE)
+
+
+def infection(x, y, w=1.30, d=.70):
+    """Dziura w tylnej ścianie paleniska i żywe mięso, które wyszło z niej na kominek, ścianę i podłogę. (x, y): środek kominka przy ścianie, pokój jest od północy."""
+    from cave import gristle, membrane, strand, tissue
+    before = set(bpy.data.objects)
+    meat, sinew, rr = tissue(), gristle(), random.Random(12)
+    c, rx, rz = Vector((x + .04, y + .05, .37)), .285, .265     # środek otworu
+    # gardziel: od brzegu dziury w głąb muru i w dół, coraz ciemniej
+    rings, seg, v = 40, 84, []
+    for j in range(rings):
+        t = j / (rings - 1)
+        for i in range(seg):
+            a = 2 * math.pi * i / seg
+            fold = math.sin(a * 9 + 1.5 * math.sin(a * 2) + t * 3)
+            lip = max(0, 1 - t / .16)
+            pit = noise.noise(Vector((3 * math.cos(a), 3 * math.sin(a), t * 9))) * .16 + noise.noise(Vector((8 * math.cos(a), 8 * math.sin(a), t * 24))) * .08
+            k = (1 + .62 * lip ** 1.6) * (1 + .06 * math.sin(2 * a + 1) + .10 * fold * (1 - lip) + pit * min(1, t * 5)) * (1 - .15 * abs(math.sin(t * 17 + .4 * math.sin(a * 3))) ** 3 * min(1, t * 6))
+            v.append((c.x + rx * k * math.cos(a) + .10 * t * t, c.y - 1.9 * t + .085 * math.sin(math.pi * min(1, lip * 1.05)) + .02 * fold * lip, c.z + rz * k * math.sin(a) - 1.1 * t ** 1.8))
+    mesh(v, [(j * seg + i, (j + 1) * seg + i, (j + 1) * seg + (i + 1) % seg, j * seg + (i + 1) % seg) for j in range(rings - 1) for i in range(seg)] + [tuple(range((rings - 1) * seg, rings * seg))], meat, "gardziel", True)
+    # brzeg i to, co wylazło na cegły, filary i gzyms
+    balls = []
+    for i in range(40):
+        a = 2 * math.pi * i / 40
+        balls.append((c.x + (rx + .085) * math.cos(a), c.y + .035 + .02 * math.sin(5 * a), max(.05, c.z + (rz + .085) * math.sin(a)), .085 + .025 * math.sin(3 * a + 1)))
+    growth(balls, .022, mat=meat)
+
+    def creep(pts, r0, r1, n=26, wob=.03):
+        """Odnoga pełznąca przez podane punkty, coraz cieńsza."""
+        P, out = [Vector(p) for p in pts], []
+        for i in range(n):
+            u = i / (n - 1) * (len(P) - 1)
+            k = min(int(u), len(P) - 2)
+            q = P[k].lerp(P[k + 1], u - k)
+            t = i / (n - 1)
+            out.append((q.x + wob * math.sin(i * .9 + pts[0][0] * 7), q.y, q.z + wob * .7 * math.cos(i * 1.1 + pts[-1][0] * 5), (r0 + (r1 - r0) * t) * (1 + .18 * math.sin(i * 1.7))))
+        return out
+    F, B, W_ = y + d + .01, y + .06, w / 2
+    arms = []
+    for s in (-1, 1):
+        arms.append([(c.x + s * .33, B, c.z + .1), (x + s * (W_ - .06), B + .1, .58), (x + s * (W_ - .05), F - .1, .62), (x + s * (W_ + .08), F, .74), (x + s * (W_ + .16), F + .03, 1.05), (x + s * (W_ + .02), F + .06, 1.34)])
+        arms.append([(c.x + s * .30, B, c.z - .18), (x + s * (W_ - .08), B + .2, .12), (x + s * (W_ - .02), F, .10), (x + s * (W_ + .30), F + .06, .08), (x + s * (W_ + .62), F - .25, .06), (x + s * (W_ + .95), y + .10, .10)])
+        arms.append([(x + s * (W_ + .30), F, .20), (x + s * (W_ + .33), y + .3, .55), (x + s * (W_ + .38), y + .06, .95), (x + s * (W_ + .55), y + .05, 1.45), (x + s * (W_ + .42), y + .05, 2.05)])
+    arms += [[(c.x, B, c.z + .33), (x - .06, B + .15, .86), (x - .10, F - .05, .88), (x - .02, F + .08, 1.02), (x + .10, F + .06, 1.24)], [(x + .22, F + .05, 1.26), (x + .30, y + .42, 1.42), (x + .20, y + .42, 1.85), (x + .32, y + .42, 2.45)],
+             [(x - .30, F + .02, 1.26), (x - .34, y + .42, 1.45), (x - .22, y + .42, 1.95), (x - .30, y + .42, 2.30)]]
+    for k, pts in enumerate(arms):                   # każda odnoga to skręcone pasma mięśni i ścięgien, a nie jedna kiełbasa
+        core = creep(pts, .052, .014, 34)
+        growth(core, .02, mat=meat)
+        for m in range(5):
+            line, turn = [], 2 * math.pi * m / 5 + k
+            for i, (px, py, pz, pr) in enumerate(core):
+                a = turn + i * .24
+                q = pr * (1.25 + .35 * math.sin(i * .5 + m * 2)) + .006
+                line.append(Vector((px + q * math.cos(a), py + .5 * q * math.sin(a * 1.3), max(.03, pz + q * math.sin(a)))))
+            strand(line, [(.022 if m % 2 else .013) * (1 - .75 * i / (len(line) - 1)) for i in range(len(line))], sinew if m % 2 else meat, 7)
+        for m in range(9):                            # i odchodzą od niej włoski, które szukają dalej
+            px, py, pz, pr = core[rr.randrange(6, len(core))]
+            a, line = rr.uniform(0, 6.28), []
+            for i in range(rr.randint(6, 13)):
+                line.append(Vector((px, py + .01, max(.03, pz))))
+                px += .034 * math.cos(a); pz += .034 * math.sin(a); a += rr.uniform(-.5, .5)
+            strand(line, [.007 * (1 - .8 * i / (len(line) - 1)) for i in range(len(line))], sinew, 5)
+    # podłoga przed kominkiem: cienka, pofałdowana skóra, po której da się chodzić
+    n, v, q = 120, [], []
+    X0, X1, Y0, Y1 = x - 1.75, x + 1.75, y + .02, y + 2.15
+    inside = {}
+    for j in range(n + 1):
+        for i in range(n + 1):
+            px, py = X0 + (X1 - X0) * i / n, Y0 + (Y1 - Y0) * j / n
+            u = Vector(((px - x) / 1.42, (py - y) / 1.72))
+            edge = 1 - u.length + .34 * noise.noise(Vector((px * 1.5, py * 1.5, 3))) + .15 * noise.noise(Vector((px * 5, py * 5, 1)))
+            plate = .055 if abs(px - x) < w / 2 + .42 and py < y + d + .42 else 0
+            fold = noise.noise(Vector((px * 3.2, py * 3.2, 7))) * .5 + noise.noise(Vector((px * 9, py * 9, 2))) * .25 + .5
+            inside[len(v)] = edge > 0
+            v.append((px, py, plate + .004 + min(.020, max(0, edge) * .09) * (.35 + .9 * fold)))
+    for j in range(n):
+        for i in range(n):
+            k = j * (n + 1) + i
+            if all(inside[m] for m in (k, k + 1, k + n + 1, k + n + 2)):
+                q.append((k, k + 1, k + n + 2, k + n + 1))
+    mesh(v, q, meat, "skora", True)
+    for i in range(46):                               # żyły biegną od dziury po podłodze i po ścianie
+        a, r, thick, pts = rr.uniform(.15, math.pi - .15), rr.uniform(.35, .7), rr.choice((.007, .010, .015)), []
+        for _ in range(rr.randint(12, 30)):
+            px, py = x + 1.05 * r * math.cos(a), y + 1.25 * r * math.sin(a) + .1
+            plate = .055 if abs(px - x) < w / 2 + .42 and py < y + d + .42 else 0
+            pts.append(Vector((px, py, plate + .022)))
+            r += .045; a += rr.uniform(-.17, .17)
+        strand(pts, [thick * (1 - .85 * m / (len(pts) - 1)) for m in range(len(pts))], sinew if i % 3 else meat, 6)
+    for i in range(26):
+        s, u, z, thick, pts = rr.choice((-1, 1)), rr.uniform(.98, 1.25), rr.uniform(.2, 1.3), rr.choice((.006, .009, .013)), []
+        for _ in range(rr.randint(10, 24)):
+            pts.append(Vector((x + s * u, y + .035, z)))
+            u += rr.uniform(-.01, .055); z += rr.uniform(-.03, .075)
+        strand(pts, [thick * (1 - .85 * m / (len(pts) - 1)) for m in range(len(pts))], sinew if i % 3 else meat, 6)
+    for s in (-1, 1):                                 # rozepchnięte drwa i popiół
+        for i, (o, z, a) in enumerate(((.20, .11, 62), (.42, .11, 80))):
+            t = math.radians(a * s)
+            p = Vector((x + s * (.50 + .03 * i), y + o, z))
+            rod(p - Vector((math.cos(t), math.sin(t), -.10 * i)) * .22, p + Vector((math.cos(t), math.sin(t), .16)) * .22, .046, flat((0.03, 0.02, 0.015), .95, .9, .6), 9)
+    for o in set(bpy.data.objects) - before:
+        o["stan"] = HOLE
+    lit = len(kit.LIGHTS)
+    a = lamp((c.x + .02, c.y - .55, c.z - .02), (1.0, 0.09, 0.04), 2.6, .08, True); b = lamp((x, F + .35, .95), (1.0, 0.20, 0.10), 2.6, .25, True)
+    for o in (a, b):
+        o["stan"] = HOLE
+    for l in kit.LIGHTS[lit:]:
+        l["stan"], l["ukryte"] = HOLE, True
+    # w murze za dziurą robi się prawdziwy otwór: każda bryła, która tam stoi, ma w tym stanie wyciętą kopię
+    bpy.context.view_layer.update()
+    cutter = lathe((c.x, y + .30, c.z), [(.36, 0), (.36, 1.0)], meat, 40, (0, -1, 0))
+    cutter.scale = (rx / .30 * .98, rz / .30 * .98, 1)
+    cutter.hide_render = True
+    bpy.context.view_layer.update()
+    for o in before:
+        if o.type != "MESH" or o.name.startswith("skora"):
+            continue
+        box_ = [o.matrix_world @ Vector(p) for p in o.bound_box]
+        lo, hi = [min(p[k] for p in box_) for k in range(3)], [max(p[k] for p in box_) for k in range(3)]
+        if lo[1] <= y + .055 and hi[1] >= y - .3 and hi[1] <= y + .06 and lo[0] < c.x + rx and hi[0] > c.x - rx and lo[2] < c.z + rz and hi[2] > c.z - rz:
+            t = o.copy(); t.data = o.data.copy()
+            bpy.context.scene.collection.objects.link(t)
+            m = t.modifiers.new("otwor", "BOOLEAN")
+            m.operation, m.object, m.solver = "DIFFERENCE", cutter, "EXACT"
+            o["bez"], t["stan"] = HOLE, HOLE
 
 
 def fallen(x, y, rot, back=True):
@@ -638,13 +766,17 @@ def dom():
     sweep([s.N.p(*q) for q in ((-.45, .085, 1.54), (-.40, .075, 1.42), (-.36, .07, 1.20), (-.41, .07, 1.02), (-.49, .07, 1.00), (-.54, .07, 1.14), (-.51, .075, 1.36), (-.46, .085, 1.535))], .022, .012, tan, (0, 1, 0))
     sweep([s.N.p(*q) for q in ((-.44, .09, 1.54), (-.33, .08, 1.44), (-.31, .08, .90), (-.33, .08, .74))], .018, .010, tan, (0, 1, 0)); lathe(s.N.p(-.33, .08, .68), [(.022, 0), (.026, .02), (.012, .06)], BRASS(), 10)
     decay(s, h)
+    infection(-.9, y0)
     views = {"dom_wejscie": ((2.50, -1.62, 2.42), (-1.55, 1.35, .66), 60), "dom_schody": ((-3.25, 2.30, 2.40), (2.00, -.75, .75), 56), "dom_kominek": ((1.75, 2.40, 2.42), (-1.35, -1.45, .65), 58)}
     zones = {"dom_wejscie": (x0, .60, 1.35, y1), "dom_schody": (1.20, y0, x1, y1), "dom_kominek": (x0, y0, 1.20, .60)}
     return dict(offset=(120, -150, 0), map=(638, 742), ambient=(0.026, 0.020, 0.016), fire=True, solid=list(SOLID), start=(-1.6, 2.2), day=True, cameras={
         **{k: cam(*v, zones[k]) for k, v in views.items()},
         **{k + "_po": dict(cam(*v), stan=1) for k, v in views.items()},
-        **{k + "_zgasl": dict(cam(*v), stan=OUT) for k, v in views.items()},  # ogień zgasł, gdy bohater był na piętrze
-        "dom_palenisko": dict(cam((.74, -.96, 1.30), (-1.04, -2.42, .58), 46), stan=OUT, fill=[((.9, -.4, 2.1), (.72, .82, .95), 34)]),
+        **{k + "_dziura": dict(cam(*v), stan=HOLE, pora="dzien") for k, v in views.items()},  # ogień zgasł, gdy bohater był na piętrze, i w kominku jest dziura
+        **{k + "_noc": dict(cam(*v), stan=OUT, pora="noc") for k, v in views.items()},      # po przebudzeniu: ciemno, zimno i ani śladu mięsa
+        "dom_palenisko": dict(cam((-.42, -.72, 1.02), (-.90, -2.62, .50), 50), stan=HOLE, pora="dzien", fill=[((.9, -.4, 2.1), (.72, .82, .95), 26)]),
+        "dom_gardziel": dict(cam((-.80, -3.62, .22), (-.87, -1.0, .62), 58), stan=HOLE, pora="dzien", near=.02),
+        "dom_podloga": dict(cam((-1.95, -.62, .52), (-.35, -1.55, .30), 52), stan=OUT, pora="noc", fill=[((-1.6, -.2, 2.1), (.62, .76, 1.0), 14)]),
         "dom_zdjecie": dict(pos=(1.72, 2.05, 1.60), at=(1.81, 2.88, 1.555), fov=34, zone=[], hold=[], fill=[((1.35, 1.75, 1.95), (1.0, .84, .62), 14)])})
 
 
@@ -770,7 +902,7 @@ def pietro():
     views = {"pietro_schody": ((.62, 2.72, 2.18), (-.12, -1.30, .55), 60), "pietro_okno": ((-.30, -2.72, 2.12), (.05, 1.75, .56), 58)}
     return dict(offset=(180, -80, 0), map=(638, 748), ambient=(0.022, 0.019, 0.016), fire=True, solid=list(SOLID), start=(0, top + .42), day=True, cameras={
         "pietro_schody": cam(*views["pietro_schody"], (x0, y0, x1, .55)), "pietro_okno": cam(*views["pietro_okno"], (x0, .55, x1, y1)),
-        **{k + "_zgasl": dict(cam(*v), stan=OUT) for k, v in views.items()}})
+        **{k + "_zgasl": dict(cam(*v), stan=OUT, pora="dzien") for k, v in views.items()}})
 
 
 def gospodarz():

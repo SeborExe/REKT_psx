@@ -59,7 +59,9 @@ const GOALS := [
 const GOALS_DAY := [
 	["notes", 5, "Znajdź pokój brata na piętrze domu przy placu."],
 	["cold", 5, "Zejdź na parter domu przy placu."],
-	["hearth", 5, "Sprawdź wygasły kominek."],
+	["hole", 5, "Sprawdź dziurę w kominku."],
+	["chase", 5, "Idź w głąb jaskini."],
+	["woke", 5, "Uciekaj do dziury, którą tu wszedłeś!"],
 ]
 const START := Vector2(488, 640)
 const PIER := Vector2(520, 678)
@@ -272,6 +274,11 @@ const ROOMS := {
 		{"id": "landing_window", "at": Vector2(0.0, 3.05), "r": 1.15},
 		{"id": "landing_flowers", "at": Vector2(-0.85, 1.8), "r": 1.3},
 	]},
+	"jaskinia": {"name": "Jaskinia", "yaw": PI / 2.0, "flesh": true, "spots": [
+		{"id": "cave_hole", "at": Vector2(-8.55, 7.5), "r": 1.3, "camera": "jaskinia_dziura"},
+		{"id": "cave_helmet", "at": Vector2(0.75, 6.55), "r": 1.2},
+		{"id": "cave_bottle", "at": Vector2(9.05, -5.0), "r": 1.25, "spark": true, "height": 0.25, "empty": true, "item": "bottle", "prop": [0.04, 65.0, 0.0, 0.0]},
+	]},
 	"gospodarz": {"name": "Pokój gospodarza", "yaw": -PI / 2.0, "spots": [
 		{"id": "host_door", "at": Vector2(2.75, -1.15), "r": 1.25, "door": "pietro", "enter": Vector2(-0.45, -0.55), "enter_yaw": PI / 2.0},
 		{"id": "host_bandage", "at": Vector2(0.62, -0.62), "r": 1.1, "spark": true, "height": 0.12, "item": "bandage", "prop": [0.004, 25.0, 0.0, 0.0], "on": Vector2(0.62, -0.62)},
@@ -438,9 +445,8 @@ const LINES := {
 	"wash": "Mam krew na twarzy i rękach.\nOpłukać się?",
 	"washed": ["Woda spływa czerwona, potem różowa, a na końcu czysta.", "Ręce wyglądają jak dawniej. Tylko wyglądają."],
 	"boards": ["Wbijam łom pod deskę i ciągnę. Ani drgnie.", "Gwoździe siedzą tak, jakby wrosły w drewno."],
-	"fire_out": ["Ogień zgasł.", "Jeszcze przed chwilą grzało od samego progu."],
-	"hearth": ["Popiół jest zimny. Jakby nikt tu nie palił od lat."],
-	"hearth_breath": ["Za cegłami coś oddycha."],
+	"hole": ["Ze środka bije ciepło. Nie takie jak od ognia.", "Jest ciasno, ale chyba się wcisnę."],
+	"cave": ["Ściany są ciepłe i mokre.", "I ruszają się."],
 	"knife": ["Broń zmienia się {swap_knife}.\nCelowanie: {aim}. Cios: {fire}."],
 	"no_pen": ["Nie mam czym pisać. Kałamarz jest pełny, ale potrzebuję pióra."],
 	"bell": ["Dzwon w kościele. A przecież wrota są zamknięte."],
@@ -698,6 +704,8 @@ const LOOK := {
 
 ## To samo miejsce przed zmrokiem, gdy wygląda inaczej niż w nocy.
 const LOOK_DAY := {
+	"cave_hole": ["Tędy tu wpadłem. Jest wysoko i ślisko, ale dałbym radę się podciągnąć.", "Najpierw sprawdzę, dokąd to prowadzi."],
+	"cave_helmet": ["Kask górniczy. Wrósł w ścianę.", "Ciągnę za pasek. Ściana nie puszcza."],
 	"hatch": ["Klapa w ziemi, tuż obok wieży. Przybita trzema deskami.", "Na wieku ktoś wyrył trzy koła."],
 	"house4": ["Duży dom z balkonem. Drzwi zabite deskami.", "Na framudze są świeże zadrapania. Od środka."],
 	"house5": ["Dom przy placu. To tutaj brat wynajmował pokój.", "Jedyne drzwi przy placu, których nikt nie zabił. W środku pali się światło."],
@@ -719,7 +727,14 @@ const LOOK_DAY := {
 }
 
 const ALL_FOUND := ["Obszedłem całe Salt Town. Siedemnaście miejsc.", "Większość drzwi wciąż jest zamknięta. Na razie."]
-const THE_END_DAY := "Ogień zgasł. Ciąg dalszy nastąpi."
+const THE_END_DAY := "Zapadła noc. Ciąg dalszy nastąpi."
+## Kwestie w scenkach, bez okna z tekstem.
+const SCENES := {
+	"hole": "„Co to, kurwa, jest...?”",
+	"empty": "„Pusta...?”",
+	"pigs": "„Kurwa, co do diabła!”",
+	"awake": "„Co się tutaj, kurwa, dzieje...”",
+}
 const THE_END := "Pierwszy medalion z trzech. Ciąg dalszy nastąpi."
 
 ## Co bohater mówi sobie przy kolejnych butelkach. Dalej powtarza ostatnie.

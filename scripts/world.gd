@@ -10,6 +10,10 @@ const MAP_ORIGIN := Vector2(644, 638)  # fontanna, środek świata
 const MAP_SCALE := 0.16                # metry na piksel mapy
 const FIRES := 6         # tyle ognisk naraz zna shader tła
 const BURNS := 8.0       # tyle sekund płonie ten, w kogo trafiła butelka
+const OUT := 2
+const HOLE := 3
+const BEAT := 1.15       # co tyle sekund bije serce jaskini, a we wściekłości co RAGE
+const RAGE := 0.62
 const HEAT := 1.7        # i tyle życia traci na sekundę
 const SHADOWS := 6
 const WALLS := 14        # tyle ścian w pobliżu latarki zna shader tła
@@ -37,7 +41,12 @@ var camera: Camera3D
 var camera_name := ""
 var camera_locked := false
 var changed := {}          # ujęcie: inne tło, gdy coś się w tym miejscu zmieniło
-var hearth_out := false    # w domu przy placu zgasł ogień, więc jego blask też nie oświetla postaci
+var hearth := 0           # stan domu przy placu, ten sam co w tools/blender/houses.py: 0 pali się, OUT zgasł, HOLE w kominku jest dziura
+var late := false          # Marek ocknął się po zmroku, więc przez okna nie wpada już dzienne światło
+var rage := 0.0            # jak bardzo jaskinia nie chce kogoś wypuścić
+var dim := 1.0             # w zbliżeniach latarka świeci słabiej, bo inaczej wypaliłaby obraz
+var hush := false          # serce na chwilę staje
+var bulges: Array[Vector4] = []  # miejsca, w których coś pcha się przez żywą ścianę
 var player: Player
 var enemies: Array[Enemy] = []
 var unseen := false     # konsola: przeciwnicy nie widzą gracza
@@ -55,6 +64,8 @@ var _lights: Array[Dictionary] = []
 var _flicker := 1.0
 var _flicker_target := 1.0
 var _flicker_timer := 0.0
+var _heart := 0.0
+var _beat_at := 0.5      # w którym miejscu między uderzeniami jest serce
 var _flash := 0.0
 var _flash_pos := Vector3.ZERO
 var _fires: Array[Dictionary] = []
@@ -133,8 +144,7 @@ static func map_px(p: Vector3) -> Vector2:
 
 func build() -> void:
 	var d := data()
-	for l: Dictionary in d["lights"]:
-		_lights.append({"pos": vec(l["pos"]), "color": vec(l["color"]), "power": l["power"] * (l.get("day", 1.0) if Game.day() else 1.0), "flicker": l["flicker"], "hearth": l.get("bez", 0) == 2})
+	relight()
 	for cam_name: String in d["cameras"]:
 		var c: Dictionary = d["cameras"][cam_name]
 		if not c["zone"].is_empty():
@@ -144,6 +154,17 @@ func build() -> void:
 	_build_paths(d["colliders"])
 	footprints = Footprints.new(self)
 	add_child(footprints)
+
+
+## Lampy, które świecą na postacie. Światło z okien zależy od pory, a blask kominka od stanu domu.
+func relight() -> void:
+	_lights.clear()
+	for l: Dictionary in data()["lights"]:
+		var home: bool = l.has("pos") and room_name(vec(l["pos"])) in ["dom", "pietro"]
+		var gone: Array = l["bez"] if l.get("bez") is Array else [l.get("bez", -1)]
+		if home and (gone.has(float(hearth)) or l.get("stan", float(hearth)) != hearth):
+			continue
+		_lights.append({"pos": vec(l["pos"]), "color": vec(l["color"]), "power": l["power"] * (l.get("day", 1.0) if Game.day() and not late else 1.0), "flicker": l["flicker"]})
 
 
 func _build_camera() -> void:
@@ -458,6 +479,7 @@ func _choose_camera() -> void:
 
 func set_camera(cam_name: String) -> void:
 	camera_name = cam_name
+	dim = 1.0
 	var c: Dictionary = data()["cameras"][cam_name]
 	camera.global_transform = Transform3D(Basis(vec(c["right"]), vec(c["up"]), vec(c["back"])), vec(c["pos"]))
 	camera.fov = c["fov"]
@@ -492,7 +514,7 @@ func actors() -> Array[Actor]:
 
 # ------------------------------------------------------------------ światło ---
 func active_lights() -> Array[Dictionary]:
-	return _lights.filter(func(l: Dictionary) -> bool: return not (hearth_out and l.get("hearth", false))) + _fires
+	return _lights + _fires
 
 
 ## Ogień na ziemi i płonący przeciwnicy oświetlają tło i postacie. Shader tła zna najwyżej kilka takich miejsc, więc dostaje najbliższe kamery.
@@ -534,7 +556,7 @@ func _torchlight(delta: float) -> void:
 	var glare := pow(maxf(way.dot(to.normalized()), 0.0), 3.0) * _torch
 	_halo.visible = glare > 0.02
 	_halo.global_position = at + to.normalized() * 0.05
-	_halo.scale = Vector3.ONE * (0.10 + 0.42 * glare) * (1.0 + 0.05 * to.length())
+	_halo.scale = Vector3.ONE * (0.10 + 0.42 * glare * sqrt(dim)) * (1.0 + 0.05 * to.length())
 	if _torch == 0.0:
 		return
 	var spot := Vector2(at.x, at.z)
@@ -561,7 +583,7 @@ func _torchlight(delta: float) -> void:
 
 
 func torch_power() -> float:
-	return TORCH * _torch
+	return TORCH * _torch * dim
 
 
 static func _gap(r: Rect2, p: Vector2) -> float:
@@ -601,7 +623,11 @@ func sees(from: Vector3, to: Vector3) -> bool:
 
 func _process(delta: float) -> void:
 	_flicker_timer -= delta
-	if _room.get("fire", false):  # ogień w piecyku pełga, a nie gaśnie jak zepsuta latarnia
+	_beat(delta)
+	if fleshy():  # światło pod skórą rośnie i gaśnie razem z sercem
+		_flicker_target = 0.32 + 0.68 * _heart
+		_flicker = _flicker_target
+	elif _room.get("fire", false):  # ogień w piecyku pełga, a nie gaśnie jak zepsuta latarnia
 		if _flicker_timer <= 0.0:
 			_flicker_target = randf_range(0.55, 1.0)
 			_flicker_timer = randf_range(0.06, 0.2)
@@ -610,6 +636,29 @@ func _process(delta: float) -> void:
 		_flicker_timer = randf_range(0.04, 0.16) if _flicker_target < 1.0 or randf() < 0.4 else randf_range(0.5, 2.6)
 	_flicker = move_toward(_flicker, _flicker_target, delta * (14.0 if _room.is_empty() else 3.5))
 	_flash = move_toward(_flash, 0.0, delta * 11.0)
+
+
+## Czy widać teraz żywe mięso: w jaskini albo w pokoju z dziurą w kominku.
+func fleshy() -> bool:
+	return _room.get("pulse", false) or hearth == HOLE and _room.get("name", "") == "dom"
+
+
+## Serce: dwa uderzenia i przerwa. Obraz i dźwięk idą za tym samym zegarem.
+func _beat(delta: float) -> void:
+	if not fleshy():
+		_heart = 0.0
+		return
+	var before := _beat_at
+	_beat_at = fposmod(_beat_at + delta / lerpf(BEAT, RAGE, rage), 1.0)
+	if _beat_at < before and not hush:
+		Sfx.play("heart", -4.0 if _room.get("pulse", false) else -13.0, 1.0 + 0.12 * rage)
+	var want := 0.0 if hush else exp(-pow((_beat_at - 0.10) / 0.055, 2.0)) + 0.65 * exp(-pow((_beat_at - 0.36) / 0.07, 2.0))
+	_heart = move_toward(_heart, want, delta * (9.0 if want > _heart else 3.2))
+	_bg.set_shader_parameter("heart", _heart)
+	_bg.set_shader_parameter("rage", rage)
+	var shown := bulges.duplicate()
+	shown.resize(2)
+	_bg.set_shader_parameter("bulges", PackedVector4Array(shown))
 
 
 func _physics_process(delta: float) -> void:
@@ -669,8 +718,8 @@ func show_now(a: Actor) -> void:
 
 ## Przed zmrokiem mgła jest gęstsza i szara. W pokojach nie ma jej wcale, więc zostaje ta nocna, której z bliska nie widać.
 func _fog(m: ShaderMaterial) -> void:
-	if Game.day():
-		var fog: Dictionary = data()["day"]["fog"] if _room.is_empty() else {"color": [0.030, 0.041, 0.052], "start": 7.0, "density": 0.022}
+	if Game.day() or _room.has("fog"):
+		var fog: Dictionary = _room["fog"] if _room.has("fog") else data()["day"]["fog"] if _room.is_empty() else {"color": [0.030, 0.041, 0.052], "start": 7.0, "density": 0.022}
 		m.set_shader_parameter("fog_color", vec(fog["color"]))
 		m.set_shader_parameter("fog_start", fog["start"])
 		m.set_shader_parameter("fog_density", fog["density"])
@@ -692,6 +741,12 @@ func _find_places() -> void:
 			Game.flags[key] = true
 			place_found.emit(s["place"])
 			return
+
+
+## Po czym się tu chodzi: "wood", "stone" albo "flesh".
+func ground(p: Vector3) -> String:
+	var meat: bool = fleshy() and (_room.get("pulse", false) or Vector2(p.x, p.z).distance_to(in_room("dom", Vector2(-0.9, -2.5))) < 1.35)
+	return "flesh" if meat else "wood" if on_wood(p) else "stone"
 
 
 func on_wood(p: Vector3) -> bool:
@@ -778,6 +833,13 @@ func move_player(at: Vector2, yaw: float) -> void:
 	for z in enemies:  # nic nie czeka tuż za drzwiami
 		if z.dangerous() and z.position.distance_to(player.position) < 7.0 and z.start.distance_to(player.position) > 2.5:
 			z.go_home()
+
+
+## Wszyscy znikają, jakby ich nigdy nie było.
+func clear_enemies() -> void:
+	for e in enemies:
+		e.queue_free()
+	enemies.clear()
 
 
 ## Czy coś właśnie poluje na gracza w pobliżu. Od tego zależy muzyka.
