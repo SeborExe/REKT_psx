@@ -164,6 +164,17 @@ func reset() -> void:
 	grime = []
 
 
+## Nowa gra: późne popołudnie, puste miasto i puste ręce. Bez flagi "day" jest noc, z potworami i otwartymi domami.
+func begin() -> void:
+	reset()
+	flags["day"] = true
+	take("knife")
+
+
+func day() -> bool:
+	return flags.get("day", false)
+
+
 ## Punkt, do którego wraca się po śmierci. Bez zapisu na dysku.
 func save_checkpoint(at: Vector3, yaw: float, least_hp := 60) -> void:
 	checkpoint = {"at": at, "yaw": yaw, "hp": maxi(hp, least_hp), "weapon": weapon, "loaded": loaded.duplicate(), "items": items.duplicate(), "pockets": pockets, "counts": counts.duplicate(), "docs": docs.duplicate(), "flags": flags.duplicate(), "box": box.duplicate(), "played": played, "poison": poison, "grime": grime.duplicate(true)}

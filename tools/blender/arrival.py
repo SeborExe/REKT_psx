@@ -35,6 +35,7 @@ SEA = -1.35
 TAU = 2 * math.pi
 FRAMES = os.path.join(render.ROOT, "tools", "cache", "arrival")
 SHOTS = [("morze", 10.0), ("lodz", 9.5), ("list", 8.0), ("przewoznik", 5.5), ("wyspa", 9.5), ("miasto", 9.0), ("molo", 8.0), ("odplywa", 12.0)]  # nazwa i sekundy
+DUSK = "colorbalance=bs=-.05:bm=-.04:rs=.02,eq=saturation=.62:gamma=1.2:contrast=.98:brightness=.004"  # klatki liczą się po ciemku, a gra zaczyna się późnym popołudniem, więc sklejanie robi z nich szarówkę
 AT_SEA = ("morze", "lodz", "list", "przewoznik")  # tu miasteczka jeszcze nie widać, więc nie trzeba go budować
 
 
@@ -234,7 +235,7 @@ class Stage:
             print("obiektów:", len(bpy.data.objects), flush=True)
         else:
             sun = bpy.data.lights.new("moon", "SUN")
-            sun.color, sun.energy, sun.angle = (.55, .72, 1.0), world.MOON, math.radians(3)
+            sun.color, sun.energy, sun.angle = world.MOON["color"], world.MOON["energy"], math.radians(3)
             ob = bpy.data.objects.new("moon", sun)
             ob.rotation_euler = (math.radians(48), 0, math.radians(-38))
             bpy.context.scene.collection.objects.link(ob)
@@ -514,7 +515,7 @@ def join(folder):
     """Wszystkie ujęcia po kolei w jednym filmie. Theora, bo tylko ją Godot odtwarza bez dodatków."""
     out = os.path.join(render.ROOT, "assets", "video", "przybycie.ogv")
     os.makedirs(os.path.dirname(out), exist_ok=True)
-    p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % (W, H), "-r", str(FPS), "-i", "-",
+    p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % (W, H), "-r", str(FPS), "-i", "-", "-vf", DUSK,
                           "-c:v", "libtheora", "-q:v", "9", "-g", "30", "-pix_fmt", "yuv420p", out], stdin=subprocess.PIPE)
     n = 0
     for name, length in SHOTS:

@@ -151,6 +151,26 @@ def planks(g, c, width=0.18, axis="z", gloss=0.75, wear=0.5):
 
 
 @material
+def old_deck(g, c=(0.150, 0.122, 0.092)):
+    """Deski pomostu po latach nad wodą: poszarzałe, każda inna, z ciemnymi zaciekami, glonami i wyschniętą solą."""
+    one, pos = g.n("NewGeometry").outputs["Random Per Island"], g.pos()
+    grain = g.noise(g.scaled(pos, (26.0, 1.3, 26.0)), 1.6, 7.0, .74)
+    k = g.math("ADD", g.math("MULTIPLY", one, .62), g.math("MULTIPLY", grain, .62))
+    col = g.mix(g.step(k, .22, 1.05), tuple(v * .26 for v in c), tuple(v * 1.30 for v in c))
+    crack = g.step(g.noise(g.scaled(pos, (34.0, .7, 34.0)), 1.0, 3.0, .6), .60, .66)  # pęknięcia wzdłuż słojów
+    col = g.mix(g.math("MULTIPLY", crack, .85), col, (0.010, 0.008, 0.007))
+    big, small = g.noise(pos, .75, 8.0, .74), g.noise(pos, 5.5, 7.0, .76)
+    dirt = g.step(g.math("ADD", g.math("MULTIPLY", big, .75), g.math("MULTIPLY", small, .40)), .46, .63)
+    col = g.mix(g.math("MULTIPLY", dirt, .88), col, (0.022, 0.018, 0.013))
+    weed = g.step(g.math("ADD", g.noise(g.scaled(pos, (1.0, 1.0, .6)), .9, 7.0, .72), g.math("MULTIPLY", small, .22)), .66, .78)
+    col = g.mix(g.math("MULTIPLY", weed, .72), col, (0.030, 0.042, 0.018))
+    pale = g.step(g.noise(pos, 1.7, 9.0, .80), .62, .76, 0.0, .40)
+    col = g.mix(pale, col, (0.250, 0.240, 0.215))
+    h = g.math("SUBTRACT", grain, g.math("MULTIPLY", crack, .9))
+    g.out(col, g.step(dirt, 0.0, 1.0, .92, .50), g.bump(h, .95, .02))
+
+
+@material
 def cobble(g, c=(0.13, 0.13, 0.14), scale=5.5, wet=0.55):
     pos = g.pos()
     wob = g.mix(0.06, pos, g.n("TexNoise", {"Vector": pos, "Scale": 3.0}).outputs[1])
@@ -541,6 +561,8 @@ class Face:
         lamp_head(self.p(u, 0.45, z - 0.1), lit, color, power, flicker)
 
     def window(self, u, z, w=0.85, h=1.25, lit=False, shutters=None, boarded=False, frame=None, arch=False):
+        if DAY and z < 2 and not lit and not boarded:
+            nailed(self, u, z, w, h, .7)
         fr = frame or flat((0.16, 0.15, 0.13), 0.7)
         a, b, t = u - w / 2, u + w / 2, 0.07
         self.box(a, b, -0.05, 0.015, z, z + h, glow(lit if isinstance(lit, tuple) else (1.0, 0.5, 0.16), 1.6) if lit else glass())
@@ -917,6 +939,32 @@ def dress(f, a, b, floors=2, doors=(), step=2.5, lit=(), boarded=(), sh=None, z0
                 k += 1; continue
             f.window(u, z0 + fl * fh, w, h, lit=k in lit, shutters=sh, boarded=k in boarded)
             k += 1
+
+
+DAY = False    # przed zmrokiem: ciemne okna i część drzwi są zabite deskami (world.by_day)
+
+
+def nailed(f, u, z, w, h, chance=1.0, heavy=False):
+    """Deski przybite w poprzek okna albo drzwi. Losuje po swojemu, bo reszta miasteczka ma wyjść taka sama jak w nocy."""
+    rr = random.Random(round(u * 100) * 7 + round(f.c * 100) * 13 + round(z * 100))
+    if rr.random() > chance:
+        return
+    wood = [planks(c, .2, "x") for c in ((0.19, 0.135, 0.085), (0.145, 0.105, 0.070), (0.215, 0.165, 0.115))]
+    n, side = max(3, round(h / .36)), .20 if heavy else .13
+    for i in range(n):
+        if i and rr.random() < .10:
+            continue
+        k = z + (i + .5) * h / n + rr.uniform(-.05, .05)
+        tilt, ends, wide = rr.uniform(-.10, .10) * w, [rr.uniform(.6, 1.5) * side for _ in "ab"], rr.uniform(.15, .21)
+        off = (.20 if heavy else .10) + .012 * (i % 2)
+        a, b = (u - w / 2 - ends[0], k - tilt), (u + w / 2 + ends[1], k + tilt)
+        beam(f.p(a[0], off, a[1]), f.p(b[0], off, b[1]), .035, rr.choice(wood), wide)
+        for q, s in ((a, 1), (b, -1)):
+            for d in (-.04, .04):
+                box(f.p(q[0] + s * .07, off + .025, q[1] + d), (.022, .022, .022), IRON())
+    if heavy:  # jedna na skos, przybita w pośpiechu
+        s = rr.choice((-1, 1))
+        beam(f.p(u - s * w * .55, .245, z + h * .16), f.p(u + s * w * .55, .245, z + h * .84), .035, wood[2], .17)
 
 
 def beamwork(f, a, b, z0, z1):

@@ -3,6 +3,7 @@
   python render.py                      wszystkie ujęcia w pełnej jakości
   python render.py --cams zaulek,port_brama --preview
   python render.py --json-only          tylko kolizje, kamery i światła
+  python render.py --dzien              te same ujęcia po południu, w gęstej mgle i z drzwiami zabitymi deskami (NAZWA_dzien.png)
   python render.py --cross hand         ujęcia z krzyżem, który wyrasta po zdarzeniu
   python render.py --skin               tylko kolory i kierunki powierzchni, po których świeci latarka (kilka sekund na ujęcie)
 """
@@ -64,8 +65,8 @@ def export_json():
                           fill=[dict(pos=g3(p), color=list(k), power=e) for p, k, e in c["fill"]])
     col = [["r", *rects([a[1:]])[0]] if a[0] == "r" else ["c", round(a[1], 3), round(-a[2], 3), a[3]] for a in world.COL]
     moon = bpy.data.objects["moon"].matrix_world.to_3x3() @ Vector((0, 0, 1))
-    data = dict(far=FAR, exposure=EXPOSURE, fog=world.FOG, sky=world.SKY,
-                moon=dict(dir=g3(moon), color=[0.55, 0.72, 1.0], energy=world.MOON),
+    data = dict(far=FAR, exposure=EXPOSURE, fog=world.FOG, sky=world.SKY, moon=dict(dir=g3(moon), color=world.MOON["color"], energy=world.MOON["energy"]),
+                day=dict(fog=world.FOG_DAY, sky=world.SKY_DAY, moon=dict(dir=g3(moon), color=world.MOON_DAY["color"], energy=world.MOON_DAY["energy"])),
                 lights=[dict(l, pos=g3(l["pos"])) for l in kit.LIGHTS], cameras=cams, colliders=col, occluders=rects(world.BLOCK))
     os.makedirs(os.path.join(ROOT, "data"), exist_ok=True)
     with open(os.path.join(ROOT, "data", "world.json"), "w") as f:
@@ -80,7 +81,7 @@ def has_flicker(c):
     p, d = Vector(c["pos"]), (Vector(c["at"]) - Vector(c["pos"])).normalized()
     for l in kit.LIGHTS:
         v = Vector(l["pos"]) - p
-        if l["flicker"] and v.length < 16 and v.normalized().dot(d) > 0.35:
+        if l["flicker"] and l.get("bez") != c.get("stan", 0) and v.length < 16 and v.normalized().dot(d) > 0.35:
             return True
     return False
 
@@ -182,7 +183,7 @@ def develop(rgb, z, c, flick):
     k = 0.5 * hh / math.tan(math.radians(c["fov"]) / 2)
     X, Y = np.meshgrid(np.arange(ww), np.arange(hh))
     for l in kit.LIGHTS:
-        if l["flicker"] and not flick or l.get("stan", c.get("stan", 0)) != c.get("stan", 0):
+        if l["flicker"] and not flick or l.get("bez") == c.get("stan", 0) or l.get("stan", c.get("stan", 0)) != c.get("stan", 0):
             continue
         p = m @ Vector(l["pos"])
         d = -p.z
@@ -228,8 +229,9 @@ def take(s, name, c, out, ending="", only_skin=False):
     for o in near:
         o.visible_camera = False
     fills = [kit.lamp(p, k, e, 1.2, export=False) for p, k, e in c["fill"]]
+    lamps = [o for o in flicker_lamps() if not o.hide_render]  # zgaszony ogień ma zostać zgaszony
     for variant in ((True, False) if has_flicker(c) and not only_skin else (True,)):
-        for o in flicker_lamps():
+        for o in lamps:
             o.hide_render = not variant
         rgb, z, skin = shoot(s, "/tmp/%s_%d.exr" % (name, os.getpid()))
         if variant:
@@ -239,7 +241,7 @@ def take(s, name, c, out, ending="", only_skin=False):
         rgb = rgb.reshape(H, SS, W, SS, 3).mean((1, 3))
         z = z.reshape(H, SS, W, SS).min((1, 3))
         develop(rgb, z, c, variant).save(os.path.join(out, name + ending + ("" if variant else "_off") + ".png"))
-    for o in flicker_lamps():
+    for o in lamps:
         o.hide_render = False
     for o in fills:
         bpy.data.objects.remove(o)
@@ -288,14 +290,18 @@ def main():
     a.add_argument("--preview", action="store_true")
     a.add_argument("--json-only", action="store_true")
     a.add_argument("--skin", action="store_true")
+    a.add_argument("--dzien", action="store_true")
     a.add_argument("--cross", default="", help="zdarzenie z world.CROSSES: renderuje ujęcia, w których widać wyrosły po nim krzyż")
     a.add_argument("--out", default=os.path.join(ROOT, "assets", "backgrounds"))
     a = a.parse_args()
     bpy.ops.wm.read_factory_settings(use_empty=True)
     t = time.time()
+    if a.dzien:
+        world.by_day()
     world.build()
     bpy.context.view_layer.update()
-    export_json()
+    if not a.dzien:  # deski niczego nie zmieniają w kolizjach ani w kamerach
+        export_json()
     print("świat: %d obiektów, %.1fs" % (len(bpy.data.objects), time.time() - t), flush=True)
     if a.json_only:
         return
@@ -311,7 +317,7 @@ def main():
         return
     for name in (a.cams.split(",") if a.cams else list(world.CAMERAS)):
         if name in world.CAMERAS:
-            take(s, name, world.CAMERAS[name], a.out, only_skin=a.skin)
+            take(s, name, world.CAMERAS[name], a.out, "_dzien" if a.dzien else "", a.skin)
 
 
 if __name__ == "__main__":

@@ -23,6 +23,10 @@ func _ready() -> void:
 	while main.world == null or main._busy or main._fade < 1.0:
 		await tap("action")
 		await wait(0.1)
+	main.console.run("etap port")  # w dzień nie ma jeszcze wszystkich butelek
+	await wait(0.2)
+	while main.world == null or Game.day() or main._busy or main._fade < 1.0:
+		await wait(0.1)
 	main.console.run("czysto")
 	await _find()
 	main.console.run("czysto; daj butelka 4; daj strzelba; daj srut; idz sklep")

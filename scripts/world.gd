@@ -37,6 +37,7 @@ var camera: Camera3D
 var camera_name := ""
 var camera_locked := false
 var changed := {}          # ujęcie: inne tło, gdy coś się w tym miejscu zmieniło
+var hearth_out := false    # w domu przy placu zgasł ogień, więc jego blask też nie oświetla postaci
 var player: Player
 var enemies: Array[Enemy] = []
 var unseen := false     # konsola: przeciwnicy nie widzą gracza
@@ -133,7 +134,7 @@ static func map_px(p: Vector3) -> Vector2:
 func build() -> void:
 	var d := data()
 	for l: Dictionary in d["lights"]:
-		_lights.append({"pos": vec(l["pos"]), "color": vec(l["color"]), "power": l["power"], "flicker": l["flicker"]})
+		_lights.append({"pos": vec(l["pos"]), "color": vec(l["color"]), "power": l["power"] * (l.get("day", 1.0) if Game.day() else 1.0), "flicker": l["flicker"], "hearth": l.get("bez", 0) == 2})
 	for cam_name: String in d["cameras"]:
 		var c: Dictionary = d["cameras"][cam_name]
 		if not c["zone"].is_empty():
@@ -461,10 +462,12 @@ func set_camera(cam_name: String) -> void:
 	camera.global_transform = Transform3D(Basis(vec(c["right"]), vec(c["up"]), vec(c["back"])), vec(c["pos"]))
 	camera.fov = c["fov"]
 	_room = data()["rooms"].get(c["room"], {})
-	_bg.set_shader_parameter("mist", 0.35 if _room.is_empty() else 0.0)
+	_bg.set_shader_parameter("mist", 0.0 if not _room.is_empty() else 0.22 if Game.day() else 0.35)
+	_fog(_bg)
 	var picture: String = changed.get(cam_name, cam_name)
 	_bg.set_shader_parameter("image_on", load(BG_PATH % picture))
-	_bg.set_shader_parameter("image_off", load(BG_PATH % (picture + ("_off" if c["flicker"] else ""))))
+	var dim: String = picture + "_off"  # po zgaszonym ogniu nie ma już czemu migotać
+	_bg.set_shader_parameter("image_off", load(BG_PATH % (dim if c["flicker"] and ResourceLoader.exists(BG_PATH % dim) else picture)))
 	_bg.set_shader_parameter("depth_map", load(BG_PATH % (picture + "_depth")))
 	_bg.set_shader_parameter("colour_map", load(BG_PATH % (picture + "_kolor")))
 	_bg.set_shader_parameter("side_map", load(BG_PATH % (picture + "_strona")))
@@ -489,7 +492,7 @@ func actors() -> Array[Actor]:
 
 # ------------------------------------------------------------------ światło ---
 func active_lights() -> Array[Dictionary]:
-	return _lights + _fires
+	return _lights.filter(func(l: Dictionary) -> bool: return not (hearth_out and l.get("hearth", false))) + _fires
 
 
 ## Ogień na ziemi i płonący przeciwnicy oświetlają tło i postacie. Shader tła zna najwyżej kilka takich miejsc, więc dostaje najbliższe kamery.
@@ -664,8 +667,18 @@ func show_now(a: Actor) -> void:
 	_moonlight(a.material)
 
 
+## Przed zmrokiem mgła jest gęstsza i szara. W pokojach nie ma jej wcale, więc zostaje ta nocna, której z bliska nie widać.
+func _fog(m: ShaderMaterial) -> void:
+	if Game.day():
+		var fog: Dictionary = data()["day"]["fog"] if _room.is_empty() else {"color": [0.030, 0.041, 0.052], "start": 7.0, "density": 0.022}
+		m.set_shader_parameter("fog_color", vec(fog["color"]))
+		m.set_shader_parameter("fog_start", fog["start"])
+		m.set_shader_parameter("fog_density", fog["density"])
+
+
 func _moonlight(m: ShaderMaterial) -> void:
-	var d := data()
+	var d: Dictionary = data()["day"] if Game.day() else data()
+	_fog(m)
 	m.set_shader_parameter("moon_dir", vec(d["moon"]["dir"]))
 	m.set_shader_parameter("moon_col", vec(d["moon"]["color"]) * d["moon"]["energy"] if _room.is_empty() else Vector3.ZERO)
 	m.set_shader_parameter("ambient", (vec(d["sky"]) * 1.7 if _room.is_empty() else vec(_room["ambient"])) + Vector3(0.9, 0.7, 0.4) * _flash * 0.25)

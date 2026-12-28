@@ -42,6 +42,13 @@ func _ready() -> void:
 			break
 		await wait(0.25)
 	await _walk()
+	await tap(JOY_BUTTON_START)
+	await wait(0.3)
+	check(main.ui.modal and not "✕: wybierz" in _texts(), "Options otwiera także pusty ekwipunek")
+	await snap("pusty_ekwipunek")
+	await tap(JOY_BUTTON_B)
+	await wait(0.3)
+	Game.give("knife")
 	await _screens()
 	await _shoot()
 	print("OK, pad" if failed == 0 else "BŁĄD: pad, niespełnione: %d" % failed)
