@@ -1,4 +1,4 @@
-﻿REKT, etap 4: droga do medalionu z kościoła (wersja 3.5.3)
+﻿REKT, etap 4: droga do medalionu z kościoła (wersja 3.5.4)
 ==========================================================
 
 URUCHOMIENIE
@@ -30,6 +30,7 @@ więc wstęp najlepiej przejść za jednym razem.
 
 NOWE W TEJ WERSJI
 Lina wisi w większej stodole (13), obok siekiery. Klucz do niej jest w sklepie, na haku między mięsem.
+Błyszczy po przeczytaniu zeszytu sklepowego i oświetleniu mięsa latarką (F1 i "etap sklep").
 Po ścianie stodoły chodzi pająk i ma swoją scenkę. Od razu: F1 i "etap lina".
 
 Z wersji 3.5:

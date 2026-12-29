@@ -670,7 +670,7 @@ const LINES := {
 	"bell": ["Dzwon w kościele. A przecież wrota są zamknięte."],
 	"unlocked": ["Klucz pasuje. Zamek puścił.", "Już mi się nie przyda, więc zostawiam go w drzwiach."],
 	"balcony_blind": ["Słupy są śliskie od soli, więc się nie wespnę. Muszę dostać się tam inaczej."],
-	"balcony_half": ["Sama lina zsuwa się z poręczy."],
+	"balcony_half": ["Sama lina nie wystarczy. Potrzebuję czegoś, co zahaczy się o barierkę."],
 	"balcony_hook": ["Hak trzymałby się poręczy. Tylko że sam tam nie dosięgnę."],
 	"balcony_parts": ["Sama lina zsuwa się z poręczy, a hakiem nie dosięgnę. Osobno na nic się nie zdadzą."],
 	"balcony_up": ["Linę wciągam za sobą. Jeszcze się przyda."],
