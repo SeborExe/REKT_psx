@@ -66,7 +66,7 @@ def tag_board(tags=True, without=()):
     for a, b, c, d in ((-1.06, 1.06, .76, .84), (-1.06, 1.06, 2.06, 2.14), (-1.06, -.98, .76, 2.14), (.98, 1.06, .76, 2.14)):
         bx(a, -.085, c, b, 0, d, dk)
     ink, cut = flat((0.022, 0.016, 0.012), .8), flat((0.40, 0.33, 0.20), .8, .1, .3)
-    text("KTO NIE WRÓCIŁ,", (0, -.055, 1.945), .098, cut, "S", True, .003); text("TEN NIE POTRZEBUJE ZNACZKA", (0, -.055, 1.815), .072, cut, "S", True, .003)
+    text("KOPALNIA SOLI SALT TOWN", (0, -.055, 1.945), .082, cut, "S", True, .003); text("ZNACZKI GÓRNIKÓW", (0, -.055, 1.815), .098, cut, "S", True, .003)
     for j, row in enumerate(TAGS):
         for i, n in enumerate(row):
             x, z = -.78 + i * .26, 1.60 - j * .40

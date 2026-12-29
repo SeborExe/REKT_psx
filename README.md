@@ -4,6 +4,8 @@ Survival horror w stylu Resident Evil 2 (1998) i Silent Hill (1999). Gracz przyp
 
 Gra obejmuje całe Salt Town z zewnątrz, odtworzone z mapy oryginalnego REKT z Minecrafta: 17 lokacji, plac z fontanną, park, altanka, pola, mostek i wyspa, na którą pływa się łódką. Do kilku budynków można wejść, reszta otworzy się w następnych etapach.
 
+Wersja 3.4.1 zbiera uwagi z pierwszych testów drogi do ratusza. Żywopłot nie zasłania już drzwi ratusza. Metalowa rura stoi pod zadaszeniem, w którym Marek spotyka pierwszego zombie, a przy sklepie znów ktoś chodzi. Wieprz i rzeźnik bici rurą, siekierą albo nożem wstają wolniej, ale nie da się ich już przytrzymać na ziemi: z powrotem kładzie ich dopiero kula. Po ustawieniu godziny drzwiczki zegara się otwierają i wysuwa się szufladka z kluczem. Ramka na tablicy znaczków i na piecach idzie za strzałkami. Zasada, że znaczki zmarłych się zdejmuje, jest w księdze zjazdów, a nie na tablicy. Groby przy kościele da się przeczytać, a trzy krzyże podpowiadają nazwiska z komory 307.
+
 Wersja 3.4 zaczyna właściwą grę: szukanie trzech medalionów. Pierwszy ukrył burmistrz w zegarze na wieży ratusza. Droga do niego prowadzi przez zegar w jego salonie, ratusz z tablicą górniczych znaczków, dom sztygara za mostkiem i jego prywatną kopalnię, w której dwanaście pieców pilnuje brakującego koła. Dochodzi pięć nowych wnętrz, dwie zagadki, sześć dokumentów i łączenie przedmiotów, bez którego zegar nie ruszy. Nowe gatunki potworów wychodzą teraz na ulice z każdym zdobytym medalionem. Demo kończy się przy drugim, a klucz do kościoła wisi na razie w gabinecie burmistrza. Zapisy ze starszych wersji nie działają.
 
 Wersja 3.3 dodaje trzeci etap i domyka wstęp. Marek wychodzi z domu przy placu we wczesną, mglistą noc. Ktoś zatacza się przed domem naprzeciwko, Marek woła za nim i znajduje go pod zadaszeniem, klęczącego nad martwym psem. Po tej scence jest pierwsza walka, a potem całe miasteczko stoi otworem: deski na drzwiach są zerwane, a w różnych częściach miasta krąży piętnaście zombie. Nabojów nigdy nie wystarczy na wszystkich, więc trzeba wybierać, z kim walczyć, a kogo minąć. Pozostałe potwory pojawiają się dopiero po przeczytaniu listu brata.
@@ -78,7 +80,7 @@ Wersja 0.4 poprawiła wygląd i walkę: nowe drzewa i altanka, chód i bieg z na
 
 ### Najprościej: gotowy plik, bez Godota
 
-1. Weź plik `REKT-etap-4-v3.4-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`. Obok leży `CZYTAJ.txt` dla testerów: sterowanie i pytania o wrażenia.
+1. Weź plik `REKT-etap-4-v3.4.1-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`. Obok leży `CZYTAJ.txt` dla testerów: sterowanie i pytania o wrażenia.
 2. Windows może pokazać niebieskie okno „System Windows ochronił ten komputer”, bo plik nie jest podpisany cyfrowo. Kliknij **Więcej informacji**, a potem **Uruchom mimo to**.
 
 ### Z kodu źródłowego, w Godocie
@@ -172,7 +174,8 @@ Droga do końca dema:
 
 - Rewolwer ma przewoźnik, który leży pod chatą rybacką. W chacie, nad warsztatem, wisi łom. Bez niego nie otworzysz skrzyni z nabojami do dwururki w sklepie ani płyty w kościele.
 - W domu przy placu wejdź po schodach. Na biurku brata leży list. Gdy zejdziesz z powrotem, na ścianie salonu będzie siedział pająk.
-- W save roomie na piętrze domu przy zboczu, w kącie za kufrem, leży walizka brata, a w niej zapiski i klucz do sklepu. Między drzwiami a walizką stoi metalowa rura.
+- Metalowa rura stoi pod zadaszeniem przy domu nr 8, tam, gdzie czeka pierwszy zombie.
+- W save roomie na piętrze domu przy zboczu, w kącie za kufrem, leży walizka brata, a w niej zapiski i klucz do sklepu.
 - Na ladzie sklepu leży dwururka, a w kasie obok wskazówka zegara. Człowiek, który leży za ladą, wcale nie jest martwy. Gdy ze wskazówką ruszysz do wyjścia, z zaplecza wyjdzie rzeźnik.
 - Klucz do stodoły wisi w sklepie na haku, między mięsem. Otwiera większą stodołę na polach (numer 13). W pieńku tkwi tam siekiera, na warsztacie pod poddaszem stoi lekarstwo, a na ścianie czeka pająk. Do ukończenia dema nie jest potrzebna.
 - Plecak stoi w salonie burmistrza pod schodami, między regałem a kratą.

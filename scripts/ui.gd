@@ -75,6 +75,7 @@ const ITEMS := {
 		"look": ["Koło siedzi na osi i nie ma prawa się ruszyć.", "Tego brakuje zegarowi na wieży ratusza."]},
 }
 const AMMO := {"ammo": "revolver", "shells": "shotgun", "slugs": "rifle"}  # naboje: broń
+const REEL := 24          # tyle klatek mają drzwi.png i zegar_skrytka.png
 const CLOCK_START := 600  # dziesiąta zero zero
 const CLOCK_ANSWER := 187 # trzecia siedem
 ## Środki znaczków i pieców na obrazkach z tools/blender/boards.py, które wypisuje te liczby.
@@ -1034,7 +1035,7 @@ func slots(heading: String, saving: bool) -> int:
 			title(p, "Pusty", Rect2(94, 14, 150, 18), 13, DIM)
 			continue
 		var photo := art(p, "res://assets/backgrounds/%s.png" % d.get("camera", "schron_zeszyt"), Rect2(30, 6, 45.3, 34))
-		photo.modulate = Color(1.15, 1.1, 1.0)
+		photo.modulate = Color(1.5, 1.45, 1.35)
 		var t := int(d["state"]["played"])
 		title(p, d["place"], Rect2(86, 4, 186, 18), 13)
 		label(p, d["date"], Rect2(86, 23, 120, 16), DIM, HORIZONTAL_ALIGNMENT_LEFT, 11)
@@ -1072,23 +1073,33 @@ func slots(heading: String, saving: bool) -> int:
 
 ## Drzwi otwierają się w ciemności, a gra w tym czasie przestawia świat. Akcja skraca scenę.
 func door() -> void:
-	const FRAMES := 24
-	var sheet := AtlasTexture.new()
-	sheet.atlas = load("res://assets/ui/drzwi.png")
-	var view := TextureRect.new()
-	view.texture = sheet
-	view.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	add_child(view)
+	var view := _reel("res://assets/ui/drzwi.png")
 	Sfx.play("door_open", -3.0)
 	var t := 0.0
 	await frame()
 	while t < 1.9 and not pressed("action"):
-		var k := clampi(3 + int(t / 2.0 * (FRAMES - 3)), 0, FRAMES - 1)
-		sheet.region = Rect2(k % 6 * 320, floorf(k / 6.0) * 240, 320, 240)
+		_turn(view, 3 + int(t / 2.0 * (REEL - 3)))
 		view.modulate = Color.WHITE * minf(1.0, t / 0.25)
 		await frame()
 		t += get_process_delta_time()
 	view.queue_free()
+
+
+## Animacja z klatek ułożonych na jednym obrazku, po sześć w rzędzie.
+func _reel(path: String) -> TextureRect:
+	var sheet := AtlasTexture.new()
+	sheet.atlas = load(path)
+	var view := TextureRect.new()
+	view.texture = sheet
+	view.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(view)
+	_turn(view, 0)
+	return view
+
+
+func _turn(view: TextureRect, k: int) -> void:
+	k = clampi(k, 0, REEL - 1)
+	(view.texture as AtlasTexture).region = Rect2(k % 6 * 320, floorf(k / 6.0) * 240, 320, 240)
 
 
 # ----------------------------------------------------------------- zagadka ---
@@ -1141,10 +1152,7 @@ func clock() -> bool:
 				hint.visible = false
 				Sfx.play("chime")
 				await wait(3.6)
-				Sfx.play("unlock")
-				view.texture = load("res://assets/ui/zegar_otwarty.png")
-				await wait(1.2)
-				await say(Story.LINES["clock_right"])
+				await _stash(view)
 				solved = true
 				break
 			Sfx.play("empty", -4.0, 0.6)
@@ -1156,6 +1164,33 @@ func clock() -> bool:
 	await frame()
 	modal = false
 	return solved
+
+
+## Skrytka pod tarczą: drzwiczki odchylają się na bok, a z dna zegara wysuwa się szufladka z kluczem.
+func _stash(face: Control) -> void:
+	const SWING := 11  # do tej klatki otwierają się drzwiczki, a potem rusza szufladka
+	var out := create_tween()
+	out.tween_property(face, "modulate", Color.BLACK, 0.3)
+	await wait(0.35)
+	var view := _reel("res://assets/ui/zegar_skrytka.png")
+	view.modulate = Color.BLACK
+	create_tween().tween_property(view, "modulate", Color.WHITE, 0.4)
+	await wait(0.7)
+	Sfx.play("unlock")
+	await wait(0.35)
+	Sfx.play("door_open", -9.0, 1.35)
+	for k in range(1, SWING + 1):
+		_turn(view, k)
+		await wait(0.085)
+	await wait(0.3)
+	Sfx.play("slab", -10.0, 1.7)
+	for k in range(SWING + 1, REEL):
+		_turn(view, k)
+		await wait(0.10)
+	Sfx.play("clink", -5.0, 1.2)
+	await wait(0.5)
+	await say(Story.LINES["clock_right"])
+	view.queue_free()
 
 
 ## Wycinek z obrazka zagadki w innym stanie, położony dokładnie tam, skąd pochodzi.
@@ -1187,13 +1222,14 @@ func tags() -> bool:
 	var at := 0
 	var row := 0  # 2 to tablica
 	var solved := false
-	var frame_of := func() -> Rect2: return Rect2(82, 187, 156, 20) if row == 2 else Rect2(TAG_CELLS[row * 7 + at] - Vector2(17, 18), Vector2(35, 34))
-	var marker := _marker(view, frame_of.call())
+	# row i at idą jako argumenty, bo lambda zapamiętałaby ich wartość z chwili, w której powstała
+	var frame_of := func(r: int, i: int) -> Rect2: return Rect2(82, 187, 156, 20) if r == 2 else Rect2(TAG_CELLS[r * 7 + i] - Vector2(17, 18), Vector2(35, 34))
+	var marker := _marker(view, frame_of.call(row, at))
 	await frame()
 	puzzle = true
 	while true:
 		await frame()
-		_aim(marker, frame_of.call())
+		_aim(marker, frame_of.call(row, at))
 		var side := int(pressed("right")) - int(pressed("left"))
 		var down := int(pressed("back")) - int(pressed("forward"))
 		if side != 0 and row < 2 or down != 0:
@@ -1264,13 +1300,13 @@ func furnaces() -> String:
 	var at := 0
 	var row := 1  # 0 to dźwignia
 	var answer := ""
-	var frame_of := func() -> Rect2: return LEVER if row == 0 else Rect2(FURNACE_CELLS[(row - 1) * 6 + at] - Vector2(21, 21), Vector2(42, 42))
-	var marker := _marker(view, frame_of.call())
+	var frame_of := func(r: int, i: int) -> Rect2: return LEVER if r == 0 else Rect2(FURNACE_CELLS[(r - 1) * 6 + i] - Vector2(21, 21), Vector2(42, 42))
+	var marker := _marker(view, frame_of.call(row, at))
 	await frame()
 	puzzle = true
 	while true:
 		await frame()
-		_aim(marker, frame_of.call())
+		_aim(marker, frame_of.call(row, at))
 		var side := int(pressed("right")) - int(pressed("left"))
 		var down := int(pressed("back")) - int(pressed("forward"))
 		if side != 0 and row > 0 or down != 0:

@@ -89,12 +89,21 @@ WALK["wyspa_brzeg"] = (366, 738, 412, 758)
 # dlatego drzewa, żywopłoty i trawa rosną tam, gdzie rosły, a tylko to, co wchodziło w zadaszenie, znika.
 SHELTER = (675, 552, 697, 594)
 WALK["zadaszenie"] = SHELTER
-OLD_WALK = {k: q for k, q in WALK.items() if k != "zadaszenie"}
+# Podejście pod same drzwi ratusza: żywopłot wzdłuż fasady ma tu przerwę. Dodane później, więc tak samo jak zadaszenie nie rusza losowania.
+PORCH = (705, 636, 717, 650)
+WALK["ratusz_prog"] = PORCH
+OLD_WALK = {k: q for k, q in WALK.items() if k not in ("zadaszenie", "ratusz_prog")}
 
 
 def in_shelter(x, y, m=0.0):
     a, b, c, d = rc(*SHELTER)
     return a - m < x < c + m and b - m < y < d + m
+
+
+def at_porch(x, y):
+    """Od słupa do słupa ganku, żeby krzaki nie wchodziły w światło drzwi."""
+    a, b, c, d = rc(*PORCH)
+    return a < x < c and b - 1.15 < y < d + 1.15
 
 
 def ground_strip(name, mat, z=0.0, grow=1.0):
@@ -1202,7 +1211,7 @@ def borders():
         elif int(qx / 37) % 3 == 0:
             low_wall(a, b)
         else:
-            hedge(a, b)
+            hedge(a, b, skip=at_porch)
     for dj, di in ((1, 0), (-1, 0), (0, 1), (0, -1)):
         out = np.roll(m, (-dj, -di), (0, 1))  # sąsiad w danym kierunku
         e = m & ~out & np.roll(ok, (-dj, -di), (0, 1))

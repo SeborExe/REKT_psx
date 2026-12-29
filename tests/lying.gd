@@ -1,6 +1,6 @@
 extends "res://tests/molotov.gd"
 ## Próba bicia tych, którzy leżą: trafiony na ziemi albo w połowie wstawania ma na niej zostać, a nie znaleźć się nagle na nogach.
-##   godot --headless --path . --fixed-fps 30 res://tests/lying.tscn
+##   godot --headless --path . --fixed-fps 30 res://tests/lying.tscn [-- zombie pig butcher wstaje]
 
 const BLOWS := {
 	"rura z góry": "smash", "zamach rurą": "club", "siekiera": "chop", "nóż": "cut", "strzał": "shot", "śrut": "blast", "śmierć": "perish",
@@ -11,7 +11,10 @@ var _worst := {}
 
 
 func _join() -> void:
+	var only := Array(OS.get_cmdline_user_args())  # nazwy przeciwników i „wstaje”, żeby puścić części osobno
 	for kind: String in ["zombie", "pig", "butcher"]:
+		if only and kind not in only:
+			continue
 		_worst = {}
 		var stood := 0
 		for blow: String in BLOWS:
@@ -24,7 +27,36 @@ func _join() -> void:
 		print("     %s, największy przeskok w klatce: %s" % [kind, _worst])
 		check(_worst.values().all(func(w: float) -> bool: return w < JUMP), "%s po ciosie nie przeskakuje do innej pozy" % kind)
 		check(stood == 0, "%s trafiony z góry przy ziemi zostaje na ziemi (wyjątków: %d)" % [kind, stood])
-	await _down()
+	if only.is_empty() or "wstaje" in only:
+		await _down()
+		await _rises()
+
+
+## Powalony wieprz, w którego rura uderza bez przerwy, ma mimo to wstać i zaatakować.
+func _rises() -> void:
+	for kind: String in ["pig", "butcher"]:
+		var slowest := 0.0
+		for i in 6:
+			var z := _spawn(kind) as Pig
+			z._fall(z.facing() * (1.0 if i % 2 else -1.0))
+			var t := 0.0
+			var next := 0.0
+			while z.state not in [Pig.State.CLAW, Pig.State.CHARGE, Pig.State.SNORT] and t < 12.0:
+				await get_tree().physics_frame
+				t += get_physics_process_delta_time()
+				if z.state == Pig.State.DOWN or z.state == Pig.State.RISING or z._grit > 0.0:
+					next -= get_physics_process_delta_time()
+					if next <= 0.0:
+						next = 0.6
+						z._life = 9.0
+						if z.lying():
+							z.stab(Vector3.BACK, true)
+						else:
+							z.club(-z.facing(), i % 3 == 0)
+			slowest = maxf(slowest, t)
+			_drop(z)
+		print("     %s bity rurą bez przerwy atakuje najpóźniej po %.1f s od upadku" % [kind, slowest])
+		check(slowest < 7.0, "%s bity rurą wstaje i atakuje" % kind)
 
 
 ## Leżący dostaje rurą przez grę, tak jak bije gracz: ma leżeć jeszcze co najmniej pół sekundy.

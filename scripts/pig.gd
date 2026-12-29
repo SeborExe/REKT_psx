@@ -20,6 +20,9 @@ const CHOP := 1.1          # siekiera: zwykłe rąbnięcie i to znad głowy
 const HEW := 2.4
 const MAIMED := 3.0         # tyle strzałów warta jest utrata ręki
 const HUNTER := 14.0        # tyle życia ma zawsze ten, którego nie da się zabić
+const GRIT := 1.5          # przez tyle sekund po wstaniu żaden cios z ręki go nie zatrzyma, więc zdąży odpowiedzieć
+const DRAG := 0.22         # o tyle sekund cios z ręki spowalnia jego wstawanie
+const PINNED := 0.8        # i najwyżej tyle razem można go bić na ziemi, zanim i tak zacznie wstawać
 const BONES := {"head": 14, "chest": 46, "arm.L": 12, "arm.R": 12, "thigh.L": 8, "thigh.R": 8}
 
 # czym odmiany wieprza różnią się między sobą
@@ -50,6 +53,8 @@ var _hit := false          # szarża już kogoś trafiła
 var _on_back := true
 var _roared := false
 var _step := 0.0
+var _grit := 0.0
+var _pinned := 0.0         # ile już przeleżał ponad to, ile sam by leżał
 
 
 func _init() -> void:
@@ -119,6 +124,7 @@ func _physics_process(delta: float) -> void:
 	if minf(dist, global_position.distance_to(world.camera.global_position)) > World.AWAKE_RANGE:
 		return
 	_timer = maxf(0.0, _timer - delta)
+	_grit = maxf(0.0, _grit - delta)
 	if hunts:
 		_life = HUNTER
 		_blocked = minf(_blocked, 2.0)
@@ -137,6 +143,8 @@ func _physics_process(delta: float) -> void:
 				_spot()
 		State.RISING:
 			if _timer == 0.0:
+				if getting_up():
+					_grit = GRIT
 				_spot()
 		State.ROAR:
 			if player.state != Player.State.SCRIPTED:
@@ -404,7 +412,7 @@ func cut(direction: Vector3) -> void:
 	world.wound(at, 8, direction)
 	Sfx.play("stab", -3.0, randf_range(0.95, 1.1))
 	_jolt(part, at, direction, 0.35)
-	_suffer(CUT, direction, 0.0, 0.05)
+	_suffer(CUT, direction, 0.0, 0.05, true)
 
 
 func club(direction: Vector3, heavy: bool, share := 1.0) -> void:
@@ -413,7 +421,7 @@ func club(direction: Vector3, heavy: bool, share := 1.0) -> void:
 	world.wound(at, int((16 if heavy else 9) * share), direction)
 	Sfx.play_any("club", 3, 0.0 if heavy else -3.0)
 	_jolt(part, at, direction, (1.0 if heavy else 0.7) * share)
-	_suffer((HEAVY if heavy else CLUB) * share, direction, 0.12 if heavy else 0.0, 0.6 if heavy else 0.25 * share)
+	_suffer((HEAVY if heavy else CLUB) * share, direction, 0.12 if heavy else 0.0, 0.6 if heavy else 0.25 * share, true)
 
 
 func chop(direction: Vector3, heavy: bool) -> void:
@@ -422,7 +430,7 @@ func chop(direction: Vector3, heavy: bool) -> void:
 	world.wound(at, 20 if heavy else 13, direction)
 	Sfx.play_any("chop", 2)
 	_jolt(part, at, direction, 1.0 if heavy else 0.7)
-	_suffer(HEW if heavy else CHOP, direction, 0.15 if heavy else 0.0, 0.65 if heavy else 0.25)
+	_suffer(HEW if heavy else CHOP, direction, 0.15 if heavy else 0.0, 0.65 if heavy else 0.25, true)
 
 
 func stab(direction: Vector3, blunt := false) -> void:
@@ -465,7 +473,8 @@ func knock_over(direction: Vector3) -> void:
 
 
 ## fells: szansa, że zwali go z nóg, stops: że zatrzyma. Poza tym liczy się suma ciosów, bo po kilku musi się zachwiać.
-func _suffer(worth: float, direction: Vector3, fells: float, stops: float) -> void:
+## by_hand: cios z bliska. Kto już wstaje, tego taki cios tylko spowolni, a z powrotem na ziemię rzuci go dopiero kula.
+func _suffer(worth: float, direction: Vector3, fells: float, stops: float, by_hand := false) -> void:
 	if dead():
 		return
 	fells *= steady
@@ -473,6 +482,12 @@ func _suffer(worth: float, direction: Vector3, fells: float, stops: float) -> vo
 	_life -= worth
 	if lying():
 		_writhe()
+		return
+	if by_hand and _life > 0.0 and (getting_up() or _grit > 0.0):
+		if getting_up():
+			_drag()
+		elif randf() < 0.5:
+			_grunt(0.0)
 		return
 	if _half_risen():
 		if _life <= 0.0 or randf() < maxf(0.6 * steady, stops):
@@ -498,6 +513,13 @@ func _suffer(worth: float, direction: Vector3, fells: float, stops: float) -> vo
 			state = State.CHASE
 
 
+## Reszta wstawania rozciąga się o DRAG, ale nigdy się nie cofa.
+func _drag() -> void:
+	_timer += DRAG
+	anim.speed_scale = maxf(0.05, (anim.current_animation_length - anim.current_animation_position) / _timer)
+	_voice("pig_hurt", -4.0, randf_range(0.85, 1.0))
+
+
 func _stagger() -> void:
 	if state == State.STUN:  # oszołomiony i tak już stoi
 		return
@@ -518,6 +540,7 @@ func _fall(direction: Vector3) -> void:
 	_on_back = not low and direction.dot(facing()) < 0.2 and state != State.CHARGE
 	var clip := "fall_back" if _on_back else "fall_front"
 	state = State.FALL
+	_pinned = 0.0
 	_roared = true
 	_timer = length_of(clip)
 	collision_layer = 0
@@ -557,7 +580,9 @@ func _writhe() -> void:
 	elif state == State.DOWN:
 		_voice("pig_hurt", -3.0, randf_range(0.8, 0.95))
 	if landed:
-		_timer = maxf(_timer, 0.6)
+		var more := minf(maxf(0.0, 0.6 - _timer), PINNED - _pinned)
+		_pinned += more
+		_timer += more
 		_flinch(1.0)
 
 

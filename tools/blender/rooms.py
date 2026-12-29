@@ -531,7 +531,7 @@ def schronienie():
             "schron_piec": dict(pos=(-2.75, -2.10, 2.36), at=(1.45, .75, .85), fov=54, zone=[(.85, .45, X1, Y1), (1.25, Y0, X1, .45)], hold=[(.55, .2, X1, Y1), (.95, Y0, X1, .45)]),
             "schron_lozko_po": dict(pos=(-.05, -2.25, 2.30), at=(-1.25, 1.75, .62), fov=58, zone=[], hold=[], stan=1),
             "schron_piec_po": dict(pos=(-2.75, -2.10, 2.36), at=(1.45, .75, .85), fov=54, zone=[], hold=[], stan=1),
-            "schron_zeszyt": dict(pos=(.30, 1.70, 1.36), at=(.40, Y1 - .33, .77), fov=44, zone=[], hold=[], stan=2),
+            "schron_zeszyt": dict(pos=(.30, 1.70, 1.36), at=(.40, Y1 - .33, .77), fov=44, zone=[], hold=[], stan=2, naswietlenie=.34),
         })
 
 

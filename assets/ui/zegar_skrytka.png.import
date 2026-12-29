@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dohvc3c40et7h"
-path="res://.godot/imported/zegar_otwarty.png-faa15d272a0495a980fd4beef4b5262f.ctex"
+uid="uid://w1qhdshv4a3a"
+path="res://.godot/imported/zegar_skrytka.png-c9ef381d8a1c4ee5c718a5872a7cff8c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/zegar_otwarty.png"
-dest_files=["res://.godot/imported/zegar_otwarty.png-faa15d272a0495a980fd4beef4b5262f.ctex"]
+source_file="res://assets/ui/zegar_skrytka.png"
+dest_files=["res://.godot/imported/zegar_skrytka.png-c9ef381d8a1c4ee5c718a5872a7cff8c.ctex"]
 
 [params]
 

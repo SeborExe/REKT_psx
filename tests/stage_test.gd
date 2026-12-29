@@ -28,6 +28,7 @@ func _ready() -> void:
 			only = Array(a.trim_prefix("--only=").split(","))
 	Game.modern_controls = false
 	Game.save_path = "user://proba_%d.sav"
+	_forget()
 	main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	add_child(main)
 	await wait(1.8)
@@ -40,8 +41,16 @@ func _ready() -> void:
 		if only.is_empty() or part in only:
 			print("--- ", part)
 			await call("_" + part)
+	_forget()
 	print("OK, " + title if failed == 0 else "BŁĄD: %s, niespełnione: %d" % [title, failed])
 	get_tree().quit(mini(failed, 1))
+
+
+## Zapisy z próby: zostawione zmieniłyby menu, od którego zaczyna się następna.
+func _forget() -> void:
+	for i in Game.SLOTS:
+		if FileAccess.file_exists(Game.save_path % (i + 1)):
+			DirAccess.remove_absolute(Game.save_path % (i + 1))
 
 
 func _process(delta: float) -> void:

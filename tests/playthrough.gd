@@ -897,6 +897,7 @@ func _first_night() -> void:
 		elif main.world.in_danger(7.0) and not main._busy:
 			await fight()
 		await wait(0.1)
+	await visit("pipe")
 	print("po pierwszej walce: HP %d, naboje %d" % [Game.hp, ammo_left("revolver")])
 	await shot("miasto_do_zwiedzania")
 
@@ -935,7 +936,7 @@ func _solve_clock() -> void:
 	await wait(0.3)
 	await shot("zegar_307")
 	await tap("action")
-	await wait(7.4)
+	await wait(9.6)
 	await shot("zegar_otwarty")
 	while not Game.flags.get("town_hall_key", false):
 		await tap("action")
@@ -1108,7 +1109,7 @@ func _refuge(room: String) -> void:
 	_build_nav(room)
 	await shot("pokoj")
 	await check(not World.room_at(main.world.player.position).is_empty(), "wejście do pokoju")
-	for id: String in [] if not tour.is_empty() else ["suitcases", "pipe"] if quick else ["suitcases", "pipe", "books", "stove", "armchair", "radio", "shelf", "bed"]:
+	for id: String in [] if not tour.is_empty() else ["suitcases"] if quick else ["suitcases", "books", "stove", "armchair", "radio", "shelf", "bed"]:
 		await visit(id)
 	if quick and Game.poison > 0.0:  # pierwszy pająk siedzi tuż przed tym pokojem, więc zatruty bot sięga po fiolkę
 		await visit("shelf")

@@ -1,12 +1,12 @@
 extends StageTest
 ## Próba drogi do medalionu z ratusza: klucz z zegara, tablica ze znaczkami, dom sztygara, piece i zegar na wieży.
 ##   godot --headless --path . --fixed-fps 30 res://tests/town_hall.tscn
-##   --only=zagadki,klucz,tablica,sztygar,piece,mechanizm,kolejnosc i --shots=KATALOG opisuje StageTest
+##   --only=groby,rura,kasa,zagadki,klucz,tablica,sztygar,piece,mechanizm,kolejnosc i --shots=KATALOG opisuje StageTest
 
 
 func _init() -> void:
 	title = "droga do ratusza"
-	parts = ["zagadki", "klucz", "tablica", "sztygar", "piece", "mechanizm", "kolejnosc"]
+	parts = ["groby", "rura", "kasa", "zagadki", "klucz", "tablica", "sztygar", "piece", "mechanizm", "kolejnosc"]
 
 
 func spot(id: String) -> Dictionary:
@@ -46,6 +46,60 @@ func puzzle(limit := 12.0) -> bool:
 			await tap("action")
 	await wait(0.1)
 	return main.ui.puzzle
+
+
+## Dojście pod drzwi ratusza i groby przy kościele. Każdy da się obejrzeć.
+func _groby() -> void:
+	await stage("ratusz")
+	var w: World = main.world
+	w.clear_enemies()
+	var gate := World.px(Vector2(714, 643))
+	check(w.fits(Vector3(gate.x, 0, gate.y)) and w.route(w.player.position, Vector3(gate.x, 0, gate.y)).size() > 0, "da się dojść pod same drzwi ratusza")
+	for s: Dictionary in Story.SPOTS.filter(func(s: Dictionary) -> bool: return s["id"].begins_with("grave")):
+		_said.clear()
+		await use(s["id"])
+		await finish()
+		check(_said.has(Story.LOOK[s["id"]][0]), "da się obejrzeć: " + s["id"])
+	var shop: Vector2 = World.px(Story.SPOTS.filter(func(s: Dictionary) -> bool: return s["id"] == "shop")[0]["px"])
+	check(Story.ZOMBIES.any(func(z: Vector2) -> bool: return World.px(z).distance_to(shop) < 9.0), "przy sklepie chodzi zombie")
+
+
+## Rura stoi tam, gdzie Marek spotyka pierwszego zombie.
+func _rura() -> void:
+	await stage("pies")
+	check(await until(func() -> bool: return Game.flags.get("met_zombie", false), 60.0), "scenka z psem")
+	check(main.world._props.has("pipe"), "rura stoi pod zadaszeniem już w czasie pierwszej walki")
+	main.world.clear_enemies()
+	await until(func() -> bool: return Game.flags.get("alone", false) and in_hand(), 20.0)
+	await use("pipe")
+	check(await until(func() -> bool: return Game.has("pipe"), 20.0), "i da się ją zabrać")
+	await finish()
+
+
+## Wskazówkę da się wyjąć z każdej strony kasy, a zeszyt do zapisu nie jest prześwietlony.
+func _kasa() -> void:
+	await stage("sklep")
+	var till: Vector2 = spot("hand")["at"]
+	var tried := 0
+	var hit := 0
+	for i in 400:
+		var a := TAU * (i % 20) / 20.0
+		var p := Vector3(till.x, 0, till.y) + Vector3(0, 0, 0.3 + 0.06 * (i / 20)).rotated(Vector3.UP, a)
+		if not main.world.fits(p):
+			continue
+		tried += 1
+		main.world.player.position = p
+		main.world.player.yaw = atan2(till.x - p.x, till.y - p.z)
+		hit += int(main.world.spot_in_reach().get("id", "") == "hand")
+	check(tried > 10 and hit > 0.97 * tried, "kasa działa niemal z każdego miejsca w zasięgu, gdy patrzy się na nią: %d z %d" % [hit, tried])
+
+	main.console.run("pokoj schronienie")
+	await wait(1.0)
+	Game.give("pen")
+	await use("desk")
+	check(await until(func() -> bool: return main.world.camera_name == "schron_zeszyt" and main._fade > 0.99, 20.0), "zapis pokazuje zeszyt")
+	check(main.world.torch_power() == 0.0, "i latarka go nie prześwietla")
+	await finish()
 
 
 ## Obie zagadki mają jedno rozwiązanie, a wierszyk i papiery z archiwum na nie wskazują.
@@ -147,6 +201,21 @@ func _aim(to: Vector2i, wide: int, tall: int) -> void:
 	while _cursor.x != to.x:
 		await tap("right")
 		_cursor.x = (_cursor.x + 1) % wide
+	await wait(0.3)
+	var button := to.y == (2 if wide == 7 else 0)
+	if not button:
+		var cell: Vector2 = Ui.TAG_CELLS[to.y * 7 + to.x] if wide == 7 else Ui.FURNACE_CELLS[(to.y - 1) * 6 + to.x]
+		if _frame().distance_to(cell) > 3.0:
+			check(false, "ramka stoi na %s, a wybrane pole jest na %s" % [_frame(), cell])
+
+
+## Środek czerwonej ramki na ekranie zagadki.
+func _frame() -> Vector2:
+	for n: NinePatchRect in main.ui.find_children("*", "NinePatchRect", true, false):
+		if n.texture.resource_path.ends_with("wybor.png"):
+			var m := n.get_parent() as Control
+			return m.position + m.size / 2.0
+	return Vector2.INF
 
 
 func _sztygar() -> void:

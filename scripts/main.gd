@@ -159,7 +159,7 @@ func _title() -> bool:
 	var harbour := Harbour.new()
 	ui.add_child(harbour)
 	ui.art(ui, "res://assets/ui/logo.png", Rect2(6, 5, 200, 90))
-	ui.label(ui, "etap 4 (3.4)", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
+	ui.label(ui, "etap 4 (3.4.1)", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
 	ui.label(ui, "Strzałki: wybór     {ok}: zatwierdź", Rect2(16, 224, 200, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_LEFT, 10)
 	fade(1.0, 1.5)
 	var fresh := true
@@ -1359,6 +1359,8 @@ func _notebook(spot: Dictionary) -> void:
 	p.visible = false
 	world.camera_locked = true
 	world.set_camera(spot["camera"])
+	world.dim = 0.0
+	world._torchlight(0.0)  # świat stoi, więc trzeba to przeliczyć ręcznie. Kartka leży tuż przed bohaterem i latarka wypaliłaby ją do białości, więc świeci tu tylko lampa na biurku
 	await fade(1.0, 0.45)
 	Sfx.play("quill", -2.0)
 	await ui.wait(2.1)

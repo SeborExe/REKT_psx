@@ -191,7 +191,7 @@ def develop(rgb, z, c, flick):
     cl2 = np.asarray(Image.fromarray((rng.random((22, 36)) * 255).astype(np.uint8)).resize((ww, hh), Image.BICUBIC), np.float32) / 255
     sk = col * (0.55 + 0.55 * cl + 0.25 * cl2)[..., None]
     fc = np.where(sky[..., None], sk, fc)
-    out = rgb * (1 - f) + fc * f
+    out = (rgb * (1 - f) + fc * f) * c.get("naswietlenie", 1.0)
     m = cam_matrix(c).inverted()
     k = 0.5 * hh / math.tan(math.radians(c["fov"]) / 2)
     X, Y = np.meshgrid(np.arange(ww), np.arange(hh))
