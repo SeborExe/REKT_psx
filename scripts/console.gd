@@ -15,7 +15,8 @@ const BEFORE_ITEMS := {"knife": 1, "revolver": 1, "ammo": 6, "crowbar": 1, "bott
 const WOKEN := ["woke", "crowbar", "hut_knife", "hut_bed", "sailor", "house5", "notes", "cold", "hole", "cave_bottle", "chase", "met_pig"]
 const AT_NIGHT := ["woke", "met_zombie", "dead_pies", "alone"]
 const AFTER_CLOCK := AT_NIGHT + ["letter", "suitcases", "pipe", "open_shop", "shotgun", "hand", "backroom", "met_butcher", "dead_rzeznik", "shop_crate", "shop_meat", "open_barn13", "axe", "clock_hand_in", "clock_open", "town_hall_key", "window"]
-const AFTER_TAGS := AFTER_CLOCK + ["open_town_hall", "mark_tag_board", "register", "payroll", "widow", "tag_board", "foreman_key"]
+const AFTER_BOARD := AFTER_CLOCK + ["open_town_hall", "mark_tag_board", "register", "payroll", "widow", "tag_board"]
+const AFTER_TAGS := AFTER_BOARD + ["foreman_key", "tower_ammo"]
 const AFTER_CUTTERS := AFTER_TAGS + ["wheel_note", "open_house16", "foreman_diary", "cutters", "axle"]
 const AFTER_TOWER := AFTER_CUTTERS + ["open_chained", "hydra", "mark_furnaces", "furnaces", "gear", "clock_runs", "medal_ratusz", "medal_1", "church_key"]
 const LATER_ITEMS := {"revolver": 1, "ammo": 10, "crowbar": 1, "bandage": 2, "shotgun": 1, "shells": 4, "axe": 1, "backpack": 1}
@@ -35,7 +36,7 @@ const STAGES := {
 	"burmistrz": {"room": "burmistrz", "flags": AT_NIGHT + ["letter", "suitcases", "pipe", "open_shop", "shotgun", "hand", "shop_crate", "shop_meat", "open_barn13", "axe"], "items": {"revolver": 1, "ammo": 10, "pipe": 1, "crowbar": 1, "bandage": 2, "shotgun": 1, "shells": 4, "axe": 1, "clock_hand": 1}},
 	"ratusz": {"room": "", "at": Vector2(703, 643), "yaw": PI / 2.0, "flags": AFTER_CLOCK, "items": LATER_ITEMS, "gives": {"town_hall_key": 1}},
 	"tablica": {"room": "ratusz", "at": Vector2(-1.2, 2.7), "yaw": PI, "flags": AFTER_CLOCK + ["open_town_hall", "register", "payroll", "widow"], "items": LATER_ITEMS},
-	"wieza": {"room": "wieza", "flags": AFTER_TAGS, "items": LATER_ITEMS, "gives": {"foreman_key": 1}},
+	"wieza": {"room": "wieza", "flags": AFTER_BOARD, "items": LATER_ITEMS},
 	"sztygar": {"room": "sztygar", "flags": AFTER_TAGS + ["wheel_note", "open_house16"], "items": LATER_ITEMS},
 	"kopalnia": {"room": "kopalnia14", "flags": AFTER_CUTTERS + ["open_chained"], "items": LATER_ITEMS, "gives": {"axle": 1}},
 	"piece": {"room": "kopalnia14", "at": Vector2(5.95, 1.7), "yaw": PI, "flags": AFTER_CUTTERS + ["open_chained", "hydra"], "items": LATER_ITEMS, "gives": {"axle": 1}},

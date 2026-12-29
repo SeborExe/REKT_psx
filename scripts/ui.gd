@@ -1285,6 +1285,7 @@ func furnaces() -> String:
 	for i in 12:
 		for state: String in ["mieso", "ogien"]:
 			(meat if state == "mieso" else fire).append(_patch(view, "res://assets/ui/piece_%s_%d.png" % [state, (i + 1) % 2], Rect2(FURNACE_CELLS[i] - Vector2(34, 27), Vector2(54, 49))))
+	_flames(fire)
 	var pulled := _patch(view, "res://assets/ui/piece_ogien_1.png", LEVER)
 	var chosen: Array[int] = []
 	var show_now := func(lit: bool) -> void:
@@ -1343,7 +1344,7 @@ func furnaces() -> String:
 		hint.visible = false
 		show_now.call(true)
 		Sfx.play("burst", -12.0, 0.7)
-		await wait(1.6)
+		await wait(2.4)
 		chosen.sort()
 		answer = "right" if chosen == Story.HEADS else "wrong"
 		if answer == "right":
@@ -1362,6 +1363,26 @@ func furnaces() -> String:
 	await frame()
 	modal = false
 	return answer
+
+
+## Żywy ogień na paleniskach: szesnaście klatek w kółko, w każdym piecu od innego miejsca. Klatki liczy tools/blender/flame.py.
+func _flames(fires: Array[TextureRect]) -> void:
+	const EDGE := 34.0
+	var cuts: Array[AtlasTexture] = []
+	for i in fires.size():
+		var t := _patch(fires[i], "res://assets/ui/ogien.png", Rect2(0, 0, EDGE, EDGE))
+		t.position = Vector2(17, 11)
+		t.modulate.a = 0.85
+		cuts.append(t.texture)
+	var clock := Timer.new()
+	clock.wait_time = 0.07
+	clock.autostart = true
+	var step := [0]
+	clock.timeout.connect(func() -> void:
+		step[0] += 1
+		for i in cuts.size():
+			cuts[i].region.position.x = EDGE * ((step[0] + i * 5) % 16))
+	fires[0].get_parent().add_child(clock)
 
 
 func _hand(on: Control, from: Vector2, angle: float, length: float, width: float) -> void:

@@ -83,6 +83,8 @@ def gone(tag, state):
 
 
 def has_flicker(c):
+    if "migocze" in c:
+        return c["migocze"]
     p, d = Vector(c["pos"]), (Vector(c["at"]) - Vector(c["pos"])).normalized()
     for l in kit.LIGHTS:
         v = Vector(l["pos"]) - p
@@ -270,6 +272,22 @@ def take(s, name, c, out, ending="", only_skin=False):
     print("%s %.1fs" % (name, time.time() - t), flush=True)
 
 
+def frames(s, name, c, out, count, pose, rest=0):
+    """Klatki ruchu w scence: NAZWA_00.png i dalej. pose(k) ustawia rzeczy przed k-tą klatką. rest: klatka, w której mają potem zostać. Głębię i kolor powierzchni gra bierze ze zwykłego ujęcia."""
+    aim(s, c)
+    fills = [kit.lamp(p, k, e, 1.2, export=False) for p, k, e in c["fill"]]
+    for k in range(count):
+        t = time.time()
+        pose(k)
+        rgb, z, _ = shoot(s, "/tmp/%s_%d.exr" % (name, os.getpid()))
+        rgb, z = rgb.reshape(H, SS, W, SS, 3).mean((1, 3)), z.reshape(H, SS, W, SS).min((1, 3))
+        develop(rgb, z, c, True).save(os.path.join(out, "%s_%02d.png" % (name, k)))
+        print("%s klatka %d %.1fs" % (name, k, time.time() - t), flush=True)
+    pose(rest)
+    for o in fills:
+        bpy.data.objects.remove(o)
+
+
 def skin_only(s):
     s.cycles.samples, s.cycles.use_denoising, s.cycles.use_adaptive_sampling = 6, False, False
     s.cycles.max_bounces = 0
@@ -305,6 +323,7 @@ def main():
     a.add_argument("--skin", action="store_true")
     a.add_argument("--dzien", action="store_true")
     a.add_argument("--cross", default="", help="zdarzenie z world.CROSSES: renderuje ujęcia, w których widać wyrosły po nim krzyż")
+    a.add_argument("--lancuch", action="store_true", help="ujęcia, w których widać dolne drzwi czternastki, już po przecięciu łańcuchów")
     a.add_argument("--out", default=os.path.join(ROOT, "assets", "backgrounds"))
     a = a.parse_args()
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -327,6 +346,13 @@ def main():
         print("krzyż widać w:", seen, flush=True)
         for name in seen:
             take(s, name, world.CAMERAS[name], a.out, "_krzyz", a.skin)
+        return
+    if a.lancuch:
+        parts = {k: [o for o in bpy.data.objects if o.get("lancuch") == k] for k in ("caly", "przeciety")}
+        for o in parts["caly"] + parts["przeciety"]:
+            o.hide_render = o["lancuch"] == "caly"
+        for name in a.cams.split(","):
+            take(s, name, world.CAMERAS[name], a.out, "_otwarte", a.skin)
         return
     for name in (a.cams.split(",") if a.cams else list(world.CAMERAS)):
         if name in world.CAMERAS:

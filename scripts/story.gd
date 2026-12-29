@@ -54,6 +54,7 @@ const GOALS := [
 	["hand", 6, "Znajdź wskazówkę zegara w sklepie."],
 	["town_hall_key", 9, "Uruchom zegar w domu burmistrza."],
 	["tag_board", 7, "Rozwiąż zagadkę tablicy w ratuszu."],
+	["foreman_key", 7, "Wejdź na wieżę zegarową ratusza."],
 	["cutters", 16, "Poszukaj części zegara w domu za mostkiem."],
 	["axle", 16, "Poszukaj części zegara w domu za mostkiem."],
 	["gear", 14, "Znajdź koło zegara pod domem przy zboczu."],
@@ -416,10 +417,13 @@ const ROOMS := {
 		{"at": Vector2(5.1, -2.3), "yaw": -70.0, "mode": "still", "model": 2},
 	]},
 	"wieza": {"name": "Wieża ratusza", "yaw": PI, "spots": [
-		{"id": "tower_stairs", "at": Vector2(1.75, -2.1), "r": 1.1, "door": "ratusz", "enter": Vector2(-1.2, 2.75), "enter_yaw": 0.0, "stairs": true},
+		{"id": "tower_stairs", "at": Vector2(2.1, -1.85), "r": 1.4, "door": "ratusz", "enter": Vector2(-1.2, 2.75), "enter_yaw": 0.0, "stairs": true},
 		{"id": "wheel_note", "at": Vector2(-0.65, -2.65), "r": 1.25, "spark": true, "height": 1.6, "doc": true},
 		{"id": "mechanism", "at": Vector2(0.5, 0.15), "r": 1.25, "machine": true},
-		{"id": "tower_dial", "at": Vector2(-2.85, 0.0), "r": 1.3},
+		{"id": "medal_ratusz", "after": "clock_runs", "at": Vector2(-0.25, -0.45), "r": 1.35, "spark": true, "height": 0.2, "item": "medal", "eager": true, "prop": [0.012, 25.0, 0.0, 0.0]},
+		{"id": "foreman_key", "at": Vector2(-2.55, -0.70), "r": 1.65, "spark": true, "height": 0.95, "item": "foreman_key", "eager": true, "prop": [0.784, -60.0, 0.0, 0.0], "on": Vector2(-2.40, -0.72)},
+		{"id": "tower_ammo", "at": Vector2(-2.55, -1.25), "r": 1.65, "spark": true, "height": 0.95, "item": "ammo", "amount": 6, "prop": [0.784, 70.0, 0.0, 0.0], "on": Vector2(-2.40, -1.27)},
+		{"id": "tower_dial", "at": Vector2(-2.85, 0.65), "r": 1.2},
 		{"id": "tower_bench", "at": Vector2(1.55, 2.2), "r": 1.6, "spark": true, "height": 1.0, "item": "shells", "amount": 2},
 	]},
 	"sztygar": {"name": "Dom za mostkiem", "back": Vector2(740, 198), "back_yaw": 0.0, "yaw": PI, "spots": [
@@ -550,7 +554,7 @@ const LATE := {
 		{"kind": "zombie", "px": Vector2(596, 505)},
 		{"kind": "zombie", "px": Vector2(706, 560)}, {"kind": "zombie", "px": Vector2(705, 554)},  # stoją obok siebie, w sam raz na dwururkę
 	],
-	"medal_ratusz": [{"kind": "zombie", "px": Vector2(664, 600)}, {"kind": "zombie", "px": Vector2(610, 664)}, {"kind": "zombie", "px": Vector2(700, 690)}],  # przyszli za dzwonem
+	"clock_runs": [{"kind": "zombie", "px": Vector2(688, 652)}, {"kind": "zombie", "px": Vector2(610, 664)}, {"kind": "zombie", "px": Vector2(664, 600)}],  # przyszli za dzwonem
 	# Nowe gatunki wychodzą na ulice z każdym kolejnym medalionem, wszystko jedno którym. Pierwszy z nich ma swoją scenkę.
 	"medal_1": [
 		{"kind": "meat", "px": Vector2(648, 662), "mode": "feed", "yaw": 90.0},
@@ -614,8 +618,7 @@ const LINES := {
 	"medal_3": ["Trzeci."],
 	"tags_blind": ["Tablica wisi na szynie, a pod nią ciągnie chłodem. Coś jest z tyłu."],
 	"tags_wrong": ["Tablica drgnęła i zaraz stanęła. To nie te znaczki.", "Odwieszam je. Ktoś w tym budynku musiał prowadzić zapiski."],
-	"tags_right": ["Pięć znaczków. Pięciu, którzy nie wyjechali.", "Tablica jedzie w bok po szynie."],
-	"tags_key": ["Za tablicą, na gwoździu, wisi klucz z numerem 16."],
+	"tags_right": ["Pięć znaczków. Pięciu, którzy nie wyjechali.", "Tablica jedzie w bok po szynie. Za nią są schody na wieżę."],
 	"cut": ["Szczęki nożyc zamykają się na ogniwie. Jeszcze raz. I jeszcze.", "Łańcuch spada na próg. Ostrza są wyszczerbione, więc nożyce zostawiam."],
 	"furnace_blind": ["Dwanaście pieców, w dwóch rzędach. Na drzwiczkach są numery.", "Na hakach wiszą trzy kawałki mięsa. Obok jest dźwignia."],
 	"furnace_hooks": ["Dźwignia nawet nie drgnie. Na hakach zostało jeszcze mięso."],
@@ -623,12 +626,13 @@ const LINES := {
 	"furnace_crawl": ["W którymś piecu coś się przesuwa. Od środka."],
 	"furnace_right": ["Mięso skwierczy, a ogień nie gaśnie.", "Krata przy szybie idzie w górę."],
 	"furnace_done": ["Trzy piece palą się równo. Mięso w nich nie robi się mniejsze."],
-	"machine_blind": ["Mechanizm zegara. Dwa duże koła, a między nimi pusto.", "Brakuje jednego koła i osi, na której siedziało. Bez niego to tylko złom."],
+	"machine_blind": ["Mechanizm zegara. Dwa duże koła, a między nimi pusto.", "Brakuje jednego koła i osi, na której siedziało. Bez niego to tylko złom.", "Na piaście największego koła wisi medalion z brązu. Ani drgnie, dopóki mechanizm stoi."],
 	"machine_parts": ["Koło pasuje, ale samo spada z łożyska. Oś też sama nic nie da.", "Najpierw muszę je połączyć. W ekwipunku: „Połącz”."],
 	"machine_half": ["Mam dopiero połowę tego, czego tu brakuje."],
 	"machine_fits": ["Czopy wchodzą w łożyska. Zęby trafiają na zęby."],
 	"machine_runs": ["Zegar idzie. Od trzeciej siedem nic tu nie szło."],
-	"medal_falls": ["Coś zagrzechotało w podeście i otworzyła się klapka."],
+	"medal_falls": ["Medalion odpadł od koła. Leży na podłodze, przed mechanizmem."],
+	"lift_falls": ["Koło trzymało całą windę. Teraz winda leży na samym dole, razem z solą.", "Dobrze, że sięgnąłem ręką, a nie wszedłem do środka."],
 	"square": ["Dzwon słychać w całym mieście. Teraz wszyscy wiedzą, gdzie jestem."],
 	"alone": ["Wołałem do niego jak do człowieka. A on klęczał i jadł.", "Słychać ich więcej, z każdej strony. Na wszystkich nabojów mi nie wystarczy.\nLepiej ich omijać.", "Deski z drzwi są zerwane. Mogę teraz wejść tam, gdzie przed zmrokiem było zabite.\nMuszę znaleźć brata."],
 	"unarmed": ["Nie mam nawet broni. Przewoźnik w porcie trzymał coś w dłoni."],
@@ -638,6 +642,7 @@ const LINES := {
 ## Dokumenty, przy których leży pióro.
 const PENS := ["note", "mayor_letter", "prayer"]
 
+const REST := "Nie wszyscy z tamtej zmiany mają krzyż. Reszta nazwisk powinna być w papierach w ratuszu."
 const LOOK := {
 	"hut": ["Chata rybacka. Drzwi są uchylone."],
 	"notice": ["Obok drzwi ktoś przybił urzędowe ogłoszenie."],
@@ -751,9 +756,9 @@ const LOOK := {
 	"grave_14": ["Mech, a pod nim rok 1888. Najstarszy grób na tym cmentarzu."],
 	"grave_15": ["„Teresa Jastrząb, 1930–1979”.", "W wazonie zamiast kwiatów stoją gwoździe."],
 	"grave_16": ["Płyta jest odsunięta o szerokość dłoni. W środku nic nie widać.", "I dobrze."],
-	"grave_dudek": ["Krzyż zbity z dwóch desek. „Dudek. Komora 307, 4 października”.", "Ziemi nikt tu nie ruszał. Nie mieli czego pochować.", "Nie wszyscy z tamtej zmiany mają krzyż. Reszta nazwisk powinna być w papierach w ratuszu."],
-	"grave_kruk": ["Krzyż zbity z dwóch desek. „Kruk. Komora 307, 4 października”.", "Pod spodem leży kask. Grobu nie ma."],
-	"grave_sowa": ["„Sowa. Komora 307, 4 października”.", "Niżej ktoś dopisał drobnym pismem: „Nie pukaj więcej. Helena”."],
+	"grave_dudek": ["Krzyż zbity z dwóch desek. „Dudek. Komora 307, 4 października”.", "Ziemia jest świeża, ale to tylko kopiec. Nie mieli czego pochować.", REST],
+	"grave_kruk": ["Krzyż zbity z dwóch desek. „Kruk. Komora 307, 4 października”.", "Na kopcu leży kask. Nic więcej z niego nie zostało.", REST],
+	"grave_sowa": ["„Sowa. Komora 307, 4 października”.", "Niżej ktoś dopisał drobnym pismem: „Nie pukaj więcej. Helena”.", REST],
 	"grave_take": ["Na płycie leżą naboje. Pewnie nie wystarczyły."],
 	"crowbar": ["Tablica z narzędziami."],
 	"crowbar_take": ["Łom. Ciężki, ale może się przydać."],
@@ -866,6 +871,14 @@ const LOOK := {
 	"office_cabinet_empty": ["Szafka burmistrza. W karafce jest słona woda."],
 	"wheel_note": ["Do ściany ktoś przybił kartkę."],
 	"wheel_note_empty": ["Został gwóźdź. Wbity ze złością, jednym uderzeniem."],
+	"medal_ratusz": ["Medalion burmistrza. Pośrodku jest krzyż, głową w dół."],
+	"medal_ratusz_take": ["Jest ciepły, chociaż metal na wieży powinien być lodowaty."],
+	"foreman_key": ["Na biurku pod tarczą leży klucz z papierową zawieszką."],
+	"foreman_key_take": ["Na zawieszce jest numer 16. To dom za mostkiem."],
+	"foreman_key_empty": ["Biurko zegarmistrza. Notatki o kołach, osiach i godzinie 3:07."],
+	"tower_ammo": ["Pudełko naboi, a obok trzy ustawione w rządku."],
+	"tower_ammo_take": ["Ktoś liczył je po kolei, jak znaczki na tablicy."],
+	"tower_ammo_empty": ["W kurzu na blacie został ślad po pudełku."],
 	"tower_dial": ["Tarcza od środka. Wskazówki chodzą tu w drugą stronę.", "Przez szybę widać plac. Na placu ktoś stoi i patrzy w górę."],
 	"tower_bench": ["Warsztat zegarmistrza. Małe koła, sprężyny, oliwa."],
 	"tower_bench_take": ["W szufladzie zamiast narzędzi leżą dwa naboje do dwururki."],
@@ -898,10 +911,10 @@ const LOOK := {
 	"mine14_sacks_empty": ["Worki z solą i zwinięty koc."],
 	"mine14_hooks": ["Trzy kawałki mięsa na hakach.", "Jeden się poruszył. Nie było przeciągu."],
 	"mine14_hooks_furnaces": ["Puste haki. Bujają się jeszcze."],
-	"gear": ["Za kratą jest dno szybu. W soli tkwi mosiężne koło."],
+	"gear": ["Za kratą jest szyb, a w nim winda na łańcuchu. W soli tkwi mosiężne koło."],
 	"gear_shut": ["Krata nie ma zamka ani klamki. Łańcuch od niej idzie do pieców."],
 	"gear_take": ["Koło z zegara na wieży. Ani śladu rdzy."],
-	"gear_empty": ["Dno szybu. Z góry sypie się sól, powoli, jak w klepsydrze."],
+	"gear_empty": ["Pusty szyb. Dna nie widać. Z góry sypie się sól, powoli, jak w klepsydrze."],
 	"mayor_diary": ["Na biurku leży dziennik. Trzy koła na ścianie narysowano tym samym czerwonym atramentem."],
 	"mayor_diary_empty": ["Trzy koła na ścianie. To samo wyryto na klapie pod wieżą."],
 	"mayor_dresser": ["Komoda. Stoi tak, jakby ktoś chciał zastawić nią drzwi i nie zdążył."],

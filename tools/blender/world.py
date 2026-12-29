@@ -770,11 +770,7 @@ def houses():
     # 14: góra to save room, dół to prywatna kopalnia
     q, s, n, w, e = cottage("14", 6.0, stone((0.23, 0.22, 0.205), 1.1), SLATE("x"), "x", 2.6)
     w.door(Y(416), 1.4, 2.4, DOOR(BROWN)); w.window(Y(404), 1.0, boarded=True); w.window(Y(405), 3.9, lit=(1.0, .62, .28)); w.window(Y(427), 3.9)
-    for a, b in ((-.8, .8), (.8, -.8)):  # łańcuchy
-        p0, p1 = w.p(Y(416) + a, .10, .5), w.p(Y(416) + b, .10, 2.1)
-        for i in range(17):
-            t_ = i / 16; lathe([p0[k] + (p1[k] - p0[k]) * t_ for k in range(3)], [(.055, -.02), (.055, .02)], metal((0.12, 0.12, 0.13), .55), 7, (1, 0, 0))
-    w.box(Y(416) - .13, Y(416) + .13, .06, .18, 1.16, 1.42, metal((0.25, 0.17, 0.05), .7))
+    chains(w, Y(416))
     t = terrace("14s", 3.0, stone((0.23, 0.22, 0.205), 1.1)); tw = Face("W", t[0]); tw.window(Y(446), 1.0, boarded=True); tw.window(Y(462), 1.0); ts = Face("S", t[1]); ts.window(X(736), 1.0); ts.window(X(755), 1.0, boarded=True); w.lantern(Y(424.5), 2.7, True, WARM, 190)
     stp = stone((0.26, 0.25, 0.23), .8, False)
     te = Face("E", t[2]); n_ = 14  # schody na górę od strony zbocza
@@ -797,6 +793,42 @@ def houses():
     q, s, n, w, e = cottage("16", 6.4, planks((0.17, 0.12, 0.075), .26, "x"), WOODROOF("y"), "y", 5.0); cottage("16w", 4.4, planks((0.17, 0.12, 0.075), .26, "x"), WOODROOF("y"), "y", 1.6, False)
     s.door(X(740), 1.3, 2.4, DOOR(OXBLOOD)); dress(s, q[0], q[2], 2, (X(740),), 2.6, (4, 8), (1,), DOOR(OXBLOOD)); limb(s, q[0], q[2], 2.95, 6.4); s.lantern(X(752), 2.6, True, WARM, 230)
     villa()
+
+
+def chains(f, u):
+    """Łańcuchy z kłódką na dolnych drzwiach czternastki. Po przecięciu (render.py --lancuch) leżą na bruku obok progu, a drzwi są zwyczajne."""
+    before = set(bpy.data.objects)
+    steel, brass = metal((0.12, 0.12, 0.13), .55), metal((0.25, 0.17, 0.05), .7)
+    for a, b in ((-.8, .8), (.8, -.8)):
+        p0, p1 = f.p(u + a, .10, .5), f.p(u + b, .10, 2.1)
+        for i in range(17):
+            t_ = i / 16; lathe([p0[k] + (p1[k] - p0[k]) * t_ for k in range(3)], [(.055, -.02), (.055, .02)], steel, 7, (1, 0, 0))
+    f.box(u - .13, u + .13, .06, .18, 1.16, 1.42, brass)
+    for o in set(bpy.data.objects) - before:
+        o["lancuch"] = "caly"
+    before, bright = set(bpy.data.objects), metal((0.34, 0.34, 0.36), .72, .38)
+
+    def lying(path):  # ogniwa na przemian na płask i na sztorc
+        path = [Vector(q) for q in path]
+        far = [0.0]
+        for p0, p1 in zip(path, path[1:]):
+            far.append(far[-1] + (p1 - p0).length)
+        n = int(far[-1] / .112)
+        for i in range(n):
+            d = far[-1] * i / n
+            k = next(j for j in range(len(path) - 1) if far[j + 1] >= d)
+            c, way = path[k].lerp(path[k + 1], (d - far[k]) / (far[k + 1] - far[k])), (path[k + 1] - path[k]).normalized()
+            side = Vector((-way.y, way.x, 0)) if i % 2 else Vector((0, 0, 1))
+            sweep([c + way * .084 * math.cos(q) + side * .050 * math.sin(q) for q in (m * math.pi / 5 for m in range(10))], .028, .028, bright, way.cross(side), True)
+    spot = lambda a, o, z=.05: f.p(u + a, o, z)
+    lying([spot(-1.45 + .34 * math.cos(k * .62) * (1 - k * .022), .95 + .30 * math.sin(k * .62) * (1 - k * .022), .05 + .006 * k) for k in range(22)])  # zwinięty z boku
+    lying([spot(-1.12, .95), spot(-.85, .70), spot(-.60, .82), spot(-.30, .62), spot(.10, .74), spot(.45, .60)])
+    lying([spot(-.98, .10, 1.35), spot(-.97, .11, .9), spot(-1.0, .13, .45), spot(-1.02, .22, .06), spot(-1.12, .48), spot(-.96, .74), spot(-1.10, .98)])  # ten został na haku
+    box(spot(-.62, 1.15, .0), (.30, .30, .12), brass, 24)
+    q = Vector(spot(-.62, 1.15, .06))
+    sweep([q + Vector((.11 * math.cos(k), .11 * math.sin(k), 0)) + Vector((-.16, .10, 0)) for k in (j * .42 + .5 for j in range(8))], .035, .035, steel)
+    for o in set(bpy.data.objects) - before:
+        o["lancuch"], o.hide_render = "przeciety", True
 
 
 def barn(f, u, w, h, chained=False):
@@ -849,12 +881,46 @@ def church():
     for i, (px, py) in enumerate([(a, b) for b in (604, 620, 636, 652) for a in (806, 818, 830, 860, 872)]):
         x, y = X(px) + kit.R.uniform(-.25, .25), Y(py) + kit.R.uniform(-.2, .2)
         if i % 5 == 3:
-            beam((x, y, 0), (x, y, 1.5), .14, tr); beam((x - .4, y, 1.05), (x + .4, y, 1.05), .14, tr); cc(x, y, .3)
+            fresh_grave(x, y, i, NAMES.get(i)); cc(x, y, .3); cr(x - .34, y - 1.95, x + .34, y - .35)
+            continue
         else:
             box((x, y, -.03), (kit.R.uniform(.55, .8), .17, kit.R.uniform(.7, 1.2)), stone((0.25, 0.25, 0.24), .8, False), kit.R.uniform(-9, 9), kit.R.uniform(-9, 9)); cr(x - .42, y - .2, x + .42, y + .2)
         heap((x, y - .85, -.05), .55, .16, ground(), i, 1.5)
     dead_tree(*P2(880, 600), 6.0, 5); cc(*P2(880, 600), .35); dead_tree(*P2(800, 656), 5.4, 7); cc(*P2(800, 656), .35)
     lantern_post(X(853.5), Y(616), True, COLD, 170, rot=3.1); cc(X(853.5), Y(616), .15); lantern_post(X(838), Y(655), True, WARM, 140); cc(X(838), Y(655), .15)
+
+
+NAMES = {3: "DUDEK", 8: "KRUK", 18: "SOWA"}  # czwarty krzyż nie ma nazwiska
+
+
+def fresh_grave(x, y, seed, name):
+    """Świeży grób: krzyż z jasnych desek i ciemna, niedawno usypana ziemia. Te z nazwiskiem mają jeszcze tabliczkę i palący się znicz."""
+    rr = random.Random(seed)
+    wd, soil = timber((0.30, 0.205, 0.115), "z"), flat((0.050, 0.030, 0.018), .97, 1.0, .7)
+    lean = rr.uniform(-.05, .05)
+    beam((x, y, -.1), (x + lean, y, 1.55), .13, wd, .07); beam((x - .42, y - .05, 1.12), (x + .42, y - .05, 1.08), .13, timber((0.27, 0.18, 0.10), "x"), .05)
+    n, m = 15, 9  # podłużny kopiec z grudami
+    v = [(x + (j / (m - 1) - .5) * .86 * (1 - .22 * abs(2 * i / (n - 1) - 1) ** 3) + rr.uniform(-.02, .02), y - .30 - 1.70 * i / (n - 1) + rr.uniform(-.03, .03),
+          -.04 + (.34 * math.sin(math.pi * j / (m - 1)) ** .7 * math.sin(math.pi * (.06 + .88 * i / (n - 1))) ** .5 + rr.uniform(-.018, .030)) * (0 < j < m - 1 and 0 < i < n - 1)) for i in range(n) for j in range(m)]
+    mesh(v, [(i * m + j, (i + 1) * m + j, (i + 1) * m + j + 1, i * m + j + 1) for i in range(n - 1) for j in range(m - 1)], soil, "kopiec", True)
+    for k in range(46):
+        a, d = rr.uniform(0, 6.28), rr.uniform(.6, 1.15)
+        r_ = rr.uniform(.025, .075)
+        heap((x + .48 * d * math.cos(a), y - 1.15 + 1.0 * d * math.sin(a), rr.uniform(-.01, .02)), r_, r_ * 1.1, soil, k)
+    if not name:
+        return
+    board = f"tabliczka_{seed}"
+    box((x + lean * .6, y - .115, .80), (.52, .025, .20), flat((0.44, 0.38, 0.27), .85, .2, .4), 0, 0, rr.uniform(-4, 4)).name = board
+    kit.text(name, (x + lean * .6, y - .132, .90), .125, flat((0.02, 0.015, 0.012), .8), "S", True, .003)
+    cx, cy = x + .30, y - .52  # znicz w czerwonym szkle
+    lathe((cx, cy, .10), [(.055, 0), (.065, .02), (.065, .15), (.05, .17)], glow((1.0, 0.12, 0.03), 3.2), 12).visible_shadow = False
+    lathe((cx, cy, .27), [(.065, 0), (.05, .03), (.012, .06), (.0, .08)], metal((0.30, 0.22, 0.08), .7, .4), 12)
+    if not kit.DAY:
+        lamp((cx, cy - .05, .42), (1.0, 0.30, 0.10), 17, .06, export=False)
+    if name == "KRUK":  # zamiast ciała leży tu tylko kask
+        lathe((x - .05, y - 1.05, .26), [(.165, 0), (.15, .02), (.135, .08), (.09, .13), (.0, .15)], metal((0.16, 0.13, 0.05), .62, .45), 20); lathe((x - .05, y - 1.20, .34), [(.035, 0), (.035, .03)], metal((0.34, 0.25, 0.10), .7, .3), 10, (0, -1, .3))
+    if name == "DUDEK":  # łopata wciąż tkwi w ziemi
+        beam((x - .30, y - 1.75, .05), (x - .42, y - 1.95, 1.20), .035, timber((0.20, 0.13, 0.075), "z")); beam((x - .27, y - 1.70, -.05), (x - .315, y - 1.775, .24), .19, IRON(), .015)
 
 
 def announcement(f, u, z):

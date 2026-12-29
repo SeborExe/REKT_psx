@@ -165,14 +165,30 @@ func _tablica() -> void:
 	await _slide()
 	check(await until(func() -> bool: return Game.flags.get("tag_board", false), 20.0), "pięć właściwych przesuwa")
 	await finish()
-	check(Game.has("foreman_key"), "za tablicą wisi klucz do domu sztygara, w kieszeniach %d z %d: %s" % [Game.items.size(), Game.pockets, Game.items])
+	check(not Game.has("foreman_key") and Story.goal()[1] == 7, "za tablicą nie ma klucza, są schody na wieżę: %s" % [Story.goal()])
 	check(main.world.changed.get("rat_sala", "") == "rat_sala_po", "sala wygląda inaczej")
 	await use("tag_board")
 	check(await until(func() -> bool: return World.room_name(main.world.player.position) == "wieza", 15.0), "za tablicą są schody na wieżę")
 	await finish()
+	for at: Vector2 in [Vector2(1.5, -1.1), Vector2(2.45, -1.05), Vector2(2.5, -1.9)]:  # zejście ma działać także zza poręczy, a nie tylko z wąskiego przejścia przy ścianie
+		var p := World.in_room("wieza", at)
+		main.world.player.position = Vector3(p.x, 0, p.y)
+		await face(spot("tower_stairs")["at"])
+		check(main.world.fits(main.world.player.position) and main.world.spot_in_reach().get("id", "") == "tower_stairs", "schody w dół są w zasięgu z %s" % at)
 	await use("mechanism")
 	await finish()
 	check(_said.has(Story.LINES["machine_blind"][1]) and not Game.flags.get("clock_runs", false), "bez koła zegar nie ruszy")
+	check(main.world._props.has("hub_medal") and not main.world.spots.any(func(o: Dictionary) -> bool: return o["id"] == "medal_ratusz"), "medalion wisi na kole i nie da się go zdjąć")
+	var had: int = Game.counts.get("ammo", 0)
+	check(_reachable("wieza", "foreman_key"), "klucz z biurka da się zabrać zewsząd")
+	await use("foreman_key")
+	await finish()
+	check(Game.has("foreman_key") and not main.world._props.has("foreman_key"), "klucz do domu sztygara leży na biurku pod tarczą")
+	check(_reachable("wieza", "tower_ammo"), "a potem naboje")
+	await use("tower_ammo")
+	await finish()
+	check(Game.counts.get("ammo", 0) == had + 6, "a obok sześć naboi do rewolweru, %d" % Game.counts.get("ammo", 0))
+	check(Story.goal()[1] == 16, "cel: %s" % [Story.goal()])
 	await use("tower_stairs")
 	check(await until(func() -> bool: return World.room_name(main.world.player.position) == "ratusz", 15.0), "i z powrotem na dół")
 	await finish()
@@ -265,6 +281,27 @@ func _piece() -> void:
 	check(main.world.changed.get("k14_krata", "") == "k14_krata_pusta", "i pusty szyb")
 
 
+## Kto stoi najbliżej, jak się da, i patrzy na rzecz, ten ma sięgnąć właśnie po nią, a nie po coś obok.
+func _reachable(room: String, id: String) -> bool:
+	var s := spot(id)
+	var good := 0
+	var all := 0
+	for x in range(-15, 16):
+		for z in range(-15, 16):
+			var at := Vector3(s["at"].x + x * 0.1, 0, s["at"].y + z * 0.1)
+			if Vector2(x, z).length() * 0.1 > s["r"] * 0.9 or World.room_name(at) != room or not main.world.fits(at):
+				continue
+			main.world.player.position = at
+			main.world.player.yaw = atan2(s["at"].x - at.x, s["at"].y - at.z)
+			main.world.player.animate(0.0)
+			all += 1
+			good += int(main.world.spot_in_reach().get("id", "") == id)
+			if main.world.spot_in_reach().get("id", "") != id and all % 7 == 0:
+				print(at - Vector3(120, 0, 290), main.world.spot_in_reach().get("id", "-"))
+	print("w zasięgu %s: %d z %d" % [id, good, all])
+	return all > 0 and good >= all * 0.95
+
+
 ## Kursor w piecach zaczyna przy jedynce, a dźwignia jest nad górnym rzędem.
 func _feed(numbers: Array) -> void:
 	_cursor = Vector2i(0, 1)
@@ -286,12 +323,18 @@ func _mechanizm() -> void:
 	check(_said.has(Story.LINES["machine_parts"][1]) and not Game.flags.get("clock_runs", false), "koło i oś trzeba najpierw połączyć")
 	check(Game.combine("gear", "axle") and Game.has("clockwork") and not Game.has("gear"), "„Połącz” składa je w jedną część")
 	await use("mechanism")
-	check(await until(func() -> bool: return Game.flags.get("medal_ratusz", false), 40.0), "zegar rusza, a z podestu wypada medalion")
-	check(await finish(40.0), "gracz znów steruje")
+	check(await until(func() -> bool: return Game.flags.get("clock_runs", false), 10.0) and await finish(60.0), "zegar rusza, a po scence gracz znów steruje")
+	check(not Game.flags.get("medal_ratusz", false) and main.world._props.has("medal_ratusz") and not main.world._props.has("hub_medal"), "medalion leży na podłodze")
+	check(_seen.has("wieza_dzwon") and _seen.has("wieza_medal") and main.world.player.visible, "widać dzwon i spadający medalion")
+	var kinds := func() -> Array: return main.world.enemies.map(func(e: Enemy) -> String: return e.kind)
+	check(kinds.call().count("zombie") == 3, "dzwon ściągnął zombie na plac: %s" % [kinds.call()])
+	check(_reachable("wieza", "medal_ratusz"), "medalion z podłogi da się zabrać zewsząd")
+	await use("medal_ratusz")
+	check(await until(func() -> bool: return Game.flags.get("medal_1", false), 20.0), "da się go podnieść")
+	check(await finish(40.0) and not main.world._props.has("medal_ratusz"), "i znika z podłogi")
 	check(Game.counts.get("medal", 0) == 1 and Game.flags.get("medal_1", false) and not Game.flags.get("medal_2", false), "to pierwszy medalion")
-	check(_seen.has("wieza_medal") and main._leave == "", "i gra toczy się dalej")
-	var town: Array = main.world.enemies.map(func(e: Enemy) -> String: return e.kind)
-	check(town.count("zombie") == 3 and town.count("meat") == Story.LATE["medal_1"].size(), "dzwon ściągnął zombie na plac, a do miasta wychodzą ścierwa: %s" % [town])
+	check(main._leave == "", "i gra toczy się dalej")
+	check(kinds.call().count("meat") == Story.LATE["medal_1"].size(), "a do miasta wychodzą ścierwa: %s" % [kinds.call()])
 	check(Story.goal()[1] == 10, "cel: %s" % [Story.goal()])
 
 
@@ -312,4 +355,6 @@ func _kolejnosc() -> void:
 	Game.flags["medal_1"] = true
 	Game.give("medal")
 	await use("mechanism")
+	check(await until(func() -> bool: return Game.flags.get("clock_runs", false), 10.0) and await finish(60.0), "zegar rusza")
+	await use("medal_ratusz")
 	check(await until(func() -> bool: return main._leave == "end", 60.0), "drugi medalion kończy demo")

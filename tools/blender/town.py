@@ -8,13 +8,14 @@ import random
 import bpy
 from mathutils import Matrix, Vector
 
+import flame
 import houses
 import kit
 import rooms
 from cellars import ladder, medal, paint, on_wall, puddle, tagged, wall
 from houses import (Shell, big_bed, block, blood, boards, bottle, cabinet, cam, candles, chair_down, chandelier, dropped, garment, hanging_lamp, jar, old_floor, paper, placed, rock_salt,
                     rug, shards, shelf, smear, table_set, tin, wardrobe, warped)
-from kit import COLD, IRON, Face, beam, box, bx, cog, flat, glow, heap, lamp, lathe, mesh, metal, planks, rod, sweep, text, timber
+from kit import COLD, IRON, Face, material, beam, box, bx, cog, flat, glow, heap, lamp, lathe, mesh, metal, planks, rod, sweep, text, timber
 from rooms import BRASS, DARK, FIRE, LAMP, OAK, PINE, cloth, curtain, frame, oil_lamp, soft, wallpaper
 
 ## Znaczki czternastu z komory 307, od lewej, górny rząd i dolny. Te same liczby zna Story.TAGS.
@@ -229,7 +230,7 @@ def ratusz():
     for a, b in ((-.10, -.02), (-.07, .05), (-.04, -.05)):
         N.beam(5.05 + a, 2.04 + b, 5.05 - a, 2.04 - b * .6, .020, flat((0.30, 0.27, 0.21), .9), .034)
     blood(3.45, 1.15, .30, 9); smear((3.45, 1.15), (2.0, 2.0), .28, 6)
-    views = {"rat_drzwi": ((1.95, -3.45, 2.85), (-5.0, .10, .35), 58), "rat_sala": ((-6.15, -3.45, 2.90), (.05, .75, .60), 58), "rat_tablica": ((2.10, -1.70, 2.75), (-.70, 3.30, .85), 60)}
+    views = {"rat_drzwi": ((1.95, -3.45, 2.90), (-4.35, .95, .45), 66), "rat_sala": ((-6.15, -3.45, 2.90), (.05, .75, .60), 58), "rat_tablica": ((2.10, -1.70, 2.75), (-.70, 3.30, .85), 60)}
     return dict(offset=(60, -290, 0), map=(742, 645), ambient=(0.024, 0.021, 0.018), fire=False, solid=list(houses.SOLID), start=(-5.75, 0), occluders=[
         (xi, y0, xi + .2, -2.55), (xi, -1.45, xi + .2, 1.45), (xi, 2.55, xi + .2, y1), (xi + .2, -.1, x1, .1)], cameras={
         "rat_drzwi": cam(*views["rat_drzwi"], (x0, y0, -2.9, y1)),
@@ -237,41 +238,125 @@ def ratusz():
         "rat_tablica": cam(*views["rat_tablica"], (-2.9, 1.15, xi + .1, y1)),
         "rat_archiwum": cam((6.05, -3.10, 2.75), (3.55, -1.05, .72), 68, (xi + .1, y0, x1, 0)),
         "rat_gabinet": cam((6.15, .45, 2.75), (3.95, 2.45, .72), 66, (xi + .1, 0, x1, y1)),
-        **{k + "_po": dict(cam(*views[k]), stan=1) for k in ("rat_sala", "rat_tablica")},
+        **{k + "_po": dict(cam(*views[k]), stan=1) for k in ("rat_drzwi", "rat_sala", "rat_tablica")},
         "rat_przejscie": dict(pos=(.35, 1.10, 1.95), at=(-1.05, 3.9, 1.18), fov=50, zone=[], hold=[], stan=0),
         "rat_przejscie_po": dict(pos=(.35, 1.10, 1.95), at=(-1.05, 3.9, 1.18), fov=50, zone=[], hold=[], stan=1)})
 
 
 # --------------------------------------------------------- wieża zegarowa ---
+MODULE = .0125                 # promień koła na jeden ząb, więc wszystkie zęby są tej samej wielkości i pasują do siebie
+PODIUM = .14
+MACHINE = (.45, .75)
+HUB = (-.52, -.18, .80)        # wielkie koło: na jego piaście burmistrz zawiesił medalion
+MISSING = (.06, -.18, .97)     # tu brakuje koła
+WHEELS = ((HUB, 28, 7), (MISSING, 24, 6), ((.53, -.18, .77), 20, 5), ((.68, -.18, 1.16), 16, 4))  # każde kolejne zazębia się z poprzednim
+BELL, SWING = (1.75, 1.45, 3.62), 8
+_turning = []                  # to, co rusza się w klatkach: bryła, środek, obrót na klatkę w stopniach
+_swinging = []                 # i to, co się buja: bryła, oś, wychylenie w stopniach
+
+
+def moving(where, make, *a):
+    """Zapamiętuje nowe bryły jako ruchome. where: lista i dwie liczby, które do niej idą razem z bryłą."""
+    before = set(bpy.data.objects)
+    make(*a)
+    out = [o for o in bpy.data.objects if o not in before]
+    where[0].extend((o, *where[1:]) for o in out)
+
+
+def in_mesh():
+    """Obroty kół, przy których zęby trafiają między zęby sąsiada."""
+    M = Vector((0, 1, 0)).to_track_quat("Z", "Y").to_matrix()
+    e1, e2 = M @ Vector((1, 0, 0)), M @ Vector((0, 1, 0))
+    turns = [0.0]
+    for (c0, n0, _), (c1, n1, _) in zip(WHEELS, WHEELS[1:]):
+        d = (Vector(c1) - Vector(c0)).normalized()
+        phi, p0, p1 = math.atan2(d @ e2, d @ e1), 2 * math.pi / n0, 2 * math.pi / n1
+        turns.append(phi + math.pi - p1 * (.5 - (phi - turns[-1]) / p0))
+    return [math.degrees(t) for t in turns]
+
+
 def works(gear=False):
-    """Mechanizm zegara wieżowego w żelaznej ramie, przodem na południe. Bez gear jedno łożysko jest puste."""
-    ir, br, st = metal((0.055, 0.052, 0.050), .66, .42), metal((0.36, 0.24, 0.075), .66, .36), metal((0.16, 0.155, 0.15), .6, .35)
-    for y in (-.36, .36):  # dwie ramy z łukami
-        for x in (-.95, .95):
-            beam((x, y, 0), (x, y, 1.45), .07, ir)
-        beam((-1.0, y, 1.45), (1.0, y, 1.45), .08, ir); beam((-.95, y, .42), (.95, y, .42), .06, ir)
-        sweep([(.92 * math.cos(math.pi * i / 16), y, 1.45 + .30 * math.sin(math.pi * i / 16)) for i in range(17)], .05, .05, ir, (0, 1, 0))
-    for x in (-.95, .95):
-        beam((x, -.36, 1.45), (x, .36, 1.45), .06, ir); beam((x, -.36, .10), (x, .36, .10), .06, ir)
-    for x, z, r, n, y, m in ((-.55, .95, .34, 34, -.20, br), (-.55, .95, .13, 14, .06, st), (.62, 1.02, .30, 30, -.05, br), (.62, 1.02, .11, 12, -.24, st), (.62, .62, .16, 18, -.24, br), (.05, 1.45 + .02, .15, 16, .20, br)):
-        cog((x, y, z), r, n, .045, m, (0, 1, 0), 5 if r > .2 else 0, 7 * n); rod((x, -.42, z), (x, .42, z), .020, st, 10)
-    for x, z in ((-.55, .95), (.62, 1.02), (.62, .62), (.04, .93)):
-        lathe((x, -.40, z), [(.055, 0), (.055, .03), (.03, .045)], br, 14, (0, -1, 0))
-    if gear:
-        cog((.04, -.16, .93), .285, 28, .050, br, (0, 1, 0), 6, 4); rod((.04, -.46, .93), (.04, .42, .93), .022, st, 10)
-    lathe((-.55, .16, .95), [(.09, 0), (.12, .01), (.12, .03), (.09, .03), (.09, .17), (.12, .17), (.12, .19), (.09, .20)], timber(OAK, "y"), 20, (0, 1, 0))  # bęben z liną
-    for i in range(6):
-        sweep([(-.55 + .097 * math.cos(2 * math.pi * k / 14), .20 + .022 * i, .95 + .097 * math.sin(2 * math.pi * k / 14)) for k in range(14)], .018, .018, flat((0.20, 0.15, 0.085), .95), (0, 1, 0), True)
-    rod((-.65, .26, .95), (-.65, .26, 3.9), .010, flat((0.20, 0.15, 0.085), .95), 6)
-    rod((.05, .20, 1.47), (.05, .20, 2.2), .022, st, 10)  # wał idzie do tarczy
-    beam((.62, -.52, 1.02), (.62, -.52, .18), .016, st); lathe((.62, -.545, .14), [(.13, 0), (.145, .02), (.13, .05), (.05, .06)], br, 24, (0, 1, 0))  # wahadło
+    """Mechanizm zegara wieżowego w żelaznej ramie, przodem na południe. Każda oś leży w łożyskach na pionowych szynach. Bez gear dwa łożyska pośrodku są puste i otwarte."""
+    ir, br, st = metal((0.060, 0.056, 0.053), .70, .42), metal((0.40, 0.265, 0.080), .70, .34), metal((0.17, 0.165, 0.16), .6, .35)
+    old = metal((0.30, 0.20, 0.070), .62, .40)
+    top, low = 1.52, .30
+    for y in (-.40, .40):  # dwie ramy
+        for x in (-1.0, 1.0):
+            beam((x, y, 0), (x, y, top), .085, ir); box((x, y, 0), (.20, .16, .05), ir)
+            lathe((x, y, top + .03), [(.055, 0), (.06, .03), (.03, .07), (.045, .11), (.0, .15)], br, 14)
+        beam((-1.08, y, top), (1.08, y, top), .09, ir); beam((-1.0, y, low), (1.0, y, low), .08, ir)
+        for s_ in (-1, 1):  # zastrzały w narożnikach
+            sweep([(s_ * (1.0 - .34 * math.sin(k * math.pi / 12)), y, top - .34 + .34 * (1 - math.cos(k * math.pi / 12))) for k in range(7)], .035, .035, ir, (0, 1, 0))
+        o = y - .055 if y < 0 else y + .055
+        for (x, _, z), n, _ in WHEELS[:3]:  # szyny z łożyskami
+            bx(x - .020, y - .022, low, x + .020, y + .022, top, ir)
+        x, _, z = WHEELS[3][0]
+        bx(x - .020, y - .022, z - .09, x + .020, y + .022, top, ir)
+        for i, ((x, _, z), n, _) in enumerate(WHEELS):
+            y0, y1 = sorted((y - .04, y + .04))
+            bx(x - .062, y0, z - .056, x + .062, y1, z - .022, br)
+            for s_ in (-1, 1):  # boki łożyska, między nimi leży czop
+                bx(x + s_ * .026, y0, z - .022, x + s_ * .062, y1, z + .024, br)
+            if i != 1 or gear:
+                bx(x - .062, y0, z + .024, x + .062, y1, z + .048, br)
+                for s_ in (-1, 1):
+                    lathe((x + s_ * .046, y, z + .048), [(.010, 0), (.010, .014)], st, 6, smooth=False)
+            else:  # otwarte łożysko: pokrywa odkręcona, zwisa na jednej śrubie
+                shifted(Matrix.Translation((x + .046, y - .045 if y < 0 else y + .045, z + .02)) @ Matrix.Rotation(math.radians(74), 4, "Y"), lambda: bx(-.02, -.012, -.012, .11, .012, .012, br))
+    for x in (-1.0, 1.0):
+        for z in (top, low):
+            beam((x, -.40, z), (x, .40, z), .07, ir)
+    turns, way = in_mesh(), 1
+    for i, ((c, n, spokes), turn) in enumerate(zip(WHEELS, turns)):
+        step, way = way * 180.0 / n, -way  # pół zęba na klatkę, sąsiedzi w przeciwne strony
+        if i == 1 and not gear:
+            continue
+        spin = (_turning, c, step)
+        moving(spin, cog, c, n * MODULE, n, .055, br if i in (1, 3) else old, (0, 1, 0), spokes, turn)
+        moving(spin, lambda: (rod((c[0], -.47, c[2]), (c[0], .47, c[2]), .021, st, 12), rod((c[0], -.24, c[2]), (c[0], -.12, c[2]), .040, st, 12)))
+        if i == 0:  # bęben z liną, na której wisi ciężar
+            moving(spin, lathe, (c[0], -.06, c[2]), [(.0, 0), (.17, 0), (.17, .025), (.115, .03), (.115, .27), (.17, .275), (.17, .30), (.0, .30)], timber(OAK, "y"), 24, (0, 1, 0))
+            for k in range(8):
+                moving(spin, lambda: sweep([(c[0] + .124 * math.cos(2 * math.pi * j / 18), -.015 + .024 * k, c[2] + .124 * math.sin(2 * math.pi * j / 18)) for j in range(18)], .022, .022, flat((0.20, 0.15, 0.085), .95), (0, 1, 0), True))
+        if i == 1:  # stożek, który obraca wał do tarczy
+            moving(spin, cog, (c[0], .16, c[2]), .11, 12, .05, old, (0, 1, 0), 0)
+    rope = flat((0.20, 0.15, 0.085), .95)
+    rod((HUB[0] - .124, .10, HUB[2]), (HUB[0] - .124, .10, 4.0), .011, rope, 6)
+    # wał do tarczy stoi na mosiężnym łożysku w poprzecznej belce, więc widać, na czym się trzyma
+    x = MISSING[0]
+    beam((x, -.40, top), (x, .40, top), .075, ir); lathe((x, .245, top - .05), [(.055, 0), (.055, .12), (.035, .14)], br, 16)
+    lathe((x, .245, MISSING[2] + .10), [(.0, 0), (.13, 0), (.13, .03), (.05, .06), (.03, .10)], old, 20)
+    rod((x, .245, MISSING[2] + .10), (x, .245, 2.18 - PODIUM), .022, st, 12)
+    # wahadło: wisi na ostatnim kole, przed ramą
+    x, _, z = WHEELS[3][0]
+    def pendulum():
+        beam((x, -.50, z + .02), (x, -.50, .24), .020, st, .012); lathe((x, -.515, .20), [(.0, -.03), (.10, -.025), (.14, 0), (.10, .025), (.0, .03)], br, 28, (0, 1, 0)); lathe((x, -.52, z), [(.035, 0), (.035, .05)], br, 14, (0, 1, 0))
+    moving((_swinging, (x, -.50, z), 7.0), pendulum)
+
+
+def runs(k):
+    """Ustawia ruchome części mechanizmu i dzwon w k-tej klatce. Po ośmiu koła wyglądają znów tak samo, bo mają po cztery zęby na szprychę."""
+    if not any("rest_at" in o for o, *_ in _turning + _swinging):
+        kit.anchor([o for o, *_ in _turning + _swinging])
+        for o, *_ in _turning + _swinging:
+            o["rest_at"] = [v for row in o.matrix_world for v in row]
+    swing = math.sin(2 * math.pi * k / SWING)
+    for objects, turning in ((_turning, True), (_swinging, False)):
+        for o, c, a in objects:
+            q = o["rest_at"]
+            home, at = Matrix([q[i * 4:i * 4 + 4] for i in range(4)]), Matrix.Translation(c)
+            o.matrix_world = at @ Matrix.Rotation(math.radians(a * (k if turning else swing)), 4, "Y") @ at.inverted() @ home
+    bpy.context.view_layer.update()
 
 
 def wieza():
-    """Wieża ratusza (7): komora zegara. Tarczę widać od środka, a w mechanizmie brakuje jednego koła."""
+    """Wieża ratusza (7): komora zegara. Tarczę widać od środka, w mechanizmie brakuje jednego koła, a pod tarczą stoi biurko zegarmistrza."""
+    _turning.clear(); _swinging.clear()
     x0, x1, y0, y1, h = -2.9, 2.9, -2.7, 2.7, 4.3
     brick = kit.brick((0.120, 0.062, 0.045), (0.085, 0.046, 0.036), (0.13, 0.12, 0.105), .9)
-    s = Shell(x0, x1, y0, y1, h, brick, planks((0.105, 0.072, 0.045), .22, "y", .7), None, (0.070, 0.046, 0.028), (-1.45, 0, 1.45))
+    s = Shell(x0, x1, y0, y1, h, brick, None, None, (0.070, 0.046, 0.028), (-1.45, 0, 1.45))
+    hole, wood = (.80, y0, 2.20, -1.58), planks((0.105, 0.072, 0.045), .22, "y", .7)  # otwór w podłodze na schody w dół
+    bx(x0 - .25, y0 - .25, -.1, hole[0], y1 + .25, 0, wood); bx(hole[0], hole[3], -.1, x1 + .25, y1 + .25, 0, wood); bx(hole[2], y0 - .25, -.1, x1 + .25, hole[3], 0, wood)
     # tarcza na zachodniej ścianie, podświetlona księżycem; z tej strony wszystko jest odwrócone
     z, r = 2.18, 1.28
     lathe(s.W.p(0, .0, z), [(r + .16, 0), (r + .16, .07), (r + .02, .10), (r, .05), (r, .0)], kit.stone((0.20, 0.19, 0.175), .5, False), 48, (1, 0, 0))
@@ -291,40 +376,57 @@ def wieza():
         for a, L, w in ((minutes / 60 * 2 * math.pi, r - .16, .055), (minutes / 720 * 2 * math.pi, r - .52, .085)):
             beam(at(a + math.pi, .16, .06), at(a, L, .06), .02, ink, w)
         lathe(s.W.p(0, .03, z), [(.09, 0), (.09, .06), (.05, .08)], ink, 18, (1, 0, 0))
-    tagged(0, hands, 187, whole=True); tagged(1, hands, 720 - 1, whole=True)
+    tagged(0, hands, 187, whole=True); tagged(1, hands, 720, whole=True)
     lamp((x0 + .75, 0, z), COLD, 62, .8); lamp((x0 + .55, 0, .8), COLD, 9, .4)
-    st = metal((0.16, 0.155, 0.15), .6, .35)
-    rod((x0 + .03, 0, z), (-.55, 0, z), .024, st, 10); cog((-.55, 0, z), .16, 16, .05, metal((0.36, 0.24, 0.075), .66, .36), (1, 0, 0), 0)
-    # mechanizm na podeście
-    pos = (.45, .75)
-    bx(pos[0] - 1.25, pos[1] - .62, 0, pos[0] + 1.25, pos[1] + .62, .14, planks((0.085, 0.055, 0.032), .18, "x", .6))
-    tagged(0, placed, *pos, 0, lambda: shifted(Matrix.Translation((0, 0, .14)), works, False), whole=True); tagged(1, placed, *pos, 0, lambda: shifted(Matrix.Translation((0, 0, .14)), works, True), whole=True)
-    block(pos[0] - 1.22, pos[1] - .60, pos[0] + 1.22, pos[1] + .60)
-    beam((-.55, .0, z), (.50, .95, z), .03, st)
-    # przegródka, z której wypada medalion: w podeście otwiera się klapka
-    def tray(opened):
-        q = metal((0.13, 0.10, 0.05), .7, .4)
-        bx(.24, .105, .02, .74, .125, .125, q if not opened else flat((0.004, 0.004, 0.004), .95))
-        if opened:
-            bx(.24, -.06, .004, .74, .11, .018, q)
-    tagged(0, tray, False, whole=True); tagged(1, tray, True, whole=True); tagged(2, tray, True, whole=True)
-    only(1, "wieza_medal", medal, (.50, -.10, .055), 12)
+    # mechanizm na podeście, a od niego wał do tarczy: pionowo w górę i ukośnie do środka wskazówek
+    pos, st, br = MACHINE, metal((0.17, 0.165, 0.16), .6, .35), metal((0.40, 0.265, 0.080), .70, .34)
+    bx(pos[0] - 1.28, pos[1] - .66, 0, pos[0] + 1.28, pos[1] + .62, PODIUM, planks((0.085, 0.055, 0.032), .18, "x", .6))
+    bx(pos[0] - 1.31, pos[1] - .69, 0, pos[0] + 1.31, pos[1] - .66, PODIUM + .015, timber(DARK, "x"))
+    M = Matrix.Translation((*pos, PODIUM))
+    tagged(0, shifted, M, works, False, whole=True)
+    _turning.clear(); _swinging.clear()  # w klatkach rusza się tylko ten, który ma wszystkie koła
+    tagged(1, shifted, M, works, True, whole=True)
+    for q in (_turning, _swinging):
+        q[:] = [(o, tuple(M @ Vector(c)), a) for o, c, a in q]
+    block(pos[0] - 1.28, pos[1] - .66, pos[0] + 1.28, pos[1] + .62)
+    a, b = Vector((x0 + .05, 0, z)), Vector((pos[0] + MISSING[0], pos[1] + .245, z))
+    d = (a - b).normalized()
+    rod(b, a, .022, st, 12); cog(b + d * .10, .11, 12, .05, br, tuple(d), 0); lathe(b - Vector((0, 0, .12)), [(.0, 0), (.12, 0), (.12, .03), (.05, .06), (.03, .10)], br, 20)
+    m = b.lerp(a, .5)
+    rod(m, (m.x, m.y, h), .010, IRON(), 6); lathe(m - d * .05, [(.045, 0), (.045, .10)], br, 14, d)
     # dzwon na belce
-    br = metal((0.24, 0.165, 0.06), .55, .42)
+    bronze = metal((0.24, 0.165, 0.06), .55, .42)
     beam((1.75, y0, 3.72), (1.75, y1, 3.72), .20, timber((0.095, 0.056, 0.031), "y"))
-    lathe((1.75, 1.45, 2.98), [(.44, 0), (.42, .03), (.34, .16), (.27, .36), (.24, .50), (.15, .58), (.06, .60)], br, 32); lathe((1.75, 1.45, 2.985), [(.40, 0), (.30, .16), (.01, .3)], flat((0.02, 0.018, 0.015)), 32); rod((1.75, 1.45, 3.5), (1.75, 1.45, 2.95), .018, IRON()); lathe((1.75, 1.45, 2.86), [(.02, 0), (.065, .05), (.03, .12)], IRON(), 12)
-    # schody w dół w południowo-wschodnim rogu
-    hole = (1.55, y0, x1, -1.55)
-    bx(hole[0], hole[1], .003, hole[2], hole[3], .006, flat((0.004, 0.004, 0.004), .95))
-    for i in range(3):
-        bx(hole[0] + .06 + i * .22, hole[1] + .05, .007, hole[0] + .24 + i * .22, hole[3] - .05, .012, kit.stone((0.10 - .028 * i, 0.092 - .026 * i, 0.082 - .023 * i), .5, False))
-    for x, y in ((hole[0], hole[3]), (hole[2] - .06, hole[3])):
-        beam((x, y, 0), (x, y, 1.0), .08, timber(DARK, "z"))
-    beam((hole[0], hole[3], .96), (hole[2], hole[3], .96), .055, timber(DARK, "x"), .07)
-    for i in range(6):
-        beam((hole[0] + .2 + i * .2, hole[3], 0), (hole[0] + .2 + i * .2, hole[3], .95), .03, timber(OAK, "z"))
-    block(hole[0] + .45, hole[1], hole[2] + 1, hole[3] + .06); block(hole[0], hole[3] - .05, hole[2] + 1, hole[3] + .06)
-    # warsztat zegarmistrza, części, ciężary i gniazdo
+    def bell():
+        lathe((1.75, 1.45, 2.98), [(.44, 0), (.42, .03), (.34, .16), (.27, .36), (.24, .50), (.15, .58), (.06, .60)], bronze, 32); lathe((1.75, 1.45, 2.985), [(.40, 0), (.30, .16), (.01, .3)], flat((0.02, 0.018, 0.015)), 32); rod((1.75, 1.45, 3.62), (1.75, 1.45, 3.5), .05, IRON())
+    def clapper():
+        rod((1.75, 1.45, 3.5), (1.75, 1.45, 2.95), .018, IRON()); lathe((1.75, 1.45, 2.86), [(.02, 0), (.065, .05), (.03, .12)], IRON(), 12)
+    moving((_swinging, BELL, 15.0), bell); moving((_swinging, BELL, 6.0), clapper)
+    # schody w dół przy południowej ścianie: prawdziwy otwór, a z dołu bije światło z sali. Schodzi się od wschodu, przodem do kamery, więc widać stopnie
+    pit, step = kit.stone((0.150, 0.138, 0.122), .6, False), kit.stone((0.215, 0.198, 0.175), .5, False)
+    far = hole[0] - 1.6
+    bx(far, hole[3], -3.2, hole[2] + .2, hole[3] + .2, -.1, pit); bx(far, y0 - .2, -3.2, hole[2] + .2, y0, -.1, pit); bx(hole[2], y0, -3.2, hole[2] + .2, hole[3], -.1, pit); bx(far - .2, y0, -3.2, far, hole[3], -.1, pit)
+    for i in range(11):
+        x = hole[2] - .28 * i
+        bx(x - .28, y0, -3.2, x, hole[3], -.19 * (i + 1), step); bx(x - .28, y0, -.19 * (i + 1) - .035, x - .235, hole[3], -.19 * (i + 1) + .004, timber(OAK, "y"))
+    lamp((hole[0] + .10, (y0 + hole[3]) / 2, -.50), LAMP, 46, .12, export=False)
+    dk = timber(DARK, "z")
+    bx(hole[0] - .10, y0, -.10, hole[0], hole[3] + .08, .03, timber(DARK, "y")); bx(hole[0] - .10, hole[3], -.10, hole[2] + .04, hole[3] + .08, .03, timber(DARK, "x")); bx(hole[2], y0, -.10, hole[2] + .10, hole[3] + .08, .012, timber(OAK, "y"))
+    for x, y in ((hole[0] - .05, hole[3] + .04), (hole[2], hole[3] + .04), (hole[0] - .05, y0 + .06)):
+        beam((x, y, 0), (x, y, .98), .08, dk)
+        lathe((x, y, .98), [(.05, 0), (.055, .02), (.02, .05), (.04, .08), (.0, .12)], timber(OAK, "z"), 12)
+    for q in (.50, .90):  # cienkie poręcze, przez które widać schody
+        rod((hole[0] - .05, hole[3] + .04, q), (hole[2], hole[3] + .04, q), .014, IRON(), 8); rod((hole[0] - .05, y0, q), (hole[0] - .05, hole[3] + .04, q), .014, IRON(), 8)
+    lathe((x1 - .02, -2.1, 1.70), [(.05, 0), (.05, .02), (.02, .05)], IRON(), 10, (-1, 0, 0)); beam((x1, -2.1, 1.74), (x1 - .24, -2.1, 1.74), .022, IRON())
+    lathe((x1 - .24, -2.1, 1.44), [(.05, 0), (.055, .02), (.05, .20), (.02, .27)], glow((1.0, 0.62, 0.26), 8.0), 10).visible_shadow = False
+    lathe((x1 - .24, -2.1, 1.66), [(.10, 0), (.03, .07)], IRON(), 10); lamp((x1 - .34, -2.1, 1.50), LAMP, 26, .08)
+    block(hole[0] - .12, y0, hole[2] - .06, hole[3] + .10)
+    # biurko pod tarczą: tu ktoś zostawił klucz sztygara i naboje, więc blat jest w tym miejscu pusty
+    placed(x0 + .36, -.98, 90, table_set, 1.35, .64, .78); block(x0, -1.68, x0 + .70, -.28)
+    oil_lamp(x0 + .22, -1.50, .78, 24); rooms.chair(-1.93, -.92, -100); block(-2.15, -1.15, -1.70, -.68)
+    box((x0 + .20, -.98, .78), (.24, .34, .035), flat((0.10, 0.030, 0.022), .7), 4); box((x0 + .20, -.98, .815), (.22, .31, .012), flat((0.46, 0.42, 0.31), .9, .1, .3), 4)
+    paper(x0 + .47, -1.06, .782, 20); paper(x0 + .20, -.50, .782, 78)
+    # warsztat zegarmistrza, części, ciężary
     placed(1.55, y1, 0, table_set, 1.6, .62, .82); block(.72, y1 - .68, 2.42, y1)
     placed(1.55, y1, 0, lambda: shelf(1.5, 1.45, .24, timber(OAK, "x")))
     bs = metal((0.36, 0.24, 0.075), .66, .36)
@@ -336,7 +438,7 @@ def wieza():
     for x, y, k in ((-2.35, 2.2, 1.0), (-1.95, 2.38, .8), (-2.45, 1.75, .7)):  # ciężary zegara
         lathe((x, y, 0), [(.15, 0), (.15, .55 * k), (.04, .58 * k), (.03, .66 * k)], metal((0.06, 0.06, 0.062), .75, .5), 20)
     block(x0, 1.55, -1.72, y1)
-    kit.coil(-2.3, -2.15, 0, .30, 4); kit.crate(-1.62, -2.28, 0, .56, 14); block(x0, y0, -1.25, -1.85)
+    kit.coil(-2.3, -2.25, 0, .30, 4); kit.crate(-1.62, -2.32, 0, .56, 14); block(x0, y0, -1.25, -1.90)
     for i in range(6):
         a = i * 1.05
         sweep([(-.15 + .22 * math.cos(a + k * .5), -2.35 + .16 * math.sin(a + k * .5), .03 + .02 * (i % 3)) for k in range(5)], .012, .012, flat((0.15, 0.11, 0.06), .95))
@@ -345,17 +447,19 @@ def wieza():
         s.S.box(-.80, -.53 - .02 * (i % 3), .006, .008, 1.71 - i * .055, 1.716 - i * .055, flat((0.08, 0.06, 0.05)))
     rr = random.Random(9)
     for i in range(14):
-        heap((rr.uniform(-2.5, .9), rr.uniform(-2.3, -.2), 0), rr.uniform(.02, .06), .012, flat((0.30, 0.29, 0.26), .95), i)
+        heap((rr.uniform(-2.0, .6), rr.uniform(-2.3, -.2), 0), rr.uniform(.02, .06), .012, flat((0.30, 0.29, 0.26), .95), i)
     for i in range(5):
-        paper(-1.5 + i * .55, -1.0 - .4 * math.sin(i * 2), .006 + .001 * i, 47 * i)
-    hanging_lamp(-.35, -2.05, 2.55, h, 30)
-    A, B = ((2.55, -1.20, 3.05), (-1.10, .55, 1.05), 66), ((-2.35, -2.25, 2.85), (.95, .70, .80), 62)
-    return dict(offset=(120, -290, 0), map=(728, 645), ambient=(0.022, 0.024, 0.028), fire=False, solid=list(houses.SOLID), start=(1.25, -2.05), cameras={
+        paper(-1.5 + i * .5, -1.35 - .4 * math.sin(i * 2), .006 + .001 * i, 47 * i)
+    hanging_lamp(-.35, -1.55, 2.75, h, 36)
+    A, B = ((2.55, -1.20, 3.05), (-1.25, .30, .95), 68), ((-2.45, -2.15, 2.95), (1.15, -.55, .45), 68)
+    near = dict(pos=(-.30, -1.62, 1.55), at=(.36, .55, .98), fov=52, zone=[], hold=[], fill=[((.2, -1.1, 1.9), LAMP, 16)])
+    low = dict(pos=(-1.25, -2.45, 1.35), at=(-.15, -.10, .45), fov=50, zone=[], hold=[], stan=1, fill=[((-.6, -1.2, 1.7), LAMP, 16)])
+    top = dict(pos=(-.35, -1.35, 2.35), at=(1.62, 1.45, 3.18), fov=46, zone=[], hold=[], stan=1, fill=[((.6, .3, 2.6), LAMP, 22)])
+    return dict(offset=(120, -290, 0), map=(728, 645), ambient=(0.022, 0.024, 0.028), fire=False, solid=list(houses.SOLID), start=(2.45, -1.12), cameras={
         "wieza_tarcza": cam(*A, (x0, y0, .15, y1)), "wieza_warsztat": cam(*B, (.15, y0, x1, y1)),
         "wieza_tarcza_po": dict(cam(*A), stan=1), "wieza_warsztat_po": dict(cam(*B), stan=1),
-        "wieza_mechanizm": dict(pos=(.10, -1.70, 1.72), at=(.50, .35, 1.02), fov=46, zone=[], hold=[]),
-        "wieza_mechanizm_po": dict(pos=(.10, -1.70, 1.72), at=(.50, .35, 1.02), fov=46, zone=[], hold=[], stan=1),
-        "wieza_medal": dict(pos=(.10, -.95, .80), at=(.50, .02, .08), fov=36, zone=[], hold=[], stan=1, fill=[((-.25, -.75, .95), LAMP, 9)])})
+        "wieza_mechanizm": near, "wieza_mechanizm_po": dict(near, stan=1, klatki=(SWING, runs)),
+        "wieza_dzwon": dict(top, klatki=(SWING, runs)), "wieza_medal": low})
 
 
 # -------------------------------------------------------------------- 16 ---
@@ -437,10 +541,60 @@ def sztygar():
 
 
 # -------------------------------------------------------------------- 14 ---
-def meat_lump(x, y, z, k=1.0, seed=0):
-    """Połeć mięsa, który mieści się w piecu."""
+@material
+def joint(g, burnt=False):
+    """Udziec: czerwone mięso z czapą tłuszczu. burnt: zwęglona skorupa, a w pęknięciach żar."""
+    pos = g.pos()
+    fib, lump = g.noise(g.scaled(pos, (26, 26, 7)), 1.0, 5.0, .6), g.noise(pos, 9.0, 6.0, .65)
+    if burnt:
+        cracks = g.step(g.math("ABSOLUTE", g.math("SUBTRACT", g.noise(pos, 13.0, 4.0, .55), .5)), .022, .005)
+        hot = g.math("MULTIPLY", cracks, g.step(lump, .36, .58))
+        col = g.mix(g.step(lump, .35, .65), (0.020, 0.009, 0.005), (0.13, 0.036, 0.013))
+        g.out(col, .30, g.bump(g.math("ADD", fib, lump), 1.0, .03), emit=(1.0, 0.24, 0.03), estr=g.math("MULTIPLY", hot, 2.2))
+        return
+    red = g.mix(g.step(fib, .34, .66), (0.105, 0.007, 0.007), (0.30, 0.026, 0.020))
+    red = g.mix(g.step(g.math("ABSOLUTE", g.math("SUBTRACT", lump, .47)), .030, .010), red, (0.40, 0.25, 0.18))
+    up = g.n("SeparateXYZ", {0: g.n("NewGeometry").outputs["Normal"]}).outputs[2]
+    cap = g.step(g.math("ADD", up, g.math("MULTIPLY", lump, .7)), .78, .92)
+    g.out(g.mix(cap, red, (0.46, 0.34, 0.22)), .26, g.bump(g.math("ADD", fib, lump), .8, .02))
+
+
+def meat_lump(x, y, z, k=1.0, seed=0, burnt=False, hung=False):
+    """Udziec z kością, który mieści się w piecu. Leży kością w prawo albo wisi nią do góry."""
     rr = random.Random(seed)
-    houses.growth([(x + rr.uniform(-.10, .10) * k, y + rr.uniform(-.05, .05) * k, z + (.08 + rr.uniform(-.06, .08)) * k, rr.uniform(.085, .125) * k) for _ in range(7)], .022, .5)
+    along = [(-.10, 0, .118), (-.03, .008, .125), (.045, .004, .100), (.105, -.006, .070), (.150, -.010, .048)]
+    turn = Matrix.Translation((x, y, z + .10 * k)) @ (Matrix.Rotation(math.radians(-90), 4, "Y") if hung else Matrix.Rotation(math.radians(rr.uniform(-14, 14)), 4, "Z")) @ Matrix.Scale(k, 4)
+    at = lambda *q: tuple(turn @ Vector(q))
+    houses.growth([(*at(a, rr.uniform(-.012, .012), b), q * k) for a, b, q in along], .016, .5, joint(burnt))
+    bone = flat((0.10, 0.055, 0.030) if burnt else (0.55, 0.48, 0.36), .5, .2, .3)
+    rod(at(.13, 0, -.010), at(.235, 0, -.014), .020 * k, bone, 10)
+    for s_ in (-1, 1):
+        heap(at(.238, s_ * .016, -.014), .026 * k, .022 * k, bone, 2); lathe(at(.232, s_ * .016, -.014), [(.0, 0), (.022 * k, .006), (.024 * k, .016), (.0, .030)], bone, 10, turn.to_3x3() @ Vector((1, 0, 0)))
+
+
+def flames(x, y, z, w, h, seed):
+    """Karta z obrazkiem ognia, przodem na południe, świeci sama z siebie."""
+    name = "ogien_%d" % seed
+    m = bpy.data.materials.get(name)
+    if m is None:
+        path = flame.picture("/tmp/%s_%d.png" % (name, rooms.os.getpid()), seed, .13 * seed)
+        m = bpy.data.materials.new(name)
+        if m.node_tree is None:
+            m.use_nodes = True
+        t = m.node_tree
+        t.nodes.clear()
+        im, em, tr, mix, out = (t.nodes.new("ShaderNode" + k) for k in ("TexImage", "Emission", "BsdfTransparent", "MixShader", "OutputMaterial"))
+        im.image = bpy.data.images.load(path)
+        im.extension = "CLIP"
+        em.inputs[1].default_value = 3.4
+        for a, b in ((im.outputs[0], em.inputs[0]), (im.outputs[1], mix.inputs[0]), (tr.outputs[0], mix.inputs[1]), (em.outputs[0], mix.inputs[2]), (mix.outputs[0], out.inputs[0])):
+            t.links.new(a, b)
+    q = mesh([(x - w / 2, y, z), (x + w / 2, y, z), (x + w / 2, y, z + h), (x - w / 2, y, z + h)], [(0, 1, 2, 3)], m, "plomien")
+    uv = q.data.uv_layers.new()
+    for i, c in enumerate(((0, 0), (1, 0), (1, 1), (0, 1))):
+        uv.data[i].uv = c
+    q.lightgroup, q.visible_shadow = "flicker", False
+    return q
 
 
 def furnace_row(pitch=.94):
@@ -451,12 +605,12 @@ def furnace_row(pitch=.94):
 FURNACE = furnace_row()
 
 
-def furnaces(fire=(), meat=(), pitch=.94):
-    """Dwanaście pieców w dwóch rzędach, przodem na południe, środek w (0, 0). Tam, gdzie leży mięso, drzwiczki są otwarte na bok."""
+def furnaces(fire=(), meat=(), pitch=.94, cards=True):
+    """Dwanaście pieców w dwóch rzędach, przodem na południe, środek w (0, 0). Tam, gdzie leży mięso, drzwiczki są otwarte na bok. cards: czy stoją w nich płomienie, bo w zagadce rysuje je gra."""
     at, end = furnace_row(pitch), 2.5 * pitch + .67
     br, ir = kit.brick((0.150, 0.066, 0.046), (0.10, 0.046, 0.034), (0.10, 0.09, 0.08), .75), metal((0.050, 0.048, 0.048), .72, .46)
     num, black = flat((0.62, 0.50, 0.26), .7, .1, .2), flat((0.010, 0.008, 0.007), .95)
-    w = .29
+    w, soot = .29, kit.brick((0.070, 0.036, 0.026), (0.040, 0.023, 0.018), (0.030, 0.026, 0.023), .55)
     xs = sorted({x for x, _ in at})
     zs = sorted({z for _, z in at})
     for z0, z1 in ((0, zs[0] - w), (zs[0] + w, zs[1] - w), (zs[1] + w, 2.72)):
@@ -475,19 +629,21 @@ def furnaces(fire=(), meat=(), pitch=.94):
         for k in range(6):  # ruszt
             rod((x - w, .06 + k * .07, z - w + .05), (x + w, .06 + k * .07, z - w + .05), .010, ir, 6)
         rr = random.Random(n)
-        for k in range(7):
-            q = heap((x + rr.uniform(-.2, .2), .10 + rr.uniform(0, .3), z - w + .055), rr.uniform(.05, .08), .05, glow((1.0, 0.26, 0.04), 9.0) if lit else flat((0.030, 0.026, 0.024), .95, .8, .6), 10 * n + k)
-            if lit:
-                q.lightgroup, q.visible_shadow = "flicker", False
-        if lit:
-            for k, (a, t, m) in enumerate(((-.16, .24, .8), (-.05, .36, 1.1), (.07, .30, 1.0), (.17, .22, .8))):
-                q = sweep([(x + a + .04 * math.sin(k) * t_ * t_, .20, z - w + .07 + t * t_) for t_ in (0, .25, .5, .75, 1)], .09 * m, .05, glow((1.0, 0.32, 0.05), 5.0), (0, 1, 0), cut=.45)
-                for j, v in enumerate(q.data.vertices):
-                    mid = x + a + .04 * math.sin(k) * ((j // 8) / 4) ** 2
-                    v.co.x = mid + (v.co.x - mid) * (.75, 1.1, .8, .42, .04)[j // 8]
+        for s_ in (-1, 1):  # osmalona cegła w środku
+            bx(x + s_ * (w - .025), .02, z - w, x + s_ * w, .50, z + w, soot)
+        bx(x - w, .02, z - w, x + w, .50, z - w + .025, soot); bx(x - w, .02, z + w - .025, x + w, .50, z + w, soot); bx(x - w, .47, z - w, x + w, .50, z + w, soot)
+        for k in range(16 if n in meat else 7):
+            hot = lit or n in meat and k % 4 == 0  # pod mięsem coś się jeszcze żarzy
+            q = heap((x + rr.uniform(-.21, .21), .08 + rr.uniform(0, .34), z - w + .050), rr.uniform(.035, .065), .045, glow((1.0, 0.22, 0.03), (3.2 if lit else .7) * rr.uniform(.6, 1.3)) if hot and k % 3 else flat((0.030, 0.026, 0.024), .95, .8, .6), 10 * n + k)
+            if lit and k % 3:
                 q.lightgroup, q.visible_shadow = "flicker", False
         if n in meat:
-            meat_lump(x, .18, z - w + .08, 1.15, n)
+            meat_lump(x - .02, .17, z - w + .085, 1.12, n, lit)
+            lamp((x, .05, z + .16), FIRE, 5.0 if lit else 1.0, .10, lit, export=False)
+            if lit:
+                lamp((x - .10, .30, z - .16), FIRE, 3.0, .10, True, export=False)
+        if lit and cards:
+            flames(x, .36, z - w + .04, .54, .54, n % 4); flames(x + .03, .045, z - w + .03, .50, .34, n % 4 + 4)
         if n in meat:  # drzwiczki odchylone na zawiasie z lewej
             shifted(Matrix.Translation((x - w - .02, -.045, 0)) @ Matrix.Rotation(math.radians(-112), 4, "Z"), furnace_door, .02, z, w, ir)
         else:
@@ -495,7 +651,13 @@ def furnaces(fire=(), meat=(), pitch=.94):
 
 
 def furnace_door(o, z, w, ir):
-    bx(o, -.03, z - w, o + 2 * w, 0, z + w, ir)
+    bx(o, -.032, z - w, o + 2 * w, 0, z + w, ir)
+    for a, b, c, d in ((o + .02, o + 2 * w - .02, z - w + .02, z - w + .06), (o + .02, o + 2 * w - .02, z + w - .06, z + w - .02), (o + .02, o + .06, z - w + .02, z + w - .02), (o + 2 * w - .06, o + 2 * w - .02, z - w + .02, z + w - .02)):
+        bx(a, -.042, c, b, -.030, d, ir)  # rama z nitami, a od środka osmalona płyta
+    for a in (o + .04, o + w, o + 2 * w - .04):
+        for q in (z - w + .04, z + w - .04):
+            lathe((a, -.040, q), [(.013, 0), (.011, .007), (.0, .010)], metal((0.20, 0.19, 0.18), .6, .4), 8, (0, -1, 0))
+    bx(o + .05, 0, z - w + .05, o + 2 * w - .05, .022, z + w - .05, flat((0.028, 0.022, 0.018), .95, .6, .5))
     for k in range(4):
         bx(o + .09, -.036, z - .17 + k * .09, o + 2 * w - .15, -.028, z - .145 + k * .09, flat((0.006, 0.005, 0.005), .95))
     rod((o + 2 * w - .06, -.06, z - .09), (o + 2 * w - .06, -.06, z + .09), .013, metal((0.22, 0.21, 0.20), .6, .35), 8)
@@ -520,7 +682,7 @@ def hook_meat(n=3, full=True):
         x = (i - (n - 1) / 2) * .45
         rod((x, 0, 2.05), (x, 0, 1.90), .008, ir, 6); sweep([(x, 0, 1.90), (x + .035, 0, 1.86), (x + .02, 0, 1.81), (x - .02, 0, 1.83)], .012, .012, ir, (0, 1, 0))
         if full:
-            meat_lump(x, 0, 1.52, 1.05, 40 + i)
+            meat_lump(x, 0, 1.50, 1.0, 40 + i, hung=True)
 
 
 def kopalnia14():
@@ -533,7 +695,7 @@ def kopalnia14():
     N1, S1 = (-7.9, 1.38, -5.1, 6.0), (-3.0, -6.2, -.2, -1.38)   # odnogi: z notatnikiem i ze składem
     C = (2.6, -3.5, 9.6, 3.5)                                    # komora z piecami
     bx(X0 - .3, -1.4, -.1, X1 + .3, 1.4, 0, mud); bx(N1[0] - .3, 1.1, -.1, N1[2] + .3, N1[3] + .3, -.001, mud); bx(S1[0] - .3, S1[1] - .3, -.1, S1[2] + .3, -1.1, -.001, mud)
-    bx(C[0] - .3, C[1] - .3, -.1, C[2] + 1.6, C[3] + .9, -.002, kit.slabs((0.105, 0.092, 0.080), .9, .6))
+    bx(C[0] - .3, C[1] - .3, -.1, C[2] + t, C[3] + .9, -.002, kit.slabs((0.105, 0.092, 0.080), .9, .6))
     wall(X0, 1.10, X1, 1.38, h, st, [(-7.0, -5.9, 2.02)]); wall(X0, -1.38, X1, -1.10, h, st, [(-2.2, -1.1, 2.02)])
     wall(X0 - t, -1.4, X0, 1.4, h, st)
     for q in ((N1[0] - t, N1[1], N1[0], N1[3] + t), (N1[2], N1[1], N1[2] + t, N1[3] + t), (N1[0], N1[3], N1[2], N1[3] + t)):
@@ -546,6 +708,7 @@ def kopalnia14():
     gate = (-2.05, -.85)
     wall(C[2], C[1], C[2] + t, C[3], H, st, [(*gate, 2.05)]); block(C[2] + .05, gate[0], C[2] + 1, gate[1])
     bx(X0, -1.3, h, X1 + .1, 1.3, h + .2, vault); bx(N1[0], N1[1], h, N1[2], N1[3], h + .2, vault); bx(S1[0], S1[1], h, S1[2], S1[3], h + .2, vault); bx(C[0], C[1], H, C[2] + .3, C[3] + .3, H + .2, vault)
+    bx(X0 - .3, -5, -.2, -7.5, -1.385, 3, flat((0.004, 0.004, 0.004), .95))  # kamera za drzwiami nie może zajrzeć za mur
     # stemple i stropnice
     old = lambda ax: timber((0.115, 0.074, 0.044), ax)
     for x in (-9.4, -8.05, -4.6, -3.3, -.15, 1.35):
@@ -623,15 +786,85 @@ def kopalnia14():
             rod((C[2] + .12, y, z), (C[2] + .12, y, z + 2.05), .018, ir)
         for a in (.10, .75, 1.40, 1.98):
             bx(C[2] + .095, gate[0], z + a, C[2] + .145, gate[1], z + a + .045, ir)
-    tagged(0, grate, 0, whole=True); tagged(1, grate, 1.86, whole=True); tagged(2, grate, 1.86, whole=True)
+    tagged(0, grate, 0, whole=True); tagged(2, grate, 1.86, whole=True)
+    rising, falling = [], {}
+    moving((rising, 0, 0), tagged, 1, grate, 1.86)
+    for o, *_ in rising:
+        o["stan"] = 1
     doorway(gate[0], gate[1], C[2] + .1, .16, 2.05, "y")
-    q = (C[2] + t, gate[0] - .25, C[2] + 1.5, gate[1] + .25)  # szyb za kratą, z góry sypie się sól i światło
-    bx(q[2], q[1], 0, q[2] + .3, q[3], 5, st); bx(q[0], q[1] - .3, 0, q[2], q[1], 5, st); bx(q[0], q[3], 0, q[2], q[3] + .3, 5, st)
-    heap((q[0] + .75, -1.45, 0), .72, .46, salt_, 8); lamp((q[0] + .6, -1.45, 3.4), COLD, 70, .2)
+    # szyb za kratą: winda na łańcuchu, a na niej sól i koło. Gdy koło zniknie, łańcuch pęka i winda spada
+    q = (C[2] + t, gate[0] - .25, C[2] + 1.5, gate[1] + .25)
+    bx(q[2], q[1], -9, q[2] + .3, q[3], 5, st); bx(q[0], q[1] - .3, -9, q[2], q[1], 5, st); bx(q[0], q[3], -9, q[2], q[3] + .3, 5, st); bx(q[0] - .1, q[1], -9, q[0], q[3], -.1, st)
+    lamp((q[0] + .6, -1.45, 3.4), COLD, 70, .2)
+    mx, my = (q[0] + q[2]) / 2, (q[1] + q[3]) / 2
+    for y in (q[1] + .05, q[3] - .05):  # prowadnice windy
+        bx(mx - .05, y - .03, -9, mx + .05, y + .03, 5, ir)
+    link = lambda c, k: sweep([(c[0] + (.022 * math.cos(a_) if k % 2 else 0), c[1] + (0 if k % 2 else .022 * math.cos(a_)), c[2] + .042 * math.sin(a_)) for a_ in (j * math.pi / 5 for j in range(10))], .012, .012, IRON(), (0, 1, 0) if k % 2 else (1, 0, 0), True)
+    ring = 1.55
+    def lift():
+        bx(q[0] + .05, q[1] + .10, -.09, q[2] - .06, q[3] - .10, -.03, planks((0.095, 0.062, 0.038), .16, "y", .7))
+        for a, b in ((q[0] + .05, q[2] - .06),):
+            for y in (q[1] + .10, q[3] - .10):
+                bx(a, y - .03, -.10, b, y + .03, .05, ir)
+        for x in (q[0] + .07, q[2] - .08):
+            for y in (q[1] + .12, q[3] - .12):
+                rod((x, y, 0), (mx, my, ring - .04), .012, ir, 6)
+        lathe((mx, my, ring - .06), [(.03, 0), (.05, .03), (.03, .07)], ir, 12)
+        heap((mx + .02, my, -.03), .56, .46, salt_, 8, 1.15)
+        for i in range(2):
+            link((mx, my, ring + .06 + .066 * i), i)
+    def upper():
+        for i in range(2, 50):
+            link((mx, my, ring + .06 + .066 * i), i)
     def wheel():
-        cog((C[2] + .62, -1.43, .52), .235, 28, .045, metal((0.42, 0.28, 0.085), .7, .34), (-.80, .15, .55), 6)
-    for k in (0, 1):
-        tagged(k, wheel, whole=True)
+        cog((mx - .33, my + .02, .50), .235, 28, .045, metal((0.42, 0.28, 0.085), .7, .34), (-.80, .15, .45), 6)
+    def spill():
+        for i in range(70):
+            heap((mx + rr.uniform(-.42, .42), my + rr.uniform(-.5, .5), 0), rr.uniform(.010, .036), rr.uniform(.010, .035), salt_, i)
+    for name, make in (("winda", lift), ("lancuch", upper), ("sol", spill)):
+        falling[name] = []
+        moving((falling[name], 0, 0), tagged, 1, make)
+        for o, *_ in falling[name]:
+            o["stan"] = 1
+    tagged(0, lift, whole=True); tagged(0, upper, whole=True); tagged(0, wheel, whole=True)
+    wheels = []
+    moving((wheels, 0, 0), tagged, 1, wheel)
+    for o, *_ in wheels:
+        o["stan"] = 1
+    def broken():  # zerwany łańcuch zostaje na górze
+        for i in range(5, 50):
+            link((mx, my, ring + .06 + .066 * i), i)
+    tagged(2, broken, whole=True)
+    for o, *_ in falling["sol"]:
+        o["tylko"] = "k14_szyb"
+    bpy.context.view_layer.update()
+    start_at = {o: o.matrix_world.copy() for o in [k for k, *_ in rising] + [k for g_ in falling.values() for k, *_ in g_]}
+    LIFT = 10
+    def lifts_grate(k):  # rusza ociężale, zacina się i idzie dalej
+        up = (0, .03, .10, .22, .30, .30, .33, .50, .72, .92, 1.0)[k]
+        for o, *_ in rising:
+            o.matrix_world = Matrix.Translation((0, 0, -1.86 * (1 - up))) @ start_at[o]
+        bpy.context.view_layer.update()
+    lifts_grate(LIFT)
+    TILT = (0, 2, -3, 4, -7, 9, 12, 15, 18, 20, 20, 20, 20, 20)
+    DROP = (0, .02, .04, .07, .16, .40, .85, 1.55, 2.6, 4.2, 9, 9, 9, 9)
+    def drops_lift(k):
+        first = k < 4  # łańcuch jeszcze trzyma
+        hang = Matrix.Translation((mx, my, ring + 1.5))
+        for o, *_ in falling["winda"]:
+            o.matrix_world = Matrix.Translation((0, 0, -DROP[k])) @ Matrix.Translation((mx, my, ring)) @ Matrix.Rotation(math.radians(TILT[k]), 4, "X") @ Matrix.Rotation(math.radians(TILT[k] * .4), 4, "Y") @ Matrix.Translation((-mx, -my, -ring)) @ start_at[o]
+        for o, *_ in falling["lancuch"]:
+            swing = 0 if first else (0, 0, 0, 0, 5, 11, 8, 0, -7, -9, -5, 2, 5, 2)[k]
+            o.matrix_world = Matrix.Translation((0, 0, -DROP[k] if first else (.10, .22, .30, .26, .22, .22, .22, .22, .22, .22)[k - 4])) @ hang @ Matrix.Rotation(math.radians(swing), 4, "X") @ hang.inverted() @ start_at[o]
+        fall = random.Random(5)
+        for o, *_ in falling["sol"]:
+            late, side = fall.uniform(2, 11), fall.uniform(-.2, .2)
+            t_ = max(0, k - late) * .11
+            o.matrix_world = Matrix.Translation((0, side * t_, (.35 if k > late else -12) - 4.9 * t_ * t_)) @ start_at[o]
+        for o, *_ in wheels:
+            o.hide_render = True
+        bpy.context.view_layer.update()
+    drops_lift(0)
     heap((8.8, -3.0, 0), .75, .60, salt_, 4, .7); block(8.25, -3.5, C[2], -2.55)
     for i, (x, y) in enumerate(((3.2, -3.1), (3.75, -3.05), (3.45, -3.12))):
         kit.sack(x, y, .24 if i == 2 else 0, 20 * i)
@@ -641,6 +874,21 @@ def kopalnia14():
         lathe((x, .92, 1.55), [(.05, 0), (.05, .02), (.03, .04), (.04, .12), (.05, .14), (.02, .18)], BRASS(), 12)
         lathe((x, .92, 1.585), [(.033, 0), (.033, .08)], glow((1.0, 0.60, 0.22), 8.0), 12).visible_shadow = False
         beam((x, 1.10, 1.76), (x, .90, 1.76), .02, IRON()); lamp((x, .74, 1.60), LAMP, 19, .06)
+    x = -4.95  # trzecia lampa, przy wejściu do odnogi sztygara, żeby było widać, że tam coś jest
+    lathe((x, -.92, 1.55), [(.05, 0), (.05, .02), (.03, .04), (.04, .12), (.05, .14), (.02, .18)], BRASS(), 12)
+    lathe((x, -.92, 1.585), [(.033, 0), (.033, .08)], glow((1.0, 0.60, 0.22), 8.0), 12).visible_shadow = False
+    beam((x, -1.10, 1.76), (x, -.90, 1.76), .02, IRON()); lamp((x, -.74, 1.60), LAMP, 24, .06)
+    lamp((-6.45, 1.95, 1.75), LAMP, 30, .10, export=False)  # blask z odnogi pada na chodnik
+    board = timber((0.21, 0.145, 0.085), "y")
+    beam((-7.16, 1.10, 1.93), (-7.16, .30, 1.93), .05, IRON(), .03)  # szyld wisi w poprzek chodnika, nad wejściem do odnogi
+    bx(-7.18, .34, 1.52, -7.14, 1.04, 1.80, board)
+    for y in (.46, .92):
+        rod((-7.16, y, 1.80), (-7.16, y, 1.92), .008, IRON(), 6)
+    text("SZTYGAR", (-7.184, .69, 1.70), .125, flat((0.022, 0.016, 0.012), .8), "W", True, .003)
+    dk_ = flat((0.022, 0.016, 0.012), .8)
+    beam((-7.183, .46, 1.585), (-7.183, .90, 1.585), .022, dk_, .006)  # strzałka w lewo, w stronę odnogi
+    for s_ in (-1, 1):
+        beam((-7.183, .92, 1.585), (-7.183, .82, 1.585 + s_ * .045), .022, dk_, .006)
     puddle(-4.0, -.35, .60, 2); puddle(-8.6, .35, .45, 5); smear((-9.6, .1), (-6.6, .6), .30, 2)
     for i in range(26):
         x = rr.uniform(X0 + .5, X1 - .2)
@@ -650,15 +898,19 @@ def kopalnia14():
     G = ((5.70, 1.75, 2.45), (9.05, -1.65, .72), 58)
     return dict(offset=(240, -290, 0), map=(760, 418), ambient=(0.020, 0.018, 0.016), fire=False, solid=list(houses.SOLID), start=(-9.7, 0), occluders=[
         (X0, 1.10, -7.0, 1.38), (-5.9, 1.10, X1, 1.38), (X0, -1.38, -2.2, -1.10), (-1.1, -1.38, X1, -1.10), (X1, C[1], C[0], -.65), (X1, .65, C[0], C[3])], cameras={
-        "k14_wejscie": cam((-5.35, -.80, 2.08), (-9.4, .20, .75), 58, (X0, -1.38, -6.45, 1.24)),
-        "k14_chodnik": cam((-7.75, .72, 2.08), (-2.6, -.25, .70), 52, (-6.45, -1.24, -1.65, 1.24)),
+        # po wejściu kamera patrzy zza pleców w głąb chodnika, a w drodze powrotnej na drzwi. Rozstrzygają o tym szersze strefy "hold"
+        "k14_start": dict(pos=(-12.35, -.62, 2.02), at=(-6.6, .22, .66), fov=46, near=2.12, zone=[(X0, -1.38, -8.6, 1.24)], hold=[(X0, -1.38, -6.7, 1.24)]),
+        "k14_wejscie": dict(pos=(-5.35, -.80, 2.08), at=(-9.4, .20, .75), fov=58, zone=[(-8.6, -1.38, -7.2, 1.24)], hold=[(X0, -1.38, -6.9, 1.24)]),
+        "k14_chodnik": dict(pos=(-9.35, -.74, 2.08), at=(-3.4, .18, .72), fov=50, zone=[(-7.2, -1.24, -1.65, 1.24)], hold=[(-7.5, -1.24, -1.35, 1.24)]),
         "k14_koniec": cam((-3.05, .78, 2.08), (1.6, -.15, .75), 54, (-1.65, -1.24, X1 + .15, 1.24)),
         "k14_odnoga": cam((-5.25, 4.12, 2.18), (-6.95, 2.05, .55), 68, (N1[0], 1.24, N1[2], N1[3])),
         "k14_sklad": cam((-.42, -5.95, 2.20), (-1.75, -2.55, .62), 62, (S1[0], S1[1], S1[2], -1.24)),
         "k14_komora": cam(*Q, (X1 + .15, C[1], 6.35, .75)), "k14_piece": cam(*K, (X1 + .15, .75, C[2], C[3])), "k14_krata": cam(*G, (6.35, C[1], C[2], .75)),
-        "k14_komora_po": dict(cam(*Q), stan=1, fill=fl), "k14_piece_po": dict(cam(*K), stan=1, fill=fl), "k14_krata_po": dict(cam(*G), stan=1, fill=fl), "k14_krata_pusta": dict(cam(*G), stan=2, fill=fl),
-        "k14_za_krata": dict(pos=(8.05, -.55, 1.45), at=(10.1, -1.48, .75), fov=44, zone=[], hold=[]),
-        "k14_za_krata_po": dict(pos=(8.05, -.55, 1.45), at=(10.1, -1.48, .75), fov=44, zone=[], hold=[], stan=1)})
+        "k14_koniec_po": dict(pos=(-3.05, .78, 2.08), at=(1.6, -.15, .75), fov=54, zone=[], hold=[], stan=1), "k14_koniec_pusta": dict(pos=(-3.05, .78, 2.08), at=(1.6, -.15, .75), fov=54, zone=[], hold=[], stan=2),
+        "k14_komora_po": dict(cam(*Q), stan=1, fill=fl, migocze=True), "k14_piece_po": dict(cam(*K), stan=1, fill=fl, migocze=True), "k14_krata_po": dict(cam(*G), stan=1, fill=fl, migocze=True), "k14_krata_pusta": dict(cam(*G), stan=2, fill=fl, migocze=True),
+        "k14_za_krata": dict(pos=(8.05, -.55, 1.45), at=(10.1, -1.48, .75), fov=44, naswietlenie=1.8, zone=[], hold=[]),
+        "k14_za_krata_po": dict(pos=(8.05, -.55, 1.45), at=(10.1, -1.48, .75), fov=44, naswietlenie=1.8, zone=[], hold=[], stan=1, klatki=(LIFT + 1, lifts_grate, LIFT)),
+        "k14_szyb": dict(pos=(8.45, -1.02, 1.55), at=(10.4, -1.48, 1.10), fov=62, naswietlenie=1.8, zone=[], hold=[], stan=1, klatki=(len(DROP), drops_lift))})
 
 
 # ------------------------------------------------------ piętro burmistrza ---

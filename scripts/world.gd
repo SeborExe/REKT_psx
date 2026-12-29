@@ -488,8 +488,8 @@ func set_camera(cam_name: String) -> void:
 	_fog(_bg)
 	var picture: String = changed.get(cam_name, cam_name)
 	_bg.set_shader_parameter("image_on", load(BG_PATH % picture))
-	var dim: String = picture + "_off"  # po zgaszonym ogniu nie ma już czemu migotać
-	_bg.set_shader_parameter("image_off", load(BG_PATH % (dim if c["flicker"] and ResourceLoader.exists(BG_PATH % dim) else picture)))
+	var dim: String = picture + "_off"  # jest tylko tam, gdzie coś migocze: po zgaszonym ogniu już nie, a w kopalni dopiero po rozpaleniu pieców
+	_bg.set_shader_parameter("image_off", load(BG_PATH % (dim if ResourceLoader.exists(BG_PATH % dim) else picture)))
 	_bg.set_shader_parameter("depth_map", load(BG_PATH % (picture + "_depth")))
 	_bg.set_shader_parameter("colour_map", load(BG_PATH % (picture + "_kolor")))
 	_bg.set_shader_parameter("side_map", load(BG_PATH % (picture + "_strona")))
@@ -502,6 +502,13 @@ func set_camera(cam_name: String) -> void:
 		a.lit.refresh = 0.0
 	for g in gibs:
 		g.lit.refresh = 0.0
+
+
+## Klatka ruchu w scence: samo tło, bez głębi, bo nic przed nim wtedy nie chodzi. Klatki liczy tools/blender/render.py, frames().
+func show_frame(picture: String, k: int) -> void:
+	var image: Texture2D = load(BG_PATH % ("%s_%02d" % [picture, k]))
+	_bg.set_shader_parameter("image_on", image)
+	_bg.set_shader_parameter("image_off", image)
 
 
 func actors() -> Array[Actor]:

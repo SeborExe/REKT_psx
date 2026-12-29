@@ -36,7 +36,7 @@ const INSIDE := {
 	"sklep": ["shotgun", "shop_crate", "shop_meat", "shop_scales", "shop_back", "ledger", "hand"],
 	"burmistrz": ["backpack", "mayor_fire", "mayor_portrait", "mayor_gate", "mayor_books", "mayor_letter", "mayor_ammo", "clock"],
 	"ratusz": ["hall_table", "hall_banner", "hall_portraits", "register", "payroll", "archive_shelves", "archive_slate", "widow", "mayor_key", "church_key", "office_safe", "office_cabinet", "tag_board"],
-	"wieza": ["wheel_note", "tower_dial", "tower_bench", "mechanism"],
+	"wieza": ["wheel_note", "foreman_key", "tower_ammo", "tower_dial", "tower_bench", "mechanism"],
 	"sztygar": ["foreman_table", "foreman_stove", "foreman_cabinet", "foreman_coat", "foreman_diary", "foreman_bed", "cutters", "axle"],
 	"kopalnia14": ["hydra", "mine14_fall", "mine14_crates", "mine14_sacks", "mine14_hooks", "furnaces", "gear"],
 	"pietro9": ["mayor_diary", "mayor_dresser", "mayor_wardrobe", "mayor_bed"],
@@ -702,8 +702,6 @@ func _open_trunk() -> void:
 
 func visit(id: String) -> void:
 	var s := spot(id)
-	if id == "tag_board" and not Game.flags.get(id, false):
-		await _make_room("foreman_key")
 	if s.has("machine"):
 		Game.combine("gear", "axle")
 	var at: Vector2 = s["at"]
@@ -714,6 +712,7 @@ func visit(id: String) -> void:
 		await _make_room(s["item"])
 	if s.has("gives") and not taken:
 		await _make_room(s["gives"])
+	var full: bool = s.has("item") and not Game.fits(s["item"])
 	for i in 4:  # po drodze mogło coś przeszkodzić
 		await use(at)
 		await wait(0.3)
@@ -766,7 +765,7 @@ func visit(id: String) -> void:
 			await tap("action")
 			await wait(0.3)
 	if s.has("item") and not taken:
-		var refused: bool = s["item"] not in KEY_THINGS and not Game.fits(s["item"])  # nabojów czasem nie ma za co wymienić
+		var refused: bool = s["item"] not in KEY_THINGS and (full or not Game.fits(s["item"]))  # nabojów czasem nie ma za co wymienić
 		await check(refused or Game.flags.get(id, false), "zabrano: " + id)
 	if s.has("doc") and not taken:
 		await check((id if s["doc"] is bool else s["doc"]) in Game.docs, "przeczytano: " + id)
@@ -983,7 +982,7 @@ func _solve_tags() -> void:
 			await tap("action")
 		await wait(0.1)
 	await _settle()
-	await check(Game.has("foreman_key"), "klucz do domu sztygara")
+	await check(Game.flags.get("tag_board", false), "za tablicą są schody na wieżę")
 
 
 ## Piece: mięso trafia do czwartego, ósmego i jedenastego, a potem dźwignia.
@@ -1016,7 +1015,7 @@ func _solve_furnaces() -> void:
 ## Zegar na wieży rusza i oddaje medalion burmistrza.
 func _tower_medal() -> void:
 	var last := ""
-	while not Game.flags.get("medal_ratusz", false) or main._busy:
+	while not Game.flags.get("clock_runs", false) or main._busy:
 		var now: String = main.world.camera_name
 		if now != last:
 			last = now
@@ -1026,6 +1025,7 @@ func _tower_medal() -> void:
 			await tap("action")
 		await wait(0.1)
 	await _settle()
+	await visit("medal_ratusz")
 	await check(Game.has("medal") and Game.flags.get("medal_1", false), "medalion burmistrza")
 
 

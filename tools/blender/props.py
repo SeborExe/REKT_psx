@@ -1,6 +1,6 @@
-"""Rzeczy, które leżą w pokojach, dopóki bohater ich nie weźmie, a których nie nosi potem na sobie: łom, bandaż i nóż rybacki.
+"""Rzeczy, które leżą w pokojach, dopóki bohater ich nie weźmie, a których nie nosi potem na sobie: łom, bandaż, nóż rybacki, medalion, klucz sztygara i pudełko naboi.
 
-    python props.py
+    python props.py [crowbar bandage knife medal foreman_key ammo]
 
 Każda ma środek w (0, 0, 0). Łom i nóż leżą wzdłuż osi X, bandaż na podłodze. Łom i bandaż mają własne tekstury (assets/models/NAZWA.png), nóż bierze teksturę bohatera.
 """
@@ -123,6 +123,90 @@ def knife():
     export("knife", ob)
 
 
-for make in (crowbar, bandage, knife):
+def merged(*parts):
+    """Skleja kilka siatek (wierzchołki, ściany, uv) w jedną."""
+    v, f, uv = [], [], []
+    for pv, pf, puv in parts:
+        f += [tuple(i + len(v) for i in q) for q in pf]
+        v += [tuple(p) for p in pv]
+        uv += puv
+    return v, f, uv
+
+
+def disc(r, h, seg, face, rim):
+    """Krążek leżący na ziemi. face: środek i promień jego lica na teksturze, rim: prostokąt na brzeg."""
+    v = [(r * math.cos(2 * math.pi * k / seg), r * math.sin(2 * math.pi * k / seg), z) for z in (0, h) for k in range(seg)]
+    around = [(face[0] + face[2] * math.cos(2 * math.pi * k / seg), face[1] + face[3] * math.sin(2 * math.pi * k / seg)) for k in range(seg)]
+    f, uv = [tuple(range(seg, 2 * seg)), tuple(reversed(range(seg)))], [tuple(around), tuple(reversed(around))]
+    for k in range(seg):
+        j = (k + 1) % seg
+        f.append((k, j, seg + j, seg + k)); uv.append(((rim[0], rim[1]), (rim[2], rim[1]), (rim[2], rim[3]), (rim[0], rim[3])))
+    return v, f, uv
+
+
+def cuboid(x0, y0, z0, x1, y1, z1, uvs):
+    """uvs: prostokąt tekstury na wierzch, dłuższy bok i krótszy bok."""
+    v = [(x, y, z) for z in (z0, z1) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]
+    f = [(4, 5, 6, 7), (3, 2, 1, 0), (0, 1, 5, 4), (2, 3, 7, 6), (1, 2, 6, 5), (3, 0, 4, 7)]
+    q = lambda r: ((r[0], r[1]), (r[2], r[1]), (r[2], r[3]), (r[0], r[3]))
+    return v, f, [q(uvs[k]) for k in (0, 0, 1, 1, 2, 2)]
+
+
+def medal():
+    """Ten sam medalion, który widać w ekwipunku: krzyż głową w dół w kręgu z kropek."""
+    rng, n = np.random.default_rng(3), 64
+    y, x = np.mgrid[0:n, 0:n]
+    u, w = (x - 31.5) / 31.5, -(y - 31.5) / 31.5
+    d, a = np.hypot(u, w), np.arctan2(w, u)
+    tone = .62 + .20 * rng.random((n, n)) + .10 * (u * -.5 + w * .6)
+    tone = np.where(d > .88, tone * 1.35, np.where(d > .80, tone * .55, tone))
+    dots = (np.abs(d - .70) < .055) & (np.cos(a * 20) > .2)
+    tone = np.where(dots, tone * .45, tone)
+    cross = (np.abs(u) < .085) & (np.abs(w) < .56) | (np.abs(w + .25) < .085) & (np.abs(u) < .34)
+    edge = (np.abs(u) < .13) & (np.abs(w) < .61) | (np.abs(w + .25) < .13) & (np.abs(u) < .39)
+    tone = np.where(cross, 1.18, np.where(edge, tone * .42, tone))
+    texture("medal", np.clip(tone, 0, 1.4)[..., None] * np.array([186, 128, 52]))
+    save("medal", *disc(.104, .020, 20, (.5, .5, .49, .49), (.48, .93, .52, .97)))
+
+
+def foreman_key():
+    """Klucz z papierową zawieszką z numerem 16."""
+    rng = np.random.default_rng(6)
+    px = (70 + 34 * rng.random((32, 64)))[..., None] * np.array([1.0, .88, .70])
+    px[:, 40:] = (196 + 14 * rng.random((32, 24)))[..., None] * np.array([1, .93, .76])
+    for r0, r1, c0, c1 in ((9, 23, 47, 49), (9, 11, 54, 60), (9, 23, 54, 56), (15, 17, 54, 60), (21, 23, 54, 60), (15, 23, 58, 60)):  # 1 i 6
+        px[r0:r1, c0:c1] = (38, 24, 18)
+    texture("foreman_key", px)
+    iron = lambda q: (q[0], q[1], [tuple((a * .55, b) for a, b in face) for face in q[2]])
+    ring = [(-.052 + .026 * math.cos(k * math.pi / 5), .026 * math.sin(k * math.pi / 5), .006, .006, .005) for k in range(11)]
+    dark = (.05, .1, .5, .9)
+    parts = [iron(tube(ring, 5)), iron(tube([(-.026, 0, .006, .006, .006), (.075, 0, .006, .006, .006)])), cuboid(.048, 0, .002, .058, .030, .010, (dark,) * 3), cuboid(.064, 0, .002, .073, .036, .010, (dark,) * 3)]
+    tag = cuboid(-.165, -.040, .002, -.095, .004, .005, ((.64, .02, .98, .98), (.63, .0, .66, .1), (.63, .0, .66, .1)))
+    save("foreman_key", *merged(*parts, iron(tube([(-.076, 0, .004, .0025, .002), (-.100, -.014, .004, .0025, .002)], 4)), tag))
+
+
+def ammo():
+    """Kartonowe pudełko naboi do rewolweru, a obok trzy luzem."""
+    rng = np.random.default_rng(8)
+    px = (.80 + .28 * rng.random((32, 64)))[..., None] * np.array([92, 22, 17])
+    px[20:28, 0:40] = np.array([188, 172, 134]) * (.9 + .15 * rng.random((8, 40)))[..., None]
+    for c0, c1, r0, r1 in ((14, 15, 25, 27), (17, 21, 21, 22), (20, 21, 21, 27), (18, 21, 24, 25), (17, 21, 26, 27), (23, 27, 21, 22), (23, 24, 21, 27), (26, 27, 21, 27), (23, 27, 24, 25), (23, 27, 26, 27)):  # .38
+        px[r0:r1, c0:c1] = (30, 18, 14)
+    px[:, 44:] = (.75 + .4 * rng.random((32, 20)))[..., None] * np.array([190, 132, 52])
+    px[:, 58:] = (.7 + .3 * rng.random((32, 6)))[..., None] * np.array([120, 104, 92])
+    texture("ammo", px)
+    red = (.02, .55, .60, .98)
+    parts = [cuboid(-.062, -.038, 0, .062, .038, .046, (red, (.0, .10, .62, .52), (.02, .55, .4, .9)))]
+    def round_(x, y, turn):  # nabój na leżąco
+        c, s_ = math.cos(turn), math.sin(turn)
+        path = [(x + c * d, y + s_ * d, .0065, r, r) for d, r in ((0, .0065), (.004, .0065), (.005, .0055), (.028, .0055), (.036, .0045), (.041, .001))]
+        v, f, uv = tube(path, 6)
+        return v, f, [tuple((.70 + a * .29, b) for a, b in face) for face in uv]
+    save("ammo", *merged(*parts, round_(.085, -.02, 1.9), round_(.095, .02, .4), round_(-.02, -.075, -.3)))
+
+
+for make in (crowbar, bandage, knife, medal, foreman_key, ammo):
+    if len(sys.argv) > 1 and make.__name__ not in sys.argv[1:]:
+        continue
     bpy.ops.wm.read_factory_settings(use_empty=True)
     make()

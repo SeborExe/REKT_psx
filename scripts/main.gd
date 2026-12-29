@@ -4,7 +4,11 @@ extends Control
 ## Na końcu wszystko przechodzi przez shaders/screen.gdshader.
 
 const BACKROOM := Vector2(3.15, -2.35)  # tu staje rzeźnik, gdy wyjdzie z zaplecza sklepu
+const HUB := Vector3(-0.07, 1.00, 0.245)  # piasta wielkiego koła na wieży: x, wysokość i y w pokoju. Tu wisi medalion, dopóki zegar stoi
 const FURNACE_MOUTHS := [Vector2(3.9, 2.75), Vector2(7.9, 2.75)]  # tu wypełzają z pieców
+const GRATE := 11       # tyle klatek ma podnoszenie kraty, a tyle spadanie windy
+const LIFT := 14
+const TURN := 8         # po tylu klatkach koła zegara i dzwon są znów na swoich miejscach
 const LAST_MEDAL := 2  # ten kończy demo
 ## Zdarzenie: ujęcia, które po nim wyglądają inaczej.
 const CHANGES := {
@@ -13,11 +17,12 @@ const CHANGES := {
 	"letter": {"molo": "molo_krzyz", "molo_dom": "molo_dom_krzyz", "pomost": "pomost_krzyz", "plac_fontanna": "plac_fontanna_krzyz", "plac_poludnie_2": "plac_poludnie_2_krzyz", "plac_zachod": "plac_zachod_krzyz"},
 	"hand": {"dziewiatka": "dziewiatka_krzyz", "zachodnia_2": "zachodnia_2_krzyz", "dom_wejscie": "dom_wejscie_po", "dom_schody": "dom_schody_po", "dom_kominek": "dom_kominek_po"},
 	"chase": {"jaskinia_komora": "jaskinia_komora_po"},
-	"tag_board": {"rat_sala": "rat_sala_po", "rat_tablica": "rat_tablica_po", "rat_przejscie": "rat_przejscie_po"},
+	"tag_board": {"rat_drzwi": "rat_drzwi_po", "rat_sala": "rat_sala_po", "rat_tablica": "rat_tablica_po", "rat_przejscie": "rat_przejscie_po"},
 	"clock_runs": {"wieza_tarcza": "wieza_tarcza_po", "wieza_warsztat": "wieza_warsztat_po", "wieza_mechanizm": "wieza_mechanizm_po"},
+	"open_chained": {"czternastka": "czternastka_otwarte"},
 	"cutters": {"szt_warsztat": "szt_warsztat_po"},
-	"gear": {"k14_krata": "k14_krata_pusta"},  # stoi przed piecami, bo z dwóch wersji ujęcia wygrywa ta, która jest tu wcześniej
-	"furnaces": {"k14_komora": "k14_komora_po", "k14_piece": "k14_piece_po", "k14_krata": "k14_krata_po", "k14_za_krata": "k14_za_krata_po"},
+	"gear": {"k14_krata": "k14_krata_pusta", "k14_koniec": "k14_koniec_pusta"},  # stoi przed piecami, bo z dwóch wersji ujęcia wygrywa ta, która jest tu wcześniej
+	"furnaces": {"k14_koniec": "k14_koniec_po", "k14_komora": "k14_komora_po", "k14_piece": "k14_piece_po", "k14_krata": "k14_krata_po", "k14_za_krata": "k14_za_krata_po"},
 	"town_hall_key": {"kosciol": "kosciol_krzyz", "kosciol_droga": "kosciol_droga_krzyz", "altanka_wejscie": "altanka_wejscie_krzyz"},
 }
 
@@ -159,7 +164,7 @@ func _title() -> bool:
 	var harbour := Harbour.new()
 	ui.add_child(harbour)
 	ui.art(ui, "res://assets/ui/logo.png", Rect2(6, 5, 200, 90))
-	ui.label(ui, "etap 4 (3.4.1)", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
+	ui.label(ui, "etap 4 (3.4.2)", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
 	ui.label(ui, "Strzałki: wybór     {ok}: zatwierdź", Rect2(16, 224, 200, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_LEFT, 10)
 	fade(1.0, 1.5)
 	var fresh := true
@@ -286,6 +291,8 @@ func _play() -> void:
 	for room: String in Story.ROOMS:
 		for spot: Dictionary in Story.ROOMS[room]["spots"]:
 			_add_spot(spot, World.in_room(room, spot["at"]), room)
+	if not Game.flags.get("clock_runs", false):
+		world.add_prop("hub_medal", "medal", _on_hub())
 	if not Game.flags.get("town_hall_key", false):  # potem wstają i idą do kościoła
 		world.add_corpse("dockworker", "sit", World.px(Vector2(566, 648.6)), 0.0)
 		if not Game.day():
@@ -364,7 +371,7 @@ func _add_enemies() -> void:
 
 func _add_spot(spot: Dictionary, at: Vector2, room := "") -> void:
 	var s := Story.spot_now(spot, room)
-	if s.is_empty() or room == Hole.CAVE and Hole.hunted():
+	if s.is_empty() or room == Hole.CAVE and Hole.hunted() or s.has("after") and (not Game.flags.get(s["after"], false) or Game.flags.get(s["id"], false)):
 		return
 	s["at"] = at
 	s["spark"] = s.get("spark", false) and not Game.flags.get(s["id"], false)
@@ -396,6 +403,10 @@ func _repaint() -> void:
 			world.hearth = World.HOLE
 		_paint(endings)
 	world.relight()
+	if world.camera_name != "":  # to, co się zmieniło na oczach gracza, widać od razu, a nie dopiero po zmianie ujęcia
+		var dimmed := world.dim
+		world.set_camera(world.camera_name)
+		world.dim = dimmed
 
 
 ## Dla każdego ujęcia bierze pierwszą z wersji, która istnieje.
@@ -962,6 +973,7 @@ func _unlocked(spot: Dictionary) -> bool:
 	if id == "chained":
 		await ui.wait(0.5)
 		Sfx.play("clang", -5.0, 0.8)
+		_repaint()
 	await ui.say(Story.LINES["cut" if id == "chained" else "unlocked"])
 	return true
 
@@ -1061,6 +1073,12 @@ func _item(spot: Dictionary) -> void:
 		await ui.say(Story.LINES["rifle"])
 	elif id == "axe":
 		await ui.say(Story.LINES["axe"])
+	elif id == "gear":
+		await _lift_falls()
+	elif id == "medal_ratusz":
+		world.remove_spot(id)
+		if not await _another_medal():
+			await ui.say(Story.LINES["square"])
 	elif id == "backpack":
 		ui.toast("Plecak\nDwa miejsca więcej w ekwipunku")
 	elif id == "hand":
@@ -1134,17 +1152,8 @@ func _tags() -> bool:
 		world.player.visible = true
 		_end_scene()
 		bars.queue_free()
-		_freeze()
-		await _foreman_key()
 		return false
-	if not Game.flags.get("foreman_key", false):
-		await _foreman_key()
 	return true
-
-
-func _foreman_key() -> void:
-	await ui.say(Story.LINES["tags_key"])
-	await _take("foreman_key", "foreman_key", 1)
 
 
 ## Dwanaście pieców pod domem przy zboczu. Zła odpowiedź niczego nie zamyka, ale z pieca potrafi coś wypełznąć.
@@ -1165,12 +1174,23 @@ func _furnaces() -> void:
 			world.player.visible = false
 			_scene("k14_za_krata")
 			await ui.wait(0.6)
-			Sfx.play("slab", -2.0, 0.9)
-			await fade(0.0, 0.5)
+			await fade(0.0, 0.3)
 			_done("furnaces")
 			world.set_camera("k14_za_krata")
-			await fade(1.0, 0.5)
-			await ui.wait(1.8)
+			world.dim = 1.0
+			world.show_frame("k14_za_krata_po", 0)
+			await fade(1.0, 0.4)
+			await ui.wait(0.5)
+			Sfx.play("slab", -2.0, 0.9)
+			for k in range(1, GRATE):  # rusza ociężale, w połowie się zacina i dopiero wtedy idzie do góry
+				if k == 5:
+					Sfx.play("clang", -9.0, 0.7)
+					await ui.wait(0.45)
+					Sfx.play("slab", -3.0, 1.1)
+				world.show_frame("k14_za_krata_po", k)
+				await ui.wait(0.16)
+			Sfx.play("clang", -4.0, 0.6)
+			await ui.wait(1.3)
 			world.player.visible = true
 			_end_scene()
 			bars.queue_free()
@@ -1197,13 +1217,39 @@ func _crawls_out() -> void:
 	Sfx.play("sting", -5.0)
 
 
+## Koło było dla windy przeciwwagą: gdy znika, winda drży, łańcuch pęka i wszystko leci w dół razem z solą.
+func _lift_falls() -> void:
+	world.player.visible = false
+	_scene("k14_szyb")
+	world.dim = 1.0
+	world.show_frame("k14_szyb", 0)
+	await _thaw()
+	await ui.wait(0.7)
+	for k in [1, 2, 1, 3]:
+		Sfx.play("boards", -12.0, 0.6 + 0.05 * k)
+		world.show_frame("k14_szyb", k)
+		await ui.wait(0.24)
+	Sfx.play("snap", 0.0, 0.8)
+	for k in range(4, LIFT):
+		world.show_frame("k14_szyb", k)
+		if k == 5:
+			Sfx.play("slab", -5.0, 1.5)
+		await ui.wait(0.085)
+	await ui.wait(0.25)
+	Sfx.play("crash", -3.0, 0.6)
+	Sfx.play("thud", 0.0, 0.6)
+	await ui.wait(1.5)
+	world.player.visible = true
+	_end_scene()
+	world._choose_camera()
+	_freeze()
+	await ui.say(Story.LINES["lift_falls"])
+
+
 ## Mechanizm zegara na wieży ratusza: brakuje koła, które trzeba najpierw osadzić na osi.
 func _machine() -> void:
 	if Game.flags.get("clock_runs", false):
-		if Game.flags.get("medal_ratusz", false):
-			await ui.say(Story.LINES["machine_runs"])
-		else:
-			await _tower_medal()
+		await ui.say(Story.LINES["machine_runs"])
 		return
 	if not Game.has("clockwork"):
 		var parts := int(Game.has("gear")) + int(Game.has("axle"))
@@ -1220,48 +1266,114 @@ func _machine() -> void:
 	Sfx.play("clang", -6.0, 0.9)
 	await fade(0.0, 0.3)
 	_done("clock_runs")
+	_add_late("clock_runs")
 	world.set_camera("wieza_mechanizm")
+	world.dim = 0.5
 	await fade(1.0, 0.4)
-	for i in 6:
-		Sfx.play("tick", 0.0, 0.62 if i % 2 else 0.55)
-		await ui.wait(0.5)
-	Sfx.play("bell", 0.0, 0.8)
-	await ui.wait(1.6)
-	_scene("wieza_medal")
-	Sfx.play("clink", -2.0, 0.8)
-	await ui.wait(1.5)
+	await ui.wait(0.4)
+	for k in 14:  # koła ruszają powoli i dopiero się rozpędzają
+		Sfx.play("tick", 0.0, 0.62 if k % 2 else 0.55)
+		world.show_frame("wieza_mechanizm_po", k % TURN)
+		await ui.wait(lerpf(0.42, 0.2, minf(1.0, k / 8.0)))
+	_scene("wieza_tarcza")
+	for k in 4:
+		Sfx.play("tick", -3.0, 0.62 if k % 2 else 0.55)
+		await ui.wait(0.4)
+	_scene("wieza_dzwon")
+	world.dim = 0.3
+	for k in 2 * TURN + 4:
+		if k % TURN == 1:
+			Sfx.play("bell", 0.0, 0.8)
+		world.show_frame("wieza_dzwon", k % TURN)
+		await ui.wait(0.13)
+	await _town_hears()
+	await _medal_falls()
 	bars.queue_free()
-	_freeze()
-	await _tower_medal()
-	await _thaw()
 	world.player.visible = true
-	if _leave == "":
-		_end_scene()
-
-
-## Medalion burmistrza. Dzwon na wieży ściąga pod ratusz wszystkich z okolicy.
-func _tower_medal() -> void:
-	await ui.say(Story.LINES["medal_falls"])
-	if not await _take("medal_ratusz", "medal", 1):
-		return
-	if await _another_medal():
-		return
-	_add_late("medal_ratusz")
-	await _thaw()
-	var bars := ui.bars()
-	Sfx.play("bell", -1.0, 0.8)
-	await ui.wait(0.9)
-	var who := world.enemies.filter(func(o: Enemy) -> bool: return o.id == "medal_ratusz_0")
-	if who:
-		_scene(world.camera_for(who[0].position))
-		Sfx.play("zombie_idle1", -2.0)
-		await ui.wait(1.1)
-		Sfx.play("bell", -4.0, 0.8)
-		await ui.wait(2.0)
-	_scene("wieza_medal")
-	bars.queue_free()
+	var lies := world.spots.filter(func(o: Dictionary) -> bool: return o["id"] == "medal_ratusz")
+	if lies and Vector2(world.player.position.x, world.player.position.z).distance_to(lies[0]["at"]) < 0.6:  # nie stoi na nim
+		var aside := World.in_room("wieza", Vector2(0.55, -0.75))
+		world.player.position = Vector3(aside.x, 0, aside.y)
+	_end_scene()
+	world._choose_camera()
 	_freeze()
-	await ui.say(Story.LINES["square"])
+	await ui.say(Story.LINES["medal_falls"])
+
+
+static func _on_hub() -> Transform3D:
+	var at := World.in_room("wieza", Vector2(HUB.x, HUB.z))
+	return Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3(at.x, HUB.y, at.y))
+
+
+## Bije dzwon. Dwóch z tych, którzy stoją pod ratuszem, podnosi głowy, odwraca się do wieży i rusza w jej stronę.
+func _town_hears() -> void:
+	for i in 2:
+		var who := world.enemies.filter(func(o: Enemy) -> bool: return o.id == "clock_runs_%d" % i)
+		if who.is_empty():
+			continue
+		var z: Enemy = who[0]
+		var tower := World.px(Vector2(712, 645))
+		var to := Vector3(tower.x, 0, tower.y) - z.position
+		var goal := atan2(to.x, to.z)
+		z.yaw = goal + (2.3 if i == 0 else -1.9)
+		_scene(world.camera_on(z.position))
+		var from := z.position
+		var turn := z.yaw
+		var act := func(t: float) -> void:
+			if not is_instance_valid(z):
+				return
+			var k := smoothstep(0.7, 1.7, t)
+			z.yaw = lerpf(turn, goal, k)
+			var step := maxf(0.0, t - 1.5)
+			z.play("walk" if t > 0.7 else "idle", 1.0, 0.25)
+			z.position = from + to.normalized() * step * 0.55
+			z.animate(get_process_delta_time())
+		create_tween().tween_method(act, 0.0, 2.9, 2.9)
+		await ui.wait(0.25)
+		Sfx.play("bell", -3.0, 0.8)
+		await ui.wait(0.55)
+		Sfx.play("zombie_idle%d" % (i + 1), -2.0)
+		await ui.wait(2.15)
+		z.position = from  # gracz wychodzi tamtymi drzwiami, więc nie mogą stać tuż za progiem
+
+
+## Od uderzeń dzwonu medalion puszcza, odbija się od podestu i toczy na środek podłogi. Tam leży, aż gracz go podniesie.
+func _medal_falls() -> void:
+	_scene("wieza_medal")
+	world.dim = 0.4
+	var coin: Gib = world._props.get("hub_medal")
+	for i in 3:  # najpierw tylko drży
+		Sfx.play("tick", -2.0, 0.6)
+		if coin:
+			var t := create_tween()
+			t.tween_property(coin, "rotation:y", 0.16, 0.05)
+			t.tween_property(coin, "rotation:y", 0.0, 0.08)
+		await ui.wait(0.36)
+	Sfx.play("bell", -5.0, 0.8)
+	await ui.wait(0.3)
+	var spot: Dictionary = Story.ROOMS["wieza"]["spots"].filter(func(o: Dictionary) -> bool: return o["id"] == "medal_ratusz")[0]
+	if coin:
+		var points: Array[Vector3] = [coin.position]
+		for p: Vector3 in [Vector3(-0.12, 0.18, 0.13), Vector3(-0.24, 0.02, -0.28), Vector3(spot["at"].x, 0.012, spot["at"].y)]:
+			var q := World.in_room("wieza", Vector2(p.x, p.z))
+			points.append(Vector3(q.x, p.y, q.y))
+		var start := coin.quaternion
+		var flat := Quaternion(Vector3.UP, deg_to_rad(spot["prop"][1]))
+		for i in 3:
+			var high: float = [0.0, 0.26, 0.05][i]
+			var fly := func(k: float) -> void:
+				coin.position = points[i].lerp(points[i + 1], k) + Vector3.UP * (high * 4.0 * k * (1.0 - k))
+				if i == 0:
+					coin.position.y = lerpf(points[0].y, points[1].y, k * k)
+				coin.quaternion = Quaternion(Vector3.RIGHT, (i + k) * 4.2 * (1.0 if i < 2 else 1.0 - k)) * (start if i < 2 else flat)
+				coin.lit.refresh = 0.0
+			var t := create_tween()
+			t.tween_method(fly, 0.0, 1.0, [0.42, 0.46, 0.34][i])
+			await t.finished
+			Sfx.play("clink", [0.0, -3.0, -8.0][i], [0.8, 0.95, 1.1][i])
+	world.remove_prop("hub_medal")
+	_add_spot(spot, World.in_room("wieza", spot["at"]), "wieza")
+	await ui.wait(1.3)
 
 
 ## Każdy medalion coś zmienia w miasteczku, wszystko jedno, który to. Na razie drugi kończy demo i wtedy zwraca true.

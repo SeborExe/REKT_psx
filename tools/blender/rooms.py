@@ -545,6 +545,7 @@ def main():
     a.add_argument("--samples", type=int, default=64)
     a.add_argument("--json-only", action="store_true")
     a.add_argument("--dzien", action="store_true")
+    a.add_argument("--klatki", action="store_true", help="same klatki ruchu, bez zwykłych ujęć")
     a.add_argument("--out", default=os.path.join(ROOT, "assets", "backgrounds"))
     a = a.parse_args()
     kit.DAY = a.dzien
@@ -586,7 +587,10 @@ def main():
             for ob in bpy.data.objects:  # to samo miejsce przed zdarzeniem i po nim: "stan" widać tylko w tym stanie, a "bez" w każdym poza nim
                 if any(tag in ob for tag in ("stan", "bez", "tylko", "poza")):  # "tylko" i "poza" zawężają to jeszcze do jednego ujęcia
                     ob.hide_render = "stan" in ob and ob["stan"] != state or render.gone(ob.get("bez"), state) or ob.get("tylko", name) != name or ob.get("poza") == name
-            render.take(s, name, c, a.out, "_dzien" if a.dzien and not hour else "")
+            if not a.klatki:
+                render.take(s, name, c, a.out, "_dzien" if a.dzien and not hour else "")
+            if "klatki" in c and not a.dzien:
+                render.frames(s, name, c, a.out, *c["klatki"])
     if not a.dzien:
         with open(os.path.join(ROOT, "data", "rooms.json"), "w") as f:
             json.dump(data, f, separators=(",", ":"))

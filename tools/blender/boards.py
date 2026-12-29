@@ -66,13 +66,15 @@ def board(samples):
     print("TAG_CELLS", [on_screen(-.78 + i * .26, 1.60 - j * .40 - .095, *BOARD) for j in range(2) for i in range(7)])
 
 
-def stoves(samples):
+def stoves(samples, only=""):
     odd, even = range(1, 13, 2), range(2, 13, 2)  # otwarte drzwiczki zasłaniają kawałek sąsiada z lewej, więc sąsiedzi są na osobnych obrazkach
     for name, fire, meat, full in (("piece", (), (), True), ("piece_puste", (), (), False), ("piece_mieso_1", (), odd, True), ("piece_mieso_0", (), even, True),
                                    ("piece_ogien_1", odd, odd, True), ("piece_ogien_0", even, even, True)):
+        if only and name != only:
+            continue
         fresh()
         Face("S", 0).box(-4, 4, -.1, -.02, 2.7, 5, kit.stone((0.128, 0.112, 0.094), .7, False))
-        town.furnaces(fire, meat, PITCH)
+        town.furnaces(fire, meat, PITCH, cards=False)  # płomienie rysuje gra, żeby się ruszały
         town.shifted(Matrix.Translation((HOOKS[0], -.28, HOOKS[1] - 1.60)), town.hook_meat, 3, full)
         town.shifted(Matrix.Translation((LEVER[0], -.06, LEVER[1] - 1.05)), town.lever, bool(fire))
         shoot(name, *STOVES, samples, [((-1.6, -2.8, 2.9), rooms.LAMP, 130, .15), ((1.7, -2.6, 1.8), rooms.LAMP, 70, .2)])
@@ -84,8 +86,9 @@ if __name__ == "__main__":
     a = argparse.ArgumentParser()
     a.add_argument("which", nargs="*", default=["tablica", "piece"])
     a.add_argument("--probki", type=int, default=64)
+    a.add_argument("--tylko", default="", help="tylko ten jeden obrazek z piecami")
     a = a.parse_args()
     if "tablica" in a.which:
         board(a.probki)
     if "piece" in a.which:
-        stoves(a.probki)
+        stoves(a.probki, a.tylko)
