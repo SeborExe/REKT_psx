@@ -296,7 +296,7 @@ MACHINE = (.45, .75)
 HUB = (-.52, -.18, .80)        # wielkie koło: na jego piaście burmistrz zawiesił medalion
 MISSING = (.06, -.18, .97)     # tu brakuje koła
 WHEELS = ((HUB, 28, 7), (MISSING, 24, 6), ((.53, -.18, .77), 20, 5), ((.68, -.18, 1.16), 16, 4))  # każde kolejne zazębia się z poprzednim
-BELL, SWING = (1.75, 1.45, 3.62), 8
+BELL, SWING = (1.75, 1.45, 3.60), 8
 _turning = []                  # to, co rusza się w klatkach: bryła, środek, obrót na klatkę w stopniach
 _swinging = []                 # i to, co się buja: bryła, oś, wychylenie w stopniach
 
@@ -395,6 +395,113 @@ def runs(k):
     bpy.context.view_layer.update()
 
 
+def bell():
+    """Dzwon z brązu: gruby, wywinięty brzeg, wałki, napis dookoła i korona przykuta do dębowego jarzma."""
+    x, y, top = BELL
+    z = top - .86
+    bronze, worn = metal((0.30, 0.190, 0.075), .60, .36), metal((0.44, 0.300, 0.125), .64, .30)
+    outer = [(.405, .0), (.445, .015), (.450, .045), (.425, .085), (.385, .140), (.345, .210), (.315, .290), (.292, .380), (.278, .470), (.268, .540), (.245, .585), (.195, .615), (.10, .630), (.0, .632)]
+    lathe((x, y, z), outer, bronze, 56)
+    lathe((x, y, z), [(.0, .575), (.17, .56), (.225, .51), (.245, .42), (.265, .31), (.30, .20), (.35, .10), (.395, .02), (.405, .0)], metal((0.085, 0.052, 0.024), .7, .4), 56)
+    for h, q in ((.030, .452), (.105, .413), (.125, .398), (.395, .291), (.412, .289), (.545, .268), (.560, .262)):  # wałki
+        lathe((x, y, z + h - .008), [(q - .012, 0), (q + .006, .004), (q + .006, .012), (q - .012, .016)], worn, 56)
+    words = "VIVOS · VOCO · MORTVOS · PLANGO · "
+    for i, t in enumerate(words):
+        if t == " ":
+            continue
+        a = -2 * math.pi * i / len(words)
+        ob = text(t, (0, 0, 0), .085, worn, "S", True, .010)
+        n = Vector((math.cos(a), math.sin(a), 0))
+        ob.matrix_world = Matrix.Translation(Vector((x, y, z + .472)) + n * .282) @ Matrix(((-math.sin(a), 0, n.x, 0), (math.cos(a), 0, n.y, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
+    for a in (0, math.pi / 2, math.pi / 4, -math.pi / 4):  # korona
+        sweep([(x + .095 * math.cos(k) * math.cos(a), y + .095 * math.cos(k) * math.sin(a), z + .625 + .125 * math.sin(k)) for k in (j * math.pi / 8 for j in range(9))], .030, .026, bronze, (0, 0, 1))
+    oak = timber((0.135, 0.080, 0.042), "y")
+    bx(x - .085, y - .43, top - .075, x + .085, y + .43, top + .085, oak); bx(x - .070, y - .20, top + .085, x + .070, y + .20, top + .130, oak)
+    for v in (-.30, -.075, .075, .30):  # żelazne obejmy
+        low = z + .66 if abs(v) < .1 else top - .080
+        bx(x - .092, y + v - .018, low, x + .092, y + v + .018, top + (.137 if abs(v) < .2 else .092), IRON())
+        for q in (-1, 1):
+            lathe((x + q * .092, y + v, top), [(.013, 0), (.013, .008), (.006, .013)], IRON(), 8, (q, 0, 0))
+    rod((x, y - .56, top), (x, y + .56, top), .022, IRON(), 12)
+    # koło i lina, którą kiedyś się dzwoniło
+    ring = [(x + .33 * math.cos(k), y - .40, top + .33 * math.sin(k)) for k in (j * math.pi / 16 for j in range(32))]
+    sweep(ring, .045, .030, timber(OAK, "x"), (0, 1, 0), True)
+    for k in range(4):
+        a = k * math.pi / 4
+        beam((x - .32 * math.cos(a), y - .40, top - .32 * math.sin(a)), (x + .32 * math.cos(a), y - .40, top + .32 * math.sin(a)), .022, timber(OAK, "x"), .034)
+
+
+def clapper():
+    x, y, top = BELL
+    z = top - .86
+    rod((x, y, z + .56), (x, y, z + .02), .016, IRON(), 10); lathe((x, y, z - .10), [(.0, 0), (.030, .008), (.058, .045), (.062, .085), (.045, .125), (.018, .150)], IRON(), 20)
+
+
+PANE = (-1.35, 1.0, 1.42, 1.55)   # okno wieży: środek, szerokość, parapet i wysokość
+SMASH = 10                        # tyle klatek leci szkło
+_glass = []
+
+
+def tower_window(f):
+    u, w, z, h = PANE
+    ir, st = IRON(), kit.stone((0.20, 0.19, 0.175), .5, False)
+    for a, b, c, d, out in ((u - w / 2 - .15, u - w / 2, z, z + h, .09), (u + w / 2, u + w / 2 + .15, z, z + h, .09), (u - w / 2 - .20, u + w / 2 + .20, z - .14, z, .16), (u - w / 2 - .20, u + w / 2 + .20, z + h, z + h + .18, .11)):
+        f.box(a, b, 0, out, c, d, st)
+    cols, rows_ = 3, 4
+    moon = glow((0.46, 0.57, 0.72), .42)
+    def whole():
+        f.box(u - w / 2, u + w / 2, .0, .010, z, z + h, moon)
+        for i in range(1, cols):
+            f.box(u - w / 2 + w * i / cols - .013, u - w / 2 + w * i / cols + .013, .010, .040, z, z + h, ir)
+        for i in range(1, rows_):
+            f.box(u - w / 2, u + w / 2, .010, .036, z + h * i / rows_ - .011, z + h * i / rows_ + .011, ir)
+    before, lit = set(bpy.data.objects), len(kit.LIGHTS)
+    whole()
+    for o in set(bpy.data.objects) - before:
+        o["bez"] = 2
+    def broken():
+        rr = random.Random(5)
+        f.box(u - w / 2, u + w / 2, .0, .004, z, z + h, glow((0.09, 0.13, 0.20), .16))  # noc
+        edge = []  # poszarpany brzeg: szkło zostało tylko przy ramie
+        for k in range(26):
+            t = k / 26 * 2 * (w + h)
+            a, b = (t, 0) if t < w else (w, t - w) if t < w + h else (w - (t - w - h), h) if t < 2 * w + h else (0, h - (t - 2 * w - h))
+            edge.append((u - w / 2 + a, z + b))
+        for k, (a, b) in enumerate(edge):
+            c, d = edge[(k + 1) % len(edge)]
+            deep = rr.uniform(.05, .30)
+            m = ((a + c) / 2 + (u - (a + c) / 2) * deep * 1.5, (b + d) / 2 + (z + h / 2 - (b + d) / 2) * deep)
+            if rr.random() < .86:
+                mesh([f.p(a, .012, b), f.p(c, .012, d), f.p(m[0], .014, m[1])], [(0, 1, 2), (2, 1, 0)], moon, "odlamek")
+        for a, b, c, d in ((u - w / 6, z, u - w / 6 + .05, z + .34), (u + w / 6, z + h, u + w / 6 - .10, z + h - .30), (u - w / 2, z + h * .25, u - w / 2 + .22, z + h * .25 - .05), (u + w / 2, z + h * .5, u + w / 2 - .16, z + h * .5 + .06), (u - w / 6, z + h, u - w / 6 + .02, z + h - .18), (u + w / 6, z, u + w / 6 + .03, z + .16)):
+            beam(f.p(a, .025, b), f.p(c, .14, d), .024, ir)
+        for k in range(46):
+            q = rr.uniform(.035, .12)
+            shape = [(rr.uniform(.5, 1) * q * math.cos(t), rr.uniform(.5, 1) * q * math.sin(t), 0) for t in (0, 1.9 + rr.uniform(-.4, .4), 4.1 + rr.uniform(-.4, .4))]
+            from_ = Vector(f.p(u + rr.uniform(-.42, .42), .05, z + rr.uniform(.15, h - .1)))
+            to = Vector((from_.x + rr.uniform(-.75, .75), rr.uniform(-1.3, 2.35), .008 + .0004 * k))
+            to.x = min(max(to.x, -2.75), -1.0 if to.y > -.02 else .4)
+            ob = mesh(shape, [(0, 1, 2), (2, 1, 0)], glow((0.46, 0.57, 0.72), .20), "szklo")
+            _glass.append((ob, from_, to, rr.uniform(0, 6.28), Vector((rr.uniform(-1, 1), rr.uniform(-1, 1), rr.uniform(-1, 1))).normalized(), rr.uniform(6, 16)))
+    _glass.clear()
+    tagged(2, broken, whole=True)
+    bursts(SMASH - 1)
+    shine = lamp(f.p(u, .55, z + h * .55), COLD, 26, .5)
+    shine.visible_camera = shine.visible_glossy = False  # w wybitym oknie wyglądało jak księżyc za szybą
+
+
+def bursts(k):
+    """Szkło w k-tej klatce: leci łukiem od okna w głąb wieży i zostaje na podłodze."""
+    t = .05 + .085 * k
+    for ob, a, b, turn, axis, spin in _glass:
+        fall = math.sqrt(2 * a.z / 9.8) * 1.12
+        q = 1 if k >= SMASH - 1 else min(1.0, t / fall)
+        at = a.lerp(b, q)
+        at.z = b.z if q >= 1 else a.z - (a.z - b.z) * q * q
+        ob.matrix_world = Matrix.Translation(at) @ (Matrix.Rotation(turn, 4, "Z") if q >= 1 else Matrix.Rotation(turn + spin * t, 4, axis))
+    bpy.context.view_layer.update()
+
+
 def wieza():
     """Wieża ratusza (7): komora zegara. Tarczę widać od środka, w mechanizmie brakuje jednego koła, a pod tarczą stoi biurko zegarmistrza."""
     _turning.clear(); _swinging.clear()
@@ -440,14 +547,19 @@ def wieza():
     rod(b, a, .022, st, 12); cog(b + d * .10, .11, 12, .05, br, tuple(d), 0); lathe(b - Vector((0, 0, .12)), [(.0, 0), (.12, 0), (.12, .03), (.05, .06), (.03, .10)], br, 20)
     m = b.lerp(a, .5)
     rod(m, (m.x, m.y, h), .010, IRON(), 6); lathe(m - d * .05, [(.045, 0), (.045, .10)], br, 14, d)
-    # dzwon na belce
-    bronze = metal((0.24, 0.165, 0.06), .55, .42)
-    beam((1.75, y0, 3.72), (1.75, y1, 3.72), .20, timber((0.095, 0.056, 0.031), "y"))
-    def bell():
-        lathe((1.75, 1.45, 2.98), [(.44, 0), (.42, .03), (.34, .16), (.27, .36), (.24, .50), (.15, .58), (.06, .60)], bronze, 32); lathe((1.75, 1.45, 2.985), [(.40, 0), (.30, .16), (.01, .3)], flat((0.02, 0.018, 0.015)), 32); rod((1.75, 1.45, 3.62), (1.75, 1.45, 3.5), .05, IRON())
-    def clapper():
-        rod((1.75, 1.45, 3.5), (1.75, 1.45, 2.95), .018, IRON()); lathe((1.75, 1.45, 2.86), [(.02, 0), (.065, .05), (.03, .12)], IRON(), 12)
+    # dzwon na jarzmie pod belką
+    beam((1.75, y0, 3.86), (1.75, y1, 3.86), .20, timber((0.095, 0.056, 0.031), "y"))
     moving((_swinging, BELL, 15.0), bell); moving((_swinging, BELL, 6.0), clapper)
+    for y in (BELL[1] - .52, BELL[1] + .52):  # wieszaki, w których obraca się jarzmo
+        bx(BELL[0] - .05, y - .02, BELL[2] - .07, BELL[0] + .05, y + .02, 3.80, IRON()); lathe((BELL[0], y - .035, BELL[2]), [(.0, 0), (.055, 0), (.055, .07), (.0, .07)], BRASS(), 16, (0, 1, 0))
+    # okno w północnej ścianie: całe albo wybite, a szkło leży wtedy na podłodze
+    for o in bpy.data.objects:  # po uruchomieniu zegara mechanizm chodzi też wtedy, gdy okno jest już wybite
+        if o.get("stan") == 1:
+            del o["stan"]; o["bez"] = 0
+    for l in kit.LIGHTS:
+        if l.get("stan") == 1:
+            del l["stan"]; l["bez"] = 0
+    tower_window(s.N)
     # schody w dół przy południowej ścianie: prawdziwy otwór, a z dołu bije światło z sali. Schodzi się od wschodu, przodem do kamery, więc widać stopnie
     pit, step = kit.stone((0.150, 0.138, 0.122), .6, False), kit.stone((0.215, 0.198, 0.175), .5, False)
     far = hole[0] - 1.6
@@ -500,12 +612,15 @@ def wieza():
     A, B = ((2.55, -1.20, 3.05), (-1.25, .30, .95), 68), ((-2.45, -2.15, 2.95), (1.15, -.55, .45), 68)
     near = dict(pos=(-.30, -1.62, 1.55), at=(.36, .55, .98), fov=52, zone=[], hold=[], fill=[((.2, -1.1, 1.9), LAMP, 16)])
     low = dict(pos=(-1.25, -2.45, 1.35), at=(-.15, -.10, .45), fov=50, zone=[], hold=[], stan=1, fill=[((-.6, -1.2, 1.7), LAMP, 16)])
-    top = dict(pos=(-.35, -1.35, 2.35), at=(1.62, 1.45, 3.18), fov=46, zone=[], hold=[], stan=1, fill=[((.6, .3, 2.6), LAMP, 22)])
+    top = dict(pos=(.12, -.62, 2.42), at=(1.72, 1.42, 3.22), fov=44, zone=[], hold=[], stan=1, fill=[((.55, -.10, 2.55), LAMP, 34), ((2.65, .35, 3.3), COLD, 12), ((1.3, 1.1, 1.9), LAMP, 6)])
+    pane = dict(pos=(-2.25, -2.25, 1.62), at=(-1.12, 2.7, 1.86), fov=54, zone=[], hold=[], fill=[((-1.0, -1.2, 2.2), LAMP, 14)])
     return dict(offset=(120, -290, 0), map=(728, 645), ambient=(0.022, 0.024, 0.028), fire=False, solid=list(houses.SOLID), start=(2.45, -1.12), cameras={
         "wieza_tarcza": cam(*A, (x0, y0, .15, y1)), "wieza_warsztat": cam(*B, (.15, y0, x1, y1)),
         "wieza_tarcza_po": dict(cam(*A), stan=1), "wieza_warsztat_po": dict(cam(*B), stan=1),
         "wieza_mechanizm": near, "wieza_mechanizm_po": dict(near, stan=1, klatki=(SWING, runs)),
-        "wieza_dzwon": dict(top, klatki=(SWING, runs)), "wieza_medal": low})
+        "wieza_dzwon": dict(top, klatki=(SWING, runs)), "wieza_medal": low,
+        "wieza_okno": dict(pane, stan=1), "wieza_okno_szklo": dict(pane, stan=2, klatki=(SMASH, bursts, SMASH - 1)),
+        "wieza_tarcza_szklo": dict(cam(*A), stan=2), "wieza_warsztat_szklo": dict(cam(*B), stan=2)})
 
 
 # -------------------------------------------------------------------- 16 ---
@@ -613,7 +728,7 @@ def sztygar():
         paper(x, y, .012 + .001 * i, 59 * i)
     return dict(offset=(180, -290, 0), map=(745, 130), ambient=(0.022, 0.019, 0.016), fire=True, solid=list(houses.SOLID), start=(-2.3, -3.40), occluders=[
         (xi, y0, xi + .12, -2.35), (xi, -1.25, xi + .12, 2.35), (xi, 3.45, xi + .12, y1), (x0, yi, -1.35, yi + .12), (-.25, yi, xi, yi + .12)], cameras={
-        "szt_drzwi": cam((1.00, .45, 2.48), (-2.75, -2.70, .60), 64, (x0, y0, xi + .06, -1.35)),
+        "szt_drzwi": cam((-3.50, .42, 2.46), (.15, -2.95, .62), 66, (x0, y0, xi + .06, -1.35)),  # widać i drzwi wejściowe, i przejście do warsztatu
         "szt_schody": cam((1.05, -3.70, 2.45), (-3.30, -.70, 1.05), 60, (x0, -1.35, xi + .06, yi + .06)),
         "szt_kuchnia": cam((1.05, 1.10, 2.45), (-3.00, 3.15, .55), 64, (x0, yi + .06, xi + .06, y1)),
         "szt_warsztat": cam((1.65, .95, 2.48), (4.55, -2.30, .80), 60, (xi + .06, y0, x1, .20)), "szt_warsztat_po": dict(cam((1.65, .95, 2.48), (4.55, -2.30, .80), 60), stan=1),

@@ -18,7 +18,7 @@ const AFTER_CLOCK := AT_NIGHT + ["letter", "notebook", "suitcases", "pipe", "ope
 const AFTER_BOARD := AFTER_CLOCK + ["open_town_hall", "mark_tag_board", "register", "payroll", "widow", "tag_board"]
 const AFTER_TAGS := AFTER_BOARD + ["foreman_key", "tower_ammo"]
 const AFTER_CUTTERS := AFTER_TAGS + ["wheel_note", "open_house16", "foreman_diary", "cutters", "axle"]
-const AFTER_TOWER := AFTER_CUTTERS + ["open_chained", "hydra", "mark_furnaces", "furnaces", "gear", "clock_runs", "medal_ratusz", "medal_1", "church_key"]
+const AFTER_TOWER := AFTER_CUTTERS + ["open_chained", "hydra", "mark_furnaces", "furnaces", "gear", "clock_runs", "tower_window", "met_meat", "dead_tower_window_0", "medal_ratusz", "medal_1", "church_key"]
 const LATER_ITEMS := {"revolver": 1, "ammo": 10, "crowbar": 1, "bandage": 2, "shotgun": 1, "shells": 4, "axe": 1, "backpack": 1}
 const STAGES := {
 	"start": {"room": "", "at": Story.START, "yaw": PI / 2.0, "flags": ["day"], "items": {}},
@@ -52,7 +52,7 @@ const MEETINGS := {
 	"zombie": {"like": "pies"},
 	"spider": {"like": "sklep", "room": "stodola", "plus": ["letter", "attic_window", "shop_meat", "open_barn13"], "gives": {"antidote": 1}},
 	"butcher": {"like": "sklep", "room": "sklep", "at": Vector2(-1.4, -0.2), "yaw": -PI / 2.0, "plus": ["shotgun", "hand"], "gives": {"shotgun": 1, "shells": 4, "clock_hand": 1}},
-	"meat": {"like": "kosciol", "at": Vector2(655, 675), "yaw": PI},
+	"meat": {"like": "mechanizm"},  # wlatuje przez okno, gdy zegar ruszy
 	"pig": {"like": "kosciol", "at": Vector2(700, 552), "yaw": PI / 2.0, "plus": ["medal_2"]},
 	"mute": {"like": "kosciol", "room": "willa"},
 }

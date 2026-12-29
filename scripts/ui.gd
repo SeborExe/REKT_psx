@@ -609,7 +609,7 @@ func _draw_marks(sheet: Control, k: float) -> void:
 	var clock := 0.35
 	var news := 0.0  # im więcej nowości naraz, tym szybciej Marek pisze, żeby nie trzeba było czekać
 	for n: int in Story.PLACES:
-		if Game.flags.get("place_%d" % n, false) and Game.flags.get("signed_%d" % n, "") != Story.sign_of(n):
+		if Story.signed(n) and n not in Story.LANDMARKS and Game.flags.get("signed_%d" % n, "") != Story.sign_of(n):
 			news += Story.sign_of(n).length() * WRITING + 0.1
 	for n: int in Story.circles():
 		news += 0.0 if Game.flags.get("circled_%d" % n, false) else 0.63
@@ -636,10 +636,10 @@ func _draw_marks(sheet: Control, k: float) -> void:
 			clock += time + 0.08 * pace if fresh else 0.0
 	var signs: Array = []  # [wiersze, środek, kiedy zacząć pisać, czas jednej litery]
 	for n: int in Story.PLACES:
-		if not Game.flags.get("place_%d" % n, false):
+		if not Story.signed(n):
 			continue
 		var words := Story.sign_of(n)
-		var fresh: bool = Game.flags.get("signed_%d" % n, "") != words
+		var fresh: bool = n not in Story.LANDMARKS and Game.flags.get("signed_%d" % n, "") != words
 		Game.flags["signed_%d" % n] = words
 		signs.append([words, (Story.PLACES[n]["map"] - MAP_VIEW.position) * k, clock if fresh else -9.0, WRITING * pace])
 		if fresh:

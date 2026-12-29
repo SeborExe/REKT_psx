@@ -16,7 +16,7 @@ const MOMENTS := [
 	["w ratuszu", ["shop_key", "barn_key", "town_hall_key", "mayor_key"], ["suitcases", "hand", "town_hall_key"]],
 	["w domu sztygara", ["shop_key", "barn_key", "town_hall_key", "mayor_key", "foreman_key"], ["suitcases", "hand", "town_hall_key"]],
 	["w kopalni pod domem", ["shop_key", "barn_key", "town_hall_key", "mayor_key", "foreman_key", "cutters"], ["suitcases", "hand", "town_hall_key"]],
-	["w kościele i pod nim", ["shop_key", "barn_key", "town_hall_key", "mayor_key", "foreman_key", "cutters", "church_key"], ["suitcases", "hand", "town_hall_key", "medal_ratusz", "medal_1"]],
+	["w kościele i pod nim", ["shop_key", "barn_key", "town_hall_key", "mayor_key", "foreman_key", "cutters", "church_key"], ["suitcases", "hand", "town_hall_key", "clock_runs", "tower_window", "medal_ratusz", "medal_1"]],
 ]
 
 var failed := 0

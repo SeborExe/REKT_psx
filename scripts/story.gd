@@ -61,6 +61,11 @@ const UNSURE := {5: "notes", 8: "notes"}
 ## Kółko stoi na środku budynku, chyba że chodzi o wejście obok: klapa przy wieży. Trzecia liczba to wielkość kółka.
 const CIRCLE_AT := {3: Vector3(556, 747, 0.72)}
 
+## Te budynki widać z całego miasteczka, więc są podpisane od początku.
+const LANDMARKS := [7, 10]
+## Tych Marek nie zakreśli, dopóki nie wie, gdzie stoją, czyli dopóki ich nie podpisał. Kółko dochodzi razem z podpisem.
+const UNKNOWN := [6]
+
 ## Co Marek dopisuje na mapie, gdy podejdzie do budynku. Drugi podpis zastępuje pierwszy po fladze, bo wtedy już wie, czyj to dom.
 const SIGNS := {
 	1: ["Port"], 2: ["Wyspa"], 3: ["Wieża"], 4: ["Duży\ndom"], 5: ["Dom przy\nplacu", "notes", "Dom\nbrata"], 6: ["Sklep"], 7: ["Ratusz"],
@@ -257,11 +262,11 @@ const SPOTS := [
 	{"id": "sailor", "px": Vector2(566, 648), "r": 1.6, "spark": true, "height": 0.35, "item": "revolver"},
 	{"id": "journal", "px": Vector2(511, 631), "r": 1.5, "spark": true, "height": 1.0, "doc": true},
 	{"id": "townsman", "when": "night", "px": Vector2(757.75, 538), "r": 1.4, "spark": true, "height": 0.35, "item": "ammo", "amount": 4},
-	{"id": "stall", "px": Vector2(697, 610), "r": 1.9, "spark": true, "height": 1.1, "item": "bandage", "amount": 2},
+	{"id": "stall", "px": Vector2(697, 610), "r": 1.9, "spark": true, "height": 1.1, "item": "bandage"},
 	{"id": "cart", "px": Vector2(597, 691), "r": 2.0, "spark": true, "height": 0.9, "item": "ammo", "amount": 2},
 	{"id": "shrine", "px": Vector2(642, 459), "r": 2.8, "spark": true, "height": 0.9, "item": "ammo", "amount": 3},
 	{"id": "salt", "px": Vector2(526, 233), "r": 1.6, "spark": true, "height": 0.6, "item": "ammo", "amount": 3},
-	{"id": "hay", "px": Vector2(604, 366), "r": 2.3, "spark": true, "height": 0.9, "item": "bandage", "amount": 2},
+	{"id": "hay", "px": Vector2(604, 366), "r": 2.3, "spark": true, "height": 0.9, "item": "bandage"},
 	{"id": "grave", "px": Vector2(860, 636), "r": 1.3, "spark": true, "height": 0.7, "item": "ammo", "amount": 3},
 
 	# Cmentarz przy kościele, tak jak stoi w tools/blender/world.py: kamienne płyty, a w kolumnie 860 krzyże z desek dla tych z komory 307.
@@ -366,7 +371,7 @@ const ROOMS := {
 		{"id": "attic_bottle", "when": "day", "at": Vector2(-0.35, 1.1), "r": 1.0, "spark": true, "height": 0.3, "item": "bottle", "prop": [0.082, 40.0, -90.0, 0.0], "on": Vector2(-0.35, 1.15)},
 		{"id": "letter", "when": "night", "at": Vector2(-1.35, 1.4), "r": 2.0, "eager": true, "spark": true, "height": 0.85, "doc": true},
 		{"id": "attic_plan", "at": Vector2(-0.75, 1.95), "r": 1.4},
-		{"id": "attic_bed", "at": Vector2(1.45, 1.5), "r": 1.6, "spark": true, "height": 0.65, "item": "bandage", "amount": 2},
+		{"id": "attic_bed", "at": Vector2(1.45, 1.5), "r": 1.6, "spark": true, "height": 0.65, "item": "bandage"},
 		{"id": "attic_helmet", "at": Vector2(1.05, -1.75), "r": 1.2},
 		{"id": "attic_window", "at": Vector2(2.3, 0.1), "r": 1.25, "spark": true, "height": 1.0, "item": "antidote", "prop": [0.845, 90.0, -90.0, 0.0], "on": Vector2(2.47, 0.12)},
 		{"id": "attic_wardrobe", "at": Vector2(-0.35, -1.7), "r": 1.45, "spark": true, "height": 1.2, "item": "pen"},
@@ -569,8 +574,9 @@ const LATE := {
 		{"kind": "zombie", "px": Vector2(706, 560)}, {"kind": "zombie", "px": Vector2(705, 554)},  # stoją obok siebie, w sam raz na dwururkę
 	],
 	"clock_runs": [{"kind": "zombie", "room": "ratusz", "at": Vector2(-4.4, -0.8)}, {"kind": "zombie", "room": "ratusz", "at": Vector2(-3.7, 1.0)}, {"kind": "zombie", "px": Vector2(610, 664)}, {"kind": "zombie", "px": Vector2(664, 600)}],  # przyszli za dzwonem, a dwóch pierwszych wyłamało drzwi ratusza
-	# Nowe gatunki wychodzą na ulice z każdym kolejnym medalionem, wszystko jedno którym. Pierwszy z nich ma swoją scenkę.
-	"medal_1": [
+	# Nowe gatunki wychodzą na ulice z kolejnymi medalionami. Wieprze i pająki czekają na drugi i trzeci, wszystko jedno które to.
+	"tower_window": [{"kind": "meat", "room": "wieza", "at": Vector2(-1.15, 0.35), "mode": "still", "yaw": 180.0}],  # pierwsze ścierwo, wlatuje przez okno zaraz po zegarze
+	"medal_ratusz": [  # ścierwa wychodzą na miasto dopiero po tym z wieży, więc nigdy nie widać ich wcześniej
 		{"kind": "meat", "px": Vector2(648, 662), "mode": "feed", "yaw": 90.0},
 		{"kind": "meat", "px": Vector2(596, 505)}, {"kind": "meat", "px": Vector2(556, 918)}, {"kind": "meat", "px": Vector2(545, 236), "mode": "wander"}, {"kind": "meat", "px": Vector2(1118, 376)},
 	],
@@ -645,7 +651,6 @@ const LINES := {
 	"machine_half": ["Mam dopiero połowę tego, czego tu brakuje."],
 	"machine_fits": ["Czopy wchodzą w łożyska. Zęby trafiają na zęby."],
 	"machine_runs": ["Zegar idzie. Od trzeciej siedem nic tu nie szło."],
-	"medal_falls": ["Medalion odpadł od koła. Leży na podłodze, przed mechanizmem."],
 	"lift_falls": ["Kurwa! O mały włos..."],
 	"square": ["Dzwon słychać w całym mieście. Teraz wszyscy wiedzą, gdzie jestem."],
 	"alone": ["Wołałem do niego jak do człowieka. A on klęczał i jadł."],
@@ -812,7 +817,6 @@ const LOOK := {
 	"host_bandage_take": ["Czysty. Musiał wypaść z szafy."],
 	"host_bandage_empty": ["Ubrania pachną naftaliną i dymem z kominka."],
 	"notes": ["Biurko brata. Obok lampy leżą jego notatki."],
-	"notes_take": ["Dom przy kościele to ten za parkiem, ze schodami od strony zbocza. Tam jest walizka.", "A pod wieżą rybacką jest klapa."],
 	"notes_empty": ["Biurko brata. Lampa wciąż ciepła."],
 	"attic_bottle": ["Puste butelki. Brat nigdy tyle nie pił."],
 	"attic_bottle_take": ["Jedna jest jeszcze pełna."],
@@ -1091,11 +1095,18 @@ static func spot_now(spot: Dictionary, room: String) -> Dictionary:
 static func circles() -> Dictionary:
 	var out := {}
 	for c: Array in CIRCLES:
+		if c[0] in UNKNOWN and not Game.flags.get("place_%d" % c[0], false):
+			continue
 		if c[1] == "" or Game.flags.get(c[1], false):
 			var open: bool = not Game.flags.get(c[2], false)
 			if open or not Game.flags.get("moot_%d" % c[0], false):  # o tym, co już dawno załatwił, Marek nie musi sobie przypominać
 				out[c[0]] = out.get(c[0], false) or open
 	return out
+
+
+## Czy miejsce jest już podpisane na mapie.
+static func signed(number: int) -> bool:
+	return number in LANDMARKS or Game.flags.get("place_%d" % number, false)
 
 
 ## Podpis miejsca na mapie, zależny od tego, co Marek już wie.

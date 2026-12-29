@@ -9,11 +9,13 @@ const FURNACE_MOUTHS := [Vector2(3.9, 2.75), Vector2(7.9, 2.75)]  # tu wypełzaj
 const GRATE := 11       # tyle klatek ma podnoszenie kraty, a tyle spadanie windy
 const LIFT := 14
 const SLIDE := 12       # tyle klatek przesuwa się tablica w ratuszu (tools/blender/town.py)
+const SHARDS := 10      # tyle klatek leci szkło z okna wieży
 const TURN := 8         # po tylu klatkach koła zegara i dzwon są znów na swoich miejscach
 const LAST_MEDAL := 2  # ten kończy demo
 ## Zdarzenie: ujęcia, które po nim wyglądają inaczej.
 const CHANGES := {
-	"clock_runs": {  # stoi pierwsze, bo z kilku wersji ujęcia wygrywa ta, która jest tu wcześniej, a te mają już i krzyże, i odsuniętą tablicę
+	"tower_window": {"wieza_tarcza": "wieza_tarcza_szklo", "wieza_warsztat": "wieza_warsztat_szklo", "wieza_okno": "wieza_okno_szklo"},  # przed mechanizmem, bo wygrywa wersja, która stoi wyżej
+	"clock_runs": {  # stoi przed resztą, bo z kilku wersji ujęcia wygrywa ta, która jest tu wcześniej, a te mają już i krzyże, i odsuniętą tablicę
 		"wieza_tarcza": "wieza_tarcza_po", "wieza_warsztat": "wieza_warsztat_po", "wieza_mechanizm": "wieza_mechanizm_po",
 		"rat_drzwi": "rat_drzwi_wylom", "ratusz": "ratusz_wylom", "plac_wschod": "plac_wschod_wylom", "molo": "molo_wylom", "pomost": "pomost_wylom",
 	},
@@ -170,7 +172,7 @@ func _title() -> bool:
 	var harbour := Harbour.new()
 	ui.add_child(harbour)
 	ui.art(ui, "res://assets/ui/logo.png", Rect2(6, 5, 200, 90))
-	ui.label(ui, "etap 4 (3.4.5)", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
+	ui.label(ui, "etap 4 (3.4.6)", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
 	ui.label(ui, "Strzałki: wybór     {ok}: zatwierdź", Rect2(16, 224, 200, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_LEFT, 10)
 	fade(1.0, 1.5)
 	var fresh := true
@@ -744,7 +746,7 @@ func _crypt_goes_dark() -> void:
 	await ui.wait(1.6)
 	bars.queue_free()
 	_freeze()
-	if await _another_medal():
+	if await _another_medal("medal"):
 		return
 	await fade(0.0, 0.5)  # zapala latarkę i idzie dalej
 	for e in world.enemies:
@@ -788,7 +790,12 @@ func _free_camera() -> void:
 
 func _on_place(number: int) -> void:
 	Sfx.play("pickup", -8.0, 0.7)
-	ui.toast("%s\nPodpisuję na mapie. %d z %d miejsc." % [Story.PLACES[number]["name"], Game.places_found(), Story.PLACES.size()])
+	var news := "Podpisuję na mapie."
+	if number in Story.LANDMARKS:
+		news = ""
+	elif number in Story.UNKNOWN and Story.circles().get(number, false):  # wiedział już, że ma tu coś do zrobienia, a teraz wie też, gdzie to jest
+		news = "Podpisuję i zakreślam na mapie."
+	ui.toast("%s\n%s %d z %d miejsc." % [Story.PLACES[number]["name"], news, Game.places_found(), Story.PLACES.size()])
 	if not world.in_danger():
 		Game.save_checkpoint(world.player.position, world.player.yaw)
 
@@ -1030,8 +1037,8 @@ func _document(spot: Dictionary) -> void:
 		Game.give("pen")
 		Sfx.play("pickup")
 		ui.toast(Ui.ITEMS["pen"]["name"])
-	if id in ["notes", "notebook"]:
-		await ui.say(Story.LOOK[id + "_take"])
+	if id == "notebook":
+		await ui.say(Story.LOOK["notebook_take"])
 	if gift != "":
 		await ui.say(Story.LOOK[id + "_take"])
 		Game.give(gift)
@@ -1096,7 +1103,7 @@ func _item(spot: Dictionary) -> void:
 		await _lift_falls()
 	elif id == "medal_ratusz":
 		world.remove_spot(id)
-		if not await _another_medal():
+		if not await _another_medal("medal_ratusz"):
 			await ui.say(Story.LINES["square"])
 	elif id == "backpack":
 		ui.toast("Plecak\nDwa miejsca więcej w ekwipunku")
@@ -1313,16 +1320,75 @@ func _machine() -> void:
 	await _town_hears()
 	await _doors_break()
 	await _medal_falls()
-	bars.queue_free()
-	world.player.visible = true
 	var lies := world.spots.filter(func(o: Dictionary) -> bool: return o["id"] == "medal_ratusz")
 	if lies and Vector2(world.player.position.x, world.player.position.z).distance_to(lies[0]["at"]) < 0.6:  # nie stoi na nim
 		var aside := World.in_room("wieza", Vector2(0.55, -0.75))
 		world.player.position = Vector3(aside.x, 0, aside.y)
+	await _window_bursts()
+	bars.queue_free()
 	_end_scene()
 	world._choose_camera()
-	_freeze()
-	await ui.say(Story.LINES["medal_falls"])
+
+
+## Pierwsze ścierwo: przyleciało do dzwonu. Najpierw słychać je za szybą, potem okno wieży pęka i coś wpada do środka, prosto na Marka.
+func _window_bursts() -> void:
+	_scene("wieza_okno")
+	world.dim = 0.7
+	var pane := World.in_room("wieza", Vector2(-1.35, 2.62))
+	var hero := world.player
+	await ui.wait(0.5)
+	Sfx.play("flutter", -9.0, 0.8)
+	await ui.wait(1.0)
+	Sfx.play("flutter", -3.0, 0.95)
+	Sfx.play("clink", -10.0, 0.7)
+	await ui.wait(0.7)
+	Sfx.play("meat_screech", -5.0, 0.95)
+	await ui.wait(0.55)
+	Game.flags["tower_window"] = true
+	_add_late("tower_window")
+	var beast := world.enemies.filter(func(o: Enemy) -> bool: return o.id == "tower_window_0")[0] as Meat
+	beast.set_physics_process(false)
+	beast.yaw = 0.0
+	Game.flags["met_meat"] = true
+	_repaint()
+	world.set_camera("wieza_okno")
+	world.show_frame("wieza_okno_szklo", 0)
+	Sfx.play("smash", 1.0, 1.25)
+	Sfx.play("glass", 0.0, 0.9)
+	Sfx.play("meat_screech", 0.0, 1.05)
+	var goal := World.in_room("wieza", Vector2(-1.15, 0.35))
+	var fly := func(k: float) -> void:
+		var at := pane.lerp(goal, 1.0 - (1.0 - k) * (1.0 - k))
+		beast.position = Vector3(at.x, 0, at.y)
+		beast.raise(lerpf(0.85, 0.25, k) - 0.35 * sin(k * PI))
+		beast.animate(get_process_delta_time())
+	beast.play("dive", 0.9, 0.0, true)
+	fly.call(0.0)
+	beast.reset_physics_interpolation()
+	var flight := create_tween()
+	flight.tween_method(fly, 0.0, 1.0, 1.05)
+	for k in range(1, SHARDS):
+		await ui.wait(0.07)
+		world.show_frame("wieza_okno_szklo", k)
+		if k in [5, 7, 8]:
+			Sfx.play("clink", -8.0, randf_range(1.5, 1.9))
+	if flight.is_running():
+		await flight.finished
+	world.player.visible = true
+	hero.turn_towards(beast.position, PI)
+	_scene("wieza_tarcza")
+	beast.play("fly", 1.2, 0.1)
+	var hang := func(t: float) -> void:
+		beast.raise(0.3 + 0.12 * sin(t * 6.0))
+		beast.turn_towards(hero.global_position, 4.0 * get_process_delta_time())
+		beast.animate(get_process_delta_time())
+	Sfx.play("sting", -4.0)
+	var wait := create_tween()
+	wait.tween_method(hang, 0.0, 1.5, 1.5)
+	await wait.finished
+	beast.home = beast.position
+	beast.set_physics_process(true)
+	beast.provoke()
 
 
 static func _on_hub() -> Transform3D:
@@ -1468,7 +1534,7 @@ func _medal_falls() -> void:
 
 
 ## Każdy medalion coś zmienia w miasteczku, wszystko jedno, który to. Na razie drugi kończy demo i wtedy zwraca true.
-func _another_medal() -> bool:
+func _another_medal(which: String) -> bool:
 	var nth := 1
 	while Game.flags.get("medal_%d" % nth, false):
 		nth += 1
@@ -1477,7 +1543,9 @@ func _another_medal() -> bool:
 		for z in world.enemies.filter(func(o: Enemy) -> bool: return o.id == "0" and not o.dead()):  # kto ominął zombie w altance, ten już go nie spotka, bo znalazł go wieprz
 			z.perish()
 			z.visible = false
-	_add_late("medal_%d" % nth)
+	for event: String in ["medal_%d" % nth, "medal_ratusz"]:
+		if Story.LATE.has(event) and (event != "medal_ratusz" or which == event):
+			_add_late(event)
 	await ui.say(Story.LINES["medal_%d" % nth])
 	if nth < LAST_MEDAL:
 		return false

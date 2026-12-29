@@ -1,4 +1,4 @@
-﻿REKT, etap 4: droga do pierwszego medalionu, wieża ratusza (wersja 3.4.5)
+﻿REKT, etap 4: droga do pierwszego medalionu, wieża ratusza (wersja 3.4.6)
 =======================================================================
 
 URUCHOMIENIE
@@ -29,6 +29,11 @@ Grę zapisuje się piórem w zeszycie, w pokoju na piętrze domu przy kościele 
 więc wstęp najlepiej przejść za jednym razem.
 
 NOWE W TEJ WERSJI
+Gdy zegar na wieży ruszy, przez okno wpada pierwsze ścierwo. Żeby to obejrzeć od razu: F1 i "etap mechanizm".
+Kościół i ratusz są podpisane na mapie od początku. Sklep zakreśla się dopiero, gdy Marek wie, gdzie on stoi.
+Bandaże leżą po jednym. Nowy dzwon i nowa kamera przy wejściu do domu 16.
+
+Z wersji 3.4.5:
 Notatki na biurku brata mówią od razu o walizce i o klapie pod wieżą rybacką. Po przebudzeniu nie trzeba wracać do jego
 pokoju. Pod wieżą Marek dowiaduje się o medalionach i o burmistrzu, a u burmistrza o sklepie.
 

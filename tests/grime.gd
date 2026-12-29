@@ -77,7 +77,10 @@ func _errand() -> void:
 	Game.flags["notebook"] = true
 	check(Story.circles() == {5: false, 8: false, 14: false, 3: false, 9: true, 7: true, 10: true, 17: true}, "notatnik zakreśla dom burmistrza, ratusz, kościół i willę, a wieża blednie")
 	Game.flags["mayor_letter"] = true
-	check(Story.circles().get(6, false), "papiery burmistrza zakreślają sklep")
+	check(not Story.circles().has(6), "papiery burmistrza nie zakreślają sklepu, dopóki Marek nie wie, gdzie on stoi")
+	Game.flags["place_6"] = true
+	check(Story.circles().get(6, false), "a gdy go podpisze, sklep jest zakreślony")
+	check(Story.signed(10) and Story.signed(7) and not Story.signed(9), "kościół i ratusz są podpisane od początku")
 	Game.flags.merge({"hand": true, "moot_6": true})
 	check(not Story.circles().has(6), "kto wskazówkę ma już wcześniej, temu sklep się nie zakreśla")
 	Game.flags = pinned

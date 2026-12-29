@@ -344,13 +344,17 @@ func _mechanizm() -> void:
 	check(_seen.has("ratusz") and _seen.has("rat_drzwi"), "widać, jak wyłamują drzwi i wchodzą do środka")
 	check(main.world.enemies.filter(func(e: Enemy) -> bool: return World.room_name(e.position) == "ratusz").size() == 2, "dwóch jest w ratuszu")
 	check(not main.world.spots.any(func(s: Dictionary) -> bool: return s["id"] in ["town_hall", "hall_door"]), "drzwi ratusza już nie ma")
+	var beast: Array = main.world.enemies.filter(func(e: Enemy) -> bool: return e.id == "tower_window_0")
+	check(_seen.has("wieza_okno") and beast.size() == 1 and not beast[0].calm() and World.room_name(beast[0].position) == "wieza", "przez okno wlatuje pierwsze ścierwo i od razu atakuje")
+	check(main.world.changed.get("wieza_tarcza", "") == "wieza_tarcza_szklo", "okno jest wybite")
+	beast[0].perish()
 	check(_reachable("wieza", "medal_ratusz"), "medalion z podłogi da się zabrać zewsząd")
 	await use("medal_ratusz")
 	check(await until(func() -> bool: return Game.flags.get("medal_1", false), 20.0), "da się go podnieść")
 	check(await finish(40.0) and not main.world._props.has("medal_ratusz"), "i znika z podłogi")
 	check(Game.counts.get("medal", 0) == 1 and Game.flags.get("medal_1", false) and not Game.flags.get("medal_2", false), "to pierwszy medalion")
 	check(main._leave == "", "i gra toczy się dalej")
-	check(kinds.call().count("meat") == Story.LATE["medal_1"].size(), "a do miasta wychodzą ścierwa: %s" % [kinds.call()])
+	check(kinds.call().count("meat") >= Story.LATE["medal_ratusz"].size(), "a do miasta wychodzą ścierwa: %s" % [kinds.call()])
 
 
 ## Idzie w stronę progu, aż znajdzie się po drugiej stronie.
@@ -424,5 +428,6 @@ func _kolejnosc() -> void:
 	Game.give("medal")
 	await use("mechanism")
 	check(await until(func() -> bool: return Game.flags.get("clock_runs", false), 10.0) and await finish(60.0), "zegar rusza")
+	main.world.clear_enemies()
 	await use("medal_ratusz")
 	check(await until(func() -> bool: return main._leave == "end", 60.0), "drugi medalion kończy demo")

@@ -71,6 +71,12 @@ func provoke() -> void:
 		_hunt()
 
 
+## Wysokość w scence, gdy ścierwo nie ma jeszcze własnego rozumu.
+func raise(height: float) -> void:
+	_height = height
+	_body.position.y = height
+
+
 func hear() -> void:
 	provoke()
 

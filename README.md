@@ -4,6 +4,8 @@ Survival horror w stylu Resident Evil 2 (1998) i Silent Hill (1999). Gracz przyp
 
 Gra obejmuje całe Salt Town z zewnątrz, odtworzone z mapy oryginalnego REKT z Minecrafta: 17 lokacji, plac z fontanną, park, altanka, pola, mostek i wyspa, na którą pływa się łódką. Do kilku budynków można wejść, reszta otworzy się w następnych etapach.
 
+Wersja 3.4.6 dodaje scenę z pierwszym ścierwem. Gdy zegar na wieży ruszy, coś wybija okno i wpada do środka, a na ulice ścierwa wychodzą dopiero po medalionie z ratusza. Kościół i ratusz są podpisane na mapie od początku, a sklep zakreśla się tylko wtedy, gdy Marek wie już, gdzie on stoi. Bandaże leżą po jednym, dzwon wygląda od nowa, a kamera w domu 16 pokazuje przejście do warsztatu.
+
 Wersja 3.4.5 prostuje początek śledztwa. O walizce w domu przy kościele i o klapie pod wieżą rybacką Marek czyta w notatkach brata, zanim znajdzie dziurę w kominku, więc po przebudzeniu nie musi wracać do jego pokoju. Notatnik pod wieżą mówi, gdzie są trzy medaliony i dom burmistrza, a o sklepie Marek dowiaduje się dopiero z papierów burmistrza.
 
 Wersja 3.4.4 zmienia mapę. Marek na początku wie tylko, że brat zatrzymał się w domu przy ratuszu, więc zakreśla dwa domy i stawia przy nich znaki zapytania. Zakreślenia są grube i niedomknięte, jak w starych horrorach. Gdy Marek podejdzie do budynku, dopisuje na mapie, co to jest, a niektóre podpisy zmienia, gdy dowie się więcej.
@@ -88,7 +90,7 @@ Wersja 0.4 poprawiła wygląd i walkę: nowe drzewa i altanka, chód i bieg z na
 
 ### Najprościej: gotowy plik, bez Godota
 
-1. Weź plik `REKT-etap-4-v3.4.5-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`. Obok leży `CZYTAJ.txt` dla testerów: sterowanie i pytania o wrażenia.
+1. Weź plik `REKT-etap-4-v3.4.6-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`. Obok leży `CZYTAJ.txt` dla testerów: sterowanie i pytania o wrażenia.
 2. Windows może pokazać niebieskie okno „System Windows ochronił ten komputer”, bo plik nie jest podpisany cyfrowo. Kliknij **Więcej informacji**, a potem **Uruchom mimo to**.
 
 ### Z kodu źródłowego, w Godocie
@@ -181,7 +183,7 @@ Klawisz `~` (nad Tabem) albo F1 zatrzymuje grę i otwiera konsolę. Tab dopowiad
 Droga do końca dema:
 
 - Rewolwer ma przewoźnik, który leży pod chatą rybacką. W chacie, nad warsztatem, wisi łom. Bez niego nie otworzysz skrzyni z nabojami do dwururki w sklepie ani płyty w kościele.
-- W domu przy placu wejdź po schodach i przeczytaj notatki na biurku brata. Mówią o walizce i o klapie pod wieżą. Dopiero wtedy w kominku otworzy się dziura. Po przebudzeniu nie trzeba tam wracać, ale w pokoju brata czekają koperta, dwa bandaże i antidotum.
+- W domu przy placu wejdź po schodach i przeczytaj notatki na biurku brata. Mówią o walizce i o klapie pod wieżą. Dopiero wtedy w kominku otworzy się dziura. Po przebudzeniu nie trzeba tam wracać, ale w pokoju brata czekają koperta, bandaż i antidotum.
 - Metalowa rura stoi pod zadaszeniem przy domu nr 8, tam, gdzie czeka pierwszy zombie.
 - W save roomie na piętrze domu przy kościele, w kącie za kufrem, leży walizka brata, a w niej zapiski i klucz do sklepu.
 - Na ladzie sklepu leży dwururka, a w kasie obok wskazówka zegara. Człowiek, który leży za ladą, wcale nie jest martwy. Gdy ze wskazówką ruszysz do wyjścia, z zaplecza wyjdzie rzeźnik.
@@ -205,7 +207,7 @@ Reszta miasteczka:
 1. Rewolwer ma martwy przewoźnik pod południową ścianą chaty rybackiej, tuż obok miejsca startu.
 2. Naboje: wózek na placu, kapliczka w parku, hałda soli przy kopalni, świeży grób na cmentarzu, mieszkaniec w altance.
 3. Bandaże: pokój gospodarza, a po dwa: stragan na placu, łóżko brata i sterta siana przy większej stodole. Lekarstwo: warsztat w większej stodole, stół w jadalni willi i ławka pod ścianą kościoła. Whisky: przy fotelu w save roomie, na łóżku w chacie rybackiej i na ladzie w sklepie.
-4. Po pierwszej walce po miasteczku krąży siedem zombie, a po ważnych wydarzeniach przybywa następnych. Po pierwszym medalionie na ulice wychodzą ścierwa, po drugim wieprze, po trzecim pająki. Jeden pająk czeka w domu przy placu, drugi w kościele, a trzeci w większej stodole. Na jednego schodzi średnio sześć nabojów, więc na wszystkich ich nie starczy. Od większości można uciec. Kto szybko wyrwie się z uścisku, ten przewraca napastnika.
+4. Po pierwszej walce po miasteczku krąży siedem zombie, a po ważnych wydarzeniach przybywa następnych. Po medalionie z ratusza na ulice wychodzą ścierwa, po drugim medalionie wieprze, po trzecim pająki. Jeden pająk czeka w domu przy placu, drugi w kościele, a trzeci w większej stodole. Na jednego schodzi średnio sześć nabojów, więc na wszystkich ich nie starczy. Od większości można uciec. Kto szybko wyrwie się z uścisku, ten przewraca napastnika.
 5. Łódka na wyspę stoi przy małym pomoście na południe od chaty.
 6. Save room jest na piętrze domu przy kościele. Wejdź po schodach od wschodniej strony, między domem a kościołem.
 7. Nazwa miejsca trafia na mapę, gdy podejdziesz do jego drzwi. Obejście wszystkich siedemnastu nie jest potrzebne do ukończenia dema.
