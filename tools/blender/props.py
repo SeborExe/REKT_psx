@@ -1,6 +1,6 @@
-"""Rzeczy, które leżą w pokojach, dopóki bohater ich nie weźmie, a których nie nosi potem na sobie: łom, bandaż, nóż rybacki, medalion, klucz sztygara i pudełko naboi.
+"""Rzeczy, które leżą w pokojach, dopóki bohater ich nie weźmie, a których nie nosi potem na sobie: łom, bandaż, nóż rybacki, medalion, klucz sztygara, klucz do stodoły i pudełko naboi.
 
-    python props.py [crowbar bandage knife medal foreman_key ammo]
+    python props.py [crowbar bandage knife medal foreman_key barn_key ammo]
 
 Każda ma środek w (0, 0, 0). Łom i nóż leżą wzdłuż osi X, bandaż na podłodze. Łom i bandaż mają własne tekstury (assets/models/NAZWA.png), nóż bierze teksturę bohatera.
 """
@@ -185,6 +185,28 @@ def foreman_key():
     save("foreman_key", *merged(*parts, iron(tube([(-.076, 0, .004, .0025, .002), (-.100, -.014, .004, .0025, .002)], 4)), tag))
 
 
+def barn_key():
+    """Klucz do stodoły na haku z drutu, ze słomą w kółku. Hak idzie w stronę -X, więc po obrocie klucz wisi."""
+    rng = np.random.default_rng(7)
+    px = (84 + 46 * rng.random((32, 64)))[..., None] * np.array([1.0, .90, .76])
+    px[:, 40:52] = (46 + 16 * rng.random((32, 12)))[..., None] * np.array([1, .95, .9])
+    px[:, 52:] = (176 + 40 * rng.random((32, 12)))[..., None] * np.array([1, .78, .36])
+    texture("barn_key", px)
+    def part(q, u0, u1):
+        return q[0], [face[::-1] for face in q[1]], [tuple((u0 + (u1 - u0) * a, b) for a, b in face)[::-1] for face in q[2]]  # ściany przodem na zewnątrz
+    iron, wire, straw = (.02, .60), (.65, .79), (.84, .98)
+    ring = [(-.070 + .036 * math.cos(k * math.pi / 5), .036 * math.sin(k * math.pi / 5), 0, .0085, .007) for k in range(11)]
+    dark = (.05, .1, .5, .9)
+    hook = [(-.092, .012, 0), (-.112, .010, 0), (-.118, 0, 0), (-.150, 0, 0), (-.240, 0, 0), (-.262, .012, 0), (-.274, .030, 0), (-.262, .048, 0), (-.240, .050, 0)]
+    stalks = [((-.100, .01, .008), (-.052, -.056, .012)), ((-.104, -.01, -.008), (-.040, .050, -.012)), ((-.098, 0, .010), (-.030, -.034, .014))]
+    v, f, uv = merged(
+        part(tube(ring, 5), *iron), part(tube([(-.034, 0, 0, .0085, .0085), (.110, 0, 0, .0085, .0085)]), *iron),
+        cuboid(.066, 0, -.006, .082, .044, .006, (dark,) * 3), cuboid(.090, 0, -.006, .106, .054, .006, (dark,) * 3),
+        part(tube([(*q, .0045, .0045) for q in hook], 4), *wire),
+        *(part(tube([(*a, .0025, .0025), (*b, .0015, .0015)], 3), *straw) for a, b in stalks))
+    save("barn_key", [tuple(c * 1.4 for c in p) for p in v], f, uv)  # trochę większy, żeby było go widać z drugiego końca sklepu
+
+
 def ammo():
     """Kartonowe pudełko naboi do rewolweru, a obok trzy luzem."""
     rng = np.random.default_rng(8)
@@ -205,7 +227,7 @@ def ammo():
     save("ammo", *merged(*parts, round_(.085, -.02, 1.9), round_(.095, .02, .4), round_(-.02, -.075, -.3)))
 
 
-for make in (crowbar, bandage, knife, medal, foreman_key, ammo):
+for make in (crowbar, bandage, knife, medal, foreman_key, barn_key, ammo):
     if len(sys.argv) > 1 and make.__name__ not in sys.argv[1:]:
         continue
     bpy.ops.wm.read_factory_settings(use_empty=True)

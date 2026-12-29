@@ -1,12 +1,12 @@
 extends StageTest
 ## Próba drogi do medalionu z ratusza: klucz z zegara, tablica ze znaczkami, dom sztygara, piece i zegar na wieży.
 ##   godot --headless --path . --fixed-fps 30 res://tests/town_hall.tscn
-##   --only=groby,rura,kasa,zagadki,klucz,tablica,sztygar,piece,mechanizm,wylom,pomijanie,kolejnosc i --shots=KATALOG opisuje StageTest
+##   --only=groby,rura,kasa,mieso,zagadki,klucz,tablica,sztygar,piece,mechanizm,wylom,pomijanie,kolejnosc i --shots=KATALOG opisuje StageTest
 
 
 func _init() -> void:
 	title = "droga do ratusza"
-	parts = ["groby", "rura", "kasa", "zagadki", "klucz", "tablica", "sztygar", "piece", "mechanizm", "wylom", "pomijanie", "kolejnosc"]
+	parts = ["groby", "rura", "kasa", "mieso", "zagadki", "klucz", "tablica", "sztygar", "piece", "mechanizm", "wylom", "pomijanie", "kolejnosc"]
 
 
 func spot(id: String) -> Dictionary:
@@ -100,6 +100,36 @@ func _kasa() -> void:
 	check(await until(func() -> bool: return main.world.camera_name == "schron_zeszyt" and main._fade > 0.99, 20.0), "zapis pokazuje zeszyt")
 	check(main.world.torch_power() == 0.0, "i latarka go nie prześwietla")
 	await finish()
+
+
+## Klucz wisi między mięsem od początku, ale błyszczy dopiero po zeszycie sklepowym i w świetle latarki.
+func _mieso() -> void:
+	await stage("sklep")
+	main.world.clear_enemies()
+	var meat: Vector2 = spot("shop_meat")["at"]
+	var look := func(at: Vector2, to: Vector2) -> bool:  # czy klucz ma już prawo błyszczeć
+		main.world.player.position = Vector3(at.x, 0, at.y)
+		await face(to)
+		await wait(0.6)
+		return not main.world._sparks["shop_meat"].has_meta("lit")
+	var stand := World.in_room("sklep", Vector2(-0.6, 0.75))
+	var away := World.in_room("sklep", Vector2(-0.6, -2.0))
+	check(main.world._props.has("shop_meat"), "klucz wisi na haku")
+	check(not await look.call(stand, meat), "przed przeczytaniem zeszytu nie błyszczy")
+	Game.flags["torch_off"] = true  # przy ladzie snop mógłby przejechać po mięsie
+	await wait(0.4)
+	await use("ledger")
+	await finish()
+	check(Game.flags.get("ledger", false), "zeszyt mówi o kluczu")
+	check(not await look.call(stand, meat), "po zeszycie, ale bez latarki, też nie")
+	await look.call(stand, away)
+	Game.flags["torch_off"] = false
+	check(not await look.call(stand, away), "latarka musi świecić na mięso")
+	check(await look.call(stand, meat), "w świetle latarki błyszczy")
+	check(await look.call(stand, away), "i już nie gaśnie")
+	await use("shop_meat")
+	await finish()
+	check(Game.has("barn_key") and not main.world._props.has("shop_meat") and not main.world._sparks.has("shop_meat"), "a po zabraniu znika")
 
 
 ## Obie zagadki mają jedno rozwiązanie, a wierszyk i papiery z archiwum na nie wskazują.

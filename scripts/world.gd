@@ -401,7 +401,7 @@ func figure(model: String) -> Actor:
 	return null
 
 
-## spot: id, at (Vector2), r (zasięg), spark (czy błyska).
+## spot: id, at (Vector2), r (zasięg), spark (czy błyska), lit (flaga, po której błysk czeka jeszcze na światło latarki).
 func add_spot(spot: Dictionary) -> void:
 	spots.append(spot)
 	if spot.get("spark", false):
@@ -412,6 +412,8 @@ func add_spot(spot: Dictionary) -> void:
 		s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 		s.position = Vector3(spot["at"].x, spot.get("height", 0.8), spot["at"].y)
 		s.visible = false
+		if spot.has("lit") and not Game.flags.get(spot["id"] + "_lit", false):
+			s.set_meta("lit", spot["lit"])
 		add_child(s)
 		_sparks[spot["id"]] = s
 
@@ -589,6 +591,16 @@ func _torchlight(delta: float) -> void:
 	_bg.set_shader_parameter("body_count", mini(standing.size(), BODIES))
 
 
+## Czy snop latarki pada na to miejsce. Liczy się kierunek w poziomie, bo z bliska wysoki przedmiot jest już nad osią snopa.
+func torch_on(p: Vector3) -> bool:
+	if torch_power() < 1.0:
+		return false
+	var at := player.torch_point()
+	var way := player.torch_way()
+	var to := Vector2(p.x - at.x, p.z - at.z)
+	return to.length() < 5.0 and to.normalized().dot(Vector2(way.x, way.z).normalized()) > 0.87
+
+
 func torch_power() -> float:
 	return TORCH * _torch * dim
 
@@ -705,7 +717,13 @@ func _physics_process(delta: float) -> void:
 	stains.grow(delta)
 	_bg.set_shader_parameter("flash", Vector4(_flash_pos.x, _flash_pos.y, _flash_pos.z, _flash))
 	var beat := fposmod(Time.get_ticks_msec() / 1000.0, 1.7)
-	for s: Sprite3D in _sparks.values():
+	for id: String in _sparks:
+		var s: Sprite3D = _sparks[id]
+		if s.has_meta("lit"):
+			if not Game.flags.get(s.get_meta("lit"), false) or not torch_on(s.global_position):
+				continue
+			s.remove_meta("lit")
+			Game.flags[id + "_lit"] = true
 		var k := maxf(0.0, 1.0 - absf(beat - 0.2) / 0.2)
 		s.visible = k > 0.05
 		s.pixel_size = 0.0034 * camera.global_position.distance_to(s.global_position) * k

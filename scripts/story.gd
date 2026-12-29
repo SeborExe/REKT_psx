@@ -234,6 +234,7 @@ const BOARDED := ["hatch", "house4", "mayor", "stairs", "villa"]
 ## when: miejsce istnieje tylko przed zmrokiem ("day") albo tylko w nocy ("night").
 ## place: numer lokacji (odkrywa się z bliska), look: klucz tekstu, sound: dźwięk klamki,
 ## item i amount: rzecz do zabrania, spark: błysk na przedmiocie.
+## lit: błysk pojawia się dopiero po tej fladze i po oświetleniu miejsca latarką, a potem zostaje.
 const SPOTS := [
 	{"id": "hut", "px": Vector2(541, 628), "r": 1.3, "place": 1, "door": "chata"},
 	{"id": "notice", "px": Vector2(540, 634.9), "r": 1.15, "spark": true, "height": 1.56, "doc": true},
@@ -390,7 +391,7 @@ const ROOMS := {
 		{"id": "hand", "at": Vector2(1.75, 0.35), "r": 1.7, "eager": true, "spark": true, "height": 1.35, "item": "clock_hand"},
 		{"id": "shotgun", "at": Vector2(1.44, 0.95), "r": 1.15, "spark": true, "height": 1.2, "item": "shotgun", "prop": [1.055, 177.0, 0.0, 90.0]},
 		{"id": "ledger", "at": Vector2(1.45, 1.95), "r": 1.4, "spark": true, "height": 1.15, "doc": true},
-		{"id": "shop_meat", "at": Vector2(-0.7, 1.95), "r": 1.3, "spark": true, "height": 1.7, "item": "barn_key"},
+		{"id": "shop_meat", "at": Vector2(-0.33, 1.95), "r": 1.35, "spark": true, "lit": "ledger", "height": 2.16, "item": "barn_key", "prop": [2.06, 60.0, 0.0, -90.0]},
 		{"id": "shop_scales", "at": Vector2(1.1, -0.75), "r": 1.1, "spark": true, "height": 1.2, "item": "bottle", "prop": [1.105, 160.0, -90.0, 0.0], "on": Vector2(1.18, -1.12)},
 		{"id": "shop_back", "at": Vector2(4.0, -2.4), "r": 1.2, "sound": true},
 	], "zombies": [
@@ -954,7 +955,7 @@ const LOOK := {
 	"ledger": ["Zeszyt z rachunkami."],
 	"ledger_empty": ["Słoje i zaschnięta krew. Wolę nie wiedzieć czyja."],
 	"shop_meat": ["Mięso wisi tu od tygodni.", "Nie widzę ani jednej muchy."],
-	"shop_meat_take": ["Na ostatnim haku zamiast mięsa wisi klucz.\nW kółko wplątało się kilka źdźbeł słomy."],
+	"shop_meat_take": ["Między połciami, na haku z drutu, wisi klucz.\nW kółko wplątało się kilka źdźbeł słomy."],
 	"barn_medicine": ["Warsztat. Lampa pali się jeszcze, choć nafty zostało na dnie."],
 	"barn_medicine_take": ["Między puszkami stoi butelka lekarstwa. Pełna."],
 	"barn_medicine_empty": ["Warsztat. Imadło, puszki z gwoździami i dogasająca lampa."],
