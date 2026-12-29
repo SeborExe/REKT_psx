@@ -68,9 +68,12 @@ func _errand() -> void:
 	var by := func(id: String) -> Dictionary: return spots.filter(func(s: Dictionary) -> bool: return s["id"] == id)[0]
 	var pinned: Dictionary = Game.flags.duplicate()
 	Game.flags = {}
-	check(Story.circles() == {5: true}, "na początku na mapie zakreślony jest tylko dom brata")
-	Game.flags = {"letter": true}
-	check(Story.circles() == {5: false, 14: true, 3: true}, "list brata zakreśla dom przy zboczu i wieżę rybacką")
+	check(Story.circles() == {5: true, 8: true}, "na początku na mapie są zakreślone oba domy przy ratuszu")
+	check(Story.sign_of(5) != "Dom\nbrata", "Marek nie wie jeszcze, w którym mieszkał brat")
+	Game.flags = {"notes": true}
+	check(Story.circles() == {5: true, 8: false} and Story.sign_of(5) == "Dom\nbrata", "po notatkach brata wiadomo, który to dom")
+	Game.flags = {"notes": true, "letter": true}
+	check(Story.circles() == {5: false, 8: false, 14: true, 3: true}, "list brata zakreśla dom przy kościele i wieżę rybacką")
 	Game.flags = {"letter": true, "notebook": true}
 	check(Story.circles().get(9, false) and not Story.circles()[3], "notatnik zakreśla dom burmistrza, a wieża blednie")
 	Game.flags = pinned

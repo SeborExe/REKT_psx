@@ -1,4 +1,4 @@
-"""Droga do medalionu z ratusza: ratusz z wieżą zegarową, dom sztygara, mała kopalnia pod domem przy zboczu i piętro domu burmistrza.
+"""Droga do medalionu z ratusza: ratusz z wieżą zegarową, dom sztygara, mała kopalnia pod domem przy kościele i piętro domu burmistrza.
 
 Zasady jak w houses.py. Tablicę ze znaczkami i piece stawia się tu w pokoju, a boards.py robi z nich obrazki do zagadek.
 """
@@ -860,7 +860,7 @@ def hook_meat(n=3, full=True):
 
 
 def kopalnia14():
-    """Mała kopalnia pod domem przy zboczu (14): chodnik z dwiema odnogami, a na końcu komora z dwunastoma piecami i kratą."""
+    """Mała kopalnia pod domem przy kościele (14): chodnik z dwiema odnogami, a na końcu komora z dwunastoma piecami i kratą."""
     houses.SOLID.clear()
     h, t = 2.35, .28
     st = kit.stone((0.128, 0.112, 0.094), .7, False)

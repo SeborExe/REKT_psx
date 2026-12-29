@@ -745,7 +745,7 @@ func _find_places() -> void:
 	var p := Vector2(player.position.x, player.position.z)
 	for s in spots:
 		var key := "place_%d" % s.get("place", 0)
-		if s.has("place") and not Game.flags.get(key, false) and p.distance_to(s["at"]) < maxf(s["r"] + 1.0, 3.2):
+		if s.has("place") and not Game.flags.get(key, false) and p.distance_to(s["at"]) < maxf(s["r"] + 1.0, 5.0):
 			Game.flags[key] = true
 			place_found.emit(s["place"])
 			return

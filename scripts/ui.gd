@@ -15,6 +15,7 @@ const POISONED := Color(0.72, 0.36, 0.98)  # a przy zatruciu fioletowy, bez wzgl
 const HEAD := preload("res://assets/fonts/rekt_naglowek.ttf")
 const TEXT := preload("res://assets/fonts/rekt_tekst.ttf")
 const TYPE := preload("res://assets/fonts/rekt_maszyna.ttf")
+const HAND := preload("res://assets/fonts/rekt_odreczne.ttf")  # pismo Marka na mapie
 ## about: krótki opis w ekwipunku, look: strony tekstu przy oglądaniu z bliska.
 const ITEMS := {
 	"revolver": {"name": "Rewolwer", "about": "Sześciostrzałowy. Pachnie solą i prochem.",
@@ -81,6 +82,9 @@ const CLOCK_ANSWER := 187 # trzecia siedem
 ## Środki znaczków i pieców na obrazkach z tools/blender/boards.py, które wypisuje te liczby.
 static var TAG_CELLS: Array = range(14).map(func(i: int) -> Vector2: return Vector2(40 + i % 7 * 40, 97.7 if i < 7 else 159.2))
 static var FURNACE_CELLS: Array = range(12).map(func(i: int) -> Vector2: return Vector2(43.1 + i % 6 * 46.76, 112.6 if i < 6 else 172.9))
+const RED_PENCIL := Color(0.76, 0.03, 0.09)
+const SIZE_OF_SIGNS := 10
+const WRITING := 0.05  # sekundy na jedną literę podpisu na mapie
 const MAP_VIEW := Rect2(170, 38, 1380, 1035)  # wycinek mapy z Minecrafta widoczny na assets/ui/mapa.png
 
 var console: Console  # gdy jest otwarta, klawisze należą do niej
@@ -427,7 +431,7 @@ func offer(item: String, amount: int) -> bool:
 ## Pełny ekwipunek: mówi, czego nie da się zabrać i co z tym zrobić.
 func no_room(item: String) -> void:
 	await say(["%s. Nie mam gdzie tego schować." % ITEMS[item]["name"],
-		"Mogę coś zużyć albo zostawić w kufrze, w domu przy zboczu." if Game.flags.get("trunk", false) else "Najpierw muszę coś zużyć, z czymś połączyć albo gdzieś zostawić."])
+		"Mogę coś zużyć albo zostawić w kufrze, w domu przy kościele." if Game.flags.get("trunk", false) else "Najpierw muszę coś zużyć, z czymś połączyć albo gdzieś zostawić."])
 
 
 ## Gdzie leży k-te miejsce ekwipunku: osiem pierwszych w dwóch kolumnach, a dokładane po kolei w trzeciej, więc nic się wtedy nie przesuwa.
@@ -550,7 +554,7 @@ func toast(text: String) -> void:
 	t.tween_callback(band.queue_free)
 
 
-## Mapa miasteczka. Nazwy pojawiają się dopiero po odkryciu miejsca.
+## Mapa miasteczka. Podpis budynku Marek dopisuje dopiero wtedy, gdy do niego podejdzie.
 func town_map(player_at: Vector2, player_yaw: float) -> void:
 	modal = true
 	Sfx.play("ui_ok")
@@ -566,11 +570,8 @@ func town_map(player_at: Vector2, player_yaw: float) -> void:
 		me.draw_colored_polygon(PackedVector2Array([f * 6.0, -f * 4.0 + side * 4.0, -f * 4.0 - side * 4.0]), Color(0.08, 0.05, 0.03))
 		me.draw_colored_polygon(PackedVector2Array([f * 4.0, -f * 2.8 + side * 2.6, -f * 2.8 - side * 2.6]), Color(0.95, 0.75, 0.2)))
 	sheet.add_child(me)
-	var pin := Control.new()  # ołówkowy krzyżyk przy miejscu, którego nazwę gracz właśnie czyta na dole
-	pin.draw.connect(func() -> void:
-		for c: Color in [Color(0.92, 0.84, 0.66, 0.6), Color(0.10, 0.12, 0.30)]:
-			for d: Vector2 in [Vector2(4, 4), Vector2(4, -4)]:
-				pin.draw_line(-d, d, c, 3.4 if c.a < 1.0 else 1.6))
+	var pin := Control.new()  # podkreślenie podpisu, którego opis gracz właśnie czyta na dole
+	pin.draw.connect(func() -> void: pin.draw_polyline([Vector2(-9, 0.4), Vector2(-2, -0.4), Vector2(9, 0.2)], RED_PENCIL, 1.4))
 	pin.visible = false
 	sheet.add_child(pin)
 	var bar := strip(Rect2(0, 220, 320, 20))
@@ -590,7 +591,7 @@ func town_map(player_at: Vector2, player_yaw: float) -> void:
 		me.visible = fmod(t, 0.8) < 0.55
 		pin.visible = at >= 0 and fmod(t, 0.5) < 0.36
 		if at >= 0:
-			pin.position = (Story.PLACES[known[at]]["map"] - MAP_VIEW.position) * k
+			pin.position = (Story.PLACES[known[at]]["map"] - MAP_VIEW.position) * k + Vector2(0, 4.0 + 3.0 * Story.sign_of(known[at]).count("\n"))
 		await frame()
 	Sfx.play("ui_back")
 	sheet.queue_free()
@@ -605,14 +606,44 @@ func _draw_marks(sheet: Control, k: float) -> void:
 	sheet.add_child(page)
 	var strokes: Array = []  # [punkty, kolor, kiedy zacząć rysować]
 	var clock := 0.35
+	var news := 0.0  # im więcej nowości naraz, tym szybciej Marek pisze, żeby nie trzeba było czekać
+	for n: int in Story.PLACES:
+		if Game.flags.get("place_%d" % n, false) and Game.flags.get("signed_%d" % n, "") != Story.sign_of(n):
+			news += Story.sign_of(n).length() * WRITING + 0.1
+	for n: int in Story.circles():
+		news += 0.0 if Game.flags.get("circled_%d" % n, false) else 0.63
+	var pace := minf(1.0, 3.0 / maxf(news, 0.1))
+	var rings: Array = []  # [środek pociągnięcia, kolor, kiedy, jak długo, grubość]
 	var circles := Story.circles()
-	for n: int in circles:  # czerwona kredka: miejsca, o których Marek gdzieś przeczytał
+	for n: int in circles:  # gruba czerwona kredka: miejsca, o których Marek gdzieś przeczytał
 		var fresh: bool = not Game.flags.get("circled_%d" % n, false)
 		Game.flags["circled_%d" % n] = true
+		var spot: Vector2 = Story.PLACES[n]["map"]
+		var size := 1.0
+		if Story.CIRCLE_AT.has(n):
+			spot = Vector2(Story.CIRCLE_AT[n].x, Story.CIRCLE_AT[n].y)
+			size = Story.CIRCLE_AT[n].z
+		spot = (spot - MAP_VIEW.position) * k
+		var lines := [_circle(spot, n, size)]
+		if Story.UNSURE.has(n) and not Game.flags.get(Story.UNSURE[n], false):
+			lines.append_array(_question(spot + Vector2(17.5, -9.5)))
+		for line: PackedVector2Array in lines:
+			var time := (0.55 if line == lines[0] else 0.2) * pace
+			if fresh:
+				get_tree().create_timer(clock).timeout.connect(func() -> void: Sfx.play("pencil", -4.0, 0.85))
+			rings.append([line, Color(RED_PENCIL, 1.0 if circles[n] else 0.34), clock if fresh else -9.0, time, 3.4 * sqrt(size) if line == lines[0] else 2.9])
+			clock += time + 0.08 * pace if fresh else 0.0
+	var signs: Array = []  # [wiersze, środek, kiedy zacząć pisać, czas jednej litery]
+	for n: int in Story.PLACES:
+		if not Game.flags.get("place_%d" % n, false):
+			continue
+		var words := Story.sign_of(n)
+		var fresh: bool = Game.flags.get("signed_%d" % n, "") != words
+		Game.flags["signed_%d" % n] = words
+		signs.append([words, (Story.PLACES[n]["map"] - MAP_VIEW.position) * k, clock if fresh else -9.0, WRITING * pace])
 		if fresh:
-			get_tree().create_timer(clock).timeout.connect(func() -> void: Sfx.play("pencil", -4.0, 0.85))
-		strokes.append([_circle((Story.PLACES[n]["map"] - MAP_VIEW.position) * k, n), Color(0.80, 0.04, 0.02, 0.95 if circles[n] else 0.32), clock if fresh else -9.0, 0.7, 2.2])
-		clock += 0.75 if fresh else 0.0
+			get_tree().create_timer(clock).timeout.connect(func() -> void: Sfx.play("pencil", -5.0, 1.05))
+			clock += (words.length() * WRITING + 0.1) * pace
 	for id: String in Story.marks:
 		var sign: String = Game.flags.get("mark_" + id, "")
 		if sign == "":
@@ -632,7 +663,7 @@ func _draw_marks(sheet: Control, k: float) -> void:
 			var middle: Vector2 = (Story.PLACES[spot["place"]]["map"] - MAP_VIEW.position) * k
 			var door: Vector2 = (spot["px"] - MAP_VIEW.position) * k
 			var inward := (middle - door).normalized()
-			door = middle - inward * maxf(13.0, middle.distance_to(door))  # numer miejsca zostaje czytelny
+			door = middle - inward * maxf(18.0, middle.distance_to(door))  # za kółkiem, żeby podpis został czytelny
 			var across := inward.orthogonal()
 			if sign == "locked":
 				ink = Color(0.78, 0.05, 0.03)
@@ -649,6 +680,10 @@ func _draw_marks(sheet: Control, k: float) -> void:
 	var born := Time.get_ticks_msec()
 	page.draw.connect(func() -> void:
 		var now := (Time.get_ticks_msec() - born) / 1000.0
+		for s: Array in rings:
+			_crayon(page, _part_of(s[0], clampf((now - s[2]) / s[3], 0.0, 1.0)), s[4], s[1])
+		for s: Array in signs:
+			_handwriting(page, s[0], s[1], int((now - s[2]) / s[3]))
 		for s: Array in strokes:
 			var part := clampf((now - s[2]) / s[3], 0.0, 1.0)
 			var line: PackedVector2Array = _part_of(s[0], part)
@@ -658,18 +693,51 @@ func _draw_marks(sheet: Control, k: float) -> void:
 	get_tree().process_frame.connect(page.queue_redraw)
 
 
-## Kółko od ręki: trochę więcej niż jeden obrót, a koniec mija początek.
-func _circle(at: Vector2, seed_: int) -> PackedVector2Array:
+## Kółko od ręki, jak na mapach w starych horrorach: niedomknięte, z końcem uciekającym na zewnątrz.
+func _circle(at: Vector2, seed_: int, scale_ := 1.0) -> PackedVector2Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_ * 7919
-	var size := Vector2(rng.randf_range(17.0, 19.0), rng.randf_range(14.5, 16.5))
-	var from := rng.randf_range(-2.4, -1.6)
+	var size := Vector2(rng.randf_range(12.4, 13.4), rng.randf_range(11.6, 12.8)) * scale_
+	var from := rng.randf_range(0.0, 0.5)
 	var out := PackedVector2Array()
-	for i in 41:
-		var part := i / 40.0
-		var a := from + part * TAU * 1.12
-		out.append(at + Vector2(cos(a), sin(a)) * size * (0.94 + 0.13 * part) + Vector2.from_angle(a * 2.0 + seed_) * 0.8)
+	for i in 49:
+		var part := i / 48.0
+		var a := from - part * TAU * 0.87
+		var wide := 1.0 + 0.16 * smoothstep(0.86, 1.0, part) - 0.05 * sin(part * 7.0 + seed_)
+		out.append(at + Vector2(cos(a), sin(a)) * size * wide)
 	return out
+
+
+## Znak zapytania od ręki: haczyk i kropka.
+func _question(at: Vector2) -> Array:
+	var hook := PackedVector2Array()
+	for p: Vector2 in [Vector2(-3.1, -2.6), Vector2(-2.4, -4.6), Vector2(-0.3, -5.6), Vector2(2.1, -4.9), Vector2(3.0, -3.0), Vector2(2.1, -1.0), Vector2(0.5, 0.4), Vector2(0.0, 2.4)]:
+		hook.append(at + p * 1.25)
+	return [hook, PackedVector2Array([at + Vector2(-0.6, 5.6), at + Vector2(0.2, 6.6), at + Vector2(0.7, 7.6)])]
+
+
+## Pociągnięcie grubą kredką: szerokość trochę faluje, a na końcach się zwęża.
+func _crayon(page: Control, line: PackedVector2Array, width: float, color: Color) -> void:
+	var edge: Array = []
+	for i in line.size():
+		var along := (line[mini(i + 1, line.size() - 1)] - line[maxi(i - 1, 0)]).normalized().orthogonal()
+		var rough := 0.88 + 0.12 * sin(i * 1.9 + line[0].x) - (0.35 if i == 0 or i == line.size() - 1 else 0.0)
+		edge.append([line[i] + along * width * 0.5 * rough, line[i] - along * width * 0.5 * rough])
+	for i in range(1, edge.size()):
+		page.draw_primitive([edge[i - 1][0], edge[i][0], edge[i][1], edge[i - 1][1]], [color, color, color, color], [])
+
+
+## Podpis budynku pismem Marka, wyśrodkowany na budynku. shown to liczba liter, które już zdążył napisać.
+func _handwriting(page: Control, words: String, at: Vector2, shown: int) -> void:
+	var lines := words.split("\n")
+	var y := at.y + 2.4 - (lines.size() - 1) * 3.4
+	for line in lines:
+		var from := Vector2(at.x - HAND.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, SIZE_OF_SIGNS).x / 2.0, y)
+		var part := line.left(maxi(shown, 0))
+		page.draw_string_outline(HAND, from, part, HORIZONTAL_ALIGNMENT_LEFT, -1, SIZE_OF_SIGNS, 3, Color(0.93, 0.85, 0.67, 0.85))
+		page.draw_string(HAND, from, part, HORIZONTAL_ALIGNMENT_LEFT, -1, SIZE_OF_SIGNS, Color(0.08, 0.07, 0.16))
+		shown -= line.length()
+		y += 6.8
 
 
 ## Początek łamanej, tak długi jak podana część całości.

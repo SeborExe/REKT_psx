@@ -1,4 +1,4 @@
-﻿REKT, etap 4: droga do pierwszego medalionu, wieża ratusza (wersja 3.4.3)
+﻿REKT, etap 4: droga do pierwszego medalionu, wieża ratusza (wersja 3.4.4)
 =======================================================================
 
 URUCHOMIENIE
@@ -25,17 +25,21 @@ Esc / Create             pauza (w trakcie scenki ją pomija)
 Esc / kółko              pomija plansze, film na początku i każdą scenkę w grze
 
 W Opcjach można włączyć sterowanie nowoczesne, wyłączyć filtr CRT i zmienić ostrość postaci.
-Grę zapisuje się piórem w zeszycie, w pokoju na piętrze domu przy zboczu (numer 14). Otwarty jest dopiero w nocy,
+Grę zapisuje się piórem w zeszycie, w pokoju na piętrze domu przy kościele (numer 14). Otwarty jest dopiero w nocy,
 więc wstęp najlepiej przejść za jednym razem.
 
 NOWE W TEJ WERSJI
+Na początku Marek wie tylko, że brat mieszkał w domu przy ratuszu, więc na mapie są dwa domy ze znakami zapytania.
+Gdy podejdziesz do budynku, Marek podpisze go na mapie. Podpisy zmieniają się, gdy dowie się więcej.
+
+Z wersji 3.4.3:
 Mapa nie mówi już, dokąd iść. Marek zakreśla na niej na czerwono miejsca, o których się dowie z papierów. Notatnik
 brata leży pod wieżą rybacką, a reszty trzeba szukać u burmistrza. Dom 16 ma parter i piętro, a piętro burmistrza
 jest zbudowane od nowa. Gdy na wieży zabije dzwon, zombie wyłamują drzwi ratusza i odtąd wchodzi się tam bez ładowania.
 
 Z wersji 3.4:
 Po wstępie zaczyna się szukanie medalionów. Pierwszy jest w zegarze na wieży ratusza. Nowe miejsca: ratusz i jego
-wieża, dom sztygara za mostkiem (16), kopalnia pod domem przy zboczu (14) i piętro domu burmistrza (9).
+wieża, dom sztygara za mostkiem (16), kopalnia pod domem przy kościele (14) i piętro domu burmistrza (9).
 Demo kończy się przy drugim medalionie, pod kościołem. Zapisy ze starszych wersji nie działają.
 
 Żeby zacząć od razu od nowej części, wciśnij F1 i wpisz: etap burmistrz

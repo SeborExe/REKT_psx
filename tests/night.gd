@@ -56,7 +56,7 @@ func _pies() -> void:
 	main.world.player.position = Night.spot(Vector2(690, 640))
 	check(await until(func() -> bool: return Game.flags.get("alone", false) and in_hand(), 30.0), "Marek ma chwilę oddechu")
 	check(_said.has(Story.LINES["alone"][0]), "mówi tylko, co zobaczył")
-	check(Story.circles() == {5: true}, "na mapie jest jedno kółko: %s" % [Story.circles()])
+	check(Story.circles() == {5: true, 8: false}, "na mapie liczy się jedno kółko: %s" % [Story.circles()])
 
 
 ## Kto zginie w pierwszej walce, ten wraca przed zadaszenie, bez oglądania scenki od nowa.

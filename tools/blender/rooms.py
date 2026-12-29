@@ -438,7 +438,7 @@ def washbasin(x, y):
 
 # ------------------------------------------------------------------ pokoje ---
 def schronienie():
-    """Dom przy zboczu (14), piętro: bezpieczny pokój. Drzwi wychodzą na południe, na taras."""
+    """Dom przy kościele (14), piętro: bezpieczny pokój. Drzwi wychodzą na południe, na taras."""
     X0, X1, Y0, Y1, H, RIDGE = -3.3, 3.3, -2.6, 2.6, 2.45, 3.6
     N, S, W, E = Face("S", Y1), Face("N", Y0), Face("E", X0), Face("W", X1)
     T = .25

@@ -646,7 +646,7 @@ func _surplus() -> Array:
 	return out if out or not Game.has("antidote") else ["antidote"]
 
 
-## Wychodzi z budynku, zanosi zbędne rzeczy do skrzyni w domu przy zboczu i wraca w to samo miejsce.
+## Wychodzi z budynku, zanosi zbędne rzeczy do skrzyni w domu przy kościele i wraca w to samo miejsce.
 func _errand() -> void:
 	var things := _surplus()
 	var room := World.room_name(main.world.player.position)
@@ -1505,7 +1505,7 @@ func _menus() -> void:
 	Game.reset()
 	Game.give("bandage", 3)
 	var room: Array = World.data()["rooms"]["schronienie"]["start"]
-	await check(Game.save_game(2, "Dom przy zboczu", Vector3(room[0], 0, room[1]), PI), "zapis próbny")
+	await check(Game.save_game(2, "Dom przy kościele", Vector3(room[0], 0, room[1]), PI), "zapis próbny")
 	Game.reset()
 	await tap("action")
 	while main.world == null:

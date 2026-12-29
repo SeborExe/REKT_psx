@@ -170,7 +170,7 @@ func _title() -> bool:
 	var harbour := Harbour.new()
 	ui.add_child(harbour)
 	ui.art(ui, "res://assets/ui/logo.png", Rect2(6, 5, 200, 90))
-	ui.label(ui, "etap 4 (3.4.3)", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
+	ui.label(ui, "etap 4 (3.4.4)", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
 	ui.label(ui, "Strzałki: wybór     {ok}: zatwierdź", Rect2(16, 224, 200, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_LEFT, 10)
 	fade(1.0, 1.5)
 	var fresh := true
@@ -788,7 +788,7 @@ func _free_camera() -> void:
 
 func _on_place(number: int) -> void:
 	Sfx.play("pickup", -8.0, 0.7)
-	ui.toast("%s\n%d z %d miejsc" % [Story.PLACES[number]["name"], Game.places_found(), Story.PLACES.size()])
+	ui.toast("%s\nPodpisuję na mapie. %d z %d miejsc." % [Story.PLACES[number]["name"], Game.places_found(), Story.PLACES.size()])
 	if not world.in_danger():
 		Game.save_checkpoint(world.player.position, world.player.yaw)
 
@@ -1174,7 +1174,7 @@ func _tags() -> bool:
 	return true
 
 
-## Dwanaście pieców pod domem przy zboczu. Zła odpowiedź niczego nie zamyka, ale z pieca potrafi coś wypełznąć.
+## Dwanaście pieców pod domem przy kościele. Zła odpowiedź niczego nie zamyka, ale z pieca potrafi coś wypełznąć.
 func _furnaces() -> void:
 	if Game.flags.get("furnaces", false):
 		await ui.say(Story.LINES["furnace_done"])

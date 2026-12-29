@@ -41,15 +41,15 @@ const ARRIVAL_SHOTS := [
 ]
 const ARRIVAL := [
 	"Deski są białe od soli. Do świtu nikt mnie stąd nie zabierze.",
-	"Brat pisał, że wynajmuje pokój w domu przy placu, zaraz za portem. Od tego zacznę.",
+	"Brat pisał, że zatrzymał się w domu przy ratuszu. Nie napisał, w którym.\nObok ratusza stoją dwa.",
 	"W teczce mam jego list i wycinek z gazety o miasteczku.\nPapiery są w ekwipunku: {bag}.",
-	"Do tego latarka i mapa. Broni nie mam żadnej.\nCo ważne, zakreślam na mapie: {map}.",
+	"Do tego latarka i mapa. Broni nie mam żadnej.\nOba domy zakreśliłem na mapie: {map}.",
 ]
 
 ## Czerwone kółka na mapie. Nie prowadzą za rękę: Marek zakreśla tylko to, o czym gdzieś przeczytał.
 ## Każde: numer miejsca, flaga, po której się o nim dowiaduje ("" to od początku), i flaga, po której jest tam po sprawie, więc kółko blednie.
 const CIRCLES := [
-	[5, "", "letter"],
+	[5, "", "letter"], [8, "", "notes"],
 	[14, "letter", "suitcases"], [3, "letter", "notebook"],
 	[6, "suitcases", "hand"],
 	[9, "notebook", "town_hall_key"],
@@ -57,6 +57,17 @@ const CIRCLES := [
 	[16, "wheel_note", "axle"],
 	[14, "foreman_diary", "gear"],
 ]
+## Miejsca, których Marek nie jest pewien: obok kółka stoi znak zapytania, aż do tej flagi.
+const UNSURE := {5: "notes", 8: "notes"}
+## Kółko stoi na środku budynku, chyba że chodzi o wejście obok: klapa przy wieży. Trzecia liczba to wielkość kółka.
+const CIRCLE_AT := {3: Vector3(569, 748, 0.72)}
+
+## Co Marek dopisuje na mapie, gdy podejdzie do budynku. Drugi podpis zastępuje pierwszy po fladze, bo wtedy już wie, czyj to dom.
+const SIGNS := {
+	1: ["Port"], 2: ["Wyspa"], 3: ["Wieża"], 4: ["Duży\ndom"], 5: ["Dom przy\nplacu", "notes", "Dom\nbrata"], 6: ["Sklep"], 7: ["Ratusz"],
+	8: ["Dom przy\nparku"], 9: ["Dom\nburmistrza"], 10: ["Kościół"], 11: ["Mała\nstodoła"], 12: ["Kopalnia"], 13: ["Stodoła"],
+	14: ["Dom przy\nkościele"], 15: ["Dom\nksiędza"], 16: ["Dom za\nmostkiem", "wheel_note", "Dom\nsztygara"], 17: ["Willa"],
+}
 const START := Vector2(488, 640)
 const PIER := Vector2(520, 678)
 const LANDING := Vector2(402, 748)
@@ -75,7 +86,7 @@ const DOCS := {
 		"SALT TOWN: MIASTO NA SOLI\n\nwrzesień 1987\n\nKościół, ratusz, sklep, kilkanaście domów i kopalnia. W Salt Town każdy pracuje pod ziemią albo ma tam kogoś bliskiego.",
 		"Jeszcze w tym miesiącu górnicy otworzą komorę numer 307, najgłębszą w historii zakładu.\n\n„Sól z tej głębokości jest wyjątkowo czysta” - zapewnia burmistrz. - „Wystarczy jej dla wszystkich.”",
 		"Proboszcz jest innego zdania.\n\n„Są rzeczy, które ktoś kiedyś przysypał nie bez powodu” - powiedział nam przed kościołem i poprosił, żeby tego nie drukować.",
-		"Do miasteczka dopływa się tylko łodzią. Goście zatrzymują się w domu przy placu, tuż za portem.\n\n(Na marginesie ktoś dopisał ołówkiem: tu mieszkam. Przyjedź, zanim otworzą.)",
+		"Do miasteczka dopływa się tylko łodzią. Goście wynajmują pokoje przy ratuszu, tuż za portem.\n\n(Na marginesie ktoś dopisał ołówkiem: tu mieszkam. Przyjedź, zanim otworzą.)",
 	]},
 	"notice": {"title": "OGŁOSZENIE", "pages": [
 		"Z ROZKAZU BURMISTRZA\n\n12 października 1987\n\nPort zamknięty do odwołania. Żaden statek nie wypływa i żaden nie przybija.\n\nKto przypłynął, niech wraca tą samą łodzią.",
@@ -101,7 +112,7 @@ const DOCS := {
 	]},
 	"letter": {"title": "LIST BRATA", "pages": [
 		"Marku,\n\njeśli to czytasz, to znaczy, że nie posłuchałeś i przypłynąłeś.\n\nTutaj już nie śpię. W nocy coś chodzi po ścianach.",
-		"Przeniosłem się do domu przy zboczu, na samą górę. Schody są z tyłu, od strony zbocza.\n\nZostawiłem tam walizkę. Jeśli mnie nie zastaniesz, zajrzyj do niej.",
+		"Przeniosłem się do domu przy kościele, na samą górę. Schody są z tyłu, od strony zbocza.\n\nZostawiłem tam walizkę. Jeśli mnie nie zastaniesz, zajrzyj do niej.",
 		"Pod wieżą rybacką jest coś, czego nie powinno tam być. Klapa jest w ziemi, zaraz obok wieży.\n\nNie umiem tego opisać. Zejdź i zobacz sam.",
 		"Ja zejdę tam jeszcze raz. Słyszę, jak ktoś woła mnie po imieniu. Poznaję ten głos.\n\nTo twój głos.",
 	]},
@@ -158,7 +169,7 @@ const DOCS := {
 		"Burmistrz wrzucił coś do środka i zaśmiał się, że tam nikt nie sięgnie. Niech leży.\n\nKto musi, niech powie mi w oczy, po co mu ono. Dom za mostkiem. Klucz zostawiam na biurku pod tarczą. Ja i tak już tam nie śpię.\n\nGawron, sztygar",
 	]},
 	"foreman_diary": {"title": "ZESZYT SZTYGARA", "pages": [
-		"7 października\n\nKoło wrzuciłem do szybu pod domem przy zboczu. Do mojej kopalni, o której burmistrz niby nic nie wie. Oś zostawiłem w domu, bo to dobra stal.\n\nDrzwi opasałem łańcuchem, a kluczyk wrzuciłem do strumienia.",
+		"7 października\n\nKoło wrzuciłem do szybu pod domem przy kościele. Do mojej kopalni, o której burmistrz niby nic nie wie. Oś zostawiłem w domu, bo to dobra stal.\n\nDrzwi opasałem łańcuchem, a kluczyk wrzuciłem do strumienia.",
 		"9 października\n\nSpalamy tam to, co wyszło z 307. Dwanaście pieców. Mięso nie chce się palić. Skwierczy i rośnie.\n\nKratę przy szybie przerobiłem. Podniesie się, gdy mięso będzie w trzech właściwych piecach, i w żadnym innym.",
 		"11 października\n\nWnuczka prosiła o bajkę na dobranoc. Opowiedziałem jej o hydrze. Spisałem ją w notesie, żeby samemu nie zapomnieć, które to były.\n\nNotes został na dole. Nożyce do łańcucha wiszą nad warsztatem. Ja się nie odważę.",
 	]},
@@ -195,7 +206,7 @@ const PLACES := {
 	11: {"name": "Mała stodoła", "map": Vector2(490, 354), "state": "tylko słoma"},
 	12: {"name": "Kopalnia soli", "map": Vector2(535, 184), "state": "zamknięta"},
 	13: {"name": "Większa stodoła", "map": Vector2(630, 312), "state": "zamknięta na kłódkę"},
-	14: {"name": "Dom przy zboczu", "map": Vector2(760, 432), "state": "góra otwarta, dół w łańcuchach"},
+	14: {"name": "Dom przy kościele", "map": Vector2(760, 432), "state": "góra otwarta, dół w łańcuchach"},
 	15: {"name": "Dom księdza", "map": Vector2(746, 322), "state": "zamknięty"},
 	16: {"name": "Dom za mostkiem", "map": Vector2(745, 115), "state": "zamknięty na klucz"},
 	17: {"name": "Wielka willa", "map": Vector2(1110, 255), "state": "parter otwarty"},
@@ -288,7 +299,7 @@ const SPOTS := [
 ## walls: po których kawałkach ścian chodzi pająk: skąd, dokąd i jak wysoko, jeśli nie 1,7 m.
 ## notebook: zeszyt do zapisu gry, a camera to jego zbliżenie.
 const ROOMS := {
-	"schronienie": {"name": "Dom przy zboczu", "back": Vector2(778, 483), "back_yaw": 0.0, "yaw": PI, "ambience": "amb_room", "music": "music_safe", "spots": [
+	"schronienie": {"name": "Dom przy kościele", "back": Vector2(778, 483), "back_yaw": 0.0, "yaw": PI, "ambience": "amb_room", "music": "music_safe", "spots": [
 		{"id": "room_door", "at": Vector2(0.6, -2.6), "r": 1.3, "exit": true},
 		{"id": "trunk", "at": Vector2(-2.9, -0.62), "r": 1.7},
 		{"id": "bed", "at": Vector2(-2.1, 1.9), "r": 1.7},
@@ -571,20 +582,20 @@ const LATE := {
 ## Znaczki na tablicy w ratuszu, od lewej, górny rząd i dolny, tak jak na obrazku z boards.py. LOST: ci, którzy nie wyjechali.
 const TAGS := [4, 7, 9, 12, 15, 18, 21, 23, 26, 29, 31, 34, 37, 40]
 const LOST := [9, 18, 23, 31, 34]
-## Piece pod domem przy zboczu: numery trzech, które zjadły owce.
+## Piece pod domem przy kościele: numery trzech, które zjadły owce.
 const HEADS := [4, 8, 11]
 const CRAWLERS := 2  # tylu najwyżej wypełznie z pieców po złej odpowiedzi
 
-## Zagadki, które bohater szkicuje na mapie: numer miejsca, rysunek, flaga, po której jest po sprawie, i gdzie obok numeru stoi rysunek.
+## Zagadki, które bohater szkicuje na mapie: numer miejsca, rysunek, flaga, po której jest po sprawie, i gdzie obok podpisu stoi rysunek.
 const PUZZLES := {
-	"clock": [9, "clock", "town_hall_key", Vector2(-16, 1)],
-	"tag_board": [7, "tags", "tag_board", Vector2(-16, 1)],
-	"mechanism": [7, "gear", "clock_runs", Vector2(16, 1)],
-	"furnaces": [14, "grate", "furnaces", Vector2(-15, 2)],
-	"slab": [10, "ring", "slab_moved", Vector2(16, 1)],
-	"shop_crate": [6, "crate", "shop_crate", Vector2(16, 1)],
-	"tomb": [2, "padlock", "", Vector2(14, 1)],
-	"hatch": [3, "circles", "", Vector2(0, 14)],
+	"clock": [9, "clock", "town_hall_key", Vector2(-23, 1)],
+	"tag_board": [7, "tags", "tag_board", Vector2(-22, 1)],
+	"mechanism": [7, "gear", "clock_runs", Vector2(21, 1)],
+	"furnaces": [14, "grate", "furnaces", Vector2(-22, 2)],
+	"slab": [10, "ring", "slab_moved", Vector2(22, 1)],
+	"shop_crate": [6, "crate", "shop_crate", Vector2(21, 1)],
+	"tomb": [2, "padlock", "", Vector2(0, 12)],
+	"hatch": [3, "circles", "", Vector2(0, 18)],
 	"pool": [4, "grate", "", Vector2(-15, 2)],
 }
 
@@ -811,7 +822,7 @@ const LOOK := {
 	"letter": ["Biurko brata. Na wierzchu leży koperta z moim imieniem.", "Przedtem jej tu nie było."],
 	"letter_empty": ["Biurko brata. Lampa wciąż ciepła."],
 	"letter_wait": ["Biurko brata. Jego notatki zniknęły.", "Miałem je w ręku kilka godzin temu."],
-	"letter_take": ["Dom przy zboczu to na górze miasteczka, zaraz za parkiem.\nA pod wieżą rybacką jest klapa."],
+	"letter_take": ["Dom przy kościele to ten za parkiem, ze schodami od strony zbocza.\nA pod wieżą rybacką jest klapa."],
 	"attic_plan": ["Plan wyrobisk. Brat zakreślił na czerwono komorę 307.", "Od niej prowadzi linia, której nie ma na wydruku. Urywa się pod kościołem."],
 	"attic_bed": ["Niepościelone łóżko."],
 	"attic_bed_take": ["Pod poduszką leżą zwinięte bandaże."],
@@ -992,7 +1003,8 @@ const LOOK_DAY := {
 	"cave_helmet": ["Kask górniczy. Wrósł w ścianę.", "Ciągnę za pasek. Ściana nie puszcza."],
 	"hatch": ["Klapa w ziemi, tuż obok wieży. Przybita trzema deskami.", "Na wieku ktoś wyrył trzy koła."],
 	"house4": ["Duży dom z balkonem. Drzwi zabite deskami.", "Na framudze są świeże zadrapania. Od środka."],
-	"house5": ["Dom przy placu. To tutaj brat wynajmował pokój.", "Jedyne drzwi przy placu, których nikt nie zabił. W środku pali się światło."],
+	"house5": ["Jeden z dwóch domów przy ratuszu. Drzwi nie są zabite deskami.", "W środku pali się światło."],
+	"house8": ["Jeden z dwóch domów przy ratuszu. Zamknięty. Przez szybę widać salon i pusty bar.", "Pukam. Nikt nie otwiera."],
 	"shop": ["Sklep. Zamknięty na klucz.", "Spod drzwi czuć zgniłe mięso."],
 	"mayor": ["Dom burmistrza. Drzwi zabito deskami, gwóźdź przy gwoździu.", "Ktoś bardzo nie chciał, żeby się otworzyły."],
 	"church": ["Wrota kościoła. Zamknięte.", "Pukam. Echo odpowiada trochę za późno."],
@@ -1082,6 +1094,12 @@ static func circles() -> Dictionary:
 		if c[1] == "" or Game.flags.get(c[1], false):
 			out[c[0]] = out.get(c[0], false) or not Game.flags.get(c[2], false)
 	return out
+
+
+## Podpis miejsca na mapie, zależny od tego, co Marek już wie.
+static func sign_of(number: int) -> String:
+	var s: Array = SIGNS[number]
+	return s[2] if s.size() > 1 and Game.flags.get(s[1], false) else s[0]
 
 
 static func place_state(number: int) -> String:
