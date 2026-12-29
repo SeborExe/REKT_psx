@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://drocxm4lvu081"
-path="res://.godot/imported/chata_wejscie_po_kolor.png-1e1a501225817634cbf744194556d9c8.ctex"
+uid="uid://b0xqirs4bg7qk"
+path="res://.godot/imported/stod_pajak_strona.png-ce46ed7173f9eda89cc6eccc1a14f41f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/backgrounds/chata_wejscie_po_kolor.png"
-dest_files=["res://.godot/imported/chata_wejscie_po_kolor.png-1e1a501225817634cbf744194556d9c8.ctex"]
+source_file="res://assets/backgrounds/stod_pajak_strona.png"
+dest_files=["res://.godot/imported/stod_pajak_strona.png-ce46ed7173f9eda89cc6eccc1a14f41f.ctex"]
 
 [params]
 

@@ -22,7 +22,7 @@ func _wskazowki() -> void:
 	check(days.map(func(d: int) -> String: return died[d]) == Story.DEPARTED, "kolejność z grobów otwiera kasetkę: %s %s" % [days, Story.DEPARTED])
 	check("W kolejności, w jakiej odeszli" in Story.LOOK["casket"][1], "kartka przy kasetce mówi, o jaką kolejność chodzi")
 	var notes := "\n".join(Story.DOCS["priest_notes"]["pages"])
-	for word: String in ["pochowałem sam", "znak zamiast słów", "kasetce", "balkon", "chacie w porcie", "małej stodole", "suficie"]:
+	for word: String in ["pochowałem sam", "znak zamiast słów", "kasetce", "balkon", "większej stodole", "sklepikarz", "małej stodole", "suficie"]:
 		check(word in notes, "w zapiskach jest: " + word)
 	check(Game.recipe("rope", "hay_hook") == "rope_hook", "lina i hak dają się połączyć")
 	check(Story.ROOMS["ratusz"]["spots"].all(func(s: Dictionary) -> bool: return s.get("item", "") != "church_key"), "klucza do kościoła nie ma już w ratuszu")
@@ -57,10 +57,10 @@ func _parter() -> void:
 	await use("priest_notes")
 	await finish()
 	check(Game.flags.get("priest_notes", false) and Game.counts.get("pen", 0) >= 1, "zapiski leżą na biurku, a obok pióro")
-	Game.flags["place_1"] = true
+	Game.flags["place_13"] = true
 	Game.flags["place_11"] = true
 	var rings: Dictionary = Story.circles()
-	check(rings.get(1, false) and rings.get(11, false), "zapiski zakreślają chatę i małą stodołę: %s" % [rings])
+	check(rings.get(13, false) and rings.get(11, false), "zapiski zakreślają obie stodoły: %s" % [rings])
 	for id: String in ["priest_cupboard", "priest_sink"]:
 		await use(id)
 		await finish()
@@ -68,12 +68,23 @@ func _parter() -> void:
 	await _enters("priest_door", "")
 
 
-## Lina w chacie i hak w małej stodole. Obie rzeczy znikają z obrazu.
+## Lina w większej stodole, pod ścianą, po której chodzi pająk, i hak w małej. Obie rzeczy znikają z obrazu.
 func _lina() -> void:
 	await stage("lina")
+	check(not Game.flags.get("barn_spider", false), "w progu stodoły jest jeszcze spokój")
+	run_to(World.in_room("stodola", Vector2(0.4, 0.2)), 8.0)
+	check(await until(func() -> bool: return Game.flags.get("barn_spider", false), 12.0), "pająk na ścianie stodoły ma swoją scenkę")
+	release()
+	var spider: Spider = main.world.enemies.filter(func(e: Enemy) -> bool: return e.id == "stodola_0")[0]
+	var from: Vector2 = spider._at
+	await wait(2.4)
+	check(spider.perched() and spider._at.distance_to(from) > 0.6 and _seen.has("stod_pajak"), "w scence chodzi po ścianie: %.1f m" % spider._at.distance_to(from))
+	check(await finish(20.0) and not spider.calm(), "a potem atakuje")
 	await use("rope")
 	await finish()
-	check(Game.has("rope") and main.world.changed.get("chata_wejscie", "") == "chata_wejscie_po", "lina z chaty")
+	check(Game.has("rope") and main.world.changed.get("stod_srodek", "") == "stod_srodek_po", "lina z większej stodoły")
+	await stage("balkon")
+	check(not main.world.enemies.any(func(e: Enemy) -> bool: return e.id == "stodola_0"), "zabity pająk nie wraca")
 	await stage("hak")
 	for id: String in ["barn11_rope", "barn11_ladder", "barn11_wheel"]:
 		await use(id)

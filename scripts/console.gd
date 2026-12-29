@@ -21,7 +21,7 @@ const AFTER_CUTTERS := AFTER_TAGS + ["wheel_note", "open_house16", "foreman_diar
 const AFTER_TOWER := AFTER_CUTTERS + ["open_chained", "hydra", "mark_furnaces", "furnaces", "gear", "clock_runs", "tower_window", "met_meat", "dead_tower_window_0", "medal_ratusz", "medal_1"]
 ## Droga do kościoła: zapiski księdza, lina z hakiem, balkon z pająkiem i kasetka.
 const AFTER_NOTES := AFTER_TOWER + ["mark_church", "priest_notes"]
-const AFTER_HOOK := AFTER_NOTES + ["rope", "hay_hook"]
+const AFTER_HOOK := AFTER_NOTES + ["barn_spider", "met_spider", "dead_stodola_0", "rope", "hay_hook"]
 const AFTER_SPIDER := AFTER_HOOK + ["climbed", "priest_spider", "met_spider", "dead_priest_spider_0", "seen_casket"]
 const AFTER_CASKET := AFTER_SPIDER + ["open_priest_stairs", "casket_open", "casket"]
 const LATER_ITEMS := {"revolver": 1, "ammo": 10, "crowbar": 1, "bandage": 2, "shotgun": 1, "shells": 4, "axe": 1, "backpack": 1}
@@ -49,8 +49,8 @@ const STAGES := {
 	"mechanizm": {"room": "wieza", "flags": AFTER_CUTTERS + ["open_chained", "hydra", "mark_furnaces", "furnaces", "gear"], "items": LATER_ITEMS, "gives": {"clockwork": 1}},
 	"pietro9": {"room": "pietro9", "flags": AFTER_TAGS + ["mayor_key", "open_mayor_gate"], "items": LATER_ITEMS},
 	"ksiadz": {"room": "", "at": Vector2(745, 372), "yaw": PI, "flags": AFTER_TOWER + ["mark_church"], "items": LATER_ITEMS, "gives": {"medal": 1}},
-	"lina": {"room": "chata", "flags": AFTER_NOTES, "items": LATER_ITEMS, "gives": {"medal": 1}},
-	"hak": {"room": "stodola11", "flags": AFTER_NOTES + ["rope"], "items": LATER_ITEMS, "gives": {"medal": 1, "rope": 1}},
+	"lina": {"room": "stodola", "flags": AFTER_NOTES, "items": LATER_ITEMS, "gives": {"medal": 1}},
+	"hak": {"room": "stodola11", "flags": AFTER_NOTES + ["barn_spider", "met_spider", "dead_stodola_0", "rope"], "items": LATER_ITEMS, "gives": {"medal": 1, "rope": 1}},
 	"balkon": {"room": "", "at": Vector2(732, 378), "yaw": PI, "flags": AFTER_HOOK, "items": LATER_ITEMS, "gives": {"medal": 1, "rope_hook": 1}},
 	"groby": {"room": "", "at": Vector2(821, 622), "yaw": PI / 2.0, "flags": AFTER_SPIDER + ["open_priest_stairs"], "items": LATER_ITEMS, "gives": {"medal": 1, "rope_hook": 1}},
 	"kasetka": {"room": "ksiadz_gora", "at": Vector2(2.75, -1.35), "yaw": PI / 2.0, "flags": AFTER_SPIDER, "items": LATER_ITEMS, "gives": {"medal": 1, "rope_hook": 1}},
@@ -708,11 +708,17 @@ func _meeting(args: Array) -> void:
 		bad("Do wyboru: wieprz, rzeznik, scierwo, pajak, zaplecze")
 		return
 	Game.flags.erase("met_" + kind)
-	if kind == "spider":  # schodzi ze ściany, więc w domu przy placu
-		w.move_player(World.in_room("dom", Vector2(3.2, -2.35)), -PI / 2.0)
-		var e := w.add_enemy(kind, "konsola_%d" % Time.get_ticks_usec(), World.in_room("dom", Vector2(-0.9, 2.86)), 0.0, "wall")
+	if kind == "spider":  # schodzi ze ściany, więc w większej stodole, zamiast tego, który tam siedzi
+		for old in w.enemies.filter(func(o: Enemy) -> bool: return o.id == "stodola_0"):
+			w.enemies.erase(old)
+			old.queue_free()
+		var there: Dictionary = Story.ROOMS["stodola"]["zombies"][0]
+		Game.flags.erase(there["scene"])
+		w.move_player(World.in_room("stodola", Vector2(0.4, -0.6)), 0.0)
+		var e := w.add_enemy(kind, "konsola_%d" % Time.get_ticks_usec(), World.in_room("stodola", there["at"]), there["yaw"], there["mode"])
 		e.wakes = 0.0
-		e.set_meta("camera", "dom_wejscie")
+		e.set_meta("camera", there["camera"])
+		e.set_meta("scene", there["scene"])
 		if _panel.visible:
 			toggle()
 		return

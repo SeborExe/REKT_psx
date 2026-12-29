@@ -46,6 +46,9 @@ var _side := 1.0
 var _steps := 0.0
 
 
+var loud := 0.0  # w scence nogi stukają tak głośno (dB), wszystko jedno, jak daleko stoi gracz; 0: jak zwykle
+
+
 func _init() -> void:
 	heart = "hips"
 	radius = 0.34
@@ -463,6 +466,13 @@ func _crawl(delta: float, pace: float) -> bool:
 	return true
 
 
+## Do scenki: przechodzi kawałek wzdłuż ściany, tam, gdzie ma więcej miejsca.
+func prowl() -> void:
+	if perched():
+		_whim = 9.0
+		_goal = Vector2(_at.x + (1.7 if _at.x < _length() / 2.0 else -1.7), maxf(LOW, _wall["top"] - 0.25))
+
+
 ## Do scenki: schodzi po ścianie w stronę gracza, choć jeszcze go nie goni.
 func creep() -> void:
 	if perched():
@@ -583,7 +593,7 @@ func _tap(delta: float, dist: float) -> void:
 	_steps -= delta * anim.speed_scale
 	if _steps <= 0.0 and anim.current_animation == "walk" and dist < 12.0:
 		_steps = 0.15
-		Sfx.play_any("spider_tap", 3, -9.0 - dist * 1.3)
+		Sfx.play_any("spider_tap", 3, loud if loud < 0.0 else -9.0 - dist * 1.3)
 
 
 # ---------------------------------------------------------------- trafienia ---

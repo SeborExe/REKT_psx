@@ -550,10 +550,6 @@ def chata():
     lathe(s.S.p(-.55, .05, 1.62), [(.12, 0), (.12, .02), (.09, .02), (.09, 0)], ir, 16, (0, 1, 0))
     for i in range(5):
         tin(-1.25 + i * .14, y0 + .14 + .04 * (i % 2), .84, .045, .10 + .03 * (i % 3), ((0.25, 0.05, 0.03), (0.06, 0.10, 0.08), (0.30, 0.26, 0.16))[i % 3])
-    before = set(bpy.data.objects)  # kłębek liny znika, gdy Marek go zabierze
-    kit.coil(-.22, y0 + .26, .84, .15, 3)
-    for o in set(bpy.data.objects) - before:
-        o["stan"] = 0
     # drabina na piętro, klapa zastawiona
     for a in (2.35, 2.85):
         beam((a, -.10, 0), (a, .30, h), .06, timber(PINE, "z"))
@@ -582,8 +578,7 @@ def chata():
     hanging_lamp(-.3, -.35, 1.95, h, 0)
     return dict(offset=(60, -150, 0), map=(556, 632), ambient=(0.024, 0.020, 0.016), fire=False, solid=list(SOLID), start=(-2.2, -.75), day=True, cameras={
         "chata_wejscie": cam((2.55, 1.35, 2.22), (-1.35, -.75, .62), 62, (x0, y0, .55, y1)),
-        "chata_biurko": cam((-2.55, -1.75, 2.24), (1.55, .80, .72), 56, (.55, y0, x1, y1)),
-        "chata_wejscie_po": dict(cam((2.55, 1.35, 2.22), (-1.35, -.75, .62), 62), stan=1)})
+        "chata_biurko": cam((-2.55, -1.75, 2.24), (1.55, .80, .72), 56, (.55, y0, x1, y1))})
 
 
 # --------------------------------------------------------------------- 5 ---
@@ -1643,6 +1638,18 @@ def stodola():
     # polana pod północną ścianą i pieniek
     rooms.logs(-1.05, 2.95, 8); rooms.logs(-.58, 2.96, 7); rooms.logs(-.10, 2.94, 5); block(-1.45, 2.55, .40, y1)
     chopping_block(.55, 1.55); block(.30, 1.30, .80, 1.80)
+    before = set(bpy.data.objects)  # zwój liny na kołku nad polanami znika, gdy Marek go zabierze
+    hemp = flat((0.46, 0.35, 0.20), .95, .8, .5)
+    ru, rz = -.72, 1.52
+    for k in range(7):
+        r, o = .225 + .020 * ((k * 3) % 4 - 1.5), y1 - .07 - .026 * (k % 4) - .012 * (k // 4)
+        sweep([(ru + r * .74 * math.sin(t) + .014 * ((k * 2) % 5 - 2), o, rz - .02 - .235 + r * 1.10 * math.cos(t)) for t in (2 * math.pi * i / 22 for i in range(22))], .038, .038, hemp, (0, 1, 0), True)
+    for k in range(4):
+        sweep([(ru - .075 + .04 * k, y1 - .115 + .085 * math.cos(t), rz - .500 + .062 * math.sin(t)) for t in (2 * math.pi * i / 12 for i in range(12))], .036, .036, hemp, (1, 0, 0), True)
+    sweep([(ru + .06, y1 - .19, rz - .50), (ru + .10, y1 - .20, rz - .62), (ru + .08, y1 - .19, rz - .76)], .034, .034, hemp)
+    for o in set(bpy.data.objects) - before:
+        o["stan"] = 0
+    rod((ru, y1, rz), (ru, y1 - .24, rz + .035), .020, timber(OAK, "y"), 8)
     rr = random.Random(12)
     for i in range(26):  # drzazgi
         a, d = rr.uniform(0, 6.28), rr.uniform(.34, .95)
@@ -1673,7 +1680,8 @@ def stodola():
     hanging_lamp(-.35, .55, 2.32, h, 32); lamp((2.6, 1.9, 2.9), (0.42, 0.58, 1.0), 14, .5)
     return dict(offset=(180, -220, 0), map=(630, 312), ambient=(0.020, 0.020, 0.020), fire=False, solid=list(SOLID), start=(0, -2.6), cameras={
         "stod_wrota": dict(cam((1.75, 2.55, 2.75), (-.35, -2.35, .75), 62, (lx + .1, y0, x1, -.75)), fill=[((.6, -.9, 2.7), (1.0, .76, .50), 9)]),
-        "stod_srodek": cam((-1.05, -3.05, 2.60), (1.15, 1.75, 1.05), 64, (lx + .1, -.75, x1, y1)),
+        "stod_srodek": cam((-1.05, -3.05, 2.60), (1.15, 1.75, 1.05), 64, (lx + .1, -.75, x1, y1)), "stod_srodek_po": dict(cam((-1.05, -3.05, 2.60), (1.15, 1.75, 1.05), 64), stan=1),
+        "stod_pajak": dict(pos=(-1.25, .55, 1.15), at=(.45, 3.36, 1.62), fov=56, zone=[], hold=[], fill=[((-.4, .9, 2.0), LAMP, 3.5), ((1.6, 1.6, 2.4), (.55, .70, 1.0), 4.5)]),
         "stod_warsztat": dict(cam((-2.45, -3.10, 2.12), (-3.45, .85, .72), 66, (x0, y0, lx + .1, y1)), fill=[((-2.7, -2.5, 2.2), (.9, .80, .66), 5)])})
 
 

@@ -26,7 +26,7 @@ const CHANGES := {
 	"chase": {"jaskinia_komora": "jaskinia_komora_po"},
 	"tag_board": {"rat_drzwi": "rat_drzwi_po", "rat_sala": "rat_sala_po", "rat_tablica": "rat_tablica_po", "rat_przejscie": "rat_przejscie_po"},
 	"open_chained": {"czternastka": "czternastka_otwarte"},
-	"rope": {"chata_wejscie": "chata_wejscie_po"},
+	"rope": {"stod_srodek": "stod_srodek_po"},
 	"hay_hook": {"mala_siano": "mala_siano_po"},
 	"casket_open": {"ksg_sypialnia": "ksg_sypialnia_po"},
 	"cutters": {"szt_warsztat": "szt_warsztat_po"},
@@ -177,7 +177,7 @@ func _title() -> bool:
 	var harbour := Harbour.new()
 	ui.add_child(harbour)
 	ui.art(ui, "res://assets/ui/logo.png", Rect2(6, 5, 200, 90))
-	ui.label(ui, "etap 4 (3.5)", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
+	ui.label(ui, "etap 4 (3.5.1)", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
 	ui.label(ui, "Strzałki: wybór     {ok}: zatwierdź", Rect2(16, 224, 200, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_LEFT, 10)
 	fade(1.0, 1.5)
 	var fresh := true
@@ -369,7 +369,11 @@ func _add_enemies() -> void:
 	for room: String in Story.ROOMS:
 		var n := 0
 		for z: Dictionary in Story.ROOMS[room].get("zombies", []):
-			_add_enemy(z.get("kind", "zombie"), "%s_%d" % [room, n], World.in_room(room, z["at"]), z["yaw"], z["mode"], z.get("model", 0))
+			var e := _add_enemy(z.get("kind", "zombie"), "%s_%d" % [room, n], World.in_room(room, z["at"]), z["yaw"], z["mode"], z.get("model", 0))
+			if e and z.has("scene") and not Game.flags.get(z["scene"], false):
+				e.set_meta("camera", z["camera"])
+				e.set_meta("scene", z["scene"])
+				e.wakes = 0.0
 			n += 1
 	if Game.flags.get("backroom", false):
 		_add_enemy("butcher", "rzeznik", World.in_room("sklep", BACKROOM), 90.0, "still")
@@ -508,11 +512,11 @@ func _thaw() -> void:
 ## Potwór nowego rodzaju, który żeruje w pobliżu i nikt go jeszcze nie widział.
 func _new_monster() -> Enemy:
 	for e in world.enemies:
-		if e.kind == "spider" and not e.has_meta("camera"):  # pierwsza scenka z pająkiem czeka na dom księdza, a te w stodole i w kościele schodzą po swojemu
+		if e.kind == "spider" and not e.has_meta("camera"):  # ten u księdza ma scenkę w parish.gd, a w kościele schodzi po swojemu
 			continue
-		if e.kind not in ["zombie", "mute"] and not Game.flags.get("met_" + e.kind, false) and not e.dead():
+		if e.kind not in ["zombie", "mute"] and not Game.flags.get(e.get_meta("scene", "met_" + e.kind), false) and not e.dead():
 			var far := e.global_position.distance_to(world.player.global_position)
-			if far < (5.0 if e.kind == "meat" else 7.5) and world.player.state == Player.State.FREE and world.sees(e.global_position + Vector3.UP, world.player.global_position + Vector3.UP):
+			if far < (5.0 if e.kind in ["meat", "spider"] else 7.5) and world.player.state == Player.State.FREE and world.sees(e.global_position + Vector3.UP, world.player.global_position + Vector3.UP):
 				return e
 	return null
 
@@ -520,6 +524,8 @@ func _new_monster() -> Enemy:
 ## Pierwsze spotkanie z wieprzem, ze ścierwem albo z pająkiem. Gdy ktoś już goni gracza, potwór wstaje bez scenki.
 func _meet_monster(e: Enemy) -> void:
 	Game.flags["met_" + e.kind] = true
+	if e.has_meta("scene"):
+		Game.flags[e.get_meta("scene")] = true
 	var pig := e as Pig
 	var spider := e as Spider
 	if e.wakes == 0.0:
@@ -546,9 +552,13 @@ func _meet_monster(e: Enemy) -> void:
 		Sfx.play("sting", -4.0)
 		await ui.wait(1.35)
 	elif spider:  # stukot nóg na ścianie, schodzi niżej i dopiero wtedy syczy
-		await ui.wait(0.5)
+		spider.loud = -6.0
+		await ui.wait(0.4)
+		spider.prowl()
+		await ui.wait(2.3)
 		spider.creep()
-		await ui.wait(1.7)
+		await ui.wait(1.5)
+		spider.loud = 0.0
 		spider.provoke()
 		Sfx.play("sting", -4.0)
 		await ui.wait(1.35)

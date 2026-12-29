@@ -56,7 +56,7 @@ const CIRCLES := [
 	[16, "wheel_note", "axle"],
 	[14, "foreman_diary", "gear"],
 	[15, "mark_church", "casket"],
-	[1, "priest_notes", "rope"], [11, "priest_notes", "hay_hook"],
+	[13, "priest_notes", "rope"], [11, "priest_notes", "hay_hook"],
 ]
 ## Miejsca, których Marek nie jest pewien: obok kółka stoi znak zapytania, aż do tej flagi.
 const UNSURE := {5: "notes", 8: "notes"}
@@ -66,7 +66,7 @@ const CIRCLE_AT := {3: Vector3(556, 747, 0.72)}
 ## Te budynki widać z całego miasteczka, więc są podpisane od początku.
 const LANDMARKS := [7, 10]
 ## Tych Marek nie zakreśli, dopóki nie wie, gdzie stoją, czyli dopóki ich nie podpisał. Kółko dochodzi razem z podpisem.
-const UNKNOWN := [1, 6, 11, 15]
+const UNKNOWN := [6, 11, 13, 15]
 
 ## Co Marek dopisuje na mapie, gdy podejdzie do budynku. Drugi podpis zastępuje pierwszy po fladze, bo wtedy już wie, czyj to dom.
 const SIGNS := {
@@ -194,7 +194,7 @@ const DOCS := {
 	"priest_notes": {"title": "ZAPISKI KSIĘDZA", "pages": [
 		"11 października\n\nTych trzech pochowałem sam, nocą. Każdemu dałem znak zamiast słów, bo słów mi już brakło.\n\nLeżą przy ścieżce, naprzeciwko krzyży z desek.",
 		"17 października\n\nPokłóciłem się w nocy z burmistrzem. Nie oddam mu tego, co leży pod kościołem.\n\nZaryglowałem drzwi na schody, od środka. Klucz do kościoła mam w sypialni, w kasetce. Dopóki wrota są zamknięte, oni modlą się tam, a nie tutaj.",
-		"Kościelny, wieczny mu odpoczynek, wchodził do mnie przez balkon, gdy rygiel się zaciął. Zarzucał linę z hakiem na poręcz i był na górze, zanim się ubrałem.\n\nLina wisi w chacie w porcie, a hak w małej stodole, przy sianie. Teraz i tak nikt do mnie nie przyjdzie.",
+		"Kościelny, wieczny mu odpoczynek, wchodził do mnie przez balkon, gdy rygiel się zaciął. Zarzucał linę z hakiem na poręcz i był na górze, zanim się ubrałem.\n\nLina wisi w większej stodole, nad polanami. Kłódkę założył sklepikarz i klucz trzyma u siebie. Hak został w małej stodole, w sianie.\n\nTeraz i tak nikt do mnie nie przyjdzie.",
 		"18 października\n\nCoś chodzi nad moim łóżkiem.\n\nNie po strychu. Po suficie.",
 	]},
 	"prayer": {"title": "KSIĘGA PARAFIALNA", "pages": [
@@ -330,7 +330,6 @@ const ROOMS := {
 		"walls": [[Vector2(-2.7, 2.26), Vector2(1.1, 2.26), 1.5], [Vector2(-2.98, -1.4), Vector2(-2.98, 1.0), 1.5]], "spots": [
 		{"id": "hut_door", "at": Vector2(-3.0, -0.75), "r": 1.3, "exit": true},
 		{"id": "crowbar", "at": Vector2(-0.95, -2.2), "r": 1.35, "spark": true, "height": 1.6, "item": "crowbar", "prop": [1.53, 180.0, 0.0, 90.0], "on": Vector2(-1.02, -2.225)},
-		{"id": "rope", "when": "night", "at": Vector2(-0.22, -2.04), "r": 1.15, "spark": true, "height": 1.0, "item": "rope"},
 		{"id": "hut_knife", "when": "day", "at": Vector2(1.95, 1.75), "r": 1.65, "spark": true, "height": 0.9, "item": "knife", "prop": [0.775, 28.0, -90.0, 0.0], "on": Vector2(1.78, 1.76)},
 		{"id": "note", "when": "night", "at": Vector2(1.95, 1.75), "r": 1.65, "spark": true, "height": 0.85, "doc": true},
 		{"id": "hut_crates", "when": "day", "at": Vector2(-2.65, -1.95), "r": 1.6},
@@ -537,13 +536,14 @@ const ROOMS := {
 		"walls": [[Vector2(-1.7, 3.36), Vector2(1.5, 3.36), 1.95], [Vector2(4.46, -2.3), Vector2(4.46, 1.6), 1.95]], "spots": [
 		{"id": "barn_door", "at": Vector2(0.0, -3.4), "r": 1.4, "exit": true},
 		{"id": "axe", "at": Vector2(0.55, 1.55), "r": 1.35, "spark": true, "height": 0.85, "item": "axe", "prop": [0.735, 120.0, 30.0, 180.0], "on": Vector2(0.34, 1.43)},
+		{"id": "rope", "at": Vector2(-0.72, 2.75), "r": 1.35, "spark": true, "height": 1.3, "item": "rope"},
 		{"id": "barn_medicine", "at": Vector2(-3.95, 0.5), "r": 1.35, "spark": true, "height": 1.05, "item": "medicine", "prop": [0.945, 80.0, -90.0, 0.0], "on": Vector2(-4.12, 0.5)},
 		{"id": "barn_tools", "at": Vector2(-4.2, -1.95), "r": 1.25},
 		{"id": "barn_ladder", "at": Vector2(-1.55, 0.25), "r": 1.1},
 		{"id": "barn_cocoon", "at": Vector2(2.28, 2.7), "r": 1.35},
 		{"id": "barn_meat", "at": Vector2(3.05, 0.8), "r": 1.3},
 	], "zombies": [
-		{"kind": "spider", "at": Vector2(0.9, 3.36), "yaw": 0.0, "mode": "wall"},
+		{"kind": "spider", "at": Vector2(0.9, 3.36), "yaw": 0.0, "mode": "wall", "camera": "stod_pajak", "scene": "barn_spider"},  # łazi po ścianie i stuka, zanim zejdzie
 	]},
 	"stodola11": {"name": "Mała stodoła", "back": Vector2(520, 353), "back_yaw": PI / 2.0, "yaw": -PI / 2.0, "spots": [
 		{"id": "barn11_door", "at": Vector2(3.3, 0.0), "r": 1.4, "exit": true},
@@ -767,9 +767,9 @@ const LOOK := {
 	"suitcases_empty": ["Walizka brata. Spakował się, ale nigdzie nie wyjechał."],
 	"priest": ["Drzwi nie są zamknięte. W kuchni pali się światło."],
 	"balcony": ["Nad drzwiami jest balkon. Drzwi na górze są uchylone, a przez poręcz przewieszono sutannę."],
-	"rope": ["Obok puszek leży kłębek konopnej liny."],
+	"rope": ["Na kołku nad polanami wisi zwój konopnej liny."],
 	"rope_take": ["Mocna i prawie nowa. Utrzyma mnie."],
-	"rope_empty": ["Puszki z farbą i ślad po linie w kurzu."],
+	"rope_empty": ["Pusty kołek nad polanami."],
 	"hay_hook": ["W beli siana tkwi hak. Takim przerzuca się bele."],
 	"hay_hook_take": ["Wyciągam go obiema rękami. Kolec jest ostry, a uchwyt wytarty od dłoni."],
 	"hay_hook_empty": ["Równo ułożone bele. W jednej została dziura po haku."],

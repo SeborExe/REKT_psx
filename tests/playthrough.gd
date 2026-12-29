@@ -21,14 +21,14 @@ const INSIDE_DAY := {
 }
 ## Całość nocy: najpierw zamknięty sklep, potem wszystko, co się da, a kościół na końcu.
 const ROUTE := ["journal", "notice", "sailor", "hut", "ladder", "hatch", "shop", "house5", "stairs", "cart", "house4", "pool", "shop", "town_hall", "stall", "house8", "townsman", "shrine", "mayor", "town_hall", "mayor", "barn11",
-	"mine", "salt", "field", "house16", "bridge", "barn13", "hay", "well", "priest", "chained", "villa_note", "villa", "grave", "boat", "tomb", "cross", "boat_back", "town_hall", "church", "priest", "hut", "barn11", "grave_klos", "grave_ryba", "grave_kielich", "balcony", "church"]
+	"mine", "salt", "field", "house16", "bridge", "barn13", "hay", "well", "priest", "chained", "villa_note", "villa", "grave", "boat", "tomb", "cross", "boat_back", "town_hall", "church", "priest", "barn13", "barn11", "grave_klos", "grave_ryba", "grave_kielich", "balcony", "church"]
 ## Najkrótsza droga gracza, który nie zagląda wszędzie: --quick.
-const QUICK := ["notice", "sailor", "hut", "stairs", "hatch", "shop", "town_hall", "stall", "barn13", "mayor", "town_hall", "house16", "chained", "town_hall", "church", "priest", "hut", "barn11", "grave_klos", "grave_ryba", "grave_kielich", "balcony", "church"]
+const QUICK := ["notice", "sailor", "hut", "stairs", "hatch", "shop", "town_hall", "stall", "barn13", "mayor", "town_hall", "house16", "chained", "town_hall", "church", "priest", "barn13", "barn11", "grave_klos", "grave_ryba", "grave_kielich", "balcony", "church"]
 const NEEDED := ["revolver", "ammo", "crowbar", "shop_key", "barn_key", "clock_hand", "town_hall_key", "foreman_key", "cutters", "axle", "gear", "church_key", "rope", "hay_hook", "shotgun", "shells"]  # po te rzeczy bot wróci, gdy nie ma na nie miejsca
-const KEY_THINGS := ["revolver", "crowbar", "shop_key", "clock_hand", "town_hall_key", "foreman_key", "cutters", "axle", "gear", "church_key", "rope", "hay_hook"]  # bez tych nie ma przejścia
+const KEY_THINGS := ["revolver", "crowbar", "shop_key", "barn_key", "clock_hand", "town_hall_key", "foreman_key", "cutters", "axle", "gear", "church_key", "rope", "hay_hook"]  # bez tych nie ma przejścia
 const GUNS := ["revolver", "shotgun", "rifle"]
 const INSIDE := {
-	"chata": ["crowbar", "rope", "note", "hut_ammo", "hut_ladder", "hut_bed", "hut_net"],
+	"chata": ["crowbar", "note", "hut_ammo", "hut_ladder", "hut_bed", "hut_net"],
 	"dom": ["house_table", "house_fire", "house_books", "house_photos", "house_dog", "house_stairs"],
 	"pietro": ["landing_window", "landing_flowers", "landing_host", "landing_brother"],
 	"gospodarz": ["host_bandage", "host_bed", "host_stand", "host_wardrobe", "host_drawers", "host_window"],
@@ -46,7 +46,7 @@ const INSIDE := {
 	"ksiadz_gora": ["priest_night", "priest_body", "priest_bed", "balcony_door", "guest_door", "casket"],
 	"ksiadz_gosc": ["guest_drawer", "guest_trunk", "guest_chair"],
 	"kosciol": ["church_ammo", "church_bandage", "prayer", "font", "altar", "flesh_cross", "slab"],
-	"stodola": ["axe", "barn_medicine", "barn_tools", "barn_ladder", "barn_cocoon", "barn_meat"],
+	"stodola": ["axe", "rope", "barn_medicine", "barn_tools", "barn_ladder", "barn_cocoon", "barn_meat"],
 	"podziemia": ["crypt_rubble", "crypt_brine", "crypt_table", "crypt_signs", "medal"],
 	"pod_wieza": ["board", "notebook", "den_claws", "den_bed", "den_crates"],
 	"willa": ["servant", "villa_stairs", "villa_cellar", "villa_pram", "villa_reading", "villa_shelves", "villa_study", "villa_maids", "villa_table", "villa_kitchen", "villa_sideboard", "villa_portrait", "villa_belt", "villa_hearth", "villa_shut"],

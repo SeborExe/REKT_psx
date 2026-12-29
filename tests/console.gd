@@ -106,7 +106,7 @@ func _ready() -> void:
 		for i in 7:
 			await wait(0.4)
 			await snap("scenka_" + kind)
-		await wait(2.0)
+		await wait(4.0 if kind == "pajak" else 2.0)  # pająk najpierw chodzi po ścianie
 		check(not main._busy and w.enemies[0].dangerous(), "scenka %s się kończy, a potwór rusza (%s)" % [kind, w.enemies[0].state_name()])
 	await run("pokoj krypta")
 	check(World.room_name(w.player.position) == "podziemia", "pokoj krypta")

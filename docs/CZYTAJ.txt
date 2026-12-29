@@ -1,5 +1,5 @@
-﻿REKT, etap 4: droga do medalionu z kościoła (wersja 3.5)
-========================================================
+﻿REKT, etap 4: droga do medalionu z kościoła (wersja 3.5.1)
+==========================================================
 
 URUCHOMIENIE
 Rozpakuj cały ZIP i uruchom REKT.exe. Windows może ostrzec, że nie zna tej gry, bo plik
@@ -29,12 +29,16 @@ Grę zapisuje się piórem w zeszycie, w pokoju na piętrze domu przy kościele 
 więc wstęp najlepiej przejść za jednym razem.
 
 NOWE W TEJ WERSJI
+Lina wisi w większej stodole (13), obok siekiery. Klucz do niej jest w sklepie, na haku między mięsem.
+Po ścianie stodoły chodzi pająk i ma swoją scenkę. Od razu: F1 i "etap lina".
+
+Z wersji 3.5:
 Druga droga: do medalionu z kościoła. Zaczyna się pod zamkniętymi wrotami kościoła i w domu księdza.
 Nowe miejsca: mała stodoła, kuchnia, kancelaria i piętro domu księdza. Nowa zagadka: kasetka na klucz.
 
 Żeby nie grać od początku, wciśnij F1 i wpisz jedno z poleceń:
   etap ksiadz      pod domem księdza, zaraz po medalionie z ratusza: cała droga od początku
-  etap lina        w chacie, po przeczytaniu zapisków księdza
+  etap lina        w większej stodole, po przeczytaniu zapisków księdza: lina i scenka z pająkiem na ścianie
   etap hak         w małej stodole, z liną w kieszeni
   etap balkon      pod balkonem, z gotową liną z hakiem
   spotkanie pajak  w sypialni księdza, tuż przed pierwszym pająkiem
