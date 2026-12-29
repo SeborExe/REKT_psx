@@ -55,6 +55,8 @@ const CIRCLES := [
 	[6, "mayor_letter", "hand"],
 	[16, "wheel_note", "axle"],
 	[14, "foreman_diary", "gear"],
+	[15, "mark_church", "casket"],
+	[1, "priest_notes", "rope"], [11, "priest_notes", "hay_hook"],
 ]
 ## Miejsca, których Marek nie jest pewien: obok kółka stoi znak zapytania, aż do tej flagi.
 const UNSURE := {5: "notes", 8: "notes"}
@@ -64,7 +66,7 @@ const CIRCLE_AT := {3: Vector3(556, 747, 0.72)}
 ## Te budynki widać z całego miasteczka, więc są podpisane od początku.
 const LANDMARKS := [7, 10]
 ## Tych Marek nie zakreśli, dopóki nie wie, gdzie stoją, czyli dopóki ich nie podpisał. Kółko dochodzi razem z podpisem.
-const UNKNOWN := [6]
+const UNKNOWN := [1, 6, 11, 15]
 
 ## Co Marek dopisuje na mapie, gdy podejdzie do budynku. Drugi podpis zastępuje pierwszy po fladze, bo wtedy już wie, czyj to dom.
 const SIGNS := {
@@ -189,6 +191,12 @@ const DOCS := {
 		"10 października\n\nDoktor poszedł do willi, do chorej dziewczynki, i nie wrócił. Pan z willi mówi, że go nie widział.\n\nMiał mokre rękawy.",
 		"13 października\n\nKazałem zamknąć kratę od dołu i odnieść klucz do ratusza. Żebym nie mógł zejść, kiedy przestanę być sobą.\n\nW nocy słyszę na schodach swoje kroki.",
 	]},
+	"priest_notes": {"title": "ZAPISKI KSIĘDZA", "pages": [
+		"11 października\n\nTych trzech pochowałem sam, nocą. Każdemu dałem znak zamiast słów, bo słów mi już brakło.\n\nLeżą przy ścieżce, naprzeciwko krzyży z desek.",
+		"17 października\n\nPokłóciłem się w nocy z burmistrzem. Nie oddam mu tego, co leży pod kościołem.\n\nZaryglowałem drzwi na schody, od środka. Klucz do kościoła mam w sypialni, w kasetce. Dopóki wrota są zamknięte, oni modlą się tam, a nie tutaj.",
+		"Kościelny, wieczny mu odpoczynek, wchodził do mnie przez balkon, gdy rygiel się zaciął. Zarzucał linę z hakiem na poręcz i był na górze, zanim się ubrałem.\n\nLina wisi w chacie w porcie, a hak w małej stodole, przy sianie. Teraz i tak nikt do mnie nie przyjdzie.",
+		"18 października\n\nCoś chodzi nad moim łóżkiem.\n\nNie po strychu. Po suficie.",
+	]},
 	"prayer": {"title": "KSIĘGA PARAFIALNA", "pages": [
 		"Msza za górników. Obecnych 41.\n\nMsza za górników. Obecnych 60.\n\nMsza za górników. Obecnych 60. Dziewiętnastu z nich pochowałem w zeszłym tygodniu.",
 		"Klęczą przodem do krzyża i nie wychodzą na noc. Pod płytą za ołtarzem coś oddycha w tym samym rytmie co oni.\n\nPłyty nie ruszy nikt gołymi rękami. Tyle mogłem zrobić.",
@@ -207,18 +215,18 @@ const PLACES := {
 	8: {"name": "Dom przy parku", "map": Vector2(640, 555), "state": "zamknięty"},
 	9: {"name": "Dom burmistrza", "map": Vector2(495, 455), "state": "parter otwarty"},
 	10: {"name": "Kościół", "map": Vector2(855, 520), "state": "zamknięty"},
-	11: {"name": "Mała stodoła", "map": Vector2(490, 354), "state": "tylko słoma"},
+	11: {"name": "Mała stodoła", "map": Vector2(490, 354), "state": "otwarta"},
 	12: {"name": "Kopalnia soli", "map": Vector2(535, 184), "state": "zamknięta"},
 	13: {"name": "Większa stodoła", "map": Vector2(630, 312), "state": "zamknięta na kłódkę"},
 	14: {"name": "Dom przy kościele", "map": Vector2(760, 432), "state": "góra otwarta, dół w łańcuchach"},
-	15: {"name": "Dom księdza", "map": Vector2(746, 322), "state": "zamknięty"},
+	15: {"name": "Dom księdza", "map": Vector2(746, 322), "state": "parter otwarty"},
 	16: {"name": "Dom za mostkiem", "map": Vector2(745, 115), "state": "zamknięty na klucz"},
 	17: {"name": "Wielka willa", "map": Vector2(1110, 255), "state": "parter otwarty"},
 }
 
 ## Co widać na mapie przed zmrokiem, gdy jest inaczej niż w nocy.
 const DAY_STATES := {
-	3: "klapa zabita deskami", 4: "zabity deskami", 6: "zamknięty", 9: "zabity deskami", 11: "zamknięta", 13: "zamknięta", 14: "zabity deskami", 17: "zabita deskami",
+	3: "klapa zabita deskami", 4: "zabity deskami", 6: "zamknięty", 9: "zabity deskami", 11: "zamknięta", 13: "zamknięta", 14: "zabity deskami", 15: "zamknięty", 17: "zabita deskami",
 }
 ## Przed zmrokiem wejść można tylko tu, a reszta domów jest zamknięta. BOARDED to te zabite deskami.
 const OPEN_BY_DAY := ["hut", "house5"]
@@ -249,12 +257,13 @@ const SPOTS := [
 	{"id": "house8", "px": Vector2(640, 588), "r": 1.5, "sound": true, "place": 8},
 	{"id": "mayor", "px": Vector2(555, 477), "r": 1.6, "place": 9, "door": "burmistrz"},
 	{"id": "church", "px": Vector2(808, 524), "r": 1.6, "place": 10, "door": "kosciol", "needs": "church_key"},
-	{"id": "barn11", "px": Vector2(510, 353), "r": 1.6, "place": 11},
+	{"id": "barn11", "px": Vector2(510, 353), "r": 1.6, "place": 11, "door": "stodola11"},
 	{"id": "mine", "px": Vector2(535, 226), "r": 1.6, "sound": true, "place": 12},
 	{"id": "barn13", "px": Vector2(630, 342), "r": 1.6, "place": 13, "door": "stodola", "needs": "barn_key"},
 	{"id": "chained", "px": Vector2(724, 416), "r": 1.6, "place": 14, "door": "kopalnia14", "needs": "cutters"},
 	{"id": "stairs", "px": Vector2(774, 474), "r": 1.9, "place": 14, "door": "schronienie"},
-	{"id": "priest", "px": Vector2(745, 361), "r": 1.6, "sound": true, "place": 15},
+	{"id": "priest", "px": Vector2(745, 361), "r": 1.5, "place": 15, "door": "ksiadz"},
+	{"id": "balcony", "when": "night", "px": Vector2(732, 372), "r": 1.35, "parish": "balcony"},
 	{"id": "house16", "px": Vector2(740, 188), "r": 1.6, "place": 16, "door": "sztygar", "needs": "foreman_key"},
 	{"id": "villa_note", "when": "night", "px": Vector2(1093.5, 367.5), "r": 1.35, "spark": true, "height": 1.5, "doc": true},
 	{"id": "villa", "px": Vector2(1107, 352), "r": 1.6, "place": 17, "door": "willa"},
@@ -272,20 +281,20 @@ const SPOTS := [
 	# Cmentarz przy kościele, tak jak stoi w tools/blender/world.py: kamienne płyty, a w kolumnie 860 krzyże z desek dla tych z komory 307.
 	{"id": "grave_1", "px": Vector2(806, 604), "r": 1.25},
 	{"id": "grave_2", "px": Vector2(818, 604), "r": 1.25},
-	{"id": "grave_3", "px": Vector2(830, 604), "r": 1.25},
+	{"id": "grave_kielich", "px": Vector2(830, 604), "r": 1.35, "sign": true, "camera": "grob_kielich"},
 	{"id": "grave_4", "px": Vector2(872, 604), "r": 1.25},
 	{"id": "grave_5", "px": Vector2(806, 620), "r": 1.25},
 	{"id": "grave_6", "px": Vector2(818, 620), "r": 1.25},
-	{"id": "grave_7", "px": Vector2(830, 620), "r": 1.25},
+	{"id": "grave_klos", "px": Vector2(830, 620), "r": 1.35, "sign": true, "camera": "grob_klos"},
 	{"id": "grave_8", "px": Vector2(872, 620), "r": 1.25},
 	{"id": "grave_9", "px": Vector2(806, 636), "r": 1.25},
 	{"id": "grave_10", "px": Vector2(818, 636), "r": 1.25},
-	{"id": "grave_11", "px": Vector2(830, 636), "r": 1.25},
+	{"id": "grave_ryba", "px": Vector2(830, 636), "r": 1.35, "sign": true, "camera": "grob_ryba"},
 	{"id": "grave_12", "px": Vector2(872, 636), "r": 1.25},
 	{"id": "grave_13", "px": Vector2(806, 652), "r": 1.25},
 	{"id": "grave_14", "px": Vector2(818, 652), "r": 1.25},
 	{"id": "grave_15", "px": Vector2(830, 652), "r": 1.25},
-	{"id": "grave_16", "px": Vector2(872, 652), "r": 1.25},
+	{"id": "grave_gwiazda", "px": Vector2(872, 652), "r": 1.35, "sign": true, "camera": "grob_gwiazda"},
 	{"id": "grave_dudek", "px": Vector2(860, 604), "r": 1.35},
 	{"id": "grave_kruk", "px": Vector2(860, 620), "r": 1.35},
 	{"id": "grave_sowa", "px": Vector2(860, 652), "r": 1.35},
@@ -321,6 +330,7 @@ const ROOMS := {
 		"walls": [[Vector2(-2.7, 2.26), Vector2(1.1, 2.26), 1.5], [Vector2(-2.98, -1.4), Vector2(-2.98, 1.0), 1.5]], "spots": [
 		{"id": "hut_door", "at": Vector2(-3.0, -0.75), "r": 1.3, "exit": true},
 		{"id": "crowbar", "at": Vector2(-0.95, -2.2), "r": 1.35, "spark": true, "height": 1.6, "item": "crowbar", "prop": [1.53, 180.0, 0.0, 90.0], "on": Vector2(-1.02, -2.225)},
+		{"id": "rope", "when": "night", "at": Vector2(-0.22, -2.04), "r": 1.15, "spark": true, "height": 1.0, "item": "rope"},
 		{"id": "hut_knife", "when": "day", "at": Vector2(1.95, 1.75), "r": 1.65, "spark": true, "height": 0.9, "item": "knife", "prop": [0.775, 28.0, -90.0, 0.0], "on": Vector2(1.78, 1.76)},
 		{"id": "note", "when": "night", "at": Vector2(1.95, 1.75), "r": 1.65, "spark": true, "height": 0.85, "doc": true},
 		{"id": "hut_crates", "when": "day", "at": Vector2(-2.65, -1.95), "r": 1.6},
@@ -417,7 +427,7 @@ const ROOMS := {
 		{"id": "archive_slate", "at": Vector2(6.0, -2.35), "r": 1.2},
 		{"id": "widow", "at": Vector2(4.59, 1.90), "r": 1.25, "spark": true, "height": 0.95, "doc": true},
 		{"id": "mayor_key", "at": Vector2(4.80, 0.2), "r": 0.95, "spark": true, "height": 1.5, "item": "mayor_key"},
-		{"id": "church_key", "at": Vector2(5.12, 0.2), "r": 0.95, "spark": true, "height": 1.5, "item": "church_key"},
+		{"id": "key_rack", "at": Vector2(5.12, 0.2), "r": 0.95},
 		{"id": "office_safe", "at": Vector2(6.0, 2.9), "r": 1.3},
 		{"id": "office_cabinet", "at": Vector2(2.95, 0.5), "r": 1.2, "spark": true, "height": 1.05, "item": "pen"},
 	], "zombies": [
@@ -513,7 +523,7 @@ const ROOMS := {
 		{"id": "church_ammo", "at": Vector2(-3.0, 3.75), "r": 1.7, "spark": true, "height": 0.6, "item": "shells", "amount": 3},
 		{"id": "church_bandage", "at": Vector2(0.5, -3.75), "r": 1.6, "spark": true, "height": 0.6, "item": "medicine", "prop": [0.545, 20.0, -90.0, 0.0], "on": Vector2(0.35, -4.12)},
 		{"id": "font", "at": Vector2(-6.45, -2.2), "r": 1.3, "spark": true, "height": 1.3, "item": "antidote", "prop": [1.10, 60.0, -84.0, 0.0], "on": Vector2(-6.42, -2.14)},
-		{"id": "altar", "at": Vector2(5.3, 0.0), "r": 1.6},
+		{"id": "altar", "at": Vector2(5.3, 0.0), "r": 1.6, "spark": true, "height": 1.2, "item": "guest_key"},
 		{"id": "flesh_cross", "at": Vector2(7.6, 1.2), "r": 1.2},
 		{"id": "slab", "at": Vector2(6.6, 0.0), "r": 1.3, "slab": true},
 	], "zombies": [
@@ -534,6 +544,44 @@ const ROOMS := {
 		{"id": "barn_meat", "at": Vector2(3.05, 0.8), "r": 1.3},
 	], "zombies": [
 		{"kind": "spider", "at": Vector2(0.9, 3.36), "yaw": 0.0, "mode": "wall"},
+	]},
+	"stodola11": {"name": "Mała stodoła", "back": Vector2(520, 353), "back_yaw": PI / 2.0, "yaw": -PI / 2.0, "spots": [
+		{"id": "barn11_door", "at": Vector2(3.3, 0.0), "r": 1.4, "exit": true},
+		{"id": "hay_hook", "at": Vector2(-1.9, 0.12), "r": 1.4, "spark": true, "height": 1.2, "item": "hay_hook"},
+		{"id": "barn11_bandage", "at": Vector2(1.17, 2.24), "r": 1.35, "spark": true, "height": 1.0, "item": "bandage"},
+		{"id": "barn11_rope", "at": Vector2(-0.15, -0.35), "r": 0.9},
+		{"id": "barn11_ladder", "at": Vector2(-1.5, 1.55), "r": 1.1},
+		{"id": "barn11_wheel", "at": Vector2(0.35, -2.34), "r": 1.25},
+	]},
+	"ksiadz": {"name": "Dom księdza", "back": Vector2(745, 370), "back_yaw": 0.0, "yaw": PI, "spots": [
+		{"id": "priest_door", "at": Vector2(-1.15, -3.3), "r": 1.35, "exit": true},
+		{"id": "priest_table", "at": Vector2(-2.45, -0.15), "r": 1.8},
+		{"id": "priest_cupboard", "at": Vector2(-2.35, 3.0), "r": 1.35, "spark": true, "height": 1.05, "item": "bandage"},
+		{"id": "priest_sink", "at": Vector2(-4.5, -1.95), "r": 1.35, "spark": true, "height": 0.95, "item": "ammo", "amount": 4},
+		{"id": "priest_coat", "at": Vector2(0.32, -3.15), "r": 1.15},
+		{"id": "priest_notes", "at": Vector2(2.97, -1.77), "r": 1.6, "spark": true, "height": 0.85, "doc": true},
+		{"id": "priest_paint", "at": Vector2(1.25, 2.05), "r": 1.25},
+		{"id": "priest_files", "at": Vector2(1.95, 3.05), "r": 1.1},
+		{"id": "priest_cross", "at": Vector2(4.6, -1.75), "r": 1.7},
+		{"id": "priest_stairs", "at": Vector2(3.55, 3.3), "r": 1.35, "door": "ksiadz_gora", "needs": "bolt", "mark": false, "stairs": true, "enter": Vector2(-4.05, -2.05), "enter_yaw": 0.0},
+	], "zombies": [
+		{"at": Vector2(-0.6, 2.1), "yaw": 215.0, "mode": "wander", "model": 1},
+	]},
+	"ksiadz_gora": {"name": "Dom księdza, piętro", "yaw": PI, "ambience": "amb_room",
+		"walls": [[Vector2(-1.5, -2.97), Vector2(-0.05, -2.97)], [Vector2(1.25, 2.57), Vector2(2.2, 2.57)], [Vector2(3.77, -0.5), Vector2(3.77, 0.9)]], "spots": [
+		{"id": "balcony_door", "at": Vector2(0.95, -3.0), "r": 1.5},
+		{"id": "priest_body", "at": Vector2(2.75, 1.55), "r": 1.4},
+		{"id": "priest_night", "at": Vector2(0.88, 2.4), "r": 1.3, "spark": true, "height": 0.8, "item": "antidote", "prop": [0.665, 60.0, -84.0, 0.0], "on": Vector2(0.80, 2.32)},
+		{"id": "casket", "at": Vector2(3.5, -1.35), "r": 1.35, "spark": true, "height": 1.05, "parish": "casket"},
+		{"id": "priest_bed", "at": Vector2(-0.45, 1.4), "r": 1.6},
+		{"id": "priest_down", "at": Vector2(-4.08, -1.35), "r": 1.1, "door": "ksiadz", "stairs": true, "enter": Vector2(3.5, 2.45), "enter_yaw": 0.0},
+		{"id": "guest_door", "at": Vector2(-2.62, 2.6), "r": 1.25, "door": "ksiadz_gosc", "needs": "guest_key", "mark": false},
+	]},
+	"ksiadz_gosc": {"name": "Druga sypialnia", "yaw": PI, "ambience": "amb_room", "spots": [
+		{"id": "guest_out", "at": Vector2(-0.95, -1.8), "r": 1.25, "door": "ksiadz_gora", "enter": Vector2(-2.62, 1.75), "enter_yaw": 0.0},
+		{"id": "guest_drawer", "at": Vector2(1.85, -1.05), "r": 1.3, "spark": true, "height": 1.0, "item": "medicine"},
+		{"id": "guest_trunk", "at": Vector2(0.25, -1.4), "r": 1.3, "spark": true, "height": 0.6, "item": "shells", "amount": 3},
+		{"id": "guest_chair", "at": Vector2(-1.55, 1.3), "r": 1.25},
 	]},
 	"podziemia": {"name": "Pod kościołem", "yaw": PI / 2.0, "stone": true, "ambience": "amb_mine", "spots": [
 		{"id": "crypt_ladder", "at": Vector2(-4.6, -0.55), "r": 1.15, "door": "kosciol", "enter": Vector2(6.5, 1.35), "enter_yaw": PI, "stairs": true},
@@ -580,6 +628,7 @@ const LATE := {
 		{"kind": "meat", "px": Vector2(648, 662), "mode": "feed", "yaw": 90.0},
 		{"kind": "meat", "px": Vector2(596, 505)}, {"kind": "meat", "px": Vector2(556, 918)}, {"kind": "meat", "px": Vector2(545, 236), "mode": "wander"}, {"kind": "meat", "px": Vector2(1118, 376)},
 	],
+	"priest_spider": [{"kind": "spider", "room": "ksiadz_gora", "at": Vector2(-0.75, -2.6), "yaw": 0.0, "mode": "wall"}],  # pierwszy pająk, spuszcza się na nici w sypialni księdza
 	"medal_2": [{"kind": "pig", "px": Vector2(756.6, 548.3), "mode": "feed", "yaw": -89.0, "camera": "altanka_zblizenie"}, {"kind": "pig", "px": Vector2(655, 420)}],
 	"medal_3": [{"kind": "spider", "px": Vector2(562, 222)}, {"kind": "spider", "px": Vector2(690, 300)}],
 }
@@ -587,6 +636,9 @@ const LATE := {
 ## Znaczki na tablicy w ratuszu, od lewej, górny rząd i dolny, tak jak na obrazku z boards.py. LOST: ci, którzy nie wyjechali.
 const TAGS := [4, 7, 9, 12, 15, 18, 21, 23, 26, 29, 31, 34, 37, 40]
 const LOST := [9, 18, 23, 31, 34]
+## Znaki na pokrętłach kasetki, w kolejności z tools/blender/signs.py, i ta, w jakiej umarli ci z cmentarza: 6, 9 i 11 października.
+const EMBLEMS := ["ryba", "klos", "kielich", "gwiazda"]
+const DEPARTED := ["klos", "ryba", "kielich"]
 ## Piece pod domem przy kościele: numery trzech, które zjadły owce.
 const HEADS := [4, 8, 11]
 const CRAWLERS := 2  # tylu najwyżej wypełznie z pieców po złej odpowiedzi
@@ -618,6 +670,16 @@ const LINES := {
 	"no_pen": ["Nie mam czym pisać. Kałamarz jest pełny, ale potrzebuję pióra."],
 	"bell": ["Dzwon w kościele. A przecież wrota są zamknięte."],
 	"unlocked": ["Klucz pasuje. Zamek puścił.", "Już mi się nie przyda, więc zostawiam go w drzwiach."],
+	"balcony_blind": ["Słupy są śliskie od soli, więc się nie wespnę. Przydałaby się lina i coś, czym zaczepić ją o poręcz."],
+	"balcony_half": ["Sama lina zsunie się z poręczy. Muszę ją czymś zaczepić."],
+	"balcony_hook": ["Hak zaczepi się o poręcz. Brakuje mi liny."],
+	"balcony_parts": ["Mam linę i hak. Najpierw muszę je połączyć. W ekwipunku: „Połącz”."],
+	"balcony_up": ["Linę wciągam za sobą. Jeszcze się przyda."],
+	"balcony_done": ["Już tam byłem. Teraz mogę wejść schodami."],
+	"collar": ["Koloratka."],
+	"bolt": ["Schody na parter. Na dole drzwi trzyma rygiel, zasunięty od tej strony.", "Odsuwam go."],
+	"casket_wrong": ["Coś przeskoczyło w środku i pokrętła znowu są luźne. To nie ta kolejność."],
+	"casket_right": ["Trzy ciche szczęknięcia. Wieko odskakuje."],
 	"too_close": ["Nie teraz. Są za blisko!"],
 	"shotgun": ["Pod ladą stoi pudełko po nabojach. Zostały w nim dwa.", "Dwururka. Oba naboje idą naraz, więc po każdym strzale trzeba ładować.\nBroń zmienia się {swap}."],
 	"rifle": ["Strzelba myśliwska. Jedna kula, ale nic nie ustoi po niej na nogach.\nMieści trzy naboje, wchodzą pojedynczo.", "W kieszeni na kolbie został jeszcze jeden nabój.\nBroń zmienia się {swap_rifle}."],
@@ -659,7 +721,7 @@ const LINES := {
 }
 
 ## Dokumenty, przy których leży pióro.
-const PENS := ["note", "mayor_letter", "prayer"]
+const PENS := ["note", "mayor_letter", "prayer", "priest_notes"]
 
 const REST := "Nie wszyscy z tamtej zmiany mają krzyż. Reszta nazwisk powinna być w papierach w ratuszu."
 const LOOK := {
@@ -678,8 +740,8 @@ const LOOK := {
 	"town_hall": ["Ratusz. Drzwi zamknięte na klucz.", "Zegar na wieży stanął na 3:07."],
 	"house8": ["Zamknięte. Przez szybę widać salon i pusty bar."],
 	"mayor": ["Dom burmistrza. Po deskach zostały wygięte gwoździe.", "Drzwi ustępują bez oporu."],
-	"church": ["Wrota kościoła. Zamknięte.", "Po drugiej stronie ktoś powoli przesuwa ławki."],
-	"barn11": ["Mała stodoła. W środku tylko słoma i zapach kurzu."],
+	"church": ["Wrota kościoła. Zamknięte na klucz, a po drugiej stronie ktoś powoli przesuwa ławki.", "Taki klucz ma zwykle ksiądz. Musi mieszkać gdzieś niedaleko."],
+	"barn11": ["Mała stodoła. Wrota są tylko przymknięte."],
 	"mine": ["Kopalnia soli. Wrota zabezpieczono łańcuchem.", "To tutaj pracował mój brat."],
 	"barn13": ["Większa stodoła. Kłódka na wrotach trzyma mocno.", "Pachnie sianem i czymś jeszcze."],
 	"chained": ["Parter opleciono łańcuchami. Bez narzędzia nie wejdę.", "Zza drzwi ciągnie chłodem, jak z szybu."],
@@ -703,7 +765,53 @@ const LOOK := {
 	"suitcases": ["Walizki. Na jednej są inicjały mojego brata."],
 	"suitcases_take": ["Pod koszulami leży klucz z kartonikiem na sznurku."],
 	"suitcases_empty": ["Walizka brata. Spakował się, ale nigdzie nie wyjechał."],
-	"priest": ["Dom księdza. Zamknięty.", "Na balkonie leży porzucona sutanna."],
+	"priest": ["Drzwi nie są zamknięte. W kuchni pali się światło."],
+	"balcony": ["Nad drzwiami jest balkon. Drzwi na górze są uchylone, a przez poręcz przewieszono sutannę."],
+	"rope": ["Obok puszek leży kłębek konopnej liny."],
+	"rope_take": ["Mocna i prawie nowa. Utrzyma mnie."],
+	"rope_empty": ["Puszki z farbą i ślad po linie w kurzu."],
+	"hay_hook": ["W beli siana tkwi hak. Takim przerzuca się bele."],
+	"hay_hook_take": ["Wyciągam go obiema rękami. Kolec jest ostry, a uchwyt wytarty od dłoni."],
+	"hay_hook_empty": ["Równo ułożone bele. W jednej została dziura po haku."],
+	"barn11_bandage": ["Na ławie stoi blaszana apteczka."],
+	"barn11_bandage_take": ["Został w niej jeden bandaż."],
+	"barn11_bandage_empty": ["Pusta apteczka."],
+	"barn11_rope": ["Z belki zwisa ucięta lina. Za krótka, żeby się przydała.", "Ktoś ją odciął. Mam nadzieję, że na czas."],
+	"barn11_ladder": ["Drabina prowadzi na bele. Na górze nie ma nic poza kurzem."],
+	"barn11_wheel": ["Koło od wozu. Reszty wozu nigdzie nie widać."],
+	"priest_table": ["Stół nakryty dla jednej osoby. Jedzenie zaschło na talerzu, nikt go nie tknął.", "Przy talerzu leży mszalik otwarty na modlitwie za zmarłych."],
+	"priest_cupboard": ["W kredensie stoją słoiki. W ostatnim zamiast przetworów jest coś białego."],
+	"priest_cupboard_take": ["Zwinięty bandaż. Ktoś trzymał go razem z cukrem."],
+	"priest_cupboard_empty": ["Słoiki. Reszta jest pełna soli."],
+	"priest_sink": ["Szafka pod zlewem jest uchylona. Za ścierką stoi pudełko."],
+	"priest_sink_take": ["Naboje do rewolweru, zawinięte w kartkę z kazaniem."],
+	"priest_sink_empty": ["Zlew jest suchy. W odpływie siedzi sól."],
+	"priest_coat": ["Czysta sutanna i para wypastowanych butów.", "Gdziekolwiek jest, wyszedł boso. Albo wcale nie wyszedł."],
+	"priest_notes": ["Na biurku leży otwarty zeszyt, a obok pióro."],
+	"priest_notes_take": ["Atrament jeszcze nie zasechł w kałamarzu. Zabieram pióro."],
+	"priest_notes_empty": ["Biurko księdza. Zapiski mam w teczce."],
+	"priest_paint": ["Puszka czarnej farby i dwie deski po próbach. Na jednej ryba, na drugiej gwiazda.", "Ksiądz sam malował znaki na groby."],
+	"priest_files": ["Księgi zgonów. Ostatnia kończy się w połowie strony, na trzydziestym września."],
+	"priest_cross": ["Krzyż wisi do góry nogami. Na ścianie został jaśniejszy ślad po tym, jak wisiał wcześniej.", "Gwóźdź jest ten sam. Nikt go nie przewieszał."],
+	"priest_stairs": ["Drzwi na schody. Nie ma zamka, a i tak nie puszczają. Ktoś zasunął rygiel od środka.", "Na deskach są zadrapania. Od tej strony."],
+	"balcony_door": ["Pod balkonem jest ulica. Za wysoko, żeby skakać."],
+	"priest_body": ["Wisi głową w dół, owinięty nicią jak mucha. Pod brodą bieli się koloratka.", "Klucza przy sobie nie ma. W zapiskach była mowa o kasetce."],
+	"priest_night": ["Na stoliku nocnym stoi wąska fiolka. Tuż przy łóżku, żeby była pod ręką."],
+	"priest_night_take": ["Antidotum. Nie zdążył."],
+	"priest_night_empty": ["Stolik nocny. Świeca wypaliła się do końca."],
+	"priest_bed": ["Pościel jest rozkopana i cała w lepkich nitkach."],
+	"casket": ["Kasetka na klucz. W trzech okienkach są bębny, a na każdym cztery znaki.", "Obok leży kartka: „W kolejności, w jakiej odeszli”."],
+	"casket_take": ["W środku, na czerwonym suknie, leży klucz z uchwytem w kształcie krzyża."],
+	"casket_empty": ["Pusta kasetka. Kłos, ryba, kielich."],
+	"priest_down": [],
+	"guest_door": ["Druga sypialnia. Zamknięta na klucz.", "W dziurce wisi pajęczyna, więc od dawna nikt tu nie wchodził."],
+	"guest_drawer": ["Komoda. Górna szuflada wypchana jest watą."],
+	"guest_drawer_take": ["Granatowa butelka. Lekarstwo."],
+	"guest_drawer_empty": ["W szufladzie została sama wata."],
+	"guest_trunk": ["Kufer podróżny z naklejkami z miast, w których ksiądz pewnie nigdy nie był."],
+	"guest_trunk_take": ["Pod kocem leżą trzy naboje do dwururki. Na wszelki wypadek, jak widać."],
+	"guest_trunk_empty": ["Same koce. Pachną naftaliną."],
+	"guest_chair": ["Fotel pod prześcieradłem. Przez chwilę myślałem, że ktoś w nim siedzi."],
 	"house16": ["Dom za mostkiem. Zamknięty na klucz.", "Nad drzwiami wisi tabliczka: „16. Gawron, sztygar”."],
 	"villa": ["Wielka willa. Deski z drzwi leżą na progu.", "Za drzwiami ktoś płacze. Cicho, żeby nikt nie usłyszał."],
 	"villa_note": ["Do kolumny ktoś przybił kartkę. Jest mokra od krwi."],
@@ -761,27 +869,27 @@ const LOOK := {
 	"grave": ["Krzyż bez nazwiska, a pod nim świeży grób. Ziemia zapada się od środka."],
 	"grave_1": ["„Maria Kos, 1902–1961”.", "Pod spodem ktoś dorysował węglem ptaka."],
 	"grave_2": ["Rodzina Zięba. Pięć imion, a przy ostatnim nie ma daty."],
-	"grave_3": ["Napis zarósł solą. Zdrapuję ją, a pod spodem jest już tylko gładki kamień."],
+	"grave_kielich": ["Świeży grób. Zamiast krzyża deska, a na niej kielich.", "Z boku nożem: „Feliks Gromnica, kościelny, 11 października 1987”."],
 	"grave_4": ["„Tu śpi Antoni Wilga, górnik. Sól go wzięła, sól go trzyma”."],
 	"grave_5": ["„Helenka, żyła 4 lata”.", "Przed płytą stoi miseczka z solą. Świeża."],
 	"grave_6": ["Stary grób. Litery starł wiatr od morza."],
-	"grave_7": ["„Józef Bielik, 1899–1958”.", "Zniczy nikt nie zapalał tu od lat."],
+	"grave_klos": ["Świeży grób. Na desce ktoś namalował kłos.", "Z boku nożem: „Jan Żytko, młynarz, 6 października 1987”."],
 	"grave_8": ["Płyta pękła na pół. Od spodu."],
 	"grave_9": ["„Stanisław Kania, górnik, 1921–1970”.", "Obok zostawiono miejsce dla syna."],
 	"grave_10": ["„Anna i Piotr Czapla. Razem do końca”.", "Druga data jest wykuta innym dłutem."],
-	"grave_11": ["Kamień bez napisu. Ktoś zapłacił z góry i nie zdążył powiedzieć, za kogo."],
+	"grave_ryba": ["Świeży grób. Na desce ktoś namalował rybę.", "Z boku nożem: „Wincenty Sum, rybak, 9 października 1987”."],
 	"grave_12": ["„Ksiądz Walenty, proboszcz, 1874–1943”.", "Trawa rośnie wszędzie, tylko nie tu."],
 	"grave_13": ["„Dobremu ojcu. Dzieci”.", "Słowo „dobremu” ktoś próbował zeskrobać."],
 	"grave_14": ["Mech, a pod nim rok 1888. Najstarszy grób na tym cmentarzu."],
 	"grave_15": ["„Teresa Jastrząb, 1930–1979”.", "W wazonie zamiast kwiatów stoją gwoździe."],
-	"grave_16": ["Płyta jest odsunięta o szerokość dłoni. W środku nic nie widać.", "I dobrze."],
+	"grave_gwiazda": ["Stary kamień z wykutą gwiazdą. Nazwisko jest zatarte, został tylko rok: 1962.", "Trawa zdążyła tu zarosnąć na dobre."],
 	"grave_dudek": ["Krzyż zbity z dwóch desek. „Dudek. Komora 307, 4 października”.", "Ziemia jest świeża, ale to tylko kopiec. Nie mieli czego pochować.", REST],
 	"grave_kruk": ["Krzyż zbity z dwóch desek. „Kruk. Komora 307, 4 października”.", "Na kopcu leży kask. Nic więcej z niego nie zostało.", REST],
 	"grave_sowa": ["„Sowa. Komora 307, 4 października”.", "Niżej ktoś dopisał drobnym pismem: „Nie pukaj więcej. Helena”.", REST],
 	"grave_take": ["Na płycie leżą naboje. Pewnie nie wystarczyły."],
 	"crowbar": ["Tablica z narzędziami."],
 	"crowbar_take": ["Łom. Ciężki, ale może się przydać."],
-	"crowbar_empty": ["Młotek, hak i kłębek liny. Nic więcej mi się nie przyda."],
+	"crowbar_empty": ["Młotek i zardzewiałe obręcze. Nic więcej mi się nie przyda."],
 	"note": ["Na biurku leży kartka zapisana w pośpiechu."],
 	"note_take": ["Obok leży pióro, którym ją pisano. Atrament na końcu jeszcze nie wysechł."],
 	"note_empty": ["Butelki, kartki i mapa miasteczka."],
@@ -880,9 +988,7 @@ const LOOK := {
 	"mayor_key": ["Tabliczka z kluczami. Większość haków jest pusta."],
 	"mayor_key_take": ["Został mały mosiężny kluczyk z napisem „krata”."],
 	"mayor_key_empty": ["Tabliczka z kluczami. Puste haki."],
-	"church_key": ["Tabliczka z kluczami. Większość haków jest pusta."],
-	"church_key_take": ["Jeden klucz ma uchwyt w kształcie krzyża. Ksiądz oddał go burmistrzowi na przechowanie."],
-	"church_key_empty": ["Tabliczka z kluczami. Puste haki."],
+	"key_rack": ["Tabliczka z kluczami. Większość haków jest pusta.", "Pod jednym jest napis „kościół”, a niżej ołówkiem: „oddany księdzu, 5 października”."],
 	"office_safe": ["Sejf otwarty na oścież. W środku leży tylko sól.", "I odcisk po czymś okrągłym."],
 	"office_cabinet": ["Szafka burmistrza. Karafka i pieczęcie."],
 	"office_cabinet_take": ["Obok leży pióro. Nim podpisywał wszystkie ogłoszenia."],
@@ -972,7 +1078,9 @@ const LOOK := {
 	"church_bandage_empty": ["Dogasające świece i ślady butów. Urywają się w pół kroku."],
 	"font": ["Chrzcielnica. Zamiast wody jest w niej sól."],
 	"font_take": ["W soli tkwi fiolka antidotum. Wbita jak świeca."],
-	"altar": ["Ołtarz jest mokry. To nie wino."],
+	"altar": ["Ołtarz jest mokry. To nie wino.", "Na obrusie leży mały klucz na sznurku."],
+	"altar_take": ["Na sznurku wisi drewniany krzyżyk. Klucz jest za mały do wrót, raczej od zwykłego pokoju."],
+	"altar_empty": ["Ołtarz jest mokry. To nie wino."],
 	"flesh_cross": ["Taki sam krzyż jak ten na wyspie. Ciepły.", "Kiedy podchodzę, wszystkie świece pochylają się w jego stronę."],
 	"crypt_rubble": ["Korytarz się zawalił. Tędy szło się do kopalni.", "Spod kamieni wysypała się sól. Ktoś próbował się przekopać. Od tamtej strony."],
 	"crypt_brine": ["Beczki z mętną solanką. Z trzech ktoś zdjął wieka.", "Dłonie. Ktoś zakonserwował je starannie, jak zapasy na zimę."],

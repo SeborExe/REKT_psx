@@ -1,6 +1,6 @@
 """Przedmioty do ekwipunku: ikony 120x72 i arkusze obrotu do oglądania (24 klatki po 320x240, 6 w rzędzie).
 
-    python items.py [revolver ammo knife pipe axe shotgun shells rifle slugs book bandage medicine antidote backpack crowbar shop_key barn_key church_key clock_hand town_hall_key foreman_key mayor_key cutters gear axle clockwork medal] [--ikony]
+    python items.py [revolver ammo knife pipe axe shotgun shells rifle slugs book bandage medicine antidote backpack crowbar shop_key barn_key church_key clock_hand town_hall_key foreman_key mayor_key cutters gear axle clockwork medal rope hay_hook rope_hook guest_key] [--ikony]
 """
 import math
 import os
@@ -407,7 +407,81 @@ def clockwork():
     kit.cog(Vector((-.05, 0, 0)) + d * .62, .26, 12, .18, br, tuple(d), 0)
 
 
-ITEMS = {"medal": (medal, 16, 2.5), "antidote": (antidote, 14, 2.5), "backpack": (backpack, 24, 2.75), "medicine": (medicine, 14, 2.6), "barn_key": (barn_key, 16, 2.5), "molotov": (molotov, 14, 2.9), "bottle": (bottle, 14, 2.6), "crowbar": (crowbar, 12, 2.5), "shop_key": (shop_key, 16, 2.5), "church_key": (church_key, 16, 2.4), "clock_hand": (clock_hand, 14, 2.5), "town_hall_key": (town_hall_key, 16, 2.5), "foreman_key": (foreman_key, 16, 2.5), "mayor_key": (mayor_key, 16, 2.4), "cutters": (cutters, 14, 2.9), "gear": (gear, 24, 2.4), "axle": (axle, 24, 2.9), "clockwork": (clockwork, 14, 2.6), "revolver": (revolver, 14, 2.75), "shotgun": (shotgun, 14, 3.1), "shells": (shells, 24, 2.4), "rifle": (rifle, 14, 3.35), "slugs": (slugs, 24, 2.4), "axe": (axe, 14, 3.0), "knife": (knife, 14, 2.6), "pipe": (pipe, 14, 3.75), "ammo": (ammo, 28, 2.5), "book": (book, 22, 2.35), "pen": (pen, 10, 2.5), "bandage": (bandage, 24, 2.2)}
+HEMP = lambda: flat((0.36, 0.27, 0.155), .95, .9, .5)
+
+
+def strands(pts, r, m, twist=26.0, n=3):
+    """Lina skręcona z trzech pasm wzdłuż pts."""
+    pts = [Vector(p) for p in pts]
+    long = [0.0]
+    for a, b in zip(pts, pts[1:]):
+        long.append(long[-1] + (b - a).length)
+    for k in range(n):
+        line = []
+        for i, p in enumerate(pts):
+            t = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
+            side = t.cross(Vector((0, 1, 0)) if abs(t.y) < .9 else Vector((1, 0, 0))).normalized()
+            a = twist * long[i] + 2 * math.pi * k / n
+            line.append(p + (side * math.cos(a) + t.cross(side) * math.sin(a)) * r * .62)
+        sweep(line, r * 1.05, r * 1.05, m, (0, 1, 0), cut=.45)
+
+
+def loops(turns, rx, rz, r, c=(0, 0, 0), start=0.0, seed=1):
+    """Zwoje kłębka: pts kolejnych pętli, każda trochę inna."""
+    rr = random.Random(seed)
+    out = []
+    for t in range(turns):
+        k, dy, dz = rr.uniform(.90, 1.08), rr.uniform(-.13, .13), rr.uniform(-.05, .05)
+        out += [(c[0] + rx * k * math.cos(a), c[1] + dy + .05 * math.sin(2 * a + t), c[2] + dz + rz * k * math.sin(a)) for a in (start + 2 * math.pi * i / 30 for i in range(30))]
+    return out
+
+
+def rope():
+    """Kłębek liny z chaty rybackiej, przewiązany w połowie."""
+    m = HEMP()
+    strands(loops(6, .62, .74, .05), .062, m)
+    for k in range(4):
+        x = -.62 + .02 * k
+        kit.sweep([(x + .19 * math.cos(a), .26 * math.sin(a), -.09 + .075 * k) for a in (2 * math.pi * i / 16 for i in range(16))], .06, .06, m, (0, 0, 1), True, .4)
+    strands([(.55, -.16, -.35), (.80, -.20, -.55), (1.02, -.18, -.62), (1.18, -.14, -.52)], .062, m)
+
+
+def hook_iron(at, k=1.0, turn=0.0):
+    """Hak do bel: zagięty kolec na trzonku z poprzecznym uchwytem. at to środek uchwytu."""
+    st = metal((0.17, 0.165, 0.16), .72, .34)
+    M = Matrix.Translation(at) @ Matrix.Rotation(turn, 4, "Y") @ Matrix.Scale(k, 4)
+    g = lambda *p: tuple(M @ Vector(p))
+    line = [(0, 0, 0), (.30, 0, 0), (.62, 0, .01), (.92, 0, 0), (1.18, 0, -.10), (1.34, 0, -.30), (1.34, 0, -.54), (1.18, 0, -.73), (.95, 0, -.80), (.76, 0, -.74)]
+    for i, (a, b) in enumerate(zip(line, line[1:])):
+        rod(g(*a), g(*b), (.052 if i < 7 else .040 if i == 7 else .024) * k, st, 12)
+        lathe(g(*b), [(0, -.048 * k), (.050 * k, 0), (0, .048 * k)] if i < 6 else [(0, -.03 * k), (.036 * k, 0), (0, .03 * k)] if i < 8 else [(0, -.01), (.01, 0), (0, .01)], st, 10)
+    lathe(g(0, 0, -.36), [(.055 * k, 0), (.085 * k, .05 * k), (.075 * k, .24 * k), (.092 * k, .36 * k), (.075 * k, .48 * k), (.085 * k, .67 * k), (.055 * k, .72 * k)], timber((0.24, 0.135, 0.065), "z"), 16, Vector(g(0, 0, 1)) - Vector(g(0, 0, 0)))
+
+
+def hay_hook():
+    """Hak do bel siana z małej stodoły."""
+    hook_iron((-.72, 0, .34), 1.0)
+
+
+def rope_hook():
+    """Lina przywiązana do haka."""
+    m = HEMP()
+    strands(loops(5, .50, .58, .05, (-.52, .12, -.18), 0, 4), .056, m)
+    hook_iron((.10, -.10, .42), .82)
+    for k in range(5):
+        kit.sweep([(.20 + .055 * k, -.10 + .085 * math.cos(a), .42 + .085 * math.sin(a)) for a in (2 * math.pi * i / 14 for i in range(14))], .052, .052, m, (1, 0, 0), True, .4)
+    strands([(-.10, .02, .22), (.02, -.06, .34), (.12, -.10, .36), (.20, -.10, .34)], .056, m)
+
+
+def guest_key():
+    """Klucz do drugiej sypialni w domu księdza, z krzyżykiem na sznurku."""
+    old_key((0.26, 0.21, 0.14), ring_bow, ((.64, .30), (.82, .18)))
+    w = timber((0.085, 0.045, 0.022), "z")
+    rod((-.86, 0, -.18), (-.84, -.05, -.42), .012, flat((0.3, 0.26, 0.18)))
+    bx(-.88, -.09, -.98, -.79, -.03, -.42, w); bx(-1.02, -.09, -.66, -.65, -.03, -.57, w)
+
+
+ITEMS = {"rope": (rope, 14, 2.6), "hay_hook": (hay_hook, 14, 2.6), "rope_hook": (rope_hook, 14, 2.6), "guest_key": (guest_key, 16, 2.5), "medal": (medal, 16, 2.5), "antidote": (antidote, 14, 2.5), "backpack": (backpack, 24, 2.75), "medicine": (medicine, 14, 2.6), "barn_key": (barn_key, 16, 2.5), "molotov": (molotov, 14, 2.9), "bottle": (bottle, 14, 2.6), "crowbar": (crowbar, 12, 2.5), "shop_key": (shop_key, 16, 2.5), "church_key": (church_key, 16, 2.4), "clock_hand": (clock_hand, 14, 2.5), "town_hall_key": (town_hall_key, 16, 2.5), "foreman_key": (foreman_key, 16, 2.5), "mayor_key": (mayor_key, 16, 2.4), "cutters": (cutters, 14, 2.9), "gear": (gear, 24, 2.4), "axle": (axle, 24, 2.9), "clockwork": (clockwork, 14, 2.6), "revolver": (revolver, 14, 2.75), "shotgun": (shotgun, 14, 3.1), "shells": (shells, 24, 2.4), "rifle": (rifle, 14, 3.35), "slugs": (slugs, 24, 2.4), "axe": (axe, 14, 3.0), "knife": (knife, 14, 2.6), "pipe": (pipe, 14, 3.75), "ammo": (ammo, 28, 2.5), "book": (book, 22, 2.35), "pen": (pen, 10, 2.5), "bandage": (bandage, 24, 2.2)}
 TURNS, COLS = 24, 6
 ICON, ROOM = (120, 72), (110, 62)  # rozmiar ikony i miejsce, które ma w niej zająć przedmiot
 VIEW = (320, 240)

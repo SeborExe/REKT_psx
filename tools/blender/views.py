@@ -31,6 +31,7 @@ WINDOWS = {
     "sklep": ("6", 1.6, dict(W=1.8), False), "burmistrz": ("9", 1.7, dict(S=2.7, E=-2.1), False), "pietro9": ("9", 4.7, dict(E=.2, W=-.4, S=0, N=0), False),
     "ratusz_prog": ("7", 1.6, dict(W=0), False),
     "stodola": ("13", 1.8, dict(N=0, W=2, E=-2), False), "ratusz": ("7", 1.8, dict(W=2.4, E=1.3), False), "sztygar": ("16", 1.6, dict(W=0, E=1, S=0, N=0), False), "sztygar_gora": ("16", 4.7, dict(W=0, E=0, S=0, N=0), False),
+    "stodola11": ("11", 1.8, dict(S=0, N=0, W=1), False), "ksiadz": ("15", 1.7, dict(W=-.35, S=3.05), False), "ksiadz_gora": ("15", 4.6, dict(S=.95), False), "ksiadz_gosc": ("15", 4.6, dict(W=.45), False),
     "willa": ("17", 1.8, dict(S=0, N=0, W=0, E=0), False),
 }
 OUTWARD = dict(N=(0, 1), S=(0, -1), W=(-1, 0), E=(1, 0))

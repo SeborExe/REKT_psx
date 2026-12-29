@@ -316,6 +316,27 @@ def witnesses(s, o):
     return out
 
 
+def noticed(s, things):
+    """Ujęcia, w których rzeczy z listy zmieniają choć trochę obrazu."""
+    pts = [o.matrix_world @ Vector(p) for o in things for p in (o.bound_box[0], o.bound_box[6])]
+    out, samples = [], s.cycles.samples
+    s.cycles.samples = 1
+    for name, c in world.CAMERAS.items():
+        m, half = cam_matrix(c).inverted(), math.tan(math.radians(c["fov"]) / 2)
+        if not any(-70 < q.z < -.3 and abs(q.x / q.z) < half * W / H and abs(q.y / q.z) < half for q in (m @ p for p in pts)):
+            continue
+        aim(s, c)
+        z = []
+        for hidden in (True, False):
+            for o in things:
+                o.hide_render = hidden
+            z.append(shoot(s, "/tmp/%s_%d_probka.exr" % (name, os.getpid()))[1])
+        if ((np.abs(z[0] - z[1]) > .05) & (np.minimum(z[0], z[1]) < 45)).mean() > .0008:
+            out.append(name)
+    s.cycles.samples = samples
+    return out
+
+
 def main():
     a = argparse.ArgumentParser()
     a.add_argument("--cams", default="")
@@ -327,6 +348,9 @@ def main():
     a.add_argument("--cross", default="", help="zdarzenie z world.CROSSES: renderuje ujęcia, w których widać wyrosły po nim krzyż")
     a.add_argument("--lancuch", action="store_true", help="ujęcia, w których widać dolne drzwi czternastki, już po przecięciu łańcuchów")
     a.add_argument("--wylom", action="store_true", help="ujęcia, w których widać drzwi ratusza, już po ich wyłamaniu (z krzyżami, które wyrosły wcześniej)")
+    a.add_argument("--zmiana", action="store_true", help="tylko ujęcia, w których widać to, co world.changed() dołożył do gotowego miasteczka")
+    a.add_argument("--lina", action="store_true", help="ujęcia z liną wiszącą na balkonie domu księdza")
+    a.add_argument("--spis", action="store_true", help="razem z --zmiana: tylko wypisuje te ujęcia")
     a.add_argument("--out", default=os.path.join(ROOT, "assets", "backgrounds"))
     a = a.parse_args()
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -349,6 +373,20 @@ def main():
         print("krzyż widać w:", seen, flush=True)
         for name in seen:
             take(s, name, world.CAMERAS[name], a.out, "_krzyz", a.skin)
+        return
+    if a.zmiana:
+        new = [o for o in bpy.data.objects if o.get("zmiana")]
+        seen = noticed(s, new)
+        print("zmiany widać w:", ",".join(seen), flush=True)
+        for name in [] if a.spis else seen:
+            take(s, name, world.CAMERAS[name], a.out, "_dzien" if a.dzien else "", a.skin)
+        return
+    if a.lina:
+        for o in bpy.data.objects:
+            if o.get("lina"):
+                o.hide_render = False
+        for name in a.cams.split(","):
+            take(s, name, world.CAMERAS[name], a.out, "_lina", a.skin)
         return
     if a.lancuch:
         parts = {k: [o for o in bpy.data.objects if o.get("lancuch") == k] for k in ("caly", "przeciety")}

@@ -140,6 +140,23 @@ func _foot_of_wall() -> bool:
 	return true
 
 
+## W scence: wisi na nici głową w dół, brzuchem do kogoś, kto stoi w punkcie facing.
+func hang(at: Vector3, facing: Vector2) -> void:
+	position = Vector3(at.x, 0, at.z)
+	_spot = at
+	var out := Vector3(facing.x - at.x, 0, facing.y - at.z).normalized()
+	_lay = Basis(Vector3.DOWN.cross(-out).normalized() * -1.0, -out, Vector3.DOWN).orthonormalized().get_rotation_quaternion()
+	_place()
+
+
+## I spada z nici na nogi.
+func land(facing: float) -> void:
+	yaw = facing
+	_spot = position
+	_lay = Quaternion(Vector3.UP, yaw)
+	_place()
+
+
 func _place() -> void:
 	_body.global_transform = Transform3D(Basis(_lay), _spot)
 	grounded = _spot.y < 0.5

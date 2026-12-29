@@ -26,6 +26,9 @@ const CHANGES := {
 	"chase": {"jaskinia_komora": "jaskinia_komora_po"},
 	"tag_board": {"rat_drzwi": "rat_drzwi_po", "rat_sala": "rat_sala_po", "rat_tablica": "rat_tablica_po", "rat_przejscie": "rat_przejscie_po"},
 	"open_chained": {"czternastka": "czternastka_otwarte"},
+	"rope": {"chata_wejscie": "chata_wejscie_po"},
+	"hay_hook": {"mala_siano": "mala_siano_po"},
+	"casket_open": {"ksg_sypialnia": "ksg_sypialnia_po"},
 	"cutters": {"szt_warsztat": "szt_warsztat_po"},
 	"gear": {"k14_krata": "k14_krata_pusta", "k14_koniec": "k14_koniec_pusta"},  # stoi przed piecami, bo z dwóch wersji ujęcia wygrywa ta, która jest tu wcześniej
 	"furnaces": {"k14_koniec": "k14_koniec_po", "k14_komora": "k14_komora_po", "k14_piece": "k14_piece_po", "k14_krata": "k14_krata_po", "k14_za_krata": "k14_za_krata_po"},
@@ -37,6 +40,7 @@ var ui: Ui
 var console: Console
 var hole: Hole  # drugi etap
 var night: Night  # i trzeci
+var parish: Parish    # dom księdza i to, co prowadzi do kościoła
 var gateway: Gateway  # próg ratusza, gdy nie ma już drzwi
 
 var _view: SubViewport
@@ -82,6 +86,7 @@ func _ready() -> void:
 	hole = Hole.new(self)
 	night = Night.new(self)
 	gateway = Gateway.new(self)
+	parish = Parish.new(self)
 	console = Console.new(self)
 	add_child(console)
 	ui.console = console
@@ -172,7 +177,7 @@ func _title() -> bool:
 	var harbour := Harbour.new()
 	ui.add_child(harbour)
 	ui.art(ui, "res://assets/ui/logo.png", Rect2(6, 5, 200, 90))
-	ui.label(ui, "etap 4 (3.4.6)", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
+	ui.label(ui, "etap 4 (3.5)", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
 	ui.label(ui, "Strzałki: wybór     {ok}: zatwierdź", Rect2(16, 224, 200, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_LEFT, 10)
 	fade(1.0, 1.5)
 	var fresh := true
@@ -331,6 +336,7 @@ func _play() -> void:
 		if _leave == "":
 			await night.watch()
 			gateway.watch(get_process_delta_time())
+			await parish.watch()
 		if _leave != "":
 			break
 		if not _busy and not Game.day():
@@ -796,7 +802,7 @@ func _on_place(number: int) -> void:
 	elif number in Story.UNKNOWN and Story.circles().get(number, false):  # wiedział już, że ma tu coś do zrobienia, a teraz wie też, gdzie to jest
 		news = "Podpisuję i zakreślam na mapie."
 	ui.toast("%s\n%s %d z %d miejsc." % [Story.PLACES[number]["name"], news, Game.places_found(), Story.PLACES.size()])
-	if not world.in_danger():
+	if not world.in_danger() and _leave == "":  # w trakcie skoku z konsoli punkt powrotu jest już gdzie indziej
 		Game.save_checkpoint(world.player.position, world.player.yaw)
 
 
@@ -866,6 +872,10 @@ func _on_interact(spot: Dictionary) -> void:
 		pass
 	elif spot.get("puzzle", "") == "furnaces":
 		await _furnaces()
+	elif spot.has("parish"):
+		await parish.call(spot["parish"])
+	elif spot.has("sign"):
+		await parish.grave(spot)
 	elif spot.has("machine"):
 		await _machine()
 	elif spot.has("gate") and not Game.flags.get(spot["gate"], false):
@@ -873,6 +883,8 @@ func _on_interact(spot: Dictionary) -> void:
 		_freeze()
 		await ui.say(Story.LOOK[id + "_shut"])
 	elif spot.has("door"):
+		if id == "priest_down":
+			await parish.bolt()
 		if await _unlocked(spot):
 			await _enter(spot)
 	elif spot.has("exit"):
@@ -981,7 +993,8 @@ func _unlocked(spot: Dictionary) -> bool:
 	if not Game.has(spot["needs"]):
 		Sfx.play("locked", -4.0)
 		await ui.say(Story.LOOK[id])
-		_mark(id, "locked")
+		if spot.get("mark", true):
+			_mark(id, "locked")
 		return false
 	Sfx.play("unlock" if id != "chained" else "snap")
 	Game.take(spot["needs"])

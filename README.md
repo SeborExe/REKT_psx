@@ -4,6 +4,8 @@ Survival horror w stylu Resident Evil 2 (1998) i Silent Hill (1999). Gracz przyp
 
 Gra obejmuje całe Salt Town z zewnątrz, odtworzone z mapy oryginalnego REKT z Minecrafta: 17 lokacji, plac z fontanną, park, altanka, pola, mostek i wyspa, na którą pływa się łódką. Do kilku budynków można wejść, reszta otworzy się w następnych etapach.
 
+Wersja 3.5 dodaje drogę do drugiego medalionu, tego z kościoła. Kościół jest zamknięty, a klucz ma ksiądz. Parter jego domu stoi otworem, ale schody zaryglowano od środka, więc na piętro wchodzi się przez balkon, po linie z hakiem, którą gracz składa sam. W sypialni czeka ksiądz i pierwszy pająk: spuszcza się na nici za plecami Marka. Klucz leży w kasetce z trzema pokrętłami, a kolejność znaków podpowiadają świeże groby na cmentarzu. Dochodzą cztery wnętrza: mała stodoła, parter i piętro domu księdza i druga sypialnia, do której klucz leży na ołtarzu. Każdy krok można zacząć z konsoli.
+
 Wersja 3.4.6 dodaje scenę z pierwszym ścierwem. Gdy zegar na wieży ruszy, coś wybija okno i wpada do środka, a na ulice ścierwa wychodzą dopiero po medalionie z ratusza. Kościół i ratusz są podpisane na mapie od początku, a sklep zakreśla się tylko wtedy, gdy Marek wie już, gdzie on stoi. Bandaże leżą po jednym, dzwon wygląda od nowa, a kamera w domu 16 pokazuje przejście do warsztatu.
 
 Wersja 3.4.5 prostuje początek śledztwa. O walizce w domu przy kościele i o klapie pod wieżą rybacką Marek czyta w notatkach brata, zanim znajdzie dziurę w kominku, więc po przebudzeniu nie musi wracać do jego pokoju. Notatnik pod wieżą mówi, gdzie są trzy medaliony i dom burmistrza, a o sklepie Marek dowiaduje się dopiero z papierów burmistrza.
@@ -90,7 +92,7 @@ Wersja 0.4 poprawiła wygląd i walkę: nowe drzewa i altanka, chód i bieg z na
 
 ### Najprościej: gotowy plik, bez Godota
 
-1. Weź plik `REKT-etap-4-v3.4.6-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`. Obok leży `CZYTAJ.txt` dla testerów: sterowanie i pytania o wrażenia.
+1. Weź plik `REKT-etap-4-v3.5-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`. Obok leży `CZYTAJ.txt` dla testerów: sterowanie i pytania o wrażenia.
 2. Windows może pokazać niebieskie okno „System Windows ochronił ten komputer”, bo plik nie jest podpisany cyfrowo. Kliknij **Więcej informacji**, a potem **Uruchom mimo to**.
 
 ### Z kodu źródłowego, w Godocie
@@ -167,7 +169,8 @@ Klawisz `~` (nad Tabem) albo F1 zatrzymuje grę i otwiera konsolę. Tab dopowiad
 | `etap start`, `dom5`, `kominek` | zaczyna pierwszy etap od przystani, od wejścia do domu przy placu albo z piętra, tuż przed odkryciem dziury |
 | `etap dziura`, `jaskinia`, `butelka`, `ucieczka` | zaczyna drugi etap przy kominku, na początku jaskini, przed pustą butelką albo od razu z wieprzami za plecami |
 | `etap noc`, `etap pies` | zaczyna trzeci etap w domu przy placu zaraz po przebudzeniu albo od scenki przed domem |
-| `etap port`, `dom`, `sklep`, `burmistrz`, `ratusz`, `tablica`, `wieza`, `sztygar`, `kopalnia`, `piece`, `mechanizm`, `pietro9`, `kosciol`, `podziemia` | zaczyna noc od tego momentu, już po pierwszej walce, z pasującym ekwipunkiem |
+| `etap port`, `dom`, `sklep`, `burmistrz`, `ratusz`, `tablica`, `wieza`, `sztygar`, `kopalnia`, `piece`, `mechanizm`, `pietro9` | zaczyna noc od tego momentu, już po pierwszej walce, z pasującym ekwipunkiem |
+| `etap ksiadz`, `lina`, `hak`, `balkon`, `groby`, `kasetka`, `kosciol`, `podziemia` | zaczyna drogę do medalionu z kościoła: pod domem księdza, w chacie z liną, w małej stodole, pod balkonem z gotową liną, na cmentarzu, przy kasetce, pod kościołem z kluczem albo pod płytą |
 | `scenka wieprz`, `scenka rzeznik`, `scenka scierwo`, `scenka pajak` | powtarza pierwsze spotkanie |
 | `scenka zaplecze` | rzeźnik wchodzi do sklepu |
 | `tempo 0.5`, `info` | zwolnione tempo, podgląd położenia, kamery i liczby klatek |
@@ -189,15 +192,17 @@ Droga do końca dema:
 - Na ladzie sklepu leży dwururka, a w kasie obok wskazówka zegara. Człowiek, który leży za ladą, wcale nie jest martwy. Gdy ze wskazówką ruszysz do wyjścia, z zaplecza wyjdzie rzeźnik.
 - Klucz do stodoły wisi w sklepie na haku, między mięsem. Otwiera większą stodołę na polach (numer 13). W pieńku tkwi tam siekiera, na warsztacie pod poddaszem stoi lekarstwo, a na ścianie czeka pająk. Do ukończenia dema nie jest potrzebna.
 - Plecak stoi w salonie burmistrza pod schodami, między regałem a kratą.
-- Antidotum stoi na parapecie w pokoju brata, na półce z puszkami w save roomie i w chrzcielnicy zaraz za drzwiami kościoła. W stodole i w kościele jest też lekarstwo, które leczy i rany, i truciznę.
+- Antidotum stoi na parapecie w pokoju brata, na półce z puszkami w save roomie w chrzcielnicy zaraz za drzwiami kościoła i na stoliku nocnym księdza. W stodole i w kościele jest też lekarstwo, które leczy i rany, i truciznę.
 - Strzelby myśliwskiej na razie nie da się znaleźć. Wróci razem z willą.
 - Willa jest otwarta i do ukończenia dema nie jest potrzebna. Kartkę na kolumnie przed wejściem warto przeczytać, zanim się wejdzie. W holu, obok telefonu, leży zeszyt gospodyni, na stole w bibliotece są naboje do rewolweru, w kredensie w jadalni naboje do dwururki, a na stole apteczka. Kto się nie spieszy, ten nie obudzi Niemego.
 - Zegar stoi w salonie burmistrza. Trzeba ustawić godzinę, o której wszystko stanęło. Pokazuje ją ratusz: 3:07. W środku jest klucz do ratusza.
-- Ratusz: z tablicy zdejmij pięć znaczków, 9, 18, 23, 31 i 34. Czterech górników nie odebrało wypłaty (lista leży w archiwum), a o piątym pisze wdowa w liście na biurku burmistrza. Za tablicą wisi klucz do domu numer 16 i są schody na wieżę. W gabinecie wiszą też klucz do kościoła i kluczyk do kraty w domu burmistrza.
+- Ratusz: z tablicy zdejmij pięć znaczków, 9, 18, 23, 31 i 34. Czterech górników nie odebrało wypłaty (lista leży w archiwum), a o piątym pisze wdowa w liście na biurku burmistrza. Za tablicą wisi klucz do domu numer 16 i są schody na wieżę. W gabinecie wisi też kluczyk do kraty w domu burmistrza.
 - Dom za mostkiem (16): nożyce do łańcuchów wiszą nad warsztatem, a w pudle obok leży oś.
 - Dolne drzwi domu przy kościele (14): nożyce przecinają łańcuch. Mięso trzeba włożyć do pieców 4, 8 i 11 i pociągnąć dźwignię. Podpowiada to bajka o hydrze w bocznym chodniku. Zła odpowiedź niczego nie psuje, ale dwa razy coś wypełznie.
 - Koło i oś połącz w ekwipunku („Połącz”), a potem włóż do mechanizmu na wieży ratusza.
 - Piętro burmistrza, za kratą w jego salonie, nie jest potrzebne do ukończenia dema. Są tam naboje, lekarstwo, antidotum i dziennik.
+- Klucz do kościoła miał ksiądz (15). Drzwi na jego piętro są zaryglowane, więc wejdź przez balkon: lina leży w chacie (1), hak tkwi w beli siana w małej stodole (11), a łączy się je w ekwipunku. Kasetka w sypialni: kłos, ryba, kielich, w kolejności dat na trzech świeżych grobach na cmentarzu. Gwiazda to zmyłka.
+- Na ołtarzu w kościele leży klucz do drugiej sypialni księdza, a w niej lekarstwo i trzy naboje do dwururki.
 - W kościele płyta jest za ołtarzem. Podniesiesz ją, gdy w promieniu czterech metrów nikt nie stoi. Zombie można odciągnąć między ławki i obiec.
 - Pod kościołem idź w stronę świec. Medalion stoi na kamieniu w ostatnim pomieszczeniu. Drabiną można wrócić na górę.
 - Pod wieżę, przez klapę obok niej, da się zejść od początku gry. Do ukończenia dema nie jest to potrzebne, ale tam widać, do czego służą medaliony, a notatnik brata mówi, gdzie ich szukać.
@@ -206,8 +211,8 @@ Reszta miasteczka:
 
 1. Rewolwer ma martwy przewoźnik pod południową ścianą chaty rybackiej, tuż obok miejsca startu.
 2. Naboje: wózek na placu, kapliczka w parku, hałda soli przy kopalni, świeży grób na cmentarzu, mieszkaniec w altance.
-3. Bandaże: pokój gospodarza, a po dwa: stragan na placu, łóżko brata i sterta siana przy większej stodole. Lekarstwo: warsztat w większej stodole, stół w jadalni willi i ławka pod ścianą kościoła. Whisky: przy fotelu w save roomie, na łóżku w chacie rybackiej i na ladzie w sklepie.
-4. Po pierwszej walce po miasteczku krąży siedem zombie, a po ważnych wydarzeniach przybywa następnych. Po medalionie z ratusza na ulice wychodzą ścierwa, po drugim medalionie wieprze, po trzecim pająki. Jeden pająk czeka w domu przy placu, drugi w kościele, a trzeci w większej stodole. Na jednego schodzi średnio sześć nabojów, więc na wszystkich ich nie starczy. Od większości można uciec. Kto szybko wyrwie się z uścisku, ten przewraca napastnika.
+3. Bandaże, po jednym: pokój gospodarza, kredens w kuchni księdza, mała stodoła, stragan na placu, łóżko brata i sterta siana przy większej stodole. Lekarstwo: warsztat w większej stodole, stół w jadalni willi i ławka pod ścianą kościoła. Whisky: przy fotelu w save roomie, na łóżku w chacie rybackiej i na ladzie w sklepie.
+4. Po pierwszej walce po miasteczku krąży siedem zombie, a po ważnych wydarzeniach przybywa następnych. Po medalionie z ratusza na ulice wychodzą ścierwa, po drugim medalionie wieprze, po trzecim pająki. Pierwszy pająk czeka w sypialni księdza, drugi w kościele, a trzeci w większej stodole. Na jednego schodzi średnio sześć nabojów, więc na wszystkich ich nie starczy. Od większości można uciec. Kto szybko wyrwie się z uścisku, ten przewraca napastnika.
 5. Łódka na wyspę stoi przy małym pomoście na południe od chaty.
 6. Save room jest na piętrze domu przy kościele. Wejdź po schodach od wschodniej strony, między domem a kościołem.
 7. Nazwa miejsca trafia na mapę, gdy podejdziesz do jego drzwi. Obejście wszystkich siedemnastu nie jest potrzebne do ukończenia dema.
@@ -254,7 +259,7 @@ Tła, przedmioty, dźwięk i muzyka powstały na potrzeby tej gry ze skryptów w
 | Folder | Zawartość |
 | --- | --- |
 | `scripts/story.gd` | **Wszystkie teksty** i miejsca do zbadania. Najłatwiejsze miejsce do zmian. |
-| `scripts/` | `main.gd` (przebieg gry), `scenes.gd` (wspólna część scenek), `hole.gd` (sceny drugiego etapu), `night.gd` (sceny trzeciego etapu), `world.gd` (kamery, tła, światło), `player.gd`, `enemy.gd` (wspólna część przeciwników), `zombie.gd`, `pig.gd`, `butcher.gd`, `meat.gd`, `spider.gd`, `acid.gd` (kwas), `console.gd`, `ui.gd` |
+| `scripts/` | `main.gd` (przebieg gry), `scenes.gd` (wspólna część scenek), `hole.gd` (sceny drugiego etapu), `night.gd` (sceny trzeciego etapu), `parish.gd` (dom księdza), `world.gd` (kamery, tła, światło), `player.gd`, `enemy.gd` (wspólna część przeciwników), `zombie.gd`, `pig.gd`, `butcher.gd`, `meat.gd`, `spider.gd`, `acid.gd` (kwas), `console.gd`, `ui.gd` |
 | `shaders/` | Wygląd PS1: postacie, tła z głębią, dithering i CRT |
 | `assets/` | Gotowe tła, modele, dźwięki, ikony i mapa |
 | `data/world.json`, `data/rooms.json` | Kamery, ich strefy, kolizje i światła miasteczka i wnętrz. Pliki generowane, nie edytuj ręcznie. |
@@ -310,6 +315,7 @@ godot --headless --path . --fixed-fps 30 res://tests/ammo.tscn       # czy naboj
 godot --headless --path . --fixed-fps 30 res://tests/pad.tscn        # od ekranu tytułowego do strzału samymi przyciskami pada
 godot --headless --path . --fixed-fps 30 res://tests/combat.tscn     # 30 walk: trafienia, upadki, powroty, skoki, oderwane kończyny
 godot --headless --path . --fixed-fps 30 res://tests/weapons.tscn    # nóż, rura, siekiera, obie strzelby, odrzut, dzielenie obrażeń i zmęczenie
+godot --headless --path . --fixed-fps 30 res://tests/church.tscn     # droga do medalionu z kościoła: zapiski, lina z hakiem, balkon, pająk, groby i kasetka
 godot --headless --path . --fixed-fps 30 res://tests/monsters.tscn   # wieprz, rzeźnik, ścierwo, pająk i Niemy: wytrzymałość, ataki, uniki, chodzenie po ścianach
 godot --headless --path . --fixed-fps 30 res://tests/drink.tscn      # whisky: trzy butelki, zdrowie, chwiejny krok, trzeźwienie i przerwane picie
 godot --headless --path . --fixed-fps 30 res://tests/grime.tscn      # krew na ubraniu, zasychanie, zapis plam, bandaż i lekarstwo

@@ -1,5 +1,5 @@
-﻿REKT, etap 4: droga do pierwszego medalionu, wieża ratusza (wersja 3.4.6)
-=======================================================================
+﻿REKT, etap 4: droga do medalionu z kościoła (wersja 3.5)
+========================================================
 
 URUCHOMIENIE
 Rozpakuj cały ZIP i uruchom REKT.exe. Windows może ostrzec, że nie zna tej gry, bo plik
@@ -29,9 +29,23 @@ Grę zapisuje się piórem w zeszycie, w pokoju na piętrze domu przy kościele 
 więc wstęp najlepiej przejść za jednym razem.
 
 NOWE W TEJ WERSJI
-Gdy zegar na wieży ruszy, przez okno wpada pierwsze ścierwo. Żeby to obejrzeć od razu: F1 i "etap mechanizm".
-Kościół i ratusz są podpisane na mapie od początku. Sklep zakreśla się dopiero, gdy Marek wie, gdzie on stoi.
-Bandaże leżą po jednym. Nowy dzwon i nowa kamera przy wejściu do domu 16.
+Druga droga: do medalionu z kościoła. Zaczyna się pod zamkniętymi wrotami kościoła i w domu księdza.
+Nowe miejsca: mała stodoła, kuchnia, kancelaria i piętro domu księdza. Nowa zagadka: kasetka na klucz.
+
+Żeby nie grać od początku, wciśnij F1 i wpisz jedno z poleceń:
+  etap ksiadz      pod domem księdza, zaraz po medalionie z ratusza: cała droga od początku
+  etap lina        w chacie, po przeczytaniu zapisków księdza
+  etap hak         w małej stodole, z liną w kieszeni
+  etap balkon      pod balkonem, z gotową liną z hakiem
+  spotkanie pajak  w sypialni księdza, tuż przed pierwszym pająkiem
+  etap groby       na cmentarzu, przy grobach ze znakami
+  etap kasetka     przy kasetce na klucz
+  etap kosciol     pod kościołem, z kluczem
+  etap podziemia   pod kościołem, już pod płytą
+
+Z wersji 3.4.6:
+Gdy zegar na wieży ruszy, przez okno wpada pierwsze ścierwo (F1 i "etap mechanizm"). Kościół i ratusz są podpisane
+na mapie od początku, a sklep zakreśla się dopiero, gdy Marek wie, gdzie on stoi. Bandaże leżą po jednym.
 
 Z wersji 3.4.5:
 Notatki na biurku brata mówią od razu o walizce i o klapie pod wieżą rybacką. Po przebudzeniu nie trzeba wracać do jego
@@ -50,8 +64,7 @@ Po wstępie zaczyna się szukanie medalionów. Pierwszy jest w zegarze na wieży
 wieża, dom sztygara za mostkiem (16), kopalnia pod domem przy kościele (14) i piętro domu burmistrza (9).
 Demo kończy się przy drugim medalionie, pod kościołem. Zapisy ze starszych wersji nie działają.
 
-Żeby zacząć od razu od nowej części, wciśnij F1 i wpisz: etap burmistrz
-Dalsze miejsca: etap ratusz, etap sztygar, etap kopalnia, etap piece, etap mechanizm, etap wylom
+Polecenia do drogi z ratusza: etap burmistrz, etap ratusz, etap sztygar, etap kopalnia, etap piece, etap mechanizm, etap wylom
 
 CO NAS CIEKAWI
 1. Czy zawsze było wiadomo, dokąd iść dalej? Jeśli nie, to w którym miejscu?

@@ -1,9 +1,9 @@
-"""Obrazki do zagadek z drogi do ratusza (320x240, assets/ui): tablica ze znaczkami i dwanaście pieców.
+"""Obrazki do zagadek (320x240, assets/ui): tablica ze znaczkami, dwanaście pieców i kasetka z domu księdza.
 
-    python boards.py [tablica piece] [--probki 64]
+    python boards.py [tablica piece kasetka] [--probki 64]
 
 Każda zagadka ma pełny kadr w kilku stanach, a ui.gd wycina z nich pojedyncze pola, więc wszystkie zdjęcia muszą mieć ten sam kadr i to samo światło.
-Położenia pól na ekranie wypisuje na koniec: trzeba je przepisać do Ui.TAG_CELLS i Ui.FURNACE_CELLS, gdy zmieni się układ.
+Położenia pól na ekranie wypisuje na koniec: trzeba je przepisać do Ui.TAG_CELLS, Ui.FURNACE_CELLS i Ui.CASKET_CELLS, gdy zmieni się układ.
 """
 import argparse
 import os
@@ -15,9 +15,12 @@ sys.path.insert(0, HERE)
 import bpy
 from mathutils import Matrix, Vector
 
+import items
 import kit
+import parish
 import render
 import rooms
+import signs
 import town
 from kit import Face, flat, lamp
 
@@ -82,13 +85,37 @@ def stoves(samples, only=""):
     print("HOOK_CELLS", [on_screen(HOOKS[0] + (i - 1) * .45, HOOKS[1], *STOVES) for i in range(3)], "LEVER", on_screen(*LEVER, *STOVES))
 
 
+CASKET = .33, (0, .105)
+
+
+def casket(samples):
+    """Na kasetka_0..3 wszystkie trzy bębny stoją na tym samym znaku, a gra składa z nich dowolne ustawienie."""
+    for name, kinds, opened in [("kasetka_%d" % k, (kind,) * 3, False) for k, kind in enumerate(signs.KINDS)] + [("kasetka_otwarta", ("klos", "ryba", "kielich"), True)]:
+        fresh()
+        kit.bx(-.6, -.6, -.06, .6, .5, 0, kit.planks((0.080, 0.044, 0.024), .12, "x", .5))
+        Face("S", .55).box(-.8, .8, -.1, 0, -.1, 1.2, kit.plaster((0.115, 0.105, 0.085), (0.060, 0.046, 0.034), .5))
+        parish.casket(kinds, opened)
+        view = CASKET
+        if opened:  # patrzymy z góry, na klucz leżący na suknie
+            town.shifted(Matrix.Translation((-.01, .025, .135)) @ Matrix.Rotation(-1.45, 4, "X") @ Matrix.Scale(.085, 4), items.church_key)
+            M = Matrix.Rotation(.80, 4, "X")
+            for o in bpy.data.objects:
+                if o.parent is None:
+                    o.matrix_world = M @ o.matrix_world
+            view = .43, (0, .150)
+        shoot(name, *view, samples, [((-.55, -.75, .62), rooms.LAMP, 6.5, .06), ((.6, -.8, .30), (.62, .72, 1.0), 2.2, .12)] + [((.1, -.9, .75), rooms.LAMP, 9, .1)] * opened)
+    print("CASKET_CELLS", [on_screen((i - 1) * .125, .104, *CASKET) for i in range(3)])
+
+
 if __name__ == "__main__":
     a = argparse.ArgumentParser()
-    a.add_argument("which", nargs="*", default=["tablica", "piece"])
+    a.add_argument("which", nargs="*", default=["tablica", "piece", "kasetka"])
     a.add_argument("--probki", type=int, default=64)
     a.add_argument("--tylko", default="", help="tylko ten jeden obrazek z piecami")
     a = a.parse_args()
     if "tablica" in a.which:
         board(a.probki)
+    if "kasetka" in a.which:
+        casket(a.probki)
     if "piece" in a.which:
         stoves(a.probki, a.tylko)

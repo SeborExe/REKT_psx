@@ -609,10 +609,11 @@ def main():
     import cave
     import cellars
     import houses
+    import parish
     import town
     import villa
     data = dict(rooms={}, cameras={}, lights=[], colliders=[], occluders=[])
-    for room, build in {**ROOMS, **houses.ROOMS, **cellars.ROOMS, **cave.ROOMS, "willa": villa.willa, **town.ROOMS}.items():
+    for room, build in {**ROOMS, **houses.ROOMS, **cellars.ROOMS, **cave.ROOMS, "willa": villa.willa, **town.ROOMS, **parish.ROOMS}.items():
         bpy.ops.wm.read_factory_settings(use_empty=True)
         kit._mats.clear(); kit.FONT.clear(); kit.LIGHTS.clear()
         houses.rooms.ROOM[0] = ROOM[0] = room  # uruchomiony plik i ten zaimportowany przez houses.py to dwa osobne moduły
@@ -654,7 +655,7 @@ def main():
                 render.take(s, name, c, a.out, "_dzien" if a.dzien and not hour else "")
             if "klatki" in c and not a.dzien:
                 render.frames(s, name, c, a.out, *c["klatki"])
-    if not a.dzien:
+    if not a.dzien and a.out == os.path.join(ROOT, "assets", "backgrounds"):  # próbne ujęcia nie ruszają danych gry
         with open(os.path.join(ROOT, "data", "rooms.json"), "w") as f:
             json.dump(data, f, separators=(",", ":"))
 

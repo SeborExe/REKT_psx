@@ -15,7 +15,7 @@ const WEAPONS := {
 	"molotov": {"holds": 1, "clips": "throw_", "aim_idle": "throw_idle", "shoot": "throw", "thrown": true},
 }
 ## Co z czego powstaje. Kolejność nie ma znaczenia, a z każdej kupki schodzi jedna sztuka.
-const RECIPES := [["bandage", "bottle", "molotov"], ["gear", "axle", "clockwork"]]
+const RECIPES := [["bandage", "bottle", "molotov"], ["gear", "axle", "clockwork"], ["rope", "hay_hook", "rope_hook"]]
 const HEALS := {"bandage": 40, "medicine": 100, "bottle": 15}  # mała apteczka, duża i whisky, która krzepi tylko trochę
 const DRUNK := 45.0       # ile sekund szumi w głowie po jednej butelce
 const CURES := ["medicine", "antidote"]

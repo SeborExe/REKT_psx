@@ -550,7 +550,10 @@ def chata():
     lathe(s.S.p(-.55, .05, 1.62), [(.12, 0), (.12, .02), (.09, .02), (.09, 0)], ir, 16, (0, 1, 0))
     for i in range(5):
         tin(-1.25 + i * .14, y0 + .14 + .04 * (i % 2), .84, .045, .10 + .03 * (i % 3), ((0.25, 0.05, 0.03), (0.06, 0.10, 0.08), (0.30, 0.26, 0.16))[i % 3])
-    kit.coil(-.22, y0 + .26, .84, .15, 2)
+    before = set(bpy.data.objects)  # kłębek liny znika, gdy Marek go zabierze
+    kit.coil(-.22, y0 + .26, .84, .15, 3)
+    for o in set(bpy.data.objects) - before:
+        o["stan"] = 0
     # drabina na piętro, klapa zastawiona
     for a in (2.35, 2.85):
         beam((a, -.10, 0), (a, .30, h), .06, timber(PINE, "z"))
@@ -579,7 +582,8 @@ def chata():
     hanging_lamp(-.3, -.35, 1.95, h, 0)
     return dict(offset=(60, -150, 0), map=(556, 632), ambient=(0.024, 0.020, 0.016), fire=False, solid=list(SOLID), start=(-2.2, -.75), day=True, cameras={
         "chata_wejscie": cam((2.55, 1.35, 2.22), (-1.35, -.75, .62), 62, (x0, y0, .55, y1)),
-        "chata_biurko": cam((-2.55, -1.75, 2.24), (1.55, .80, .72), 56, (.55, y0, x1, y1))})
+        "chata_biurko": cam((-2.55, -1.75, 2.24), (1.55, .80, .72), 56, (.55, y0, x1, y1)),
+        "chata_wejscie_po": dict(cam((2.55, 1.35, 2.22), (-1.35, -.75, .62), 62), stan=1)})
 
 
 # --------------------------------------------------------------------- 5 ---

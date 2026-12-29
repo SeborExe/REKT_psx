@@ -59,7 +59,7 @@ const ITEMS := {
 		"look": ["Czarna stalowa wskazówka z mosiężną tulejką.", "Pokazywała minuty. Zegar bez niej nie zna całej prawdy."]},
 	"medal": {"name": "Medalion", "about": "Jeden z trzech. Krzyż jest odwrócony.", "look": ["Ciężki krążek z brązu. Pośrodku krzyż, głową w dół.", "Na odwrocie wyryto trzy koła, takie same jak na klapie pod wieżą."]},
 	"church_key": {"name": "Klucz do kościoła", "about": "Mosiężny, z uchwytem w kształcie krzyża.",
-		"look": ["Ciężki mosiężny klucz. Uchwyt tworzą trzy kółka ułożone w krzyż.", "Jest ciepły, chociaż wisiał w zimnym gabinecie."]},
+		"look": ["Ciężki mosiężny klucz. Uchwyt tworzą trzy kółka ułożone w krzyż.", "Jest ciepły, chociaż leżał w zimnym pokoju."]},
 	"town_hall_key": {"name": "Klucz do ratusza", "short": "Kl. ratusza", "about": "Ciężki, z herbem miasteczka na uchwycie.",
 		"look": ["Na uchwycie jest herb Salt Town: kilof i trzy koła.", "W zębach klucza siedzi sól, jakby zamek dawno nie był używany."]},
 	"foreman_key": {"name": "Klucz z numerem 16", "short": "Klucz 16", "about": "Do domu za mostkiem.",
@@ -72,6 +72,14 @@ const ITEMS := {
 		"look": ["Duże mosiężne koło zębate. Leżało w soli, a nie zaśniedziało.", "Pośrodku jest okrągły otwór. Coś musi go trzymać."]},
 	"axle": {"name": "Oś", "about": "Stalowa oś z zegara na wieży.",
 		"look": ["Gładki stalowy wałek, na końcach zwężony. Pachnie oliwą.", "W połowie ma rowek. Tu siedziało koło."]},
+	"rope": {"name": "Kłębek liny", "short": "Lina", "about": "Mocna konopna lina z chaty rybackiej.",
+		"look": ["Kilkanaście metrów konopnej liny, przewiązanej w połowie.", "Pachnie smołą i rybami. Sama na niewiele się zda, potrzebuje czegoś, czym się zaczepi."]},
+	"hay_hook": {"name": "Hak do bel", "short": "Hak", "about": "Stalowy hak z drewnianym uchwytem.",
+		"look": ["Hak do przerzucania bel siana. Kolec wchodzi we wszystko.", "Za uchwyt da się przywiązać linę."]},
+	"rope_hook": {"name": "Lina z hakiem", "about": "Zaczepi się o poręcz albo o kratę.",
+		"look": ["Hak siedzi na końcu liny, zawiązany na pięć zwojów.", "Wystarczy dobrze rzucić."]},
+	"guest_key": {"name": "Klucz z krzyżykiem", "short": "Kl. krzyżyk", "about": "Mały, od zwykłych drzwi. Leżał na ołtarzu.",
+		"look": ["Mały żelazny klucz, a na sznurku drewniany krzyżyk.", "Ksiądz musiał nosić go razem z różańcem. Pasuje raczej do pokoju niż do kościoła."]},
 	"clockwork": {"name": "Koło na osi", "about": "Pasuje do mechanizmu na wieży ratusza.",
 		"look": ["Koło siedzi na osi i nie ma prawa się ruszyć.", "Tego brakuje zegarowi na wieży ratusza."]},
 }
@@ -82,6 +90,7 @@ const CLOCK_ANSWER := 187 # trzecia siedem
 ## Środki znaczków i pieców na obrazkach z tools/blender/boards.py, które wypisuje te liczby.
 static var TAG_CELLS: Array = range(14).map(func(i: int) -> Vector2: return Vector2(40 + i % 7 * 40, 97.7 if i < 7 else 159.2))
 static var FURNACE_CELLS: Array = range(12).map(func(i: int) -> Vector2: return Vector2(43.1 + i % 6 * 46.76, 112.6 if i < 6 else 172.9))
+const CASKET_CELLS := [Vector2(69, 121), Vector2(160, 121), Vector2(251, 121)]
 const RED_PENCIL := Color(0.76, 0.03, 0.09)
 const SIZE_OF_SIGNS := 10
 const WRITING := 0.05  # sekundy na jedną literę podpisu na mapie
@@ -1362,6 +1371,73 @@ func tags() -> bool:
 	await frame()
 	modal = false
 	return solved
+
+
+## Kasetka z domu księdza: trzy bębny po cztery znaki. Zwraca true, gdy stoją w kolejności, w jakiej odeszli ci trzej z cmentarza.
+func casket() -> bool:
+	modal = true
+	var view := picture(self, "res://assets/ui/kasetka_0.png", Vector2.ZERO)
+	var faces: Array = range(3).map(func(i: int) -> Array: return range(4).map(func(k: int) -> TextureRect: return _patch(view, "res://assets/ui/kasetka_%d.png" % k, _window(i))))
+	var turned := [0, 0, 0]
+	var show_now := func() -> void:
+		for i in 3:
+			for k in 4:
+				faces[i][k].visible = k == turned[i]
+	show_now.call()
+	var hint := panel(Rect2(4, 218, 312, 19))
+	label(hint, "Lewo, prawo: wybór   Góra, dół: obróć   {act}: otwórz", Rect2(0, 1, 312, 16), CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+	var at := 0
+	var solved := false
+	var marker := _marker(view, _window(at).grow(5.0))
+	await frame()
+	puzzle = true
+	while true:
+		await frame()
+		_aim(marker, _window(at).grow(5.0))
+		var side := int(pressed("right")) - int(pressed("left"))
+		var turn := int(pressed("back")) - int(pressed("forward"))
+		if side != 0:
+			at = posmod(at + side, 3)
+			Sfx.play("ui_move")
+		if turn != 0:
+			turned[at] = posmod(turned[at] + turn, 4)
+			Sfx.play("tick", -2.0, 0.8)
+			show_now.call()
+		if pressed("cancel"):
+			Sfx.play("ui_back")
+			break
+		if not pressed("action"):
+			continue
+		solved = turned.map(func(k: int) -> String: return Story.EMBLEMS[k]) == Story.DEPARTED
+		Sfx.play("clink", -4.0, 0.7)
+		await wait(0.35)
+		if solved:
+			for i in 3:
+				Sfx.play("tick", 0.0, 0.7)
+				await wait(0.22)
+			marker.visible = false
+			var open := picture(view, "res://assets/ui/kasetka_otwarta.png", Vector2.ZERO)
+			Sfx.play("trunk_open", -5.0, 1.4)
+			open.modulate.a = 0.0
+			create_tween().tween_property(open, "modulate:a", 1.0, 0.25)
+			await wait(0.8)
+			await say(Story.LINES["casket_right"])
+			break
+		puzzle = false
+		await say(Story.LINES["casket_wrong"])
+		modal = true
+		puzzle = true
+	puzzle = false
+	view.queue_free()
+	hint.queue_free()
+	await frame()
+	modal = false
+	return solved
+
+
+## Okienko i-tego bębna na obrazku z kasetką.
+static func _window(i: int) -> Rect2:
+	return Rect2(CASKET_CELLS[i] - Vector2(28, 32), Vector2(56, 64))
 
 
 ## Dwanaście pieców i trzy kawałki mięsa. Akcja wkłada mięso albo je wyjmuje, a przy dźwigni pod górną krawędzią rozpala ogień.

@@ -802,13 +802,14 @@ def houses():
     BLOCK.append((t[0], t[1], t[2], t[3]))
     # 15: dom księdza
     q, s, n, w, e = cottage("15", 6.2, pl(.46, .44, .40), SLATE("y"), "y", 4.2)
-    s.door(X(745), 1.2, 2.3, DOOR((0.06, 0.045, 0.04))); dress(s, q[0], q[2], 2, (X(745),), 2.6, (1, 7), (), DOOR(BROWN)); limb(s, q[0], q[2], 2.95, 6.2)
+    s.door(X(745), 1.2, 2.3, DOOR((0.06, 0.045, 0.04))); dress(s, q[0], q[2], 2, (X(745),), 2.6, (1, 7), (), DOOR(BROWN), skip=(7,)); limb(s, q[0], q[2], 2.95, 6.2)
     n.door(X(740), 1.0, 2.1, DOOR(BROWN)); dress(n, q[0], q[2], 2, (X(740),), 2.6, (9,), (4,), DOOR(BROWN)); dress(w, q[1], q[3], 2, (), 3.0, (), (1,), DOOR(BROWN))
     wd = planks((0.13, 0.085, 0.05), .2, "z")
     s.box(X(728), X(762), 0, 1.7, 2.85, 3.0, planks((0.20, 0.14, 0.085), .2, "x")); railing(s.p(X(728), 1.65, 3.0), s.p(X(762), 1.65, 3.0)); railing(s.p(X(728), 0, 3.0), s.p(X(728), 1.65, 3.0)); railing(s.p(X(762), 0, 3.0), s.p(X(762), 1.65, 3.0))
     for u in (X(729), X(761)):
         o = s.p(u, 1.6, 0); beam(o, (o[0], o[1], 2.9), .16, wd); cc(o[0], o[1], .16)
     s.lantern(X(753), 2.2, True, WARM, 230)
+    balcony_door(s, (q[0] + q[2]) / 2); hung_rope(s, X(733), 1.65)
     # 16: duży dom za mostkiem
     q, s, n, w, e = cottage("16", 6.4, planks((0.17, 0.12, 0.075), .26, "x"), WOODROOF("y"), "y", 5.0); cottage("16w", 4.4, planks((0.17, 0.12, 0.075), .26, "x"), WOODROOF("y"), "y", 1.6, False)
     s.door(X(740), 1.3, 2.4, DOOR(OXBLOOD)); dress(s, q[0], q[2], 2, (X(740),), 2.6, (4, 8), (1,), DOOR(OXBLOOD)); limb(s, q[0], q[2], 2.95, 6.4); s.lantern(X(752), 2.6, True, WARM, 230)
@@ -928,6 +929,15 @@ def church():
         if i % 5 == 3:
             fresh_grave(x, y, i, NAMES.get(i)); cc(x, y, .3); cr(x - .34, y - 1.95, x + .34, y - .35)
             continue
+        elif i in PRIESTS:
+            for lo, hi in ((.55, .8), (.7, 1.2), (-9, 9), (-9, 9)):  # losowanie idzie dalej tak, jakby stały tu zwykłe płyty
+                kit.R.uniform(lo, hi)
+            priests_grave(X(px), Y(py), i, *PRIESTS[i]); cr(X(px) - .30, Y(py) - .12, X(px) + .30, Y(py) + .12); cr(X(px) - .34, Y(py) - 1.85, X(px) + .34, Y(py) - .30)
+            continue
+        elif i == 19:
+            for lo, hi in ((.55, .8), (.7, 1.2), (-9, 9), (-9, 9)):
+                kit.R.uniform(lo, hi)
+            star_grave(X(px), Y(py)); cr(X(px) - .42, Y(py) - .2, X(px) + .42, Y(py) + .2)
         else:
             box((x, y, -.03), (kit.R.uniform(.55, .8), .17, kit.R.uniform(.7, 1.2)), stone((0.25, 0.25, 0.24), .8, False), kit.R.uniform(-9, 9), kit.R.uniform(-9, 9)); cr(x - .42, y - .2, x + .42, y + .2)
         heap((x, y - .85, -.05), .55, .16, ground(), i, 1.5)
@@ -936,6 +946,97 @@ def church():
 
 
 NAMES = {3: "DUDEK", 8: "KRUK", 18: "SOWA"}  # czwarty krzyż nie ma nazwiska
+
+
+## Trzej, których ksiądz pochował sam: znak zamiast słów i data, z drugiej strony ścieżki niż krzyże górników. Tak samo opisuje je Story.LOOK.
+PRIESTS = {2: ("kielich", "11 X 1987"), 7: ("klos", "6 X 1987"), 12: ("ryba", "9 X 1987")}
+
+
+def changed(make, *a):
+    """Rzeczy dodane później, gdy reszta obrazów była już gotowa: render.py --zmiana szuka ujęć, w których je widać."""
+    before = set(bpy.data.objects)
+    make(*a)
+    for o in set(bpy.data.objects) - before:
+        o["zmiana"] = True
+
+
+def priests_grave(x, y, seed, kind, date):
+    """Szeroka deska na słupku, a na niej czarną farbą znak i data. Kopiec jest niższy i starszy o kilka dni niż te przy krzyżach."""
+    import signs
+
+    def make():
+        rr = random.Random(seed * 7)
+        wood, ink = planks((0.34, 0.245, 0.145), .30, "x"), flat((0.012, 0.010, 0.009), .6)
+        for a in (-.22, .22):
+            beam((x + a, y + .035, -.1), (x + a, y + .035, 1.22), .07, timber((0.24, 0.165, 0.095), "z"), .05)
+        box((x, y - .010, .55), (.68, .035, .66), wood, 0, 0, rr.uniform(-2.5, 2.5))
+        f = Face("S", y - .0275)
+        signs.emblem(f, x, .955, .36, kind, ink, wood, .004)
+        kit.text(date, f.p(x, .006, .665), .125, ink, "S", True, .003)
+        for a in (-.27, .27):
+            for z in (.62, 1.14):
+                lathe(f.p(x + a, .0, z), [(.012, 0), (.010, .006), (.002, .009)], IRON(), 7, (0, -1, 0))
+        n, m = 13, 9
+        soil = flat((0.056, 0.036, 0.022), .97, 1.0, .7)
+        v = [(x + (j / (m - 1) - .5) * .80 * (1 - .22 * abs(2 * i / (n - 1) - 1) ** 3) + rr.uniform(-.02, .02), y - .26 - 1.55 * i / (n - 1) + rr.uniform(-.03, .03),
+              -.04 + (.26 * math.sin(math.pi * j / (m - 1)) ** .7 * math.sin(math.pi * (.06 + .88 * i / (n - 1))) ** .5 + rr.uniform(-.018, .028)) * (0 < j < m - 1 and 0 < i < n - 1)) for i in range(n) for j in range(m)]
+        mesh(v, [(i * m + j, (i + 1) * m + j, (i + 1) * m + j + 1, i * m + j + 1) for i in range(n - 1) for j in range(m - 1)], soil, "kopiec", True)
+        for k in range(26):
+            a, d = rr.uniform(0, 6.28), rr.uniform(.6, 1.1)
+            r_ = rr.uniform(.02, .06)
+            heap((x + .44 * d * math.cos(a), y - 1.05 + .9 * d * math.sin(a), rr.uniform(-.01, .02)), r_, r_ * 1.1, soil, k)
+        lathe((x + .24, y - .36, .05), [(.045, 0), (.05, .10), (.04, .12)], flat((0.30, 0.05, 0.03), .3), 12)  # wypalony znicz
+    changed(make)
+
+
+def star_grave(x, y):
+    """Stary kamień pod murem z wykutą gwiazdą i zatartym nazwiskiem."""
+    import signs
+
+    def make():
+        st = flat((0.235, 0.235, 0.220), .93, .8, .8)
+        box((x, y, -.03), (.70, .17, 1.02), st)
+        lathe((x, y + .084, .97), [(0, 0), (.35, 0), (.35, .168), (0, .168)], st, 26, (0, -1, 0))
+        f = Face("S", y - .085)
+        signs.emblem(f, x, .94, .34, "gwiazda", flat((0.050, 0.050, 0.046), .95), None, .004)
+        kit.text("1962", f.p(x, .006, .50), .12, flat((0.055, 0.055, 0.050), .95), "S", True, .003)
+        for z, w in ((.70, .42), (.64, .30)):  # tu było nazwisko
+            f.box(x - w / 2, x + w / 2, -.006, .012 - .010, z, z + .035, flat((0.17, 0.17, 0.16), .95, .8, .8))
+    changed(make)
+
+
+def balcony_door(s, u):
+    """Oszklone drzwi balkonowe na piętrze domu księdza, za nimi pali się lampa. Jedno skrzydło jest uchylone, a przez poręcz wisi sutanna."""
+    def make():
+        z, w, h = 3.02, 1.15, 2.05
+        fr, hot = DOOR((0.16, 0.12, 0.085)), glow((1.0, 0.5, 0.16), 1.3)
+        s.box(u - w / 2, u + w / 2, -.05, .012, z, z + h, hot)
+        for a, b, c, d in ((-w / 2 - .12, -w / 2, 0, h + .12), (w / 2, w / 2 + .12, 0, h + .12), (-w / 2, w / 2, h, h + .12), (-w / 2, w / 2, 0, .42)):
+            s.box(u + a, u + b, -.02, .09, z + c, z + d, fr)
+        for a in (-w / 2, -.055, .0, w / 2 - .055):
+            s.box(u + a, u + a + .055, 0, .06, z, z + h, fr)
+        for k in (.42, .98, 1.52):
+            s.box(u - w / 2, u + w / 2, 0, .05, z + k - .02, z + k + .02, fr)
+        import rooms
+        rooms.curtain(Face("S", s.c - 1.60), X(752), X(756.5), 2.95, 4.04, rooms.cloth((0.014, 0.013, 0.015)), 4, .10)
+    changed(make)
+
+
+def hung_rope(s, u, o):
+    """Lina z hakiem zaczepionym o poręcz balkonu: tylko w scence, render.py --lina."""
+    before = set(bpy.data.objects)
+    hemp = flat((0.40, 0.31, 0.18), .95, .8, .5)
+    top = 4.02
+    kit.rope(s.p(u, o + .07, top - .05), s.p(u + .10, o + .16, .25), .022, hemp, .0, 14)
+    sweep([s.p(u + .10, o + .16, .26), s.p(u + .16, o + .20, .05), s.p(u + .34, o + .10, .03), s.p(u + .40, o - .12, .03), s.p(u + .24, o - .20, .03), s.p(u + .14, o - .02, .035)], .04, .04, hemp)
+    st = metal((0.17, 0.165, 0.16), .72, .34)
+    line = [s.p(u, o + .07, top - .10), s.p(u, o + .06, top + .06), s.p(u, o, top + .11), s.p(u, o - .10, top + .05), s.p(u, o - .12, top - .10), s.p(u, o - .05, top - .15)]
+    for a, b in zip(line, line[1:]):
+        rod(a, b, .016, st, 8)
+    for k in range(4):
+        lathe(s.p(u, o + .07, top - .20 + .035 * k), [(.026, 0), (.032, .016), (.026, .032)], hemp, 10)
+    for ob in set(bpy.data.objects) - before:
+        ob["lina"], ob.hide_render = True, True
 
 
 def fresh_grave(x, y, seed, name):
@@ -1452,6 +1553,8 @@ SHOTS = {
     "piatka": ((658, 660, 3.7), (634, 698, 1.2), 56),
     "siano": ((622, 381, 3.4), (585, 374, .8), 54),
     "podjazd": ((1128, 440, 4.8), (1107, 396, .8), 52),
+    "grob_kielich": ((831.2, 612.8, 1.12), (830, 604, .83), 38), "grob_klos": ((831.2, 628.8, 1.12), (830, 620, .83), 38), "grob_ryba": ((831.2, 644.8, 1.12), (830, 636, .83), 38), "grob_gwiazda": ((872.8, 661.2, 1.12), (872, 652, .74), 40),
+    "pietnastka_balkon": ((726, 384, 1.25), (739, 366, 3.05), 58),
     "altanka_zblizenie": ((774.2, 535.2, .72), (762.4, 543.6, .95), 42),
 }
 # zadaszenie domu nr 8 i scenka z psem, pierwsza noc
@@ -1474,4 +1577,7 @@ def shot(name):
 CAMERAS = {k: shot(k) for k in SHOTS}
 CAMERAS["altanka_zblizenie"]["fill"] = [((20.6, 14.2, 2.6), COLD, 60)]
 CLAIMS = {"piatka": (618, 676, 652, 706), "zadaszenie": (675, 552, 697, 595)}  # przed tymi drzwiami ma działać właśnie ta kamera, bo z innych ich nie widać: x0, y0, x1, y1 na mapie
-CUTS = ("altanka_zblizenie", "wyspa_krzyz", "noc_drzwi", "noc_sylwetka", "pies", "pies_zblizenie", "pies_marek")  # ujęcia tylko do scenek, bez stref
+for k_ in ("grob_kielich", "grob_klos", "grob_ryba", "grob_gwiazda"):
+    x_, y_, z_ = CAMERAS[k_]["pos"]
+    CAMERAS[k_]["fill"] = [((x_ - .5, y_ + .1, z_ + .7), (1.0, .80, .56), 14)]
+CUTS = ("grob_kielich", "grob_klos", "grob_ryba", "grob_gwiazda", "pietnastka_balkon", "altanka_zblizenie", "wyspa_krzyz", "noc_drzwi", "noc_sylwetka", "pies", "pies_zblizenie", "pies_marek")  # ujęcia tylko do scenek, bez stref
