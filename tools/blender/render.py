@@ -200,6 +200,8 @@ def develop(rgb, z, c, flick):
     for l in kit.LIGHTS:
         if l.get("ukryte") or l["flicker"] and not flick or gone(l.get("bez"), c.get("stan", 0)) or l.get("stan", c.get("stan", 0)) != c.get("stan", 0):
             continue
+        if "room" in c and tuple(l["color"]) == tuple(kit.COLD):  # blask z okna nie ma źródła w pokoju, więc nie dostaje poświaty, która wyglądała jak księżyc za szybą
+            continue
         p = m @ Vector(l["pos"])
         d = -p.z
         if d < 0.6 or d > 80:
@@ -324,6 +326,7 @@ def main():
     a.add_argument("--dzien", action="store_true")
     a.add_argument("--cross", default="", help="zdarzenie z world.CROSSES: renderuje ujęcia, w których widać wyrosły po nim krzyż")
     a.add_argument("--lancuch", action="store_true", help="ujęcia, w których widać dolne drzwi czternastki, już po przecięciu łańcuchów")
+    a.add_argument("--wylom", action="store_true", help="ujęcia, w których widać drzwi ratusza, już po ich wyłamaniu (z krzyżami, które wyrosły wcześniej)")
     a.add_argument("--out", default=os.path.join(ROOT, "assets", "backgrounds"))
     a = a.parse_args()
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -353,6 +356,33 @@ def main():
             o.hide_render = o["lancuch"] == "caly"
         for name in a.cams.split(","):
             take(s, name, world.CAMERAS[name], a.out, "_otwarte", a.skin)
+        return
+    if a.wylom:
+        for event in ("letter", "hand"):
+            world.rotten_cross(event)
+        bpy.context.view_layer.update()
+        whole, broken = ([o for o in bpy.data.objects if o.get("ratusz") == k] for k in ("cale", "wylamane"))
+        def swap(done):
+            for o in whole + broken:
+                o.hide_render = (o in whole) == done
+        s.cycles.samples, seen = 1, []
+        for name in (a.cams.split(",") if a.cams else list(world.CAMERAS)):
+            c = world.CAMERAS[name]
+            q = cam_matrix(c).inverted() @ (sum((o.matrix_world @ Vector(o.bound_box[0]) for o in whole), Vector()) / len(whole))
+            if not -60 < q.z < -.3 or abs(q.x / q.z) > 1.1:
+                continue
+            aim(s, c)
+            shots = []
+            for done in (False, True):
+                swap(done)
+                shots.append(shoot(s, "/tmp/%s_%d_probka.exr" % (name, os.getpid()))[2][0])
+            if (np.abs(shots[0] - shots[1]).max(-1) > .02).mean() > .0012:
+                seen.append(name)
+        print("drzwi ratusza widać w:", seen, flush=True)
+        s.cycles.samples = a.samples
+        swap(True)
+        for name in seen:
+            take(s, name, world.CAMERAS[name], a.out, "_wylom", a.skin)
         return
     for name in (a.cams.split(",") if a.cams else list(world.CAMERAS)):
         if name in world.CAMERAS:

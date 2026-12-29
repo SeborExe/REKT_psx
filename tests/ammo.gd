@@ -7,7 +7,7 @@ const MOST := 0.80                    # i nawet wtedy wystarczyłoby najwyżej n
 const LIFE := {"zombie": 5.0, "pig": 12.0, "butcher": 18.0, "meat": 2.0, "spider": 6.0, "mute": 17.0}
 const WORTH := {"ammo": 1.15, "slugs": World.RIFLE, "shells": 4.0}  # rewolwer co siódmy raz trafia podwójnie, a dwa naboje dwururki z bliska to 8 strzałów
 const NEEDS := {"ammo": "revolver", "slugs": "rifle", "shells": "shotgun"}
-const LOCKED := {"sklep": "shop_key", "stodola": "barn_key", "ratusz": "town_hall_key", "wieza": "town_hall_key", "pietro9": "mayor_key", "sztygar": "foreman_key", "kopalnia14": "cutters", "kosciol": "church_key", "podziemia": "church_key"}
+const LOCKED := {"sklep": "shop_key", "stodola": "barn_key", "ratusz": "town_hall_key", "wieza": "town_hall_key", "pietro9": "mayor_key", "sztygar": "foreman_key", "sztygar_gora": "foreman_key", "kopalnia14": "cutters", "kosciol": "church_key", "podziemia": "church_key"}
 ## Chwile w grze: co jest już otwarte i jakie zdarzenia są za graczem.
 const MOMENTS := [
 	["po pierwszym spotkaniu", [], []],

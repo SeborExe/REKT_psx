@@ -37,18 +37,19 @@ const INSIDE := {
 	"burmistrz": ["backpack", "mayor_fire", "mayor_portrait", "mayor_gate", "mayor_books", "mayor_letter", "mayor_ammo", "clock"],
 	"ratusz": ["hall_table", "hall_banner", "hall_portraits", "register", "payroll", "archive_shelves", "archive_slate", "widow", "mayor_key", "church_key", "office_safe", "office_cabinet", "tag_board"],
 	"wieza": ["wheel_note", "foreman_key", "tower_ammo", "tower_dial", "tower_bench", "mechanism"],
-	"sztygar": ["foreman_table", "foreman_stove", "foreman_cabinet", "foreman_coat", "foreman_diary", "foreman_bed", "cutters", "axle"],
+	"sztygar": ["foreman_table", "foreman_stove", "foreman_cabinet", "foreman_coat", "foreman_store", "cutters", "axle", "foreman_stairs"],
+	"sztygar_gora": ["foreman_diary", "foreman_bed", "foreman_shoes", "girl_drawing", "girl_bed", "girl_blocks"],
 	"kopalnia14": ["hydra", "mine14_fall", "mine14_crates", "mine14_sacks", "mine14_hooks", "furnaces", "gear"],
 	"pietro9": ["mayor_diary", "mayor_dresser", "mayor_wardrobe", "mayor_bed"],
 	"kosciol": ["church_ammo", "church_bandage", "prayer", "font", "altar", "flesh_cross", "slab"],
 	"stodola": ["axe", "barn_medicine", "barn_tools", "barn_ladder", "barn_cocoon", "barn_meat"],
 	"podziemia": ["crypt_rubble", "crypt_brine", "crypt_table", "crypt_signs", "medal"],
-	"pod_wieza": ["board", "den_claws", "den_bed", "den_crates"],
+	"pod_wieza": ["board", "notebook", "den_claws", "den_bed", "den_crates"],
 	"willa": ["servant", "villa_stairs", "villa_cellar", "villa_pram", "villa_reading", "villa_shelves", "villa_study", "villa_maids", "villa_table", "villa_kitchen", "villa_sideboard", "villa_portrait", "villa_belt", "villa_hearth", "villa_shut"],
 }
 
 ## Pokoje, z których wychodzi się do innego pokoju, a nie na ulicę.
-const BACK := {"pokoj": "attic_door", "gospodarz": "host_door", "pietro": "landing_stairs", "wieza": "tower_stairs", "pietro9": "mayor_stairs"}
+const BACK := {"pokoj": "attic_door", "gospodarz": "host_door", "pietro": "landing_stairs", "wieza": "tower_stairs", "pietro9": "mayor_stairs", "sztygar_gora": "foreman_down"}
 
 var main: Control
 var shots := ""
@@ -72,6 +73,7 @@ var _dead := false
 var _lost := false
 var _last_shot := 0.0
 var _held := {}
+var _where := ""  # pokój, dla którego policzona jest mapa przejść
 var _t := 0.0
 var _n := 0
 
@@ -237,6 +239,7 @@ func use(at: Vector2) -> void:
 
 ## Siatka przejść z tych samych danych, z których gra buduje ściany: całe miasteczko albo jeden pokój.
 func _build_nav(room := "") -> void:
+	_where = room
 	nav = AStarGrid2D.new()
 	nav.region = Rect2i(-240, -320, 620, 560)
 	var starts := [World.px(Story.START), World.px(Story.LANDING)]
@@ -302,6 +305,9 @@ func travel(to: Vector2) -> void:
 		if main.world and main.world.player.state == Player.State.DEAD:  # zanim fail() zakończy próbę, musi minąć kilka klatek
 			await get_tree().process_frame
 			continue
+		if Gateway.open() and World.room_name(main.world.player.position) != _where:  # w walce ktoś przepchnął go przez próg ratusza
+			_build_nav(World.room_name(main.world.player.position))
+			await _cross()
 		_steer_clear(_t < patient)
 		var cells := nav.get_id_path(_nearest(here()), _nearest(to))
 		if cells.is_empty():
@@ -645,10 +651,15 @@ func _errand() -> void:
 	var things := _surplus()
 	var room := World.room_name(main.world.player.position)
 	print("do skrzyni z %s: %s" % [room, things])
+	if room == "wieza" and not things.is_empty():
+		await _pass("tower_stairs")
+		await _errand()
+		await _pass("tag_board")
+		return
 	if things.is_empty() or room not in ["chata", "sklep", "burmistrz", "stodola", "ratusz", "sztygar", "kopalnia14", ""]:
 		return
 	if room != "":
-		await _pass(main.world.spots.filter(func(s: Dictionary) -> bool: return s.get("room", "") == room and s.has("exit"))[0]["id"])
+		await _pass("" if room == "ratusz" and Gateway.open() else main.world.spots.filter(func(s: Dictionary) -> bool: return s.get("room", "") == room and s.has("exit"))[0]["id"])
 	await _pass("stairs")
 	await _open_trunk()
 	var at := Vector2i.ZERO
@@ -665,11 +676,14 @@ func _errand() -> void:
 	await _settle()
 	await _pass("room_door")
 	if room != "":
-		await _pass(main.world.spots.filter(func(s: Dictionary) -> bool: return s.get("room", "") == "" and s.get("door", "") == room)[0]["id"])
+		await _pass("" if room == "ratusz" and Gateway.open() else main.world.spots.filter(func(s: Dictionary) -> bool: return s.get("room", "") == "" and s.get("door", "") == room)[0]["id"])
 
 
 ## Przechodzi przez drzwi: idzie do nich, otwiera i rozgląda się w nowym miejscu.
 func _pass(door: String) -> void:
+	if door == "":
+		await _cross()
+		return
 	var from := World.room_name(main.world.player.position)
 	for i in 6:
 		await travel(spot(door)["at"])
@@ -701,6 +715,10 @@ func _open_trunk() -> void:
 
 
 func visit(id: String) -> void:
+	if id == "town_hall" and Gateway.open():
+		await _cross()
+		await _inside("ratusz")
+		return
 	var s := spot(id)
 	if s.has("machine"):
 		Game.combine("gear", "axle")
@@ -712,6 +730,8 @@ func visit(id: String) -> void:
 		await _make_room(s["item"])
 	if s.has("gives") and not taken:
 		await _make_room(s["gives"])
+	if here().distance_to(at) > 2.5:  # wrócił właśnie od skrzyni i stoi w drzwiach
+		await travel(at)
 	var full: bool = s.has("item") and not Game.fits(s["item"])
 	for i in 4:  # po drodze mogło coś przeszkodzić
 		await use(at)
@@ -780,6 +800,23 @@ func visit(id: String) -> void:
 
 
 ## Zwiedza pokój i wraca tam, skąd przyszedł. Pod kościołem demo się kończy.
+## Wyłamanymi drzwiami ratusza przechodzi się bez pytania i bez ekranu ładowania.
+func _cross() -> void:
+	var from := World.room_name(main.world.player.position)
+	var sill := Gateway.sill(from == "ratusz")
+	var back := Vector2(1.6 if from == "ratusz" else -1.6, 0.0)
+	var end := _t + 60.0
+	while World.room_name(main.world.player.position) == from and _t < end:
+		await travel(sill + back)
+		await go([sill], false, func() -> bool: return _threat() or World.room_name(main.world.player.position) != from)
+		if _threat():
+			await fight()
+	if _t >= end:
+		await fail("nie przeszedł przez próg ratusza")
+	await _settle()
+	_build_nav(World.room_name(main.world.player.position))
+
+
 func _inside(room: String) -> void:
 	while World.room_name(main.world.player.position) != room:
 		await wait(0.05)
@@ -811,6 +848,9 @@ func _inside(room: String) -> void:
 	for s: Dictionary in main.world.spots:
 		if s.get("room", "") == room and s.has("exit"):
 			back = s["id"]
+	if room == "ratusz" and Gateway.open():
+		await _cross()
+		return
 	await travel(spot(back)["at"])
 	await shot(back)
 	await use(spot(back)["at"])

@@ -90,6 +90,44 @@ def hall_bench(L=2.2):
         bx(x - .04, -.44, 0, x + .04, 0, .42, timber(DARK, "z"))
 
 
+def smashed(f, w, h, view, side):
+    """Wyłamane drzwi, od środka: pusta futryna, za nią to, co jest po drugiej stronie, a na podłodze deski."""
+    fr, plank = timber(DARK, "z"), planks((0.15, 0.09, 0.048), .16, "z", .6)
+    path = rooms.os.path.join(rooms.VIEWS, view + ".png")
+    f.box(-w / 2, w / 2, 0, .054, 0, h, rooms.night(path, side, rooms.eye("ratusz_prog", side)) if rooms.os.path.exists(path) else rooms.night())
+    for s in (-1, 1):
+        f.box(s * w / 2, s * (w / 2 + .12), 0, .10, 0, h + .12, fr)
+    f.box(-w / 2 - .16, w / 2 + .16, 0, .12, h, h + .14, timber(DARK, "x"))
+    rr = random.Random(17)
+    for z in (.32, 1.72):  # zawiasy, na których została jedna deska
+        f.box(-w / 2, -w / 2 + .34, .088, .100, z + .045, z + .085, IRON())
+    mesh([f.p(a, o, z) for o in (.056, .086) for a, z in ((-w / 2, .0), (-w / 2 + .15, .0), (-w / 2 + .17, 1.30), (-w / 2 + .11, 1.52), (-w / 2 + .08, 1.44), (-w / 2 + .03, 1.86), (-w / 2, 1.80))], [tuple(range(7)), tuple(range(13, 6, -1))] + [(i, i + 7, (i + 1) % 7 + 7, (i + 1) % 7) for i in range(7)], plank, "deska")
+    for i in range(9):  # reszta leży w środku, tak jak wpadła
+        L, a = rr.uniform(.55, 1.75), rr.uniform(-55, 55) + 90
+        q = f.p(rr.uniform(-.95, .95), rr.uniform(.35, 1.75), .012 + .024 * (i % 4))
+        inward = Vector(f.p(0, 1, 0)) - Vector(f.p(0, 0, 0))
+        box(q, (L, rr.uniform(.12, .17), .026), planks((0.15, 0.09, 0.048), .16, "x", .6), a + math.degrees(math.atan2(inward.y, inward.x)) - 90, rr.uniform(-3, 3))
+    for i in range(34):  # drzazgi
+        box(f.p(rr.uniform(-1.3, 1.3), rr.uniform(.15, 2.3), .006), (rr.uniform(.05, .22), rr.uniform(.008, .022), .008), flat((0.30, 0.20, 0.11), .9), rr.uniform(0, 180))
+    for i in range(10):
+        heap(f.p(rr.uniform(-.8, .8), rr.uniform(.05, .6), 0), rr.uniform(.05, .11), .015, kit.salt(), i, .8)
+    lamp(f.p(0, .55, 1.4), COLD, 16, .4)
+
+
+_board = []  # tablica bez pięciu znaczków, już odsunięta: bryła i jej miejsce
+
+
+def slides_board(k):
+    """k-ta klatka: tablica jedzie po szynie w prawo i odsłania przejście. Rusza ciężko, a na końcu dobija do ogranicznika."""
+    t = min(1.0, k / (SLIDE - 1))
+    t = t * t * (3 - 2 * t)
+    for o, m in _board:
+        o.matrix_world = Matrix.Translation(((t - 1) * 1.36, 0, 0)) @ m
+
+
+SLIDE = 12
+
+
 def ratusz():
     """Ratusz (7): sala obrad, a za nią archiwum i gabinet burmistrza. Drzwi od zachodu, za tablicą ze znaczkami są schody na wieżę."""
     houses.SOLID.clear()
@@ -111,7 +149,11 @@ def ratusz():
     for f, a, b in ((N, x0, gb[0] - .1), (N, gb[1] + .1, xi), (S, x0, xi), (W, y0, y1), (I, y0, -2.6), (I, -1.4, 1.4), (I, 2.6, y1)):
         ax = "x" if f in (N, S) else "y"
         f.box(a, b, 0, .025, 0, 1.05, wains); f.box(a, b, 0, .05, 1.03, 1.10, timber(DARK, ax)); f.box(a, b, 0, .045, 0, .14, timber(DARK, ax))
+    before = set(bpy.data.objects)
     rooms.door(W, 0, 1.25, 2.25)
+    for o in set(bpy.data.objects) - before:
+        o["bez"] = 2
+    tagged(2, smashed, W, 1.25, 2.25, "ratusz_prog_W", "W", whole=True)
     for y in (-2.45, 2.45):
         rooms.window(W, y, 1.15, 1.0, 1.45, (0.060, 0.018, 0.016)); lamp((x0 + .34, y, 1.95), COLD, 13, .35)
 
@@ -124,14 +166,17 @@ def ratusz():
             lathe((s * .55, -.06, 2.27), [(.05, 0), (.05, .04)], IRON(), 14, (0, 1, 0))
         tag_board(True, without)
     tagged(0, placed, u, y1 - .05, 0, panel, whole=True)
+    before = set(bpy.data.objects)
     tagged(1, placed, u + 1.36, y1 - .05, 0, panel, LOST, whole=True)
+    _board[:] = [(o, o.matrix_world.copy()) for o in set(bpy.data.objects) - before]
+    tagged(2, placed, u + 1.36, y1 - .05, 0, panel, LOST, whole=True)
     for a in (gb[0], gb[1]):  # przejście: schody na wieżę w grubości muru i za nim
         bx(a - .03 if a == gb[0] else a - .06, y1 - .02, 0, a + .06 if a == gb[0] else a + .03, y1 + t, 2.12, timber(DARK, "z"))
     st = kit.stone((0.135, 0.125, 0.112), .6, False)
     bx(gb[0] - .3, y1 + t, 0, gb[0], y1 + 2.6, 5, st); bx(gb[1], y1 + t, 0, gb[1] + .3, y1 + 2.6, 5, st); bx(gb[0], y1 + 2.4, 0, gb[1], y1 + 2.6, 5, st)
     for i in range(8):
         bx(gb[0], y1 + .30 + i * .26, 0, gb[1], y1 + .30 + (i + 1) * .26, .20 * (i + 1), kit.stone((0.165, 0.152, 0.135), .5, False))
-    glowing = lamp((u, y1 + 1.5, 3.0), COLD, 46, .2, export=False); glowing["stan"] = 1
+    glowing = lamp((u, y1 + 1.5, 3.0), COLD, 46, .2, export=False); glowing["bez"] = 0
 
     # sala: ławy, stół rady, sztandar i portrety burmistrzów
     placed(-3.65, y1 - .02, 0, hall_bench, 2.3); block(-4.85, y1 - .52, -2.45, y1)
@@ -240,7 +285,8 @@ def ratusz():
         "rat_gabinet": cam((6.15, .45, 2.75), (3.95, 2.45, .72), 66, (xi + .1, 0, x1, y1)),
         **{k + "_po": dict(cam(*views[k]), stan=1) for k in ("rat_drzwi", "rat_sala", "rat_tablica")},
         "rat_przejscie": dict(pos=(.35, 1.10, 1.95), at=(-1.05, 3.9, 1.18), fov=50, zone=[], hold=[], stan=0),
-        "rat_przejscie_po": dict(pos=(.35, 1.10, 1.95), at=(-1.05, 3.9, 1.18), fov=50, zone=[], hold=[], stan=1)})
+        "rat_drzwi_wylom": dict(cam(*views["rat_drzwi"]), stan=2),
+        "rat_przejscie_po": dict(pos=(.35, 1.10, 1.95), at=(-1.05, 3.9, 1.18), fov=50, zone=[], hold=[], stan=1, klatki=(SLIDE, slides_board, SLIDE - 1))})
 
 
 # --------------------------------------------------------- wieża zegarowa ---
@@ -427,7 +473,7 @@ def wieza():
     box((x0 + .20, -.98, .78), (.24, .34, .035), flat((0.10, 0.030, 0.022), .7), 4); box((x0 + .20, -.98, .815), (.22, .31, .012), flat((0.46, 0.42, 0.31), .9, .1, .3), 4)
     paper(x0 + .47, -1.06, .782, 20); paper(x0 + .20, -.50, .782, 78)
     # warsztat zegarmistrza, części, ciężary
-    placed(1.55, y1, 0, table_set, 1.6, .62, .82); block(.72, y1 - .68, 2.42, y1)
+    placed(1.55, y1 - .34, 0, table_set, 1.6, .62, .82); block(.72, y1 - .68, 2.42, y1)
     placed(1.55, y1, 0, lambda: shelf(1.5, 1.45, .24, timber(OAK, "x")))
     bs = metal((0.36, 0.24, 0.075), .66, .36)
     for x, y, r_, n in ((1.05, y1 - .24, .10, 12), (1.32, y1 - .30, .07, 10), (1.58, y1 - .16, .12, 14)):
@@ -472,72 +518,200 @@ def cutters():
     lathe((0, -.045, 0), [(.022, 0), (.018, .010)], BRASS(), 12, (0, -1, 0))
 
 
+def flight(n, run, up, w, top_rail=True, side=None):
+    """Bieg schodów w górę, na wschód od (0, 0), przy ścianie po północnej stronie (y = w). Od południa zabudowany bok i balustrada."""
+    side = side or planks((0.105, 0.070, 0.042), .16, "z", .6)
+    wd, dk, rail = timber(OAK, "y"), timber(DARK, "y"), timber(DARK, "x")
+    for i in range(n):
+        x, z = i * run, (i + 1) * up
+        bx(x - .035, -.03, z - .045, x + run + .005, w, z, wd); bx(x, 0, z - up, x + .03, w, z - .045, dk); bx(x, .01, 0, x + run, .06, z - .045, side)
+        for u in (.06, .19):
+            beam((x + u, .03, z), (x + u, .03, z + .80 + (u - .13) / run * up), .030, timber(OAK, "z"))
+    beam((0, .03, up * .5 + .84), (n * run, .03, n * up + up * .5 + .82), .055, rail, .07); beam((0, .0, .05), (n * run, .0, n * up), .03, rail, .22)
+    bx(-.06, -.02, 0, .04, .08, 1.12, timber(DARK, "z")); lathe((-.01, .03, 1.12), [(.05, 0), (.065, .03), (.045, .08), (.01, .11)], timber(DARK, "z"), 14)
+
+
 def sztygar():
-    """Dom sztygara (16): kuchnia, a za ścianką sypialnia z warsztatem. Drzwi od południa."""
-    x0, x1, y0, y1, h, xi = -4.7, 4.7, -3.2, 3.2, 2.5, 1.05
-    logs_ = planks((0.130, 0.086, 0.052), .26, "x", .75)
-    s = Shell(x0, x1, y0, y1, h, logs_, old_floor((0.105, 0.070, 0.042), .24), None, beams=(-3.2, -1.4, .3, 2.6))
-    wall(xi, y0, xi + .12, y1, h, planks((0.115, 0.076, 0.046), .22, "z", .7), [(-.75, .35, 2.05)]); doorway(-.75, .35, xi + .06, .10, 2.05, "y")
+    """Dom sztygara (16), parter: sień z salonikiem i schodami na piętro, za nią kuchnia, a od wschodu warsztat na całą głębokość domu. Drzwi od południa."""
+    x0, x1, y0, y1, h, xi, yi = -5.4, 5.4, -4.2, 4.2, 2.7, 1.3, .75
+    logs_ = lambda ax: planks((0.130, 0.086, 0.052), .26, ax, .75)
+    s = Shell(x0, x1, y0, y1, h, logs_, old_floor((0.105, 0.070, 0.042), .24), None, None)
+    # sufit z otworem na schody
+    sx, sy, n, run, up = -4.36, -3.75, 11, .265, .255
+    oy0, oy1 = sy + 4 * run, sy + n * run
+    cl, bm = planks((0.10, 0.063, 0.036), .2, "x"), timber((0.095, 0.056, 0.031), "y")
+    bx(sx, y0 - .25, h, x1 + .25, y1 + .25, h + .1, cl); bx(x0 - .25, y0 - .25, h, sx, oy0, h + .1, cl); bx(x0 - .25, oy1, h, sx, y1 + .25, h + .1, cl)
+    for x in (sx + .08, -2.4, -.5, 3.3):
+        bx(x - .08, y0, h - .17, x + .08, y1, h, bm)
+    shaft = planks((0.090, 0.060, 0.036), .22, "y", .7)
+    bx(x0 - .2, oy0, h + .2, x0, oy1, 4.9, shaft); bx(sx, oy0, h + .1, sx + .1, oy1, 4.9, shaft); bx(x0, oy0 - .1, h + .1, sx, oy0, 4.9, shaft); bx(x0, oy0, 4.9, sx, oy1 + 1, 5, shaft); bx(x0, oy1 + .9, h + .1, sx, oy1 + 1, 4.9, shaft)
+    shifted(Matrix.Translation((sx, sy, 0)) @ Matrix.Rotation(math.radians(90), 4, "Z"), flight, n, run, up, sx - x0); block(x0, sy + .10, sx + .10, oy1 + .04)
+    # ścianki: kuchnia od północy, warsztat od wschodu
+    pl = planks((0.115, 0.076, 0.046), .22, "z", .7)
+    wall(x0, yi, xi, yi + .12, h, pl, [(-1.35, -.25, 2.08)]); doorway(-1.35, -.25, yi + .06, .10, 2.08)
+    wall(xi, y0, xi + .12, y1, h, pl, [(-2.35, -1.25, 2.08), (2.35, 3.45, 2.08)]); doorway(-2.35, -1.25, xi + .06, .10, 2.08, "y"); doorway(2.35, 3.45, xi + .06, .10, 2.08, "y")
     rooms.door(s.S, -2.3)
-    # kuchnia: piec, stół, umywalnia, nieumyte naczynia
-    shifted(Matrix.Translation((-3.55, 2.45, 0)) @ Matrix.Rotation(math.radians(90), 4, "Z"), rooms.stove, 0, 0); block(-4.15, 1.85, -2.95, y1)
-    shifted(Matrix.Translation((-4.35, 1.05, 0)) @ Matrix.Rotation(math.radians(90), 4, "Z"), rooms.logs, 0, 0, 5); block(x0, .75, -4.0, 1.40)
-    placed(-1.35, 1.35, 4, table_set, 1.55, .85); block(-2.18, .88, -.52, 1.82)
-    for x, y, r in ((-1.75, .55, 176), (-.95, 2.15, 8)):
-        rooms.chair(x, y, r); block(x - .24, y - .24, x + .24, y + .24)
-    houses.plate(-1.75, 1.20, .76); houses.plate(-1.0, 1.52, .76); tin(-1.42, 1.62, .76, .045, .09, (0.20, 0.20, 0.19)); bottle(-1.2, 1.12, .76, (0.03, 0.018, 0.01)); oil_lamp(-1.5, 1.42, .76, 23)
-    heap((-1.75, 1.20, .775), .06, .03, kit.salt(), 3)
+    # sień: ława, wieszak, fotel przy oknie i kredens ze zdjęciami
+    placed(-.45, y0, 180, lambda: hall_bench(1.5)); block(-1.25, y0, .35, y0 + .50)
+    rug(-1.55, -1.65, 2.6, 1.6, (0.075, 0.045, 0.030)); hanging_lamp(-1.7, -1.75, 2.12, h, 46)
+    s.S.box(.55, 1.2, 0, .04, 1.62, 1.74, timber(OAK, "x")); curtain(s.S, .62, 1.02, .75, 1.68, cloth((0.045, 0.050, 0.038)), 3, .12)
+    lathe((1.10, y0 + .16, 1.72), [(.15, 0), (.13, .012), (.125, .05), (.09, .11), (.03, .14)], metal((0.36, 0.25, 0.05), .62, .5), 16)
+    soft((.72, y0 + .30, 0), (.12, .30, .20), flat((0.035, 0.026, 0.020), .6), 12, .04); soft((.92, y0 + .32, 0), (.12, .30, .20), flat((0.035, 0.026, 0.020), .6), -6, .04)
+    I = Face("S", yi)  # południowa strona ścianki kuchennej
+    placed(-3.0, yi, 0, cabinet, 1.5, .92, .46, None, 3); block(-3.78, yi - .50, -2.22, yi)
+    frame(I, -3.0, 1.35, .70, .52, flat((0.24, 0.19, 0.13), .6, .3, .8)); frame(I, -2.25, 1.45, .30, .38, flat((0.20, 0.19, 0.14), .6, .3, .8))
+    rooms.candle(-3.45, yi - .22, .92, .12, 9); tin(-2.62, yi - .20, .92, .05, .08, (0.25, 0.17, 0.05))
+    placed(.62, .05, -32, rooms.armchair, 0, 0, 0); block(.16, -.40, 1.08, .52)
+    blood(-.80, -.35, .34, 4); smear((-.8, -.35), (-.85, 2.1), .30, 9); warped(((-3.1, -1.4, 1.0, 88, 1.3), (.2, -2.3, .9, 4, 1.2)))
+    for i, (x, y) in enumerate(((-2.7, -2.7), (-.2, -1.2), (-1.9, -.4))):
+        paper(x, y, .014 + .001 * i, 59 * i)
+    # kuchnia: piec, stół, kredens, nieumyte naczynia
+    shifted(Matrix.Translation((-4.55, 3.45, 0)) @ Matrix.Rotation(math.radians(90), 4, "Z"), rooms.stove, 0, 0); block(-5.15, 2.85, -3.95, y1)
+    shifted(Matrix.Translation((-5.05, 2.05, 0)) @ Matrix.Rotation(math.radians(90), 4, "Z"), rooms.logs, 0, 0, 5); block(x0, 1.75, -4.70, 2.40)
+    placed(-2.35, 2.45, 4, table_set, 1.55, .85); block(-3.18, 1.98, -1.52, 2.92)
+    for x, y, q in ((-2.75, 1.65, 176), (-1.95, 3.25, 8)):
+        rooms.chair(x, y, q); block(x - .24, y - .24, x + .24, y + .24)
+    houses.plate(-2.75, 2.30, .76); houses.plate(-2.0, 2.62, .76); tin(-2.42, 2.72, .76, .045, .09, (0.20, 0.20, 0.19)); bottle(-2.2, 2.22, .76, (0.03, 0.018, 0.01)); oil_lamp(-2.5, 2.52, .76, 24)
+    heap((-2.75, 2.30, .775), .06, .03, kit.salt(), 3)
     placed(-.35, y1, 0, cabinet, 1.5, .88, .48, None, 3); block(-1.15, y1 - .54, .45, y1)
     lathe((-.75, y1 - .24, .88), [(.16, 0), (.19, .09), (.20, .09), (.17, .01)], metal((0.24, 0.235, 0.22), .55, .4), 18); jar(-.2, y1 - .20, .88, .055, .17, kit.salt()); jar(.05, y1 - .22, .88, .055, .17, flat((0.18, 0.07, 0.03), .6))
     placed(-.35, y1, 0, lambda: shelf(1.4, 1.55, .22, timber(OAK, "x")))
     for i in range(5):
         tin(-.90 + i * .27, y1 - .11, 1.58, .048, .10 + .02 * (i % 2), ((0.25, 0.05, 0.03), (0.06, 0.10, 0.08), (0.30, 0.26, 0.16))[i % 3])
-    boards(s.W, -.6, 1.0, .85, 1.0, 4); rooms.daylight((x0 + .3, -.6, 1.5), 0)
-    lamp((x0 + .34, -.6, 1.55), COLD, 6, .3)
-    s.W.box(-2.75, -1.65, 0, .04, 1.62, 1.74, timber(OAK, "y"))  # wieszak: kurtka, kask i lampa
-    curtain(s.W, -2.65, -2.25, .75, 1.68, cloth((0.045, 0.050, 0.038)), 3, .12)
-    helmet = lathe((x0 + .16, -1.90, 1.72), [(.15, 0), (.13, .012), (.125, .05), (.09, .11), (.03, .14)], metal((0.36, 0.25, 0.05), .62, .5), 16); helmet.name = "kask"
-    soft((-3.72, -2.75, 0), (.12, .30, .20), flat((0.035, 0.026, 0.020), .6), 12, .04); soft((-3.52, -2.72, 0), (.12, .30, .20), flat((0.035, 0.026, 0.020), .6), -6, .04)
-    placed(.15, y0, 180, lambda: hall_bench(1.4)); block(-.6, y0, .9, y0 + .50)
-    rug(-2.25, -1.45, 1.7, 1.1, (0.075, 0.045, 0.030)); hanging_lamp(-2.75, -1.35, 1.98, h, 20); warped(((-3.1, .25, 1.0, 88, 1.3), (.3, -1.6, .9, 4, 1.2)))
-    blood(-.55, -.55, .38, 4); smear((-.55, -.55), (1.6, -.25), .30, 9)
-    # sypialnia: łóżko, biurko z zeszytem, stół warsztatowy i nożyce na ścianie
-    placed(x1 - .04, y1 - .02, 180, lambda: rooms.bed(0, 0)); block(x1 - 2.12, y1 - 1.12, x1, y1)
-    placed(xi + .12, 2.05, 90, table_set, 1.1, .55); block(xi, 1.45, xi + .74, 2.65)
-    shifted(Matrix.Translation((xi + .42, 1.92, .76)) @ Matrix.Rotation(math.radians(96), 4, "Z"), lambda: (box((0, 0, 0), (.36, .25, .014), flat((0.05, 0.03, 0.02), .7)), box((-.085, 0, .014), (.165, .23, .012), flat((0.50, 0.46, 0.35), .9, .1, .25)), box((.085, 0, .014), (.165, .23, .012), flat((0.50, 0.46, 0.35), .9, .1, .25))))
-    oil_lamp(xi + .30, 2.42, .76, 17)
+    boards(s.N, -2.35, 1.05, 1.0, 1.05, 4); lamp((-2.35, y1 - .34, 1.6), COLD, 6, .3); hanging_lamp(-.55, 2.3, 2.12, h, 24)
+    barrel_ = lathe((.85, 3.72, 0), [(.24, 0), (.29, .30), (.29, .45), (.24, .76), (.20, .76), (.20, .70), (.0, .70)], planks((0.13, 0.085, 0.05), .10, "z"), 18); barrel_.name = "beczka"; heap((.85, 3.72, .68), .19, .07, kit.salt(), 4); block(.55, 3.42, 1.16, y1)
+    # warsztat: długi stół pod wschodnią ścianą, tablica z narzędziami, regały i skrzynie z częściami
     wd = timber((0.115, 0.075, 0.042), "y")
-    bx(x1 - .72, -2.95, .80, x1 - .02, -.65, .88, wd)
-    for y in (-2.85, -.80):
-        for x in (x1 - .66, x1 - .10):
+    bx(x1 - .74, -3.25, .80, x1 - .02, -.35, .88, wd)
+    for y in (-3.15, -1.8, -.50):
+        for x in (x1 - .68, x1 - .10):
             beam((x, y, 0), (x, y, .80), .08, wd)
-    bx(x1 - .70, -2.88, .22, x1 - .06, -.74, .26, wd); block(x1 - .78, y0, x1, -.58)
+    bx(x1 - .72, -3.18, .22, x1 - .06, -.44, .26, wd); block(x1 - .80, -3.32, x1, -.28)
     ir = metal((0.10, 0.10, 0.105), .7, .4)
-    box((x1 - .50, -1.05, .88), (.16, .24, .16), ir); rod((x1 - .72, -1.05, .96), (x1 - .30, -1.05, .96), .016, ir); rod((x1 - .72, -1.15, .96), (x1 - .72, -.95, .96), .010, ir)  # imadło
+    box((x1 - .50, -.80, .88), (.16, .24, .16), ir); rod((x1 - .72, -.80, .96), (x1 - .30, -.80, .96), .016, ir); rod((x1 - .72, -.90, .96), (x1 - .72, -.70, .96), .010, ir)  # imadło
     rr = random.Random(6)
-    for i in range(12):
-        lathe((rr.uniform(x1 - .66, x1 - .14), rr.uniform(-2.75, -1.35), .88), [(.018, 0), (.018, .012), (.008, .014)], ir, 8)
-    box((x1 - .42, -2.60, .88), (.32, .22, .16), flat((0.13, 0.030, 0.022), .6), 8)
-    s.E.box(-2.85, -.75, 0, .025, 1.12, 2.02, planks((0.105, 0.068, 0.040), .15, "y", .6))
-    for u, L in ((-2.60, .34), (-2.38, .42), (-2.18, .28)):  # narzędzia
+    for i in range(14):
+        lathe((rr.uniform(x1 - .66, x1 - .14), rr.uniform(-2.75, -1.15), .88), [(.018, 0), (.018, .012), (.008, .014)], ir, 8)
+    box((x1 - .42, -2.60, .88), (.32, .22, .16), flat((0.13, 0.030, 0.022), .6), 8); oil_lamp(x1 - .30, -3.02, .88, 20)
+    s.E.box(-3.05, -.75, 0, .025, 1.12, 2.02, planks((0.105, 0.068, 0.040), .15, "y", .6))
+    for u, L in ((-2.80, .34), (-2.58, .42), (-2.38, .28), (-1.00, .30)):  # narzędzia
         rod(s.E.p(u, .05, 1.85), s.E.p(u, .05, 1.85 - L), .014, timber(OAK, "z"), 8); box(s.E.p(u, .05, 1.80), (.05, .14, .06), ir)
-    cog(s.E.p(-1.00, .04, 1.62), .13, 14, .03, metal((0.20, 0.13, 0.06), .8, .5), (1, 0, 0), 4)
+    cog(s.E.p(-2.02, .04, 1.62), .13, 14, .03, metal((0.20, 0.13, 0.06), .8, .5), (1, 0, 0), 4)
     s.E.box(-1.72, -1.38, .025, .030, 1.18, 1.92, flat((0.14, 0.10, 0.065), .95))  # jaśniejszy ślad po nożycach
     tagged(0, shifted, Matrix.Translation((x1 - .03, -1.55, 1.62)) @ Matrix.Rotation(math.radians(-90), 4, "Z"), cutters, whole=True)
-    placed(2.35, y0, 180, cabinet, 1.0, 1.85, .50, None, 2); block(1.75, y0, 2.95, y0 + .56)
-    frame(s.N, 1.75, 1.45, .34, .26, flat((0.26, 0.21, 0.14), .6, .3, .8)); frame(s.N, 2.35, 1.40, .26, .34, flat((0.20, 0.19, 0.14), .6, .3, .8))
-    boards(s.E, 1.0, 1.0, .85, 1.0, 9); lamp((x1 - .34, 1.0, 1.5), COLD, 6, .3)
-    garment(2.45, .55, 30, (0.055, 0.060, 0.072), 4, .9); hanging_lamp(3.05, -1.55, 1.92, h, 26)
+    placed(x1, 1.75, -90, lambda: rooms.bookcase(-1.0, 1.0, 0, 2.1, .42, 31, .75)); block(x1 - .50, .70, x1, 2.80)
+    for i in range(7):
+        cog((x1 - .22, .95 + .27 * i, .62 + .42 * (i % 3)), .09, 10, .04, metal((0.20, 0.14, 0.07), .8, .5), (1, 0, 0), i)
+    for k, (x, y, z, q, a) in enumerate(((4.75, 3.72, 0, .62, 8), (4.05, 3.78, 0, .55, -12), (4.70, 3.74, .62, .46, 20), (2.05, y0 + .45, 0, .60, 5), (2.70, y0 + .42, 0, .50, -9), (2.20, y0 + .44, .60, .44, 16))):
+        box((x, y, z), (q, q * .92, q), planks((0.12, 0.080, 0.048), .13, "x", .7), a)
+    block(3.68, 3.38, x1, y1); block(1.72, y0, 3.02, y0 + .78)
+    sweep([(3.0 + .02 * k, 3.86 + .30 * math.cos(k * .7), .06 + .012 * k) for k in range(26)], .035, .035, metal((0.12, 0.12, 0.13), .55))  # zwój łańcucha
+    boards(s.E, 3.35, 1.0, .85, 1.0, 9); lamp((x1 - .34, 3.35, 1.5), COLD, 6, .3); boards(s.S, 3.6, 1.05, 1.0, 1.0, 12); lamp((3.6, y0 + .34, 1.55), COLD, 6, .3)
+    hanging_lamp(3.35, -1.75, 2.05, h, 36); hanging_lamp(3.15, 2.35, 2.10, h, 28)
+    garment(2.55, .55, 30, (0.055, 0.060, 0.072), 4, .9)
+    for i, (x, y) in enumerate(((2.05, 1.35), (3.4, -.35), (3.9, -3.4))):
+        paper(x, y, .012 + .001 * i, 59 * i)
+    return dict(offset=(180, -290, 0), map=(745, 130), ambient=(0.022, 0.019, 0.016), fire=True, solid=list(houses.SOLID), start=(-2.3, -3.40), occluders=[
+        (xi, y0, xi + .12, -2.35), (xi, -1.25, xi + .12, 2.35), (xi, 3.45, xi + .12, y1), (x0, yi, -1.35, yi + .12), (-.25, yi, xi, yi + .12)], cameras={
+        "szt_drzwi": cam((1.00, .45, 2.48), (-2.75, -2.70, .60), 64, (x0, y0, xi + .06, -1.35)),
+        "szt_schody": cam((1.05, -3.70, 2.45), (-3.30, -.70, 1.05), 60, (x0, -1.35, xi + .06, yi + .06)),
+        "szt_kuchnia": cam((1.05, 1.10, 2.45), (-3.00, 3.15, .55), 64, (x0, yi + .06, xi + .06, y1)),
+        "szt_warsztat": cam((1.65, .95, 2.48), (4.55, -2.30, .80), 60, (xi + .06, y0, x1, .20)), "szt_warsztat_po": dict(cam((1.65, .95, 2.48), (4.55, -2.30, .80), 60), stan=1),
+        "szt_magazyn": cam((1.65, -.55, 2.45), (4.35, 3.00, .60), 60, (xi + .06, .20, x1, y1))})
+
+
+def sztygar_gora():
+    """Dom sztygara (16), piętro: korytarz ze schodami, sypialnia sztygara z biurkiem i pokój wnuczki."""
+    x0, x1, y0, y1, h, xi, yi = -4.6, 4.8, -3.6, 3.6, 2.6, -1.55, .10
+    logs_, wd = lambda ax: planks((0.125, 0.084, 0.052), .26, ax, .75), old_floor((0.110, 0.073, 0.044), .22)
+    s = Shell(x0, x1, y0, y1, h, logs_, None, None, beams=(-1.95, .2, 2.0, 3.6))
+    # otwór na schody pod zachodnią ścianą: wchodzi się nimi na północ
+    ox, ey, n, run, up = -3.56, .55, 11, .265, .255
+    oy = ey - n * run - .10
+    bx(ox, y0 - .25, -.1, x1 + .25, y1 + .25, 0, wd); bx(x0 - .25, ey, -.1, ox, y1 + .25, 0, wd); bx(x0 - .25, y0 - .25, -.1, ox, oy, 0, wd)
+    low = planks((0.100, 0.066, 0.040), .22, "y", .7)
+    bx(x0 - .2, oy - .2, -3, x0, ey + .2, .01, low); bx(ox, oy, -3, ox + .1, ey, -.1, low); bx(x0, oy - .1, -3, ox, oy, -.1, low); bx(x0, oy, -3, ox, ey, -2.9, wd)
+    bx(ox - .02, oy, -.24, ox + .05, ey, .005, timber(DARK, "y")); bx(x0, ey - .03, -.045, ox, ey + .10, .006, timber(OAK, "x")); bx(x0, ey, -.24, ox, ey + .05, -.045, timber(DARK, "x"))
+    for i in range(n):
+        y, z = ey - i * run, -(i + 1) * up
+        bx(x0, y - run - .035, z - .045, ox - .02, y + .01, z, timber(tuple(v * 1.15 for v in OAK), "x")); bx(x0, y - run, z - up, ox - .02, y - run + .03, z - .045, timber(DARK, "x"))
+    for y in (oy, oy + 1.0, oy + 2.0, ey):
+        beam((ox + .02, y, 0), (ox + .02, y, 1.0), .085, timber(DARK, "z")); lathe((ox + .02, y, 1.0), [(.05, 0), (.065, .03), (.045, .08), (.01, .11)], timber(DARK, "z"), 14)
+    beam((ox + .02, oy, .92), (ox + .02, ey, .92), .06, timber(DARK, "y"), .08); beam((x0, oy, .92), (ox + .02, oy, .92), .06, timber(DARK, "x"), .08)
+    for i in range(17):
+        beam((ox + .02, oy + .16 + i * .17, 0), (ox + .02, oy + .16 + i * .17, .90), .030, timber(OAK, "z"))
+    for i in range(5):
+        beam((x0 + .14 + i * .17, oy, 0), (x0 + .14 + i * .17, oy, .90), .030, timber(OAK, "z"))
+    block(x0, oy - .08, ox + .08, ey - .14); lamp((x0 + .5, -1.6, .2), LAMP, 7, .15); oil_lamp(x0 + .10, -2.05, -1.35, 16); bx(x0, -2.15, -1.39, x0 + .22, -1.95, -1.35, timber(OAK, "y"))
+    # ścianki i dwoje drzwi
+    pl = planks((0.120, 0.080, 0.050), .20, "z", .65)
+    wall(xi, y0, xi + .12, y1, h, pl, [(-1.95, -.90, 2.05), (1.35, 2.40, 2.05)]); doorway(-1.95, -.90, xi + .06, .10, 2.05, "y"); doorway(1.35, 2.40, xi + .06, .10, 2.05, "y")
+    wall(xi + .12, yi, x1, yi + .12, h, pl, [])
+    # korytarz
+    rug(-2.45, .2, .95, 3.6, (0.060, 0.048, 0.034)); hanging_lamp(-2.5, 1.2, 2.02, h, 32)
+    placed(-3.0, y1, 0, cabinet, 1.15, .90, .44, None, 2); block(-3.62, y1 - .48, -2.38, y1); rooms.candle(-3.35, y1 - .2, .90, .10, 8); frame(s.N, -3.0, 1.35, .55, .42, flat((0.24, 0.19, 0.13), .6, .3, .8))
+    boards(s.W, 2.1, 1.0, .9, 1.05, 14); lamp((x0 + .34, 2.1, 1.55), COLD, 6, .3)
+    soft((-1.80, .72, 0), (.10, .22, .12), flat((0.12, 0.03, 0.03), .6), 5, .04); soft((-1.80, .56, 0), (.10, .22, .12), flat((0.12, 0.03, 0.03), .6), -4, .04)  # małe buciki
+    # sypialnia sztygara (południowy wschód): łóżko, biurko z zeszytem pod oknem, szafa
+    placed(x1 - .04, yi - .03, 180, lambda: rooms.bed(0, 0)); block(x1 - 2.12, yi - 1.12, x1, yi)
+    P = Face("S", yi)
     ink = flat((0.32, 0.02, 0.015), .8)
     for i in range(9):  # kreski nad łóżkiem
-        s.N.beam(3.1 + .09 * i, 1.30, 3.12 + .09 * i, 1.48, .014, ink, .008)
-    for i, (x, y) in enumerate(((-2.9, -.6), (2.05, 1.35), (3.2, -.35), (-.2, .35))):
-        paper(x, y, .012 + .001 * i, 59 * i)
-    return dict(offset=(180, -290, 0), map=(745, 130), ambient=(0.022, 0.019, 0.016), fire=True, solid=list(houses.SOLID), start=(-2.3, -2.45), occluders=[(xi, y0, xi + .12, -.75), (xi, .35, xi + .12, y1)], cameras={
-        "szt_drzwi": cam((.70, 2.65, 2.30), (-2.55, -1.55, .55), 60, (x0, y0, xi + .06, .05)),
-        "szt_kuchnia": cam((-4.25, -2.75, 2.28), (-1.35, 1.75, .62), 58, (x0, .05, xi + .06, y1)),
-        "szt_warsztat": cam((1.45, 2.80, 2.30), (3.55, -1.70, .72), 58, (xi + .06, y0, x1, .30)), "szt_warsztat_po": dict(cam((1.45, 2.80, 2.30), (3.55, -1.70, .72), 58), stan=1),
-        "szt_lozko": cam((1.55, -2.45, 2.30), (3.10, 1.80, .55), 58, (xi + .06, .30, x1, y1))})
+        P.beam(3.1 + .09 * i, 1.30, 3.12 + .09 * i, 1.48, .014, ink, .008)
+    P.beam(3.80, 1.42, 3.92, 1.36, .014, ink, .010)
+    dx, dy = 1.25, y0 + .37
+    placed(dx, dy, 180, table_set, 1.45, .66); block(dx - .80, y0, dx + .80, y0 + .74)
+    shifted(Matrix.Translation((dx - .10, dy + .04, .76)) @ Matrix.Rotation(math.radians(183), 4, "Z"), lambda: (box((0, 0, 0), (.40, .28, .014), flat((0.05, 0.03, 0.02), .7)), box((-.095, 0, .014), (.18, .25, .012), flat((0.50, 0.46, 0.35), .9, .1, .25)), box((.095, 0, .014), (.18, .25, .012), flat((0.50, 0.46, 0.35), .9, .1, .25))))
+    oil_lamp(dx + .52, dy - .06, .76, 22); tin(dx - .55, dy - .10, .76, .04, .09, (0.20, 0.20, 0.19)); bottle(dx + .30, dy - .16, .76, (0.03, 0.018, 0.01))
+    rooms.chair(dx, dy + .72, 4); block(dx - .24, dy + .48, dx + .24, dy + .96)
+    frame(s.S, dx - .45, 1.45, .34, .26, flat((0.26, 0.21, 0.14), .6, .3, .8)); frame(s.S, dx + .10, 1.40, .26, .34, flat((0.20, 0.19, 0.14), .6, .3, .8))
+    boards(s.S, 3.05, 1.05, .95, 1.05, 21); lamp((3.05, y0 + .34, 1.6), COLD, 7, .3); boards(s.E, -2.2, 1.05, .9, 1.05, 8); lamp((x1 - .34, -2.2, 1.6), COLD, 6, .3)
+    placed(4.25, y0, 180, cabinet, .95, 1.85, .52, None, 2); block(3.75, y0, x1, y0 + .58)
+    rug(2.1, -1.55, 2.2, 1.4, (0.040, 0.052, 0.060)); garment(.35, -.75, 70, (0.055, 0.060, 0.072), 6, .9); hanging_lamp(1.6, -1.45, 2.02, h, 24)
+    # pokój wnuczki (północny wschód): małe łóżko, konik, rysunki, a na podłodze klocki z numerami
+    placed(x1 - .04, y1 - .02, 180, lambda: rooms.bed(0, 0, 1.55, .80)); block(x1 - 1.66, y1 - .95, x1, y1)
+    soft((x1 - .42, y1 - .42, .56), (.16, .14, .16), cloth((0.16, 0.10, 0.055)), 20, .05); soft((x1 - .42, y1 - .42, .70), (.13, .12, .12), cloth((0.16, 0.10, 0.055)), 20, .05)  # miś
+    N = s.N
+    pg, green, ink2 = flat((0.55, 0.51, 0.40), .9, .1, .2), flat((0.05, 0.16, 0.07), .8), flat((0.04, 0.03, 0.03), .8)
+    def drawing(f, u, z, w, hh):
+        f.box(u - w / 2, u + w / 2, 0, .006, z, z + hh, pg)
+    drawing(N, 1.15, 1.10, .84, .62)  # hydra: tułów i dwanaście głów w dwóch rzędach
+    body = [N.p(1.15 + .20 * math.cos(q), .010, 1.20 + .08 * math.sin(q)) for q in (2 * math.pi * k / 16 for k in range(16))]
+    mesh(body, [tuple(range(16))], green, "tulow")
+    for k in range(12):
+        u, z = 1.15 + .125 * (k % 6 - 2.5), 1.58 - .15 * (k // 6)
+        N.beam(1.15 + .05 * (k % 6 - 2.5), 1.25, u, z - .02, .012, green, .012)
+        mesh([N.p(u + .040 * math.cos(q), .014, z + .032 * math.sin(q)) for q in (2 * math.pi * j / 12 for j in range(12))], [tuple(range(12))], green, "glowa")
+        N.beam(u - .012, z + .010, u - .010, z + .012, .008, ink2, .018); N.beam(u + .010, z + .010, u + .012, z + .012, .008, ink2, .018)
+    drawing(N, .25, 1.30, .30, .38); N.beam(.18, 1.36, .18, 1.52, .012, ink2, .010); N.beam(.32, 1.36, .32, 1.46, .012, flat((0.30, 0.03, 0.02), .8), .010)
+    for u in (.18, .32):
+        z = 1.545 if u < .2 else 1.485
+        mesh([N.p(u + .025 * math.cos(q), .012, z + .025 * math.sin(q)) for q in (2 * math.pi * j / 10 for j in range(10))], [tuple(range(10))], ink2, "glowka")
+    placed(.75, y1 - .28, 0, table_set, .90, .50, .56); block(.26, y1 - .56, 1.24, y1); oil_lamp(1.05, y1 - .20, .56, 18)
+    for i in range(4):  # kredki i kartki
+        rod((.45 + .06 * i, y1 - .40, .568), (.52 + .06 * i, y1 - .28, .568), .006, flat(((0.35, 0.03, 0.02), (0.04, 0.16, 0.07), (0.05, 0.07, 0.25), (0.40, 0.28, 0.04))[i], .6), 6)
+    box((.78, y1 - .34, .562), (.22, .16, .002), pg, 12)
+    rooms.window(s.E, 1.75, 1.0, .85, 1.05, (0.12, 0.055, 0.050)); lamp((x1 - .34, 1.75, 1.55), COLD, 9, .3)
+    placed(2.35, y1, 0, cabinet, .80, .95, .42, None, 2); block(1.92, y1 - .46, 2.78, y1)
+    rug(1.9, 1.75, 2.0, 1.3, (0.10, 0.045, 0.050)); hanging_lamp(1.7, 1.65, 2.02, h, 26)
+    for i, (x, y, a) in enumerate(((2.45, 1.25, 20), (2.62, 1.38, -30), (2.30, 1.48, 55), (2.48, 1.30, 8))):  # klocki
+        z = .11 if i == 3 else .012
+        box((x, y, z), (.10, .10, .10), flat(((0.30, 0.05, 0.03), (0.06, 0.10, 0.20), (0.34, 0.24, 0.05), (0.07, 0.16, 0.08))[i], .7), a)
+    wdh = timber((0.16, 0.095, 0.05), "x")  # konik na biegunach
+    def horse():
+        for q in (-.13, .13):
+            sweep([(.42 * math.sin(a), q, .38 - .36 * math.cos(a)) for a in (-.95 + .19 * k for k in range(11))], .03, .04, wdh, (0, 1, 0))
+            for x in (-.18, .18):
+                beam((x, q, .05), (x * .8, q * .6, .42), .04, wdh)
+        soft((0, 0, .40), (.50, .18, .20), cloth((0.24, 0.20, 0.15), .8), 0, .07); beam((.20, 0, .50), (.34, 0, .78), .11, wdh); box((.40, 0, .74), (.24, .10, .11), wdh)
+    placed(-.85, 2.95, -38, horse); block(-1.20, 2.55, -.45, y1)
+    return dict(offset=(300, -290, 0), map=(745, 130), ambient=(0.022, 0.019, 0.017), fire=False, solid=list(houses.SOLID), start=(-4.05, 1.05), occluders=[
+        (xi, y0, xi + .12, -1.95), (xi, -.90, xi + .12, 1.35), (xi, 2.40, xi + .12, y1), (xi, yi, x1, yi + .12)], cameras={
+        "szg_schody": cam((-3.05, -3.30, 2.50), (-3.55, .20, .0), 64, (x0, y0, xi + .06, .95)),
+        "szg_korytarz": cam((-1.80, -1.05, 2.42), (-3.05, 2.60, .55), 62, (x0, .95, xi + .06, y1)),
+        "szg_sypialnia": cam((4.50, -.25, 2.42), (.55, -2.85, .45), 62, (xi + .06, y0, 2.0, yi + .06)),
+        "szg_lozko": cam((-1.15, -3.25, 2.42), (3.75, -.75, .45), 58, (2.0, y0, x1, yi + .06)),
+        "szg_wnuczka": cam((4.50, .45, 2.42), (.55, 3.05, .60), 62, (xi + .06, yi + .06, x1, y1))})
 
 
 # -------------------------------------------------------------------- 14 ---
@@ -915,58 +1089,74 @@ def kopalnia14():
 
 # ------------------------------------------------------ piętro burmistrza ---
 def pietro9():
-    """Dom burmistrza (9), piętro: sypialnia, w której zamknął się na klucz. Schody w południowo-zachodnim rogu."""
+    """Dom burmistrza (9), piętro: sypialnia, w której zamknął się na klucz. Schody wychodzą z otworu w podłodze pod północną ścianą, schodzi się nimi na zachód."""
     x0, x1, y0, y1, h = -3.7, 3.7, -2.9, 2.9, 2.75
-    s = Shell(x0, x1, y0, y1, h, wallpaper((0.075, 0.070, 0.105), (0.100, 0.092, 0.130)), planks((0.120, 0.064, 0.034), .16, "y", .45), planks((0.095, 0.050, 0.028), .15, "z", .5), beams=(-2.0, 0, 2.0), top=.90)
-    # klatka schodowa
-    hole = (x0, y0, -1.75, -1.75)
-    bx(hole[0], hole[1], .003, hole[2], hole[3], .006, flat((0.004, 0.004, 0.004), .95))
-    for i in range(4):
-        bx(hole[2] - .30 - i * .27, hole[1] + .02, .007, hole[2] - .06 - i * .27, hole[3] - .04, .012, timber(tuple(v * (1 - .24 * i) for v in OAK), "y"))
-    for x in (hole[0] + .05, -2.75, hole[2]):
-        beam((x, hole[3], 0), (x, hole[3], 1.0), .08, timber(DARK, "z")); lathe((x, hole[3], 1.0), [(.05, 0), (.06, .03), (.03, .08)], timber(DARK, "z"), 12)
-    beam((hole[0], hole[3], .94), (hole[2], hole[3], .94), .055, timber(DARK, "x"), .07)
-    for i in range(9):
-        beam((hole[0] + .22 + i * .20, hole[3], 0), (hole[0] + .22 + i * .20, hole[3], .92), .028, timber(OAK, "z"))
-    block(x0, y0, -2.05, hole[3] + .06); lamp((-2.7, y0 + .45, -.2 + .5), FIRE, 6, .3)
+    wd = planks((0.120, 0.064, 0.034), .16, "y", .45)
+    paper_ = wallpaper((0.075, 0.070, 0.105), (0.100, 0.092, 0.130))
+    s = Shell(x0, x1, y0, y1, h, paper_, None, planks((0.095, 0.050, 0.028), .15, "z", .5), beams=(-2.0, 0, 2.0), top=.90)
+    # klatka schodowa: prawdziwy otwór, a w nim stopnie aż do podestu piętro niżej
+    ex, ey, n, run, up = -.70, 1.85, 11, .262, .231
+    bx(x0 - .25, y0 - .25, -.1, x1 + .25, ey, 0, wd); bx(ex, ey, -.1, x1 + .25, y1 + .25, 0, wd)
+    low, red = planks((0.105, 0.056, 0.030), .15, "z", .5), wallpaper((0.130, 0.036, 0.031), (0.160, 0.052, 0.041))
+    bx(x0 - .25, y1, -3.3, ex + .3, y1 + .2, .01, red); bx(x0 - .25, ey, -3.3, x0, y1, .01, red); bx(x0, ey - .12, -3.3, ex, ey, -.10, low); bx(x0, ey, -3.3, ex, y1, -3.2, wd)
+    bx(x0, ey - .06, -.24, ex + .02, ey + .02, .005, timber(DARK, "x")); bx(ex - .03, ey, -.045, ex + .10, y1, .006, timber(OAK, "y")); bx(ex, ey, -.24, ex + .05, y1, -.045, timber(DARK, "y"))
+    for i in range(n):
+        x, z = ex - i * run, -(i + 1) * up
+        bx(x - run - .035, ey + .02, z - .045, x + .01, y1, z, timber(tuple(v * 1.15 for v in OAK), "y")); bx(x - run, ey + .02, z - up, x - run + .03, y1, z - .045, timber(DARK, "y"))
+    beam((ex, y1 - .05, .80), (ex - n * run, y1 - .05, .80 - n * up), .045, timber(DARK, "x"), .06)  # poręcz na ścianie
+    for x in (x0 + .06, -2.70, -1.70, ex):
+        beam((x, ey - .02, 0), (x, ey - .02, 1.0), .085, timber(DARK, "z")); lathe((x, ey - .02, 1.0), [(.05, 0), (.065, .03), (.045, .08), (.01, .11)], timber(DARK, "z"), 14)
+    beam((x0, ey - .02, .92), (ex, ey - .02, .92), .06, timber(DARK, "x"), .08); beam((x0, ey - .02, .10), (ex, ey - .02, .10), .045, timber(DARK, "x"), .05)
+    for i in range(18):
+        x = x0 + .22 + i * .162
+        if min(abs(x - q) for q in (-2.70, -1.70, ex)) > .07:
+            stool_ = lathe((x, ey - .02, .12), [(.016, 0), (.016, .08), (.026, .22), (.014, .42), (.016, .70), (.020, .78)], timber(OAK, "z"), 8); stool_.name = "tralka"
+    block(x0, ey - .10, ex - .12, y1)
+    bx(-3.42, y1 - .14, -1.30, -3.18, y1, -1.26, timber(OAK, "x")); oil_lamp(-3.30, y1 - .08, -1.26, 20); lamp((-2.2, 2.35, .35), rooms.LAMP, 7, .15)  # światło z dołu wyciąga stopnie z ciemności
     # łóżko, szafa, toaletka z lustrem zasłoniętym prześcieradłem
-    placed(1.55, y1, 0, big_bed); block(.55, y1 - 2.15, 2.56, y1)
-    for x in (.30, 2.82):
+    bed = 2.18
+    placed(bed, y1, 0, big_bed); block(bed - 1.0, y1 - 2.15, bed + 1.0, y1)
+    for x in (.84, 3.45):
         placed(x, y1, 0, cabinet, .46, .58, .38, None, 1); block(x - .26, y1 - .44, x + .26, y1)
-    oil_lamp(.30, y1 - .20, .58, 20); jar(2.82, y1 - .2, .58, .045, .13, kit.salt())
-    placed(x0 + .02, 1.55, 90, wardrobe); block(x0, .75, x0 + .66, 2.35); block(x0 + .6, .70, x0 + 1.02, .92); block(x0 + .6, 2.18, x0 + 1.02, 2.42)
-    placed(1.35, y0, 180, table_set, 1.5, .66, .78); block(.52, y0, 2.18, y0 + .72)
-    rooms.chair(1.35, y0 + 1.02, 2); block(1.10, y0 + .80, 1.60, y0 + 1.26)
+    oil_lamp(.84, y1 - .20, .58, 20); jar(3.45, y1 - .2, .58, .045, .13, kit.salt())
+    placed(x0 + .02, -.25, 90, wardrobe); block(x0, -1.05, x0 + .66, .55); block(x0 + .6, -1.10, x0 + 1.02, -.88); block(x0 + .6, .38, x0 + 1.02, .62)
+    placed(1.35, y0 + .36, 180, table_set, 1.5, .66, .78); block(.52, y0, 2.18, y0 + .72)
+    rooms.chair(1.35, y0 + 1.06, 2); block(1.10, y0 + .82, 1.60, y0 + 1.30)
     shifted(Matrix.Translation((1.30, y0 + .32, .78)) @ Matrix.Rotation(math.radians(184), 4, "Z"), lambda: (box((0, 0, 0), (.40, .28, .016), flat((0.10, 0.022, 0.018), .6)), box((-.095, 0, .016), (.18, .25, .012), flat((0.50, 0.46, 0.35), .9, .1, .25)), box((.095, 0, .016), (.18, .25, .012), flat((0.50, 0.46, 0.35), .9, .1, .25))))
     rooms.candle(.80, y0 + .26, .78, .10, 14); bottle(1.90, y0 + .22, .78, (0.05, 0.022, 0.01), .24)
     lathe((1.72, y0 + .30, .78), [(.03, 0), (.035, .07), (.032, .07)], kit.glass(), 12)
     s.S.box(.75, 1.95, 0, .03, 1.45, 1.52, timber(OAK, "x"))
+    # fotel w kącie, w którym siedział i nasłuchiwał, a obok stolik ze świecą
+    placed(-2.95, -2.20, 128, rooms.armchair, 0, 0, 0); block(-3.42, -2.66, -2.50, -1.76)
+    placed(-1.95, y0, 180, cabinet, .50, .60, .40, None, 1); block(-2.24, y0, -1.66, y0 + .46); rooms.candle(-1.95, y0 + .20, .60, .09, 9)
     # drzwi zastawione od środka komodą, sól w progu, zdjęcia bez twarzy
     placed(x1, -1.55, -90, cabinet, 1.25, .92, .48, None, 3); block(x1 - .54, -2.25, x1, -.88)
     lathe((x1 - .26, -1.85, .92), [(.055, 0), (.075, .06), (.055, .16), (.03, .20), (.04, .24)], flat((0.10, 0.13, 0.15), .3), 14); tin(x1 - .24, -1.35, .92, .05, .07, (0.25, 0.17, 0.05))
-    boards(s.E, .15, 1.0, 1.0, 1.3, 7); lamp((x1 - .34, .15, 1.65), COLD, 8, .3); boards(s.W, -.45, 1.0, .9, 1.2, 3); lamp((x0 + .34, -.45, 1.6), COLD, 6, .3)
+    boards(s.E, .15, 1.0, 1.0, 1.3, 7); lamp((x1 - .34, .15, 1.65), COLD, 8, .3); boards(s.N, -2.25, 1.15, .9, 1.1, 3); lamp((-2.25, y1 - .34, 1.65), COLD, 6, .3)
     old = flat((0.26, 0.21, 0.14), .6, .3, .8)
-    frame(s.N, -.75, 1.35, .50, .64, old); frame(s.N, -1.75, 1.45, .36, .46, old); frame(s.S, -.65, 1.40, .44, .34, old)
-    red = flat((0.32, 0.02, 0.015), .8)
+    frame(s.N, -1.05, 1.35, .50, .64, old); frame(s.N, -.30, 1.45, .36, .46, old); frame(s.S, -.65, 1.40, .44, .34, old)
+    red_ = flat((0.32, 0.02, 0.015), .8)
     for i in range(3):  # trzy koła narysowane na ścianie nad biurkiem
         c = (1.0 + .35 * i, 2.02)
         for k in range(20):
             a, b = 2 * math.pi * k / 20, 2 * math.pi * (k + 1) / 20
-            s.S.beam(c[0] + .12 * math.cos(a), c[1] + .12 * math.sin(a), c[0] + .12 * math.cos(b), c[1] + .12 * math.sin(b), .014, red, .006)
+            s.S.beam(c[0] + .12 * math.cos(a), c[1] + .12 * math.sin(a), c[0] + .12 * math.cos(b), c[1] + .12 * math.sin(b), .014, red_, .006)
     rug(-.45, -.35, 2.6, 1.7, (0.045, 0.040, 0.075))
     rr = random.Random(5)
     for i in range(26):  # krąg z soli wokół łóżka
         a = math.pi + math.pi * i / 25
-        heap((1.55 + 1.55 * math.cos(a), 1.75 + 1.75 * math.sin(a), 0), .09, .03, kit.salt(), i, .8)
-    blood(.0, .15, .48, 6); smear((0, .15), (-1.35, -1.45), .32, 4)
+        if bed + 1.55 * math.cos(a) < x1 - .1:
+            heap((bed + 1.55 * math.cos(a), 1.75 + 1.75 * math.sin(a), 0), .09, .03, kit.salt(), i, .8)
+    blood(.0, .15, .48, 6); smear((0, .15), (-.45, 1.95), .32, 4)
     garment(-1.45, .85, 40, (0.018, 0.018, 0.024), 2, 1.0)
     for i in range(9):
         paper(rr.uniform(-1.2, 2.6), rr.uniform(-1.9, .2), .012 + .001 * i, rr.uniform(0, 180))
     placed(-.45, -.35, 0, chandelier, 2.15, 5, .40, 30)
-    return dict(offset=(300, -220, 0), map=(500, 455), ambient=(0.024, 0.021, 0.024), fire=False, solid=list(houses.SOLID), start=(-1.45, -2.30), cameras={
-        "p9_schody": cam((3.20, 1.15, 2.48), (-1.95, -1.25, .60), 62, (x0, y0, -.35, y1)),
-        "p9_lozko": cam((-2.85, -1.35, 2.50), (1.55, .85, .55), 60, (-.35, -1.15, x1, y1)),
+    return dict(offset=(300, -220, 0), map=(500, 455), ambient=(0.024, 0.021, 0.024), fire=False, solid=list(houses.SOLID), start=(-.22, 2.38), cameras={
+        "p9_schody": cam((-3.45, 1.25, 2.58), (-.55, 2.20, .02), 64, (-1.95, .60, .62, y1)),
+        "p9_szafa": cam((3.20, 1.15, 2.48), (-1.95, -1.25, .60), 62, (x0, y0, -.35, .60), (x0, .60, -1.95, y1)),
+        "p9_lozko": cam((-2.55, -1.55, 2.50), (1.75, .95, .55), 60, (-.35, -1.15, x1, .60), (.62, .60, x1, y1)),
         "p9_biurko": cam((-1.30, 1.55, 2.45), (1.75, -1.95, .70), 56, (-.35, y0, x1, -1.15))})
 
 
-ROOMS = {"ratusz": ratusz, "wieza": wieza, "sztygar": sztygar, "kopalnia14": kopalnia14, "pietro9": pietro9}
+ROOMS = {"ratusz": ratusz, "wieza": wieza, "sztygar": sztygar, "sztygar_gora": sztygar_gora, "kopalnia14": kopalnia14, "pietro9": pietro9}

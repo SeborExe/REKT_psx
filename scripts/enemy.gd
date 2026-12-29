@@ -317,6 +317,13 @@ func _way_to(goal: Vector3, delta: float) -> Vector3:
 	return Vector3(_path[0].x, 0, _path[0].y) if _path.size() > 1 else goal
 
 
+## Przeszedł za graczem przez wyłamane drzwi ratusza i goni go dalej.
+func follow() -> void:
+	_path = PackedVector2Array()
+	_ponder = 0.0
+	provoke()
+
+
 func _clear_way(dist: float) -> bool:
 	return not test_move(global_transform, facing() * maxf(0.2, dist - 0.8))
 

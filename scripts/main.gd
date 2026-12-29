@@ -8,17 +8,21 @@ const HUB := Vector3(-0.07, 1.00, 0.245)  # piasta wielkiego koła na wieży: x,
 const FURNACE_MOUTHS := [Vector2(3.9, 2.75), Vector2(7.9, 2.75)]  # tu wypełzają z pieców
 const GRATE := 11       # tyle klatek ma podnoszenie kraty, a tyle spadanie windy
 const LIFT := 14
+const SLIDE := 12       # tyle klatek przesuwa się tablica w ratuszu (tools/blender/town.py)
 const TURN := 8         # po tylu klatkach koła zegara i dzwon są znów na swoich miejscach
 const LAST_MEDAL := 2  # ten kończy demo
 ## Zdarzenie: ujęcia, które po nim wyglądają inaczej.
 const CHANGES := {
+	"clock_runs": {  # stoi pierwsze, bo z kilku wersji ujęcia wygrywa ta, która jest tu wcześniej, a te mają już i krzyże, i odsuniętą tablicę
+		"wieza_tarcza": "wieza_tarcza_po", "wieza_warsztat": "wieza_warsztat_po", "wieza_mechanizm": "wieza_mechanizm_po",
+		"rat_drzwi": "rat_drzwi_wylom", "ratusz": "ratusz_wylom", "plac_wschod": "plac_wschod_wylom", "molo": "molo_wylom", "pomost": "pomost_wylom",
+	},
 	"backroom": {"sklep_srodek": "sklep_srodek_po", "sklep_zaplecze": "sklep_zaplecze_po"},
 	"refuge_pens": {"schron_lozko": "schron_lozko_po", "schron_piec": "schron_piec_po"},
 	"letter": {"molo": "molo_krzyz", "molo_dom": "molo_dom_krzyz", "pomost": "pomost_krzyz", "plac_fontanna": "plac_fontanna_krzyz", "plac_poludnie_2": "plac_poludnie_2_krzyz", "plac_zachod": "plac_zachod_krzyz"},
 	"hand": {"dziewiatka": "dziewiatka_krzyz", "zachodnia_2": "zachodnia_2_krzyz", "dom_wejscie": "dom_wejscie_po", "dom_schody": "dom_schody_po", "dom_kominek": "dom_kominek_po"},
 	"chase": {"jaskinia_komora": "jaskinia_komora_po"},
 	"tag_board": {"rat_drzwi": "rat_drzwi_po", "rat_sala": "rat_sala_po", "rat_tablica": "rat_tablica_po", "rat_przejscie": "rat_przejscie_po"},
-	"clock_runs": {"wieza_tarcza": "wieza_tarcza_po", "wieza_warsztat": "wieza_warsztat_po", "wieza_mechanizm": "wieza_mechanizm_po"},
 	"open_chained": {"czternastka": "czternastka_otwarte"},
 	"cutters": {"szt_warsztat": "szt_warsztat_po"},
 	"gear": {"k14_krata": "k14_krata_pusta", "k14_koniec": "k14_koniec_pusta"},  # stoi przed piecami, bo z dwóch wersji ujęcia wygrywa ta, która jest tu wcześniej
@@ -31,6 +35,7 @@ var ui: Ui
 var console: Console
 var hole: Hole  # drugi etap
 var night: Night  # i trzeci
+var gateway: Gateway  # próg ratusza, gdy nie ma już drzwi
 
 var _view: SubViewport
 var _screen: TextureRect
@@ -74,6 +79,7 @@ func _ready() -> void:
 	layer.add_child(ui)
 	hole = Hole.new(self)
 	night = Night.new(self)
+	gateway = Gateway.new(self)
 	console = Console.new(self)
 	add_child(console)
 	ui.console = console
@@ -164,7 +170,7 @@ func _title() -> bool:
 	var harbour := Harbour.new()
 	ui.add_child(harbour)
 	ui.art(ui, "res://assets/ui/logo.png", Rect2(6, 5, 200, 90))
-	ui.label(ui, "etap 4 (3.4.2)", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
+	ui.label(ui, "etap 4 (3.4.3)", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
 	ui.label(ui, "Strzałki: wybór     {ok}: zatwierdź", Rect2(16, 224, 200, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_LEFT, 10)
 	fade(1.0, 1.5)
 	var fresh := true
@@ -322,6 +328,7 @@ func _play() -> void:
 		await hole.watch()
 		if _leave == "":
 			await night.watch()
+			gateway.watch(get_process_delta_time())
 		if _leave != "":
 			break
 		if not _busy and not Game.day():
@@ -371,7 +378,7 @@ func _add_enemies() -> void:
 
 func _add_spot(spot: Dictionary, at: Vector2, room := "") -> void:
 	var s := Story.spot_now(spot, room)
-	if s.is_empty() or room == Hole.CAVE and Hole.hunted() or s.has("after") and (not Game.flags.get(s["after"], false) or Game.flags.get(s["id"], false)):
+	if s.is_empty() or Gateway.open() and s["id"] in ["town_hall", "hall_door"] or room == Hole.CAVE and Hole.hunted() or s.has("after") and (not Game.flags.get(s["after"], false) or Game.flags.get(s["id"], false)):
 		return
 	s["at"] = at
 	s["spark"] = s.get("spark", false) and not Game.flags.get(s["id"], false)
@@ -423,7 +430,7 @@ func _add_enemy(kind: String, id: String, at: Vector2, yaw_deg: float, mode: Str
 	if Game.flags.get("dead_" + id, false):
 		return null
 	var e := world.add_enemy(kind, id, at, yaw_deg, mode, model)
-	if kind != "zombie" and mode in ["feed", "wall"] and not Game.flags.get("met_" + kind, false):
+	if kind not in ["zombie", "spider"] and mode in ["feed", "wall"] and not Game.flags.get("met_" + kind, false):
 		e.wakes = 0.0  # pierwszy taki potwór czeka na swoją scenkę
 	return e
 
@@ -493,6 +500,8 @@ func _thaw() -> void:
 ## Potwór nowego rodzaju, który żeruje w pobliżu i nikt go jeszcze nie widział.
 func _new_monster() -> Enemy:
 	for e in world.enemies:
+		if e.kind == "spider" and not e.has_meta("camera"):  # pierwsza scenka z pająkiem czeka na dom księdza, a te w stodole i w kościele schodzą po swojemu
+			continue
 		if e.kind not in ["zombie", "mute"] and not Game.flags.get("met_" + e.kind, false) and not e.dead():
 			var far := e.global_position.distance_to(world.player.global_position)
 			if far < (5.0 if e.kind == "meat" else 7.5) and world.player.state == Player.State.FREE and world.sees(e.global_position + Vector3.UP, world.player.global_position + Vector3.UP):
@@ -997,6 +1006,7 @@ func _enter(spot: Dictionary) -> void:
 
 func _document(spot: Dictionary) -> void:
 	var id: String = spot["id"]
+	var known := Story.circles()
 	var doc: String = id if spot["doc"] is bool else spot["doc"]
 	if Game.flags.get(id, false):
 		await ui.say(Story.LOOK[id + "_empty"])
@@ -1021,13 +1031,18 @@ func _document(spot: Dictionary) -> void:
 		Sfx.play("pickup")
 		ui.toast(Ui.ITEMS["pen"]["name"])
 	if id == "letter":
-		_add_late("letter")
 		await ui.say(Story.LOOK["letter_take"])
 	if gift != "":
 		await ui.say(Story.LOOK[id + "_take"])
 		Game.give(gift)
 		Sfx.play("pickup")
 		ui.toast(Ui.ITEMS[gift]["name"])
+	var fresh: Array = Story.circles().keys().filter(func(n: int) -> bool: return not known.has(n))
+	if not fresh.is_empty():
+		if gift != "" or Story.PENS.has(id):
+			await ui.wait(1.2)
+		Sfx.play("pencil", -3.0)
+		ui.toast("Zakreślam na mapie\n" + ", ".join(fresh.map(func(n: int) -> String: return Story.PLACES[n]["name"])))
 
 
 func _item(spot: Dictionary) -> void:
@@ -1139,16 +1154,19 @@ func _tags() -> bool:
 			return false
 		await _thaw()
 		var bars := ui.bars()
-		_scene("rat_przejscie")
 		world.player.visible = false
-		await ui.wait(0.6)
-		Sfx.play("slab", -3.0, 1.15)
-		await fade(0.0, 0.5)
+		await fade(0.0, 0.3)
 		_done("tag_board")
+		_scene("rat_przejscie")
+		world.show_frame("rat_przejscie_po", 0)  # znaczniki wiszą już tam, gdzie zawiesił je gracz
+		await fade(1.0, 0.4)
+		await ui.wait(1.1)
+		Sfx.play("slab", -3.0, 1.15)
+		for k in range(1, SLIDE):
+			world.show_frame("rat_przejscie_po", k)
+			await ui.wait(0.16)
 		world.set_camera("rat_przejscie")
-		await ui.wait(0.8)
-		await fade(1.0, 0.5)
-		await ui.wait(1.4)
+		await ui.wait(1.2)
 		world.player.visible = true
 		_end_scene()
 		bars.queue_free()
@@ -1224,6 +1242,7 @@ func _lift_falls() -> void:
 	world.dim = 1.0
 	world.show_frame("k14_szyb", 0)
 	await _thaw()
+	var bars := ui.bars(true)
 	await ui.wait(0.7)
 	for k in [1, 2, 1, 3]:
 		Sfx.play("boards", -12.0, 0.6 + 0.05 * k)
@@ -1241,6 +1260,7 @@ func _lift_falls() -> void:
 	await ui.wait(1.5)
 	world.player.visible = true
 	_end_scene()
+	bars.queue_free()
 	world._choose_camera()
 	_freeze()
 	await ui.say(Story.LINES["lift_falls"])
@@ -1287,6 +1307,7 @@ func _machine() -> void:
 		world.show_frame("wieza_dzwon", k % TURN)
 		await ui.wait(0.13)
 	await _town_hears()
+	await _doors_break()
 	await _medal_falls()
 	bars.queue_free()
 	world.player.visible = true
@@ -1308,7 +1329,7 @@ static func _on_hub() -> Transform3D:
 ## Bije dzwon. Dwóch z tych, którzy stoją pod ratuszem, podnosi głowy, odwraca się do wieży i rusza w jej stronę.
 func _town_hears() -> void:
 	for i in 2:
-		var who := world.enemies.filter(func(o: Enemy) -> bool: return o.id == "clock_runs_%d" % i)
+		var who := world.enemies.filter(func(o: Enemy) -> bool: return o.id == "clock_runs_%d" % (i + 2))
 		if who.is_empty():
 			continue
 		var z: Enemy = who[0]
@@ -1335,6 +1356,72 @@ func _town_hears() -> void:
 		Sfx.play("zombie_idle%d" % (i + 1), -2.0)
 		await ui.wait(2.15)
 		z.position = from  # gracz wychodzi tamtymi drzwiami, więc nie mogą stać tuż za progiem
+
+## Dzwon ściągnął tłum pod ratusz. Dwóch tłucze w drzwi, aż puszczają, i wchodzi do sali. Od tej chwili drzwi nie ma.
+func _doors_break() -> void:
+	var who: Array = world.enemies.filter(func(o: Enemy) -> bool: return o.id in ["clock_runs_0", "clock_runs_1"] and not o.dead())
+	var inside: Array[Vector3] = []
+	var sill := Gateway.sill(false)
+	for i in who.size():
+		var z: Enemy = who[i]
+		inside.append(z.position)
+		z.set_physics_process(false)
+		z.position = Vector3(sill.x - 0.72 - 0.12 * i, 0, sill.y + (0.42 if i else -0.4))
+		z.yaw = PI / 2.0 + (0.18 if i else -0.15)
+		z.reset_physics_interpolation()
+	Game.flags["clock_runs"] = false  # aż do ostatniego uderzenia drzwi są na obrazku całe
+	_repaint()
+	_scene("ratusz")
+	world.dim = 0.6
+	var beat := func(delta: float) -> void:
+		for z: Enemy in who:
+			z.animate(delta)
+	var step := func(_t: float) -> void: beat.call(get_process_delta_time())
+	await ui.wait(0.2)
+	for k in 5:
+		var z: Enemy = who[k % who.size()] if who else null
+		if z:
+			z.play("lunge", 1.35, 0.1, true)
+		create_tween().tween_method(step, 0.0, 1.0, 0.62)
+		await ui.wait(0.3)
+		Sfx.play("impact", -1.0 + k * 0.6, 0.62 + 0.04 * (k % 2))
+		Sfx.play("boards", -12.0 + 2.0 * k, 0.8)
+		if k == 1 or k == 3:
+			Sfx.play("zombie_idle%d" % (1 + k / 2), -3.0)
+		await ui.wait(0.32)
+	Game.flags["clock_runs"] = true
+	_repaint()
+	world.set_camera("ratusz")
+	Sfx.play("smash", 0.0, 0.7)
+	Sfx.play("boards", 0.0, 0.7)
+	Sfx.play("zombie_scream", -4.0)
+	for z: Enemy in who:
+		z.play("walk", 1.2, 0.2)
+		create_tween().tween_property(z, "position:x", z.position.x + 0.75, 1.0)
+	create_tween().tween_method(step, 0.0, 1.0, 1.0)
+	await ui.wait(1.0)
+	_scene("rat_drzwi")
+	var walk := create_tween().set_parallel()
+	for i in who.size():
+		var z: Enemy = who[i]
+		var from := Vector3(Gateway.sill(true).x + 0.25 - 0.7 * i, 0, Gateway.sill(true).y + (0.35 if i else -0.3))
+		var to := inside[i] - from
+		z.position = from
+		z.reset_physics_interpolation()
+		z.yaw = atan2(to.x, to.z)
+		z.play("walk", 1.0, 0.0)
+		walk.tween_property(z, "position", inside[i], 2.6)
+	walk.tween_method(step, 0.0, 1.0, 2.6)
+	Sfx.play("zombie_idle2", -2.0)
+	await ui.wait(2.7)
+	for i in who.size():
+		var z: Enemy = who[i]
+		if is_instance_valid(z):
+			z.position = inside[i]
+			z.home = inside[i]
+			z.set_physics_process(true)
+	for id in ["town_hall", "hall_door"]:  # przez próg po prostu się przechodzi
+		world.remove_spot(id)
 
 
 ## Od uderzeń dzwonu medalion puszcza, odbija się od podestu i toczy na środek podłogi. Tam leży, aż gracz go podniesie.
@@ -1406,6 +1493,7 @@ func _slab() -> void:
 			return
 		await ui.say(Story.LINES["slab_open"])
 		await _thaw()
+		var bars := ui.bars(true)
 		_scene("kosciol_zejscie")
 		world.player.visible = false
 		Sfx.play("pry", -3.0)
@@ -1414,6 +1502,7 @@ func _slab() -> void:
 		await fade(0.0, 1.8)
 		await ui.wait(1.6)
 		_end_scene()
+		bars.queue_free()
 		world.player.visible = true
 		await get_tree().physics_frame
 		_freeze()

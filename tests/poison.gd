@@ -82,7 +82,7 @@ func _belly() -> float:
 
 func _cures() -> void:
 	var vials := world.spots.filter(func(s: Dictionary) -> bool: return s.get("item", "") == "antidote").map(func(s: Dictionary) -> String: return s["id"])
-	check(vials == ["shelf", "attic_window", "mayor_bed", "font"], "antidotum jest w bezpiecznym pokoju, w pokoju brata, w sypialni burmistrza i w kościele: %s" % [vials])
+	check(vials == ["shelf", "attic_window", "font"], "antidotum jest w bezpiecznym pokoju, w pokoju brata i w kościele: %s" % [vials])
 	check("zatrucie" in Ui.ITEMS["medicine"]["about"], "opis lekarstwa mówi o zatruciu")
 	Game.give("antidote", 2)
 	Game.give("medicine", 1)

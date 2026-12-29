@@ -66,7 +66,14 @@ func _errand() -> void:
 	main.console.run("czysto")
 	var spots: Array = world.spots
 	var by := func(id: String) -> Dictionary: return spots.filter(func(s: Dictionary) -> bool: return s["id"] == id)[0]
-	check(Story.GOALS.map(func(g: Array) -> Array: return g.slice(0, 2)).slice(0, 3) == [["met_zombie", 5], ["letter", 5], ["suitcases", 14]], "pierwsze cele nocy: wyjść na dwór, list brata, dom przy zboczu")
+	var pinned: Dictionary = Game.flags.duplicate()
+	Game.flags = {}
+	check(Story.circles() == {5: true}, "na początku na mapie zakreślony jest tylko dom brata")
+	Game.flags = {"letter": true}
+	check(Story.circles() == {5: false, 14: true, 3: true}, "list brata zakreśla dom przy zboczu i wieżę rybacką")
+	Game.flags = {"letter": true, "notebook": true}
+	check(Story.circles().get(9, false) and not Story.circles()[3], "notatnik zakreśla dom burmistrza, a wieża blednie")
+	Game.flags = pinned
 	check(not by.call("letter").has("gives") and by.call("suitcases")["gives"] == "shop_key", "klucz do sklepu leży w walizce")
 	check(by.call("shop_meat")["item"] == by.call("barn13")["needs"], "klucz ze sklepu otwiera stodołę")
 	check(by.call("pipe")["at"].distance_to(World.px(Night.KNEELS)) < 5.0, "rura stoi pod zadaszeniem, przy pierwszym zombie")

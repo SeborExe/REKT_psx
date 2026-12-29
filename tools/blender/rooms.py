@@ -22,6 +22,7 @@ from mathutils import Matrix, Vector
 
 import kit
 import render
+import views
 from kit import COLD, IRON, Face, beam, box, bx, flat, glow, heap, lamp, lathe, material, mesh, metal, planks, rod, salt, sweep, text, timber
 
 ROOT = render.ROOT
@@ -78,14 +79,57 @@ def picture(g, path):
     g.out(g.mix(1.0, im.outputs[0], (0.55, 0.5, 0.42), "MULTIPLY"), .8)
 
 
+VIEWS = os.path.join(HERE, "widoki")
+ROOM = [""]  # pokój, który właśnie powstaje
+
+
 @material
-def night(g):
-    """Niebo za szybą, z jaśniejszym pasem mgły na dole."""
-    nz = g.noise(g.pos(), 2.2, 5, .6)
-    low = g.step(g.height(), 1.0, 2.2, 1.0, .35)
-    if kit.DAY:  # szara mgła po sam parapet
-        return g.out((0, 0, 0), .2, emit=(0.48, 0.55, 0.59), estr=g.step(nz, .2, .8, .12, .20))
-    g.out((0, 0, 0), .2, emit=(0.16, 0.26, 0.42), estr=g.math("MULTIPLY", g.math("MULTIPLY", nz, low), .34))
+def night(g, view="", side="N", eye=None):
+    """Szyba, a za nią to, co naprawdę widać z tego okna (obrazy z views.py). Bez widoku: ciemne, brudne szkło.
+    eye: skąd zrobiono obraz (wzdłuż ściany, wysokość, gdzie jest grunt, jak daleko stoją domy). Wtedy patrzący z głębi pokoju widzi wszystko w dobrej wielkości."""
+    dirt = g.noise(g.pos(), 3.2, 6, .65)
+    dim = g.math("MULTIPLY", g.step(dirt, .25, .75, .95, .62), views.FULL * .75)
+    if not view:
+        return g.t.links.new(g.n("Emission", {0: (0.10, 0.16, 0.24), 1: g.math("MULTIPLY", dim, .05)}).outputs[0], g.n("OutputMaterial").inputs[0])
+    look = g.n("SeparateXYZ", {0: g.n("VectorMath", {0: g.n("NewGeometry").outputs["Incoming"], 1: (-1, -1, -1)}, operation="MULTIPLY").outputs[0]})
+    x, y, z = look.outputs[0], look.outputs[1], look.outputs[2]
+    ahead, right = {"N": (y, x), "S": (g.math("MULTIPLY", y, -1), g.math("MULTIPLY", x, -1)), "E": (x, g.math("MULTIPLY", y, -1)), "W": (g.math("MULTIPLY", x, -1), y)}[side]
+    if eye:  # promień biegnie do gruntu albo do domów naprzeciwko i dopiero na ten punkt patrzy się z miejsca, z którego zrobiono obraz
+        along, high, ground, far = eye
+        at = g.n("SeparateXYZ", {0: g.n("NewGeometry").outputs["Position"]})
+        side_u = {"N": (0, 1), "S": (0, -1), "E": (1, -1), "W": (1, 1)}[side]
+        here = g.math("MULTIPLY", g.math("SUBTRACT", at.outputs[side_u[0]], along), side_u[1])
+        wall_t = g.math("DIVIDE", far, g.math("MAXIMUM", ahead, .02))
+        drop = g.math("DIVIDE", g.math("SUBTRACT", at.outputs[2], ground), g.math("MAXIMUM", g.math("MULTIPLY", z, -1), .0001))
+        t = g.math("MINIMUM", wall_t, drop)
+        ahead, right = g.math("MAXIMUM", g.math("SUBTRACT", g.math("MULTIPLY", ahead, t), .55), .05), g.math("ADD", here, g.math("MULTIPLY", right, t))
+        up = g.math("ADD", g.math("SUBTRACT", at.outputs[2], high), g.math("MULTIPLY", z, t))
+        ahead = g.math("MAXIMUM", ahead, g.math("ABSOLUTE", up))  # obraz sięga 45 stopni w dół
+        long = g.math("SQRT", g.math("ADD", g.math("ADD", g.math("MULTIPLY", ahead, ahead), g.math("MULTIPLY", right, right)), g.math("MULTIPLY", up, up)))
+        z = g.math("DIVIDE", up, long)
+    u = g.math("ADD", g.math("DIVIDE", g.math("ARCTAN2", right, ahead), math.pi), .5)
+    v = g.math("ADD", g.math("DIVIDE", g.math("ARCSINE", z), math.radians(views.TALL)), .5)
+    im = g.n("TexImage", {"Vector": g.n("CombineXYZ", {0: u, 1: v}).outputs[0]}, extension="EXTEND")
+    im.image = bpy.data.images.load(view)
+    glow = g.n("Emission", {0: im.outputs[0], 1: dim})  # czysta emisja: w szybie nie odbija się żadna lampa z pokoju
+    g.t.links.new(glow.outputs[0], g.n("OutputMaterial").inputs[0])
+
+
+def eye(room, side):
+    """Miejsce, z którego zrobiono obraz za oknem, w układzie pokoju. Piętra mają własne zero, więc grunt leży pod nimi."""
+    _, z, sides, _ = views.WINDOWS[room]
+    floor = 3.0 if z > 3 else 0.0
+    return sides[side], z - floor, -floor, {"ratusz": 9.0, "ratusz_prog": 9.0}.get(room, 14.0)
+
+
+def pane(f):
+    """Szyba na ścianie f, z widokiem z odpowiedniej strony domu. Ściany pokojów są zwrócone do środka, więc okno patrzy w przeciwną."""
+    side = {"N": "S", "S": "N", "E": "W", "W": "E"}[f.side]
+    for end in (["_dzien"] if kit.DAY else []) + [""]:
+        path = os.path.join(VIEWS, "%s_%s%s.png" % (ROOM[0], side, end))
+        if os.path.exists(path):
+            return night(path, side, eye(ROOM[0], side))
+    return night()
 
 
 def daylight(p, power, day=3.4):
@@ -141,7 +185,7 @@ def curtain(f, u0, u1, z0, z1, mat, waves=5, o=.10):
 
 def window(f, u, z, w=.9, h=1.15, color=(0.16, 0.055, 0.045)):
     fr = timber(DARK, "z")
-    f.box(u - w / 2, u + w / 2, .0, .012, z, z + h, night())
+    f.box(u - w / 2, u + w / 2, .0, .012, z, z + h, pane(f))
     for a, b, c, d in ((u - w / 2 - .08, u - w / 2, z - .08, z + h + .08), (u + w / 2, u + w / 2 + .08, z - .08, z + h + .08), (u - w / 2, u + w / 2, z - .08, z), (u - w / 2, u + w / 2, z + h, z + h + .08)):
         f.box(a, b, 0, .07, c, d, fr)
     f.box(u - .02, u + .02, 0, .04, z, z + h, fr)
@@ -538,6 +582,17 @@ def schronienie():
 ROOMS = {"schronienie": schronienie}
 
 
+def sees_window(c):
+    m, k = render.cam_matrix(c).inverted(), math.tan(math.radians(c["fov"]) / 2)
+    for ob in bpy.data.objects:
+        if ob.type == "MESH" and any(q and q.name.startswith("night") for q in ob.data.materials):
+            for v in ob.data.vertices:
+                p = m @ (ob.matrix_world @ v.co)
+                if p.z < -.1 and abs(p.y / p.z) < k * 1.02 and abs(p.x / p.z) < k * 1.36:
+                    return True
+    return False
+
+
 def main():
     a = argparse.ArgumentParser()
     a.add_argument("--rooms", default="")
@@ -546,6 +601,8 @@ def main():
     a.add_argument("--json-only", action="store_true")
     a.add_argument("--dzien", action="store_true")
     a.add_argument("--klatki", action="store_true", help="same klatki ruchu, bez zwykłych ujęć")
+    a.add_argument("--okna", action="store_true", help="tylko ujęcia, w których widać jakieś okno")
+    a.add_argument("--spis", action="store_true", help="niczego nie renderuje, wypisuje ujęcia, które by wyrenderował")
     a.add_argument("--out", default=os.path.join(ROOT, "assets", "backgrounds"))
     a = a.parse_args()
     kit.DAY = a.dzien
@@ -558,6 +615,7 @@ def main():
     for room, build in {**ROOMS, **houses.ROOMS, **cellars.ROOMS, **cave.ROOMS, "willa": villa.willa, **town.ROOMS}.items():
         bpy.ops.wm.read_factory_settings(use_empty=True)
         kit._mats.clear(); kit.FONT.clear(); kit.LIGHTS.clear()
+        houses.rooms.ROOM[0] = ROOM[0] = room  # uruchomiony plik i ten zaimportowany przez houses.py to dwa osobne moduły
         d = build()
         bpy.context.view_layer.update()
         o = Vector(d["offset"])
@@ -583,6 +641,11 @@ def main():
             state = c.get("stan", 0)
             hour = c.get("pora")  # ujęcie, które istnieje tylko przed zmrokiem ("dzien") albo tylko po nim ("noc"), ma jedną wersję pod własną nazwą
             if a.cams and name not in a.cams.split(",") or a.dzien and state == 1 or hour and (hour == "dzien") != a.dzien:
+                continue
+            if a.okna and not sees_window(c):
+                continue
+            if a.spis:
+                print("ujęcie", name + ("_dzien" if a.dzien and not hour else ""), flush=True)
                 continue
             for ob in bpy.data.objects:  # to samo miejsce przed zdarzeniem i po nim: "stan" widać tylko w tym stanie, a "bez" w każdym poza nim
                 if any(tag in ob for tag in ("stan", "bez", "tylko", "poza")):  # "tylko" i "poza" zawężają to jeszcze do jednego ujęcia

@@ -14,7 +14,7 @@ const BEFORE_HOLE := ["day", "crowbar", "hut_knife", "hut_bed", "sailor", "house
 const BEFORE_ITEMS := {"knife": 1, "revolver": 1, "ammo": 6, "crowbar": 1, "bottle": 2}
 const WOKEN := ["woke", "crowbar", "hut_knife", "hut_bed", "sailor", "house5", "notes", "cold", "hole", "cave_bottle", "chase", "met_pig"]
 const AT_NIGHT := ["woke", "met_zombie", "dead_pies", "alone"]
-const AFTER_CLOCK := AT_NIGHT + ["letter", "suitcases", "pipe", "open_shop", "shotgun", "hand", "backroom", "met_butcher", "dead_rzeznik", "shop_crate", "shop_meat", "open_barn13", "axe", "clock_hand_in", "clock_open", "town_hall_key", "window"]
+const AFTER_CLOCK := AT_NIGHT + ["letter", "notebook", "suitcases", "pipe", "open_shop", "shotgun", "hand", "mayor_letter", "backroom", "met_butcher", "dead_rzeznik", "shop_crate", "shop_meat", "open_barn13", "axe", "clock_hand_in", "clock_open", "town_hall_key", "window"]
 const AFTER_BOARD := AFTER_CLOCK + ["open_town_hall", "mark_tag_board", "register", "payroll", "widow", "tag_board"]
 const AFTER_TAGS := AFTER_BOARD + ["foreman_key", "tower_ammo"]
 const AFTER_CUTTERS := AFTER_TAGS + ["wheel_note", "open_house16", "foreman_diary", "cutters", "axle"]
@@ -33,13 +33,14 @@ const STAGES := {
 	"port": {"room": "", "at": Story.START, "yaw": PI / 2.0, "flags": AT_NIGHT, "items": {}},
 	"dom": {"room": "", "at": Vector2(636, 688), "yaw": 0.0, "flags": AT_NIGHT, "items": {"revolver": 1, "ammo": 10, "crowbar": 1}},
 	"sklep": {"room": "sklep", "flags": AT_NIGHT + ["letter", "suitcases", "pipe", "open_shop"], "items": {"revolver": 1, "ammo": 10, "pipe": 1, "crowbar": 1, "bandage": 1}},
-	"burmistrz": {"room": "burmistrz", "flags": AT_NIGHT + ["letter", "suitcases", "pipe", "open_shop", "shotgun", "hand", "shop_crate", "shop_meat", "open_barn13", "axe"], "items": {"revolver": 1, "ammo": 10, "pipe": 1, "crowbar": 1, "bandage": 2, "shotgun": 1, "shells": 4, "axe": 1, "clock_hand": 1}},
+	"burmistrz": {"room": "burmistrz", "flags": AT_NIGHT + ["letter", "notebook", "suitcases", "pipe", "open_shop", "shotgun", "hand", "shop_crate", "shop_meat", "open_barn13", "axe"], "items": {"revolver": 1, "ammo": 10, "pipe": 1, "crowbar": 1, "bandage": 2, "shotgun": 1, "shells": 4, "axe": 1, "clock_hand": 1}},
 	"ratusz": {"room": "", "at": Vector2(703, 643), "yaw": PI / 2.0, "flags": AFTER_CLOCK, "items": LATER_ITEMS, "gives": {"town_hall_key": 1}},
 	"tablica": {"room": "ratusz", "at": Vector2(-1.2, 2.7), "yaw": PI, "flags": AFTER_CLOCK + ["open_town_hall", "register", "payroll", "widow"], "items": LATER_ITEMS},
 	"wieza": {"room": "wieza", "flags": AFTER_BOARD, "items": LATER_ITEMS},
 	"sztygar": {"room": "sztygar", "flags": AFTER_TAGS + ["wheel_note", "open_house16"], "items": LATER_ITEMS},
 	"kopalnia": {"room": "kopalnia14", "flags": AFTER_CUTTERS + ["open_chained"], "items": LATER_ITEMS, "gives": {"axle": 1}},
 	"piece": {"room": "kopalnia14", "at": Vector2(5.95, 1.7), "yaw": PI, "flags": AFTER_CUTTERS + ["open_chained", "hydra"], "items": LATER_ITEMS, "gives": {"axle": 1}},
+	"wylom": {"room": "ratusz", "at": Vector2(-1.2, 2.7), "yaw": PI, "flags": AFTER_TOWER, "items": LATER_ITEMS},
 	"mechanizm": {"room": "wieza", "flags": AFTER_CUTTERS + ["open_chained", "hydra", "mark_furnaces", "furnaces", "gear"], "items": LATER_ITEMS, "gives": {"clockwork": 1}},
 	"pietro9": {"room": "pietro9", "flags": AFTER_TAGS + ["mayor_key", "open_mayor_gate"], "items": LATER_ITEMS},
 	"kosciol": {"room": "", "at": Vector2(564, 477), "yaw": PI / 2.0, "flags": AFTER_TOWER, "items": LATER_ITEMS, "gives": {"church_key": 1, "medal": 1}},
@@ -49,7 +50,7 @@ const STAGES := {
 ## Pierwsze spotkania: like to etap, z którego bierze się reszta, plus: co jeszcze już się stało, gives: co jeszcze jest w kieszeniach.
 const MEETINGS := {
 	"zombie": {"like": "pies"},
-	"spider": {"like": "dom", "room": "dom", "at": Vector2(3.2, -2.35), "yaw": -PI / 2.0, "plus": ["letter", "attic_window"], "gives": {"antidote": 1}},
+	"spider": {"like": "sklep", "room": "stodola", "plus": ["letter", "attic_window", "shop_meat", "open_barn13"], "gives": {"antidote": 1}},
 	"butcher": {"like": "sklep", "room": "sklep", "at": Vector2(-1.4, -0.2), "yaw": -PI / 2.0, "plus": ["shotgun", "hand"], "gives": {"shotgun": 1, "shells": 4, "clock_hand": 1}},
 	"meat": {"like": "kosciol", "at": Vector2(655, 675), "yaw": PI},
 	"pig": {"like": "kosciol", "at": Vector2(700, 552), "yaw": PI / 2.0, "plus": ["medal_2"]},
@@ -696,12 +697,11 @@ func _meeting(args: Array) -> void:
 		bad("Do wyboru: wieprz, rzeznik, scierwo, pajak, zaplecze")
 		return
 	Game.flags.erase("met_" + kind)
-	if kind == "spider":  # jego scenka dzieje się na ścianie, więc w domu przy placu
+	if kind == "spider":  # schodzi ze ściany, więc w domu przy placu
 		w.move_player(World.in_room("dom", Vector2(3.2, -2.35)), -PI / 2.0)
-		var late: Dictionary = Story.LATE["letter"][0]
-		var e := w.add_enemy(kind, "konsola_%d" % Time.get_ticks_usec(), World.in_room("dom", late["at"]), 0.0, "wall")
+		var e := w.add_enemy(kind, "konsola_%d" % Time.get_ticks_usec(), World.in_room("dom", Vector2(-0.9, 2.86)), 0.0, "wall")
 		e.wakes = 0.0
-		e.set_meta("camera", late["camera"])
+		e.set_meta("camera", "dom_wejscie")
 		if _panel.visible:
 			toggle()
 		return

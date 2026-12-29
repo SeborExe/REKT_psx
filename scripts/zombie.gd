@@ -90,6 +90,13 @@ func provoke() -> void:
 		Sfx.play_any("zombie_idle", 2)
 
 
+func follow() -> void:
+	super()
+	if state == State.WANDER:
+		state = State.CHASE
+	_blocked = 0.0
+
+
 func _physics_process(delta: float) -> void:
 	var player := world.player
 	velocity = Vector3.ZERO

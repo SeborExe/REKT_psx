@@ -43,33 +43,19 @@ const ARRIVAL := [
 	"Deski są białe od soli. Do świtu nikt mnie stąd nie zabierze.",
 	"Brat pisał, że wynajmuje pokój w domu przy placu, zaraz za portem. Od tego zacznę.",
 	"W teczce mam jego list i wycinek z gazety o miasteczku.\nPapiery są w ekwipunku: {bag}.",
-	"Do tego latarka i mapa. Broni nie mam żadnej.\nMapa podpowie, dokąd iść: {map}.",
+	"Do tego latarka i mapa. Broni nie mam żadnej.\nCo ważne, zakreślam na mapie: {map}.",
 ]
 
-## Co dalej: flaga, po której cel jest załatwiony, numer miejsca na mapie i podpowiedź.
-const GOALS := [
-	["met_zombie", 5, "Wyjdź z domu i zobacz, co się stało."],
-	["letter", 5, "Znajdź pokój brata w domu przy placu."],
-	["suitcases", 14, "Znajdź walizkę brata w domu przy zboczu."],
-	["hand", 6, "Znajdź wskazówkę zegara w sklepie."],
-	["town_hall_key", 9, "Uruchom zegar w domu burmistrza."],
-	["tag_board", 7, "Rozwiąż zagadkę tablicy w ratuszu."],
-	["foreman_key", 7, "Wejdź na wieżę zegarową ratusza."],
-	["cutters", 16, "Poszukaj części zegara w domu za mostkiem."],
-	["axle", 16, "Poszukaj części zegara w domu za mostkiem."],
-	["gear", 14, "Znajdź koło zegara pod domem przy zboczu."],
-	["medal_ratusz", 7, "Napraw zegar na wieży ratusza."],
-	["open_church", 10, "Otwórz kościół kluczem z gabinetu burmistrza."],
-	["slab", 10, "Wejdź do kościoła i zajrzyj za ołtarz."],
-	["medal", 10, "Sprawdź, co jest pod kościołem."],
-]
-## To samo przed zmrokiem.
-const GOALS_DAY := [
-	["notes", 5, "Znajdź pokój brata na piętrze domu przy placu."],
-	["cold", 5, "Zejdź na parter domu przy placu."],
-	["hole", 5, "Sprawdź dziurę w kominku."],
-	["chase", 5, "Idź w głąb jaskini."],
-	["woke", 5, "Uciekaj do dziury, którą tu wszedłeś!"],
+## Czerwone kółka na mapie. Nie prowadzą za rękę: Marek zakreśla tylko to, o czym gdzieś przeczytał.
+## Każde: numer miejsca, flaga, po której się o nim dowiaduje ("" to od początku), i flaga, po której jest tam po sprawie, więc kółko blednie.
+const CIRCLES := [
+	[5, "", "letter"],
+	[14, "letter", "suitcases"], [3, "letter", "notebook"],
+	[6, "suitcases", "hand"],
+	[9, "notebook", "town_hall_key"],
+	[7, "mayor_letter", "medal_ratusz"], [10, "mayor_letter", "medal"], [17, "mayor_letter", "medal_willa"], [6, "mayor_letter", "hand"],
+	[16, "wheel_note", "axle"],
+	[14, "foreman_diary", "gear"],
 ]
 const START := Vector2(488, 640)
 const PIER := Vector2(520, 678)
@@ -114,15 +100,20 @@ const DOCS := {
 		"Marku, jeśli to czytasz, nie czekaj tu na mnie.\n\nI pilnuj ognia.",
 	]},
 	"letter": {"title": "LIST BRATA", "pages": [
-		"Marku,\n\njeśli to czytasz, to znaczy, że nie posłuchałeś i przypłynąłeś.\n\nZ komory 307 wynieśliśmy trzy medaliony. Jeden wziął burmistrz, drugi ksiądz, a trzeci pan z willi. Każdy schował swój tam, gdzie czuł się bezpieczny.",
-		"Zacznij od ratusza. Klucz burmistrz trzyma w zegarze w swoim salonie. Zegar otwiera się o jednej jedynej godzinie. O tej, o której wszystko stanęło. Wieża ratusza ci ją pokaże.\n\nZ zegara w salonie wyjąłem dużą wskazówkę, żeby nikt mnie nie uprzedził. Leży w sklepie, w kasie.",
-		"Klucz do sklepu mam w walizce. Przeniosłem się do domu przy zboczu, na samą górę. Schody są z tyłu, od strony zbocza.\n\nTutaj już nie śpię. W nocy coś chodzi po ścianach.",
-		"Od komory 307 idzie chodnik, którego nie ma na planach. Kończy się pod kościołem. Zejdę tam jeszcze raz. Słyszę, jak ktoś woła mnie po imieniu. Poznaję ten głos.\n\nTo twój głos.",
+		"Marku,\n\njeśli to czytasz, to znaczy, że nie posłuchałeś i przypłynąłeś.\n\nTutaj już nie śpię. W nocy coś chodzi po ścianach.",
+		"Przeniosłem się do domu przy zboczu, na samą górę. Schody są z tyłu, od strony zbocza.\n\nZostawiłem tam walizkę. Jeśli mnie nie zastaniesz, zajrzyj do niej.",
+		"Pod wieżą rybacką jest coś, czego nie powinno tam być. Klapa jest w ziemi, zaraz obok wieży.\n\nNie umiem tego opisać. Zejdź i zobacz sam.",
+		"Ja zejdę tam jeszcze raz. Słyszę, jak ktoś woła mnie po imieniu. Poznaję ten głos.\n\nTo twój głos.",
 	]},
 	"suitcase": {"title": "ZAPISKI BRATA", "pages": [
 		"14 października\n\nTu jest spokojnie. Nie wchodzą po tych schodach. Może przez sól na progu. A może dlatego, że ktoś wciąż pali w piecyku.\n\nTo nie ja palę.",
 		"15 października\n\nRzeczy trzymam w kufrze. Wieczorem zapisuję w zeszycie na biurku, co robiłem w ciągu dnia. Inaczej rano nie pamiętam.\n\nWczoraj znalazłem tam wpis, którego nie pisałem.",
-		"16 października\n\nSchowałem wskazówkę w kasie i zamknąłem sklep na klucz.\n\nNie po to, żeby nikt nie wszedł. Po to, żeby to z zaplecza nie wyszło.",
+		"16 października\n\nSklepikarz wcisnął mi dziś klucz od sklepu i uciekł w stronę pól. Fartucha nawet nie zdjął.\n\nPowiedział, że zamknął nie po to, żeby nikt nie wszedł. Po to, żeby to z zaplecza nie wyszło.",
+	]},
+	"notebook": {"title": "NOTATNIK BRATA", "pages": [
+		"13 października\n\nZnalazłem to miejsce przypadkiem. Kamienna tablica w pękniętej ścianie, a w niej trzy okrągłe gniazda. Puste.\n\nNie wiem, co w nich było. Kamień jest ciepły.",
+		"14 października\n\nPrzyłapałem tu burmistrza. Stał przed tablicą i przykładał do niej dłoń, jakby coś mierzył. Na mój widok zbladł.\n\nPowiedział tylko: „Pan tego nie widział”.",
+		"17 października\n\nOn wie, czego tu brakuje. Wie o wiele więcej, niż mówi.\n\nWszystko zapisuje. Papiery trzyma u siebie w domu, na biurku w salonie. Muszę się tam dostać.",
 	]},
 	"villa_note": {"title": "ZAKRWAWIONA KARTKA", "blood": true, "pages": [
 		"NIE BIEGAJ.\n\nNigdy. Przenigdy nie biegaj po tej posiadłości. Idź najwolniej, jak się da.\n\nOn stoi i zasłania twarz. Dopóki jest cicho, tylko chodzi za człowiekiem.",
@@ -137,12 +128,15 @@ const DOCS := {
 	]},
 	"ledger": {"title": "ZESZYT SKLEPOWY", "pages": [
 		"8 października\n\nMięso z wtorku. Świeże, a pachnie jak z zeszłego miesiąca. Wieszam, bo nic innego nie przywieźli.",
+		"9 października\n\nPrzyszedł burmistrz. Położył na ladzie wskazówkę od zegara i kazał schować ją w kasie. „Nawet gdybym sam po nią przyszedł, proszę mi jej nie oddawać”.",
 		"10 października\n\nMięso rośnie. Zważyłem ten sam połeć rano i wieczorem. Cztery kilo więcej.\n\nNikomu nie mówię. Ludzie i tak kupują.",
 		"12 października\n\nW nocy coś chodziło po zapleczu. Wyniosłem dwa połcie do większej stodoły, tej na polach. Wrota zamknąłem na kłódkę.\n\nKlucz wisi na haku, między mięsem.",
 	]},
-	"mayor": {"title": "LIST BURMISTRZA", "pages": [
-		"Do Rady Miejskiej\n\nW noc otwarcia komory wszystkie zegary w mieście stanęły w tej samej chwili. Proszę ich nie nakręcać. Ratusz ma zostać tak, jak jest, żebyśmy pamiętali.",
-		"Mój własny zegar przerobiłem na skrytkę. Kto zna tamtą godzinę, ten był tam z nami i wie, po co jest klucz.\n\nReszcie wystarczy wiedzieć, że sól je trzymała. A myśmy ją wywozili statkami, tona po tonie.",
+	"mayor": {"title": "PAPIERY BURMISTRZA", "pages": [
+		"Do Rady Miejskiej\n\nZ komory 307 wyniesiono trzy medaliony z brązu. Dla bezpieczeństwa nie zostaną razem.\n\nJeden biorę ja. Drugi dostał proboszcz, trzeci pan z willi.",
+		"Swój schowałem w ratuszu. Ratusz zamknąłem i nikt tam nie wejdzie, dopóki ja żyję.\n\nCo z pozostałymi dwoma zrobili kościół i willa, wolę nie wiedzieć.",
+		"Klucz do ratusza zamknąłem w zegarze w moim salonie. Otwiera się tylko o jednej godzinie. O tej, o której tamtej nocy stanęły wszystkie zegary w mieście.\n\nTen na wieży wciąż ją pokazuje.",
+		"9 października\n\nDwa razy obudziłem się przy tym zegarze, z ręką na wskazówkach. Nie pamiętam, żebym wstawał.\n\nWyjąłem dużą wskazówkę i zaniosłem ją do sklepu. Leży w kasie. Sklepikarz ma mi jej nie oddawać, choćbym prosił.",
 	]},
 	"register": {"title": "KSIĘGA ZJAZDÓW", "pages": [
 		"4 października 1987, zmiana nocna\nKomora 307. Zjeżdża czternastu.\n\n4   Bielik\n7   Czapla\n9   Dudek\n12  Gawron, sztygar\n15  Jastrząb\n18  Kania\n21  Kos",
@@ -161,7 +155,7 @@ const DOCS := {
 	]},
 	"wheel_note": {"title": "KARTKA NA ŚCIANIE WIEŻY", "pages": [
 		"Zabrałem koło, żeby nikt go więcej nie uruchomił.\n\nTamtej nocy zegar uderzył pięć razy, chociaż wskazówki już stały. Po razie za każdego, który nie wyjechał.",
-		"Burmistrz wrzucił coś do środka i zaśmiał się, że tam nikt nie sięgnie. Niech leży.\n\nKto musi, niech powie mi w oczy, po co mu ono. Dom za mostkiem. Klucz powiesiłem za tablicą. Ja i tak już tam nie śpię.\n\nGawron, sztygar",
+		"Burmistrz wrzucił coś do środka i zaśmiał się, że tam nikt nie sięgnie. Niech leży.\n\nKto musi, niech powie mi w oczy, po co mu ono. Dom za mostkiem. Klucz zostawiam na biurku pod tarczą. Ja i tak już tam nie śpię.\n\nGawron, sztygar",
 	]},
 	"foreman_diary": {"title": "ZESZYT SZTYGARA", "pages": [
 		"7 października\n\nKoło wrzuciłem do szybu pod domem przy zboczu. Do mojej kopalni, o której burmistrz niby nic nie wie. Oś zostawiłem w domu, bo to dobra stal.\n\nDrzwi opasałem łańcuchem, a kluczyk wrzuciłem do strumienia.",
@@ -175,9 +169,9 @@ const DOCS := {
 		"Pod tą z góry, tuż pod brodą,\ninna obeszła się wodą.\nGdy dodajesz trzy numery,\nlicz uważnie, bądźże szczery:\nsuma, choćbyś liczył ładnie,\ndwóm po równo nie wypadnie.",
 	]},
 	"mayor_diary": {"title": "DZIENNIK BURMISTRZA", "pages": [
-		"5 października\n\nWynieśli z komory trzy krążki z brązu. Leżały w soli jak w futerale. Podzieliliśmy się nimi: ja, proboszcz i pan z willi. Każdy przysiągł, że swojego nikomu nie pokaże.",
-		"7 października\n\nTych, którzy wyjechali, boli światło. Doktor mówi, że to zatrucie. Nie pytam czym.\n\nSztygar wyjął koło z zegara na wieży. I dobrze. Mój krążek leży w środku i nikt go nie ruszy.",
-		"10 października\n\nDoktor poszedł do willi, do chorych dzieci, i nie wrócił. Pan z willi mówi, że go nie widział.\n\nMiał mokre rękawy.",
+		"5 października\n\nMedaliony leżały w soli jak w futerale. Kiedy wzięliśmy je do rąk, sól zaczęła się sypać z sufitu. Każdy z nas trzech przysiągł, że swojego nikomu nie pokaże.",
+		"7 października\n\nTych, którzy wyjechali, boli światło. Doktor mówi, że to zatrucie. Nie pytam czym.\n\nSztygar wyjął koło z zegara na wieży. I dobrze. Mój medalion wisi w środku i nikt go nie ruszy.",
+		"10 października\n\nDoktor poszedł do willi, do chorej dziewczynki, i nie wrócił. Pan z willi mówi, że go nie widział.\n\nMiał mokre rękawy.",
 		"13 października\n\nKazałem zamknąć kratę od dołu i odnieść klucz do ratusza. Żebym nie mógł zejść, kiedy przestanę być sobą.\n\nW nocy słyszę na schodach swoje kroki.",
 	]},
 	"prayer": {"title": "KSIĘGA PARAFIALNA", "pages": [
@@ -358,9 +352,9 @@ const ROOMS := {
 	"pokoj": {"name": "Pokój brata", "yaw": PI / 2.0,
 		"walls": [[Vector2(-2.2, 1.96), Vector2(2.2, 1.96), 1.4], [Vector2(-2.58, -1.6), Vector2(-2.58, 1.1), 1.4]], "spots": [
 		{"id": "attic_door", "at": Vector2(-2.6, -1.0), "r": 1.3, "door": "pietro", "enter": Vector2(0.45, 1.05), "enter_yaw": -PI / 2.0},
-		{"id": "notes", "when": "day", "at": Vector2(-1.5, 1.55), "r": 1.7, "spark": true, "height": 0.85, "doc": true},
+		{"id": "notes", "when": "day", "at": Vector2(-1.35, 1.4), "r": 2.0, "eager": true, "spark": true, "height": 0.85, "doc": true},
 		{"id": "attic_bottle", "when": "day", "at": Vector2(-0.35, 1.1), "r": 1.0, "spark": true, "height": 0.3, "item": "bottle", "prop": [0.082, 40.0, -90.0, 0.0], "on": Vector2(-0.35, 1.15)},
-		{"id": "letter", "when": "night", "at": Vector2(-1.5, 1.55), "r": 1.7, "spark": true, "height": 0.85, "doc": true},
+		{"id": "letter", "when": "night", "at": Vector2(-1.35, 1.4), "r": 2.0, "eager": true, "spark": true, "height": 0.85, "doc": true},
 		{"id": "attic_plan", "at": Vector2(-0.75, 1.95), "r": 1.4},
 		{"id": "attic_bed", "at": Vector2(1.45, 1.5), "r": 1.6, "spark": true, "height": 0.65, "item": "bandage", "amount": 2},
 		{"id": "attic_helmet", "at": Vector2(1.05, -1.75), "r": 1.2},
@@ -389,11 +383,11 @@ const ROOMS := {
 		{"id": "mayor_ammo", "at": Vector2(1.0, -3.15), "r": 1.3, "spark": true, "height": 1.0, "item": "ammo", "amount": 8},
 		{"id": "mayor_fire", "at": Vector2(2.12, 3.10), "r": 1.2},
 		{"id": "mayor_portrait", "at": Vector2(0.4, 2.5), "r": 2.4},
-		{"id": "mayor_gate", "at": Vector2(-2.85, 2.8), "r": 1.6, "door": "pietro9", "needs": "mayor_key", "stairs": true},
-		{"id": "backpack", "at": Vector2(-3.55, 1.85), "r": 1.35, "spark": true, "height": 0.62, "item": "backpack", "prop": [0.0, 20.0, 0.0, 0.0], "on": Vector2(-3.55, 2.09)},
-		{"id": "mayor_books", "at": Vector2(-4.7, -0.1), "r": 1.4, "spark": true, "height": 1.1, "item": "shells", "amount": 2},
+		{"id": "mayor_gate", "at": Vector2(-4.45, 1.62), "r": 1.35, "door": "pietro9", "needs": "mayor_key", "stairs": true},
+		{"id": "backpack", "at": Vector2(-3.0, 1.95), "r": 1.35, "spark": true, "height": 0.62, "item": "backpack", "prop": [0.0, 20.0, 0.0, 0.0], "on": Vector2(-3.0, 2.08)},
+		{"id": "mayor_books", "at": Vector2(-4.7, -0.1), "r": 1.4},
 	], "zombies": [
-		{"at": Vector2(-3.7, 0.9), "yaw": -80.0, "mode": "still", "model": 0},
+		{"at": Vector2(-2.75, 0.55), "yaw": -80.0, "mode": "still", "model": 0},
 		{"at": Vector2(-1.7, -1.5), "yaw": 200.0, "mode": "wander", "model": 1},
 	]},
 	"ratusz": {"name": "Ratusz", "back": Vector2(707, 643), "back_yaw": -PI / 2.0, "yaw": PI / 2.0, "tiles": Rect2(-6.6, -3.9, 8.95, 7.8), "spots": [
@@ -427,18 +421,28 @@ const ROOMS := {
 		{"id": "tower_bench", "at": Vector2(1.55, 2.2), "r": 1.6, "spark": true, "height": 1.0, "item": "shells", "amount": 2},
 	]},
 	"sztygar": {"name": "Dom za mostkiem", "back": Vector2(740, 198), "back_yaw": 0.0, "yaw": PI, "spots": [
-		{"id": "foreman_door", "at": Vector2(-2.3, -3.2), "r": 1.3, "exit": true},
-		{"id": "foreman_table", "at": Vector2(-1.35, 1.3), "r": 1.6},
-		{"id": "foreman_stove", "at": Vector2(-3.55, 2.1), "r": 1.3},
-		{"id": "foreman_cabinet", "at": Vector2(-0.35, 2.8), "r": 1.25, "spark": true, "height": 1.05, "item": "bandage"},
-		{"id": "foreman_coat", "at": Vector2(-4.6, -2.2), "r": 1.2, "spark": true, "height": 1.2, "item": "ammo", "amount": 4},
-		{"id": "foreman_diary", "at": Vector2(1.55, 1.95), "r": 1.25, "spark": true, "height": 0.9, "doc": true},
-		{"id": "cutters", "at": Vector2(4.05, -1.5), "r": 1.25, "spark": true, "height": 1.6, "item": "cutters"},
-		{"id": "axle", "at": Vector2(4.05, -2.6), "r": 1.25, "spark": true, "height": 1.1, "item": "axle"},
-		{"id": "foreman_bed", "at": Vector2(3.6, 2.1), "r": 1.5},
+		{"id": "foreman_door", "at": Vector2(-2.3, -4.05), "r": 1.5, "exit": true},
+		{"id": "foreman_stairs", "at": Vector2(-4.6, -3.6), "r": 1.6, "door": "sztygar_gora", "enter": Vector2(-4.05, 1.05), "enter_yaw": PI / 2.0, "stairs": true},
+		{"id": "foreman_table", "at": Vector2(-2.35, 2.3), "r": 1.6},
+		{"id": "foreman_stove", "at": Vector2(-4.5, 3.2), "r": 1.5},
+		{"id": "foreman_cabinet", "at": Vector2(-0.35, 3.85), "r": 1.4, "spark": true, "height": 1.05, "item": "bandage"},
+		{"id": "foreman_coat", "at": Vector2(0.9, -3.95), "r": 1.35, "spark": true, "height": 1.2, "item": "ammo", "amount": 4},
+		{"id": "cutters", "at": Vector2(4.75, -1.5), "r": 1.45, "spark": true, "height": 1.6, "item": "cutters"},
+		{"id": "axle", "at": Vector2(4.75, -2.6), "r": 1.45, "spark": true, "height": 1.1, "item": "axle"},
+		{"id": "foreman_store", "at": Vector2(5.0, 1.75), "r": 1.4},
 	], "zombies": [
-		{"at": Vector2(-0.4, -0.5), "yaw": 200.0, "mode": "feed", "model": 3},
-		{"at": Vector2(3.0, 0.5), "yaw": -90.0, "mode": "still", "model": 1},
+		{"at": Vector2(-0.6, 1.5), "yaw": 200.0, "mode": "feed", "model": 3},
+	]},
+	"sztygar_gora": {"name": "Dom za mostkiem, piętro", "yaw": PI / 2.0, "spots": [
+		{"id": "foreman_down", "at": Vector2(-4.05, 0.75), "r": 1.1, "door": "sztygar", "enter": Vector2(-3.75, -3.5), "enter_yaw": PI / 2.0, "stairs": true},
+		{"id": "foreman_diary", "at": Vector2(1.25, -3.15), "r": 1.45, "spark": true, "height": 0.9, "doc": true},
+		{"id": "foreman_bed", "at": Vector2(3.6, -0.5), "r": 1.6},
+		{"id": "foreman_shoes", "at": Vector2(-1.85, 0.62), "r": 0.9},
+		{"id": "girl_drawing", "at": Vector2(1.15, 3.5), "r": 1.5},
+		{"id": "girl_bed", "at": Vector2(4.0, 3.1), "r": 1.45},
+		{"id": "girl_blocks", "at": Vector2(2.45, 1.35), "r": 0.9},
+	], "zombies": [
+		{"at": Vector2(2.4, -1.7), "yaw": -90.0, "mode": "still", "model": 1},
 	]},
 	"kopalnia14": {"name": "Kopalnia pod domem", "back": Vector2(714, 416), "back_yaw": -PI / 2.0, "yaw": PI / 2.0, "stone": true, "ambience": "amb_mine", "spots": [
 		{"id": "mine14_door", "at": Vector2(-10.6, 0.0), "r": 1.35, "exit": true},
@@ -455,12 +459,12 @@ const ROOMS := {
 		{"at": Vector2(-1.5, -4.2), "yaw": 0.0, "mode": "still", "model": 4},
 		{"at": Vector2(7.6, -2.2), "yaw": -60.0, "mode": "lurk", "model": 2},
 	]},
-	"pietro9": {"name": "Dom burmistrza, piętro", "yaw": PI, "spots": [
-		{"id": "mayor_stairs", "at": Vector2(-2.0, -2.2), "r": 1.05, "door": "burmistrz", "enter": Vector2(-2.3, 2.55), "enter_yaw": PI / 2.0, "stairs": true},
+	"pietro9": {"name": "Dom burmistrza, piętro", "yaw": PI / 2.0, "spots": [
+		{"id": "mayor_stairs", "at": Vector2(-1.0, 2.38), "r": 1.15, "door": "burmistrz", "enter": Vector2(-4.4, 1.05), "enter_yaw": 0.0, "stairs": true},
 		{"id": "mayor_diary", "at": Vector2(1.3, -2.35), "r": 1.3, "spark": true, "height": 0.95, "doc": true},
-		{"id": "mayor_dresser", "at": Vector2(3.35, -1.55), "r": 1.3, "spark": true, "height": 1.05, "item": "ammo", "amount": 6},
-		{"id": "mayor_wardrobe", "at": Vector2(-3.2, 1.55), "r": 1.4, "spark": true, "height": 0.9, "item": "medicine"},
-		{"id": "mayor_bed", "at": Vector2(1.55, 1.1), "r": 1.4, "spark": true, "height": 0.65, "item": "antidote"},
+		{"id": "mayor_dresser", "at": Vector2(3.35, -1.55), "r": 1.3, "spark": true, "height": 1.05, "item": "bandage"},
+		{"id": "mayor_wardrobe", "at": Vector2(-3.2, -0.25), "r": 1.4, "spark": true, "height": 0.9, "item": "medicine"},
+		{"id": "mayor_bed", "at": Vector2(1.75, 1.1), "r": 1.5, "spark": true, "height": 0.65, "item": "shells", "amount": 6},
 	], "zombies": [
 		{"at": Vector2(0.4, 0.2), "yaw": 0.0, "mode": "still", "model": 3},
 	]},
@@ -529,6 +533,7 @@ const ROOMS := {
 	"pod_wieza": {"name": "Pod wieżą", "back": Vector2(577.5, 748), "back_yaw": PI / 2.0, "yaw": PI / 2.0, "stone": true, "ambience": "amb_house", "spots": [
 		{"id": "den_ladder", "at": Vector2(-2.05, -0.95), "r": 1.2, "exit": true, "stairs": true},
 		{"id": "board", "at": Vector2(2.6, 0.15), "r": 1.35, "camera": "nora_tablica"},
+		{"id": "notebook", "at": Vector2(-0.52, -1.55), "r": 1.5, "eager": true, "spark": true, "height": 0.75, "doc": true},
 		{"id": "den_claws", "at": Vector2(2.6, 1.35), "r": 1.0},
 		{"id": "den_bed", "at": Vector2(-1.3, 1.5), "r": 1.35},
 		{"id": "den_crates", "at": Vector2(1.75, -1.5), "r": 1.25, "spark": true, "height": 0.75, "item": "ammo", "amount": 2},
@@ -548,13 +553,12 @@ const ZOMBIES := [
 ]
 ## Ci pojawiają się dopiero po danym zdarzeniu: flaga i miejsca, na ulicach (px) albo w pokoju (room i at).
 const LATE := {
-	"letter": [{"kind": "spider", "room": "dom", "at": Vector2(-0.9, 2.86), "mode": "wall", "camera": "dom_wejscie"}],
 	"hand": [{"kind": "zombie", "px": Vector2(676, 748)}, {"kind": "zombie", "px": Vector2(655, 700)}],
 	"town_hall_key": [
 		{"kind": "zombie", "px": Vector2(596, 505)},
 		{"kind": "zombie", "px": Vector2(706, 560)}, {"kind": "zombie", "px": Vector2(705, 554)},  # stoją obok siebie, w sam raz na dwururkę
 	],
-	"clock_runs": [{"kind": "zombie", "px": Vector2(688, 652)}, {"kind": "zombie", "px": Vector2(610, 664)}, {"kind": "zombie", "px": Vector2(664, 600)}],  # przyszli za dzwonem
+	"clock_runs": [{"kind": "zombie", "room": "ratusz", "at": Vector2(-4.4, -0.8)}, {"kind": "zombie", "room": "ratusz", "at": Vector2(-3.7, 1.0)}, {"kind": "zombie", "px": Vector2(610, 664)}, {"kind": "zombie", "px": Vector2(664, 600)}],  # przyszli za dzwonem, a dwóch pierwszych wyłamało drzwi ratusza
 	# Nowe gatunki wychodzą na ulice z każdym kolejnym medalionem, wszystko jedno którym. Pierwszy z nich ma swoją scenkę.
 	"medal_1": [
 		{"kind": "meat", "px": Vector2(648, 662), "mode": "feed", "yaw": 90.0},
@@ -632,9 +636,9 @@ const LINES := {
 	"machine_fits": ["Czopy wchodzą w łożyska. Zęby trafiają na zęby."],
 	"machine_runs": ["Zegar idzie. Od trzeciej siedem nic tu nie szło."],
 	"medal_falls": ["Medalion odpadł od koła. Leży na podłodze, przed mechanizmem."],
-	"lift_falls": ["Koło trzymało całą windę. Teraz winda leży na samym dole, razem z solą.", "Dobrze, że sięgnąłem ręką, a nie wszedłem do środka."],
+	"lift_falls": ["Kurwa! O mały włos..."],
 	"square": ["Dzwon słychać w całym mieście. Teraz wszyscy wiedzą, gdzie jestem."],
-	"alone": ["Wołałem do niego jak do człowieka. A on klęczał i jadł.", "Słychać ich więcej, z każdej strony. Na wszystkich nabojów mi nie wystarczy.\nLepiej ich omijać.", "Deski z drzwi są zerwane. Mogę teraz wejść tam, gdzie przed zmrokiem było zabite.\nMuszę znaleźć brata."],
+	"alone": ["Wołałem do niego jak do człowieka. A on klęczał i jadł."],
 	"unarmed": ["Nie mam nawet broni. Przewoźnik w porcie trzymał coś w dłoni."],
 	"rot": ["Nie było mnie tu najwyżej godzinę.", "Ściany zgniły, jakby minęły lata."],
 }
@@ -807,7 +811,7 @@ const LOOK := {
 	"letter": ["Biurko brata. Na wierzchu leży koperta z moim imieniem.", "Przedtem jej tu nie było."],
 	"letter_empty": ["Biurko brata. Lampa wciąż ciepła."],
 	"letter_wait": ["Biurko brata. Jego notatki zniknęły.", "Miałem je w ręku kilka godzin temu."],
-	"letter_take": ["Dom przy zboczu. To na górze miasteczka, zaraz za parkiem."],
+	"letter_take": ["Dom przy zboczu to na górze miasteczka, zaraz za parkiem.\nA pod wieżą rybacką jest klapa."],
 	"attic_plan": ["Plan wyrobisk. Brat zakreślił na czerwono komorę 307.", "Od niej prowadzi linia, której nie ma na wydruku. Urywa się pod kościołem."],
 	"attic_bed": ["Niepościelone łóżko."],
 	"attic_bed_take": ["Pod poduszką leżą zwinięte bandaże."],
@@ -893,6 +897,11 @@ const LOOK := {
 	"foreman_coat_empty": ["Kurtka i kask sztygara. Nie wziął ich ze sobą."],
 	"foreman_diary": ["Na biurku leży zeszyt. Pismo jest równe, dopiero dalej zaczyna drżeć."],
 	"foreman_diary_empty": ["Biurko sztygara. Dwa zdjęcia nad nim przedstawiają tę samą dziewczynkę."],
+	"foreman_store": ["Worki z solą, podpisane jego ręką. Każdy zważony dwa razy.", "Reszta miasta brała, ile się dało. On liczył."],
+	"foreman_shoes": ["Małe buciki, ustawione równo pod ścianą.", "Podeszwy są czyste. Nikt w nich stąd nie wyszedł."],
+	"girl_drawing": ["Rysunek kredkami. Zielony smok z wieloma głowami, wszystkie się uśmiechają.", "Obok starszy pan z dziewczynką. Trzymają się za ręce."],
+	"girl_bed": ["Małe łóżko z misiem, zasłane równo, jak na jutro."],
+	"girl_blocks": ["Klocki. Ktoś ustawiał z nich wieżę i przerwał w połowie."],
 	"cutters": ["Nad warsztatem wiszą nożyce do łańcuchów."],
 	"cutters_take": ["Ciężkie, z czerwonymi rączkami. Przetną wszystko oprócz kłódki."],
 	"cutters_empty": ["Na desce został jaśniejszy ślad po nożycach."],
@@ -918,15 +927,15 @@ const LOOK := {
 	"mayor_diary": ["Na biurku leży dziennik. Trzy koła na ścianie narysowano tym samym czerwonym atramentem."],
 	"mayor_diary_empty": ["Trzy koła na ścianie. To samo wyryto na klapie pod wieżą."],
 	"mayor_dresser": ["Komoda. Stoi tak, jakby ktoś chciał zastawić nią drzwi i nie zdążył."],
-	"mayor_dresser_take": ["W górnej szufladzie leży pudełko nabojów."],
+	"mayor_dresser_take": ["W górnej szufladzie, między koszulami, leży bandaż."],
 	"mayor_dresser_empty": ["Komoda. W szufladach same czarne garnitury."],
 	"mayor_wardrobe": ["Szafa burmistrza. Każdy surdut ma kieszenie pełne soli."],
 	"mayor_wardrobe_take": ["Na dnie stoi butelka lekarstwa."],
 	"mayor_wardrobe_empty": ["Szafa burmistrza. Każdy surdut ma kieszenie pełne soli."],
 	"mayor_bed": ["Dookoła łóżka ktoś usypał półkole z soli.", "Jest przerwane. Od środka."],
-	"mayor_bed_take": ["Na poduszce leży fiolka antidotum. Nieotwarta."],
+	"mayor_bed_take": ["Pod poduszką leży sześć nabojów do dwururki. Spał na nich."],
 	"mayor_bed_empty": ["Półkole z soli jest przerwane. Od środka."],
-	"mayor_letter": ["Na biurku leży list bez znaczka."],
+	"mayor_letter": ["Biurko burmistrza. Papiery leżą równo, jakby ktoś chciał, żeby je znaleziono."],
 	"mayor_letter_take": ["Przy kałamarzu zostało pióro. Burmistrzowi już się nie przyda."],
 	"mayor_letter_empty": ["Biurko burmistrza. Atrament dawno zasechł."],
 	"mayor_ammo": ["Barek burmistrza."],
@@ -934,12 +943,10 @@ const LOOK := {
 	"mayor_ammo_empty": ["Barek. Butelki są pełne wody. Słonej."],
 	"mayor_portrait": ["Portret burmistrza. Ktoś wydrapał mu oczy, od środka ramy."],
 	"mayor_gate": ["Na piętro prowadzi krata z mosiężnym zamkiem. Bez klucza nic z tego."],
-	"backpack": ["Pod schodami stoi spakowany plecak. Ktoś chciał stąd uciec.", "W środku jest tylko koc i mokra sól."],
+	"backpack": ["Przy schodach stoi spakowany plecak. Ktoś chciał stąd uciec.", "W środku jest tylko koc i mokra sól."],
 	"backpack_take": ["Szelki są całe. Weźmie więcej niż moje kieszenie."],
 	"backpack_empty": ["Na deskach został prostokąt bez kurzu."],
 	"mayor_books": ["Prawo górnicze, kroniki miasta i trzy półki książek o snach."],
-	"mayor_books_take": ["Za kronikami ktoś schował dwa naboje do dwururki."],
-	"mayor_books_empty": ["Prawo górnicze, kroniki miasta i trzy półki książek o snach."],
 	"prayer": ["Otwarta księga. Świece wokół niej ktoś zapalił niedawno."],
 	"prayer_take": ["Zamiast zakładki między kartami tkwi pióro."],
 	"prayer_empty": ["Księga parafialna. Dalsze strony są puste."],
@@ -962,6 +969,8 @@ const LOOK := {
 	"medal": ["Na kamieniu, w misce z solą, stoi medalion z brązu.", "Pośrodku jest krzyż. Głową w dół, jak ten na ścianie."],
 	"medal_take": ["Świece pochylają się w jego stronę."],
 	"board": ["W pęknięciu tkwi kamienna tablica.", "„Trzy medaliony by zejść na dno”.", "Nad napisem są trzy okrągłe miejsca. Wszystkie puste."],
+	"notebook": ["Na skrzyni leży notatnik. Poznaję pismo brata."],
+	"notebook_empty": ["Skrzynia. Na wieku został ślad po świecy brata."],
 	"den_claws": ["Zadrapania. Nisko, na wysokości kolan.", "Coś bardzo chciało wejść w tę szczelinę. Albo z niej wyjść."],
 	"den_bed": ["Materac i puste butelki. Ktoś sypiał tu częściej niż w domu."],
 	"den_crates": ["Skrzynie po rybach. Drewno jest miękkie od wilgoci."],
@@ -1066,15 +1075,15 @@ static func spot_now(spot: Dictionary, room: String) -> Dictionary:
 	return s
 
 
-## Pierwszy niezałatwiony cel z GOALS albo pusta tablica.
-static func goal() -> Array:
-	for g: Array in GOALS_DAY if Game.day() else GOALS:
-		if not Game.flags.get(g[0], false):
-			return g
-	return []
+## Miejsca zakreślone na mapie: numer i czy sprawa jest jeszcze otwarta.
+static func circles() -> Dictionary:
+	var out := {}
+	for c: Array in CIRCLES:
+		if c[1] == "" or Game.flags.get(c[1], false):
+			out[c[0]] = out.get(c[0], false) or not Game.flags.get(c[2], false)
+	return out
 
 
-## Co wiadomo o miejscu na mapie. Otwarte kluczem zmienia opis.
 static func place_state(number: int) -> String:
 	if Game.day():
 		return DAY_STATES.get(number, PLACES[number]["state"])

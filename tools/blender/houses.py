@@ -48,7 +48,7 @@ class Shell:
             bx(x0 - t, y0 - t, -.1, x1 + t, y1 + t, 0, floor)
         for f, a, b in ((self.N, x0, x1), (self.S, x0, x1), (self.W, y0, y1), (self.E, y0, y1)):
             ax = "x" if f in (self.N, self.S) else "y"
-            f.box(a - t, b + t, -t, 0, 0, h + .3, wall)
+            f.box(a - t, b + t, -t, 0, 0, h + .3, wall(ax) if callable(wall) else wall)  # deski w poprzek patrzącego muszą iść wzdłuż swojej ściany
             f.box(a, b, 0, .035, 0, .13, timber(DARK, ax))
             if wains:
                 f.box(a, b, 0, .02, 0, top, wains); f.box(a, b, 0, .045, top - .02, top + .04, timber(DARK, ax))
@@ -488,7 +488,7 @@ def smear(a, b, w, seed=0):
 def boards(f, u, z, w, h, seed=0):
     """Okno zabite deskami od środka."""
     rr = random.Random(seed)
-    f.box(u - w / 2, u + w / 2, 0, .012, z, z + h, rooms.night())
+    f.box(u - w / 2, u + w / 2, 0, .012, z, z + h, rooms.pane(f))
     fr = timber(DARK, "z")
     for a, b, c, d in ((u - w / 2 - .08, u - w / 2, z - .08, z + h + .08), (u + w / 2, u + w / 2 + .08, z - .08, z + h + .08), (u - w / 2, u + w / 2, z - .08, z), (u - w / 2, u + w / 2, z + h, z + h + .08)):
         f.box(a, b, 0, .06, c, d, fr)
@@ -1149,10 +1149,56 @@ def sofa():
             lathe((s * .85, v, 0), [(.02, 0), (.036, .16)], wd, 8)
 
 
+def mayor_stairs(x0, y1, top):
+    """Schody burmistrza. top: poziom podłogi na piętrze."""
+    wd, dk, side = timber(OAK, "y"), timber(DARK, "z"), planks((0.10, 0.052, 0.028), .15, "z", .45)
+    xl, yl, low, rise = -4.0, 2.40, 1.65, .22   # wschodni brzeg podestu, południowy brzeg biegu, pierwszy stopień i jego wysokość
+    for i in range(3):
+        y = low + i * .27
+        bx(x0, y - .03, (i + 1) * rise - .045, xl, y1 if i == 2 else y + .28, (i + 1) * rise, timber(OAK, "x")); bx(x0, y, i * rise, xl, y + .03, (i + 1) * rise - .045, timber(DARK, "x"))
+    n, z0 = 11, 3 * rise
+    run, up = .26, (top - z0) / 11
+    for i in range(n):
+        x, z = xl + i * run, z0 + (i + 1) * up
+        bx(x - .035, yl - .05, z - .045, x + run + .005, y1, z, wd); bx(x, yl, z - up, x + .03, y1, z - .045, timber(DARK, "y"))
+        bx(x, yl, 0, x + run, yl + .05, z - .045, side)  # zabudowany bok
+        for u in (.06, .19):
+            beam((x + u, yl + .02, z), (x + u, yl + .02, z + .80 + (u - .13) / run * up), .030, timber(OAK, "z"))
+    end = xl + n * run
+    beam((xl, yl + .02, z0 + up * .5 + .84), (end, yl + .02, top + up * .5 + .84 - .02), .060, timber(DARK, "x"), .075)
+    beam((xl, yl - .012, z0 + .04), (end, yl - .012, top + .02), .03, timber(DARK, "x"), .22)  # policzek
+    bx(xl, low, 0, xl + .05, yl, .10, side)
+    for i in range(3):
+        bx(xl, low + i * .27, 0, xl + .05, low + (i + 1) * .27, (i + 1) * rise - .045, side)
+    for y in (low - .02, yl):
+        bx(xl - .03, y - .05, 0, xl + .07, y + .05, 2.28, dk); lathe((xl + .02, y, 2.28), [(.06, 0), (.07, .03), (.05, .09), (.01, .13)], dk, 14)
+    ir, brass = metal((0.050, 0.048, 0.046), .62, .4), BRASS()
+    for i in range(9):  # krata: furtka na dole i bok aż do słupka
+        rod((x0 + .06 + i * .108, low - .02, .02), (x0 + .06 + i * .108, low - .02, 2.12), .013, ir, 8)
+        lathe((x0 + .06 + i * .108, low - .02, 2.12), [(.013, 0), (.022, .03), (.0, .10)], ir, 8)
+    for i in range(6):
+        rod((xl + .02, low + .10 + i * .115, .3), (xl + .02, low + .10 + i * .115, 2.12), .013, ir, 8)
+    for z in (.12, 1.05, 2.02):
+        bx(x0, low - .035, z, xl, low - .005, z + .04, ir)
+        if z > 1:
+            bx(xl + .005, low, z, xl + .035, yl, z + .04, ir)
+    box((xl - .16, low - .05, .97), (.16, .06, .22), brass); lathe((xl - .16, low - .085, 1.06), [(.012, 0), (.012, .012)], flat((0.01, 0.01, 0.01)), 10, (0, -1, 0))
+    bx(x0 + .02, y1 - .20, 1.86, x0 + .26, y1, 1.90, timber(OAK, "x")); oil_lamp(x0 + .14, y1 - .11, 1.90, 15)
+
+
 def burmistrz():
-    """Dom burmistrza (9), parter: salon z kominkiem i zegarem szafkowym. Drzwi od wschodu, na schodach krata."""
+    """Dom burmistrza (9), parter: salon z kominkiem i zegarem szafkowym. Drzwi od wschodu, schody za kratą w północno-zachodnim kącie."""
     x0, x1, y0, y1, h = -5.0, 5.0, -3.4, 3.4, 3.1
-    s = Shell(x0, x1, y0, y1, h, wallpaper((0.130, 0.036, 0.031), (0.160, 0.052, 0.041)), planks((0.125, 0.066, 0.034), .16, "y", .4), planks((0.10, 0.052, 0.028), .15, "z", .45), beams=(-3.6, -1.9, -.2, 1.3, 2.8), top=1.05)
+    s = Shell(x0, x1, y0, y1, h, wallpaper((0.130, 0.036, 0.031), (0.160, 0.052, 0.041)), planks((0.125, 0.066, 0.034), .16, "y", .4), planks((0.10, 0.052, 0.028), .15, "z", .45), None, top=1.05)
+    # w suficie jest otwór, którym schody wychodzą na piętro
+    ox, oy = (-3.55, -1.12), 2.38
+    cl, bm = planks((0.10, 0.063, 0.036), .2, "x"), timber((0.095, 0.056, 0.031), "y")
+    bx(x0 - .25, y0 - .25, h, x1 + .25, oy, h + .1, cl); bx(x0 - .25, oy, h, ox[0], y1 + .25, h + .1, cl); bx(ox[1], oy, h, x1 + .25, y1 + .25, h + .1, cl)
+    for x in (-3.68, -1.9, -.2, 1.3, 2.8):
+        bx(x - .08, y0, h - .17, x + .08, oy - .1 if x == -1.9 else y1, h, bm)
+    bx(-3.60, oy - .12, h - .17, -1.02, oy, h + .1, timber((0.095, 0.056, 0.031), "x"))
+    up = planks((0.085, 0.046, 0.026), .15, "z", .5)
+    bx(ox[0], y1, h + .2, ox[1], y1 + .2, 5.2, up); bx(ox[0], oy - .12, h + .1, ox[1], oy, 5.2, up); bx(ox[0] - .1, oy, h + .1, ox[0], y1, 5.2, up); bx(ox[1], oy, 4.6, ox[1] + 1.2, y1, 5.2, up); bx(ox[0], oy, 5.2, ox[1] + 1.2, y1, 5.3, up)
     rooms.door(s.E, .35, 1.05, 2.15)
     rooms.window(s.S, 2.7, 1.1, 1.05, 1.35, (0.055, 0.035, 0.025)); lamp((2.7, y0 + .34, 1.8), COLD, 11, .35)
     rooms.window(s.E, -2.1, 1.1, 1.0, 1.35, (0.055, 0.035, 0.025)); lamp((x1 - .34, -2.1, 1.8), COLD, 9, .35)
@@ -1174,7 +1220,7 @@ def burmistrz():
     placed(.4, 1.08, 0, table_set, .9, .5, .42); block(-.08, .80, .88, 1.36)
     bottle(.22, 1.10, .42, (0.05, 0.022, 0.01), .24); lathe((.55, 1.02, .42), [(.03, 0), (.035, .07), (.032, .07)], kit.glass(), 12)
     # biblioteka na zachodniej ścianie i biurko
-    placed(x0, -.05, 90, lambda: rooms.bookcase(-1.75, 0, 0, 2.5, .34, 21)); placed(x0, -.05, 90, lambda: rooms.bookcase(.0, 1.75, 0, 2.5, .34, 22)); block(x0, -1.9, x0 + .42, 1.75)
+    placed(x0, -.05, 90, lambda: rooms.bookcase(-1.75, 0, 0, 2.5, .34, 21)); placed(x0, -.05, 90, lambda: rooms.bookcase(.0, 1.25, 0, 2.5, .34, 22)); block(x0, -1.9, x0 + .42, 1.24)
     placed(-3.05, -2.35, 180, table_set, 1.7, .80, .78); block(-3.95, -2.80, -2.15, -1.92)
     box((-3.05, -2.30, .78), (.62, .42, .006), flat((0.03, 0.055, 0.035), .8), 0); paper(-3.05, -2.28, .787, 5); paper(-2.86, -2.35, .79, -12); oil_lamp(-3.70, -2.42, .78, 13, 1.1)
     for i in range(4):
@@ -1186,18 +1232,9 @@ def burmistrz():
     frame(s.S, .45, 1.5, .5, .64, flat((0.10, 0.085, 0.06), .6, .4, .9)); frame(s.S, 1.35, 1.6, .36, .46, flat((0.26, 0.21, 0.14), .6, .3, .8))
     placed(1.05, y0, 180, cabinet, 1.3, .90, .46, None, 2); block(.35, y0, 1.76, y0 + .52)
     jar(.65, y0 + .22, .90, .07, .22, salt()); bottle(1.35, y0 + .24, .90); bottle(1.48, y0 + .18, .90, (0.03, 0.018, 0.01))
-    # schody za kratą w północno-zachodnim rogu
-    wd = timber(OAK, "y")
-    for i in range(11):
-        x, z = -3.05 - i * .27, (i + 1) * .21
-        bx(x - .30, 2.30, z - .04, x, y1, z, wd); bx(x - .30, 2.32, max(0, z - .5), x - .27, y1, z - .04, timber(DARK, "y"))
-    mesh([(-5.0, 2.26, 0), (-3.05, 2.26, 0), (-3.05, 2.32, 0), (-5.0, 2.32, 0), (-5.0, 2.26, 1.75), (-3.05, 2.26, .2), (-3.05, 2.32, .2), (-5.0, 2.32, 1.75)], kit.BOX_F, planks((0.10, 0.052, 0.028), .15, "z", .45), "policzek")
-    ir = metal((0.045, 0.043, 0.042), .62, .4)
-    for i in range(9):
-        rod((-2.98, 2.36 + i * .12, 0), (-2.98, 2.36 + i * .12, 2.15), .014, ir)
-    for z in (.12, 1.05, 2.05):
-        bx(-3.0, 2.30, z, -2.96, y1, z + .04, ir)
-    box((-2.93, 2.50, .98), (.06, .16, .20), BRASS()); beam((-2.98, 2.28, 0), (-2.98, 2.28, 2.6), .12, timber(DARK, "z")); block(x0, 2.20, -2.86, y1)
+    # schody za kratą w północno-zachodnim rogu: trzy stopnie na podest w kącie, a potem bieg na wschód, wzdłuż ściany, aż przez sufit
+    mayor_stairs(x0, y1, h + .1)
+    block(x0, 1.56, -3.92, y1); block(-4.0, 2.28, -1.08, y1)
     # palma w donicy, wieszak przy drzwiach
     lathe((x1 - .45, 2.85, 0), [(.16, 0), (.24, .10), (.26, .34), (.23, .36)], flat((0.05, 0.07, 0.10), .3, .2, .5), 18); heap((x1 - .45, 2.85, .32), .2, .06, flat((0.05, 0.035, 0.02)), 2); block(x1 - .8, 2.5, x1, y1)
     rr, lf = random.Random(3), flat((0.055, 0.050, 0.020), .8, .3, .6)
@@ -1214,7 +1251,7 @@ def burmistrz():
         "burm_kominek": cam((3.70, -1.35, 2.75), (-.35, 1.55, .75), 56, (-2.2, -.42, 2.20, y1)),
         "burm_zegar": cam((2.70, .30, 2.65), (-.95, -2.45, .80), 54, (-1.85, y0, 2.20, -.42)),
         "burm_biurko": cam((-.75, 1.55, 2.70), (-3.75, -1.95, .70), 58, (x0, y0, -1.85, -.42)),
-        "burm_schody": cam((-.95, -2.60, 2.70), (-3.75, 1.70, .85), 56, (x0, -.42, -2.2, y1)) | dict(fill=[((-2.75, .75, 2.25), (1.0, .66, .36), 16)]),
+        "burm_schody": cam((-.75, -1.95, 2.55), (-3.35, 2.35, 1.22), 60, (x0, -.42, -2.2, y1)) | dict(fill=[((-2.75, .75, 2.25), (1.0, .66, .36), 16)]),
         "burm_cyferblat": dict(pos=(-.18, -1.75, 1.78), at=(-.62, -3.05, 1.62), fov=44, zone=[], hold=[])})
 
 
@@ -1495,7 +1532,7 @@ def cocoon(x, y, z, L, seed=0):
 def moon_window(f, u, z, w=.8, h=.9, power=16):
     """Małe okno bez firan, przez które wpada księżyc."""
     fr = timber((0.12, 0.085, 0.055), "z")
-    f.box(u - w / 2, u + w / 2, -.02, .008, z, z + h, rooms.night())
+    f.box(u - w / 2, u + w / 2, -.02, .008, z, z + h, rooms.pane(f))
     for a, b, c, d in ((u - w / 2 - .07, u - w / 2, z - .07, z + h + .07), (u + w / 2, u + w / 2 + .07, z - .07, z + h + .07), (u - w / 2, u + w / 2, z - .07, z), (u - w / 2, u + w / 2, z + h, z + h + .07), (u - .02, u + .02, z, z + h), (u - w / 2, u + w / 2, z + h * .5 - .02, z + h * .5 + .02)):
         f.box(a, b, 0, .05, c, d, fr)
     if power:

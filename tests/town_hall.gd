@@ -1,12 +1,12 @@
 extends StageTest
 ## Próba drogi do medalionu z ratusza: klucz z zegara, tablica ze znaczkami, dom sztygara, piece i zegar na wieży.
 ##   godot --headless --path . --fixed-fps 30 res://tests/town_hall.tscn
-##   --only=groby,rura,kasa,zagadki,klucz,tablica,sztygar,piece,mechanizm,kolejnosc i --shots=KATALOG opisuje StageTest
+##   --only=groby,rura,kasa,zagadki,klucz,tablica,sztygar,piece,mechanizm,wylom,pomijanie,kolejnosc i --shots=KATALOG opisuje StageTest
 
 
 func _init() -> void:
 	title = "droga do ratusza"
-	parts = ["groby", "rura", "kasa", "zagadki", "klucz", "tablica", "sztygar", "piece", "mechanizm", "kolejnosc"]
+	parts = ["groby", "rura", "kasa", "zagadki", "klucz", "tablica", "sztygar", "piece", "mechanizm", "wylom", "pomijanie", "kolejnosc"]
 
 
 func spot(id: String) -> Dictionary:
@@ -141,7 +141,7 @@ func _klucz() -> void:
 	check(await until(func() -> bool: return Game.flags.get("town_hall_key", false), 20.0), "w zegarze jest klucz")
 	check(Game.has("town_hall_key") and not Game.has("church_key"), "do ratusza, a nie do kościoła")
 	await finish()
-	check(Story.goal()[1] == 7, "cel: %s" % [Story.goal()])
+	check(not Story.circles().get(9, false), "dom burmistrza nie jest już sprawą otwartą: %s" % [Story.circles()])
 
 
 func _tablica() -> void:
@@ -165,7 +165,7 @@ func _tablica() -> void:
 	await _slide()
 	check(await until(func() -> bool: return Game.flags.get("tag_board", false), 20.0), "pięć właściwych przesuwa")
 	await finish()
-	check(not Game.has("foreman_key") and Story.goal()[1] == 7, "za tablicą nie ma klucza, są schody na wieżę: %s" % [Story.goal()])
+	check(not Game.has("foreman_key"), "za tablicą nie ma klucza, są schody na wieżę")
 	check(main.world.changed.get("rat_sala", "") == "rat_sala_po", "sala wygląda inaczej")
 	await use("tag_board")
 	check(await until(func() -> bool: return World.room_name(main.world.player.position) == "wieza", 15.0), "za tablicą są schody na wieżę")
@@ -188,7 +188,9 @@ func _tablica() -> void:
 	await use("tower_ammo")
 	await finish()
 	check(Game.counts.get("ammo", 0) == had + 6, "a obok sześć naboi do rewolweru, %d" % Game.counts.get("ammo", 0))
-	check(Story.goal()[1] == 16, "cel: %s" % [Story.goal()])
+	await use("wheel_note")
+	await finish()
+	check(Story.circles().get(16, false), "kartka na wieży zakreśla dom za mostkiem: %s" % [Story.circles()])
 	await use("tower_stairs")
 	check(await until(func() -> bool: return World.room_name(main.world.player.position) == "ratusz", 15.0), "i z powrotem na dół")
 	await finish()
@@ -236,10 +238,21 @@ func _frame() -> Vector2:
 
 func _sztygar() -> void:
 	await stage("sztygar")
-	for id: String in ["foreman_diary", "cutters", "axle"]:
+	for id: String in ["cutters", "axle"]:
 		await use(id)
 		check(await until(func() -> bool: return Game.flags.get(id, false), 20.0), "zabrano: " + id)
 		await finish()
+	await use("foreman_stairs")
+	check(await until(func() -> bool: return World.room_name(main.world.player.position) == "sztygar_gora", 15.0), "schody prowadzą na piętro")
+	await finish()
+	for id: String in ["foreman_diary", "foreman_bed", "girl_drawing", "girl_bed"]:
+		await use(id)
+		await wait(0.3)
+		await finish()
+	check(Game.flags.get("foreman_diary", false), "przeczytano zeszyt sztygara")
+	await use("foreman_down")
+	check(await until(func() -> bool: return World.room_name(main.world.player.position) == "sztygar", 15.0), "i z powrotem na dół")
+	await finish()
 	check(main.world.changed.get("szt_warsztat", "") == "szt_warsztat_po", "nożyc nie ma już na ścianie")
 	await use("foreman_door")
 	check(await until(func() -> bool: return World.room_name(main.world.player.position) == "", 15.0), "wyjście na mostek")
@@ -327,7 +340,10 @@ func _mechanizm() -> void:
 	check(not Game.flags.get("medal_ratusz", false) and main.world._props.has("medal_ratusz") and not main.world._props.has("hub_medal"), "medalion leży na podłodze")
 	check(_seen.has("wieza_dzwon") and _seen.has("wieza_medal") and main.world.player.visible, "widać dzwon i spadający medalion")
 	var kinds := func() -> Array: return main.world.enemies.map(func(e: Enemy) -> String: return e.kind)
-	check(kinds.call().count("zombie") == 3, "dzwon ściągnął zombie na plac: %s" % [kinds.call()])
+	check(kinds.call().count("zombie") == 4, "dzwon ściągnął zombie pod ratusz: %s" % [kinds.call()])
+	check(_seen.has("ratusz") and _seen.has("rat_drzwi"), "widać, jak wyłamują drzwi i wchodzą do środka")
+	check(main.world.enemies.filter(func(e: Enemy) -> bool: return World.room_name(e.position) == "ratusz").size() == 2, "dwóch jest w ratuszu")
+	check(not main.world.spots.any(func(s: Dictionary) -> bool: return s["id"] in ["town_hall", "hall_door"]), "drzwi ratusza już nie ma")
 	check(_reachable("wieza", "medal_ratusz"), "medalion z podłogi da się zabrać zewsząd")
 	await use("medal_ratusz")
 	check(await until(func() -> bool: return Game.flags.get("medal_1", false), 20.0), "da się go podnieść")
@@ -335,7 +351,59 @@ func _mechanizm() -> void:
 	check(Game.counts.get("medal", 0) == 1 and Game.flags.get("medal_1", false) and not Game.flags.get("medal_2", false), "to pierwszy medalion")
 	check(main._leave == "", "i gra toczy się dalej")
 	check(kinds.call().count("meat") == Story.LATE["medal_1"].size(), "a do miasta wychodzą ścierwa: %s" % [kinds.call()])
-	check(Story.goal()[1] == 10, "cel: %s" % [Story.goal()])
+
+
+## Idzie w stronę progu, aż znajdzie się po drugiej stronie.
+func _cross(inside: bool) -> void:
+	var p: Player = main.world.player
+	var from := World.room_name(p.position)
+	var end := _t + 8.0
+	while World.room_name(p.position) == from and _t < end:
+		var d := Gateway.sill(inside) - Vector2(p.position.x, p.position.z)
+		var diff := wrapf(atan2(d.x, d.y) - p.yaw, -PI, PI)
+		press("forward", absf(diff) < 0.9)
+		press("left", diff > 0.08)
+		press("right", diff < -0.08)
+		await get_tree().physics_frame
+	release()
+	await get_tree().physics_frame
+
+
+## Po wyłamaniu drzwi przez próg po prostu się przechodzi, a goniący idą za graczem.
+func _wylom() -> void:
+	await stage("wylom")
+	main.world.clear_enemies()
+	await finish()
+	await wait(0.5)
+	var where := func() -> String: return World.room_name(main.world.player.position)
+	await _cross(true)
+	check(where.call() == "" and main._fade > 0.99 and in_hand(), "z ratusza wychodzi się prosto na plac, bez ekranu ładowania: %s, %s, %s" % [main.world.player.position - Vector3(Gateway.sill(true).x, 0, Gateway.sill(true).y), main._busy, main._fade])
+	check(World.map_px(main.world.player.position).distance_to(Vector2(718, 643)) < 14.0 and main.world.fits(main.world.player.position), "i staje tuż przed drzwiami")
+	await wait(0.6)
+	await run_to(World.px(Vector2(700, 643)), 6.0)
+	check(where.call() == "", "gracz odchodzi od ratusza i nic go nie cofa")
+	var z: Enemy = main._add_enemy("zombie", "proba", World.px(Vector2(676, 640)), 90.0, "still", 1)
+	z.provoke()
+	await _cross(false)
+	check(where.call() == "ratusz", "i tak samo się wchodzi: %s" % World.map_px(main.world.player.position))
+	await run_to(World.in_room("ratusz", Vector2(-2.6, 0.4)), 6.0)
+	check(await until(func() -> bool: return World.room_name(z.position) == "ratusz", 9.0), "kto gonił, wchodzi zaraz po nim")
+	main.world.clear_enemies()
+
+
+## Esc przewija scenkę za czarną zasłoną, ale wszystko, co miało się w niej wydarzyć, się wydarza.
+func _pomijanie() -> void:
+	await stage("mechanizm")
+	await finish()
+	await use("mechanism")
+	check(await until(func() -> bool: return main.world.camera_name == "wieza_mechanizm" and main.world.player.state == Player.State.SCRIPTED, 12.0), "zaczyna się scenka z zegarem")
+	var before := Time.get_ticks_msec()
+	await tap("pause")
+	check(main.ui.skipping() and Engine.time_scale > 1.0, "Esc ją przewija")
+	check(await finish(200.0), "i gracz znów steruje")
+	print("scenka przewinięta w %d ms" % (Time.get_ticks_msec() - before))
+	check(not main.ui.skipping() and is_equal_approx(Engine.time_scale, 1.0), "a czas płynie jak zwykle")
+	check(Gateway.open() and main.world._props.has("medal_ratusz") and main.world.enemies.filter(func(e: Enemy) -> bool: return World.room_name(e.position) == "ratusz").size() == 2, "drzwi są wyłamane, medalion leży, a dwa zombie są na dole")
 
 
 ## Kościół można załatwić wcześniej. Demo kończy się przy drugim medalionie, wszystko jedno którym.

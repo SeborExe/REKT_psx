@@ -424,7 +424,14 @@ def pod_wieza():
     # śmieci: skrzynie, sieć, szmaty, kości, woda pod ścianą
     kit.crate(2.15, -1.62, 0, .62, 12); kit.crate(1.42, -1.72, 0, .52, -8); kit.crate(2.10, -1.66, .62, .44, 28); block(1.12, y0, x1, -1.25)
     houses.net(.35, -1.62, .46, 4); block(-.05, y0, .78, -1.28)
-    for i, (x, y, r_) in enumerate(((-.35, -.15, 20), (.95, .85, 75), (-1.35, -1.55, 130))):
+    # skrzynka przy drabinie, a na niej otwarty notatnik brata i ogarek
+    kit.crate(-.56, -1.74, 0, .54, 4); block(-.86, y0, -.26, -1.44)
+    cover, page = flat((0.075, 0.022, 0.014), .6), flat((0.52, 0.47, 0.35), .9, .1, .25)
+    c_, s_ = math.cos(math.radians(168)), math.sin(math.radians(168))
+    for u, dz, sz, m in ((0, 0, (.34, .23, .012), cover), (-.080, .012, (.155, .21, .012), page), (.080, .012, (.155, .21, .012), page)):
+        box((-.52 + u * c_, -1.68 + u * s_, .54 + dz), sz, m, 168)
+    candles([(-.74, -1.86, .54)], 0, 3); lamp((-.70, -1.76, .84), LAMP, 9, .04)
+    for i, (x, y, r_) in enumerate(((-.35, -.15, 20), (.95, .85, 75), (-1.25, .15, 130))):
         sheet(x - .28, y - .20, x + .28, y + .20, lambda px, py: .035, cloth(((0.11, 0.085, 0.06), (0.10, 0.03, 0.025), (0.07, 0.07, 0.075))[i]), 20 + i, .075, 18)
     bone = flat((0.42, 0.37, 0.27), .6, .3, .4)
     for x, y, a, L in ((1.35, .05, 25, .22), (1.52, .22, 100, .16), (1.15, -.35, 160, .19), (1.75, -.55, 60, .14)):

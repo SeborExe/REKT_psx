@@ -96,6 +96,12 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
+const FORWARD := 16.0  # tyle razy szybciej mija pomijana scenka
+var _curtain: ColorRect
+var _pace := [1.0, 8]
+var _remind := 0.0
+
+
 func pressed(action: String) -> bool:
 	return (Input.is_action_just_pressed(action) or action == "cancel" and Input.is_action_just_pressed("pause")) and not (console and console.is_open)
 
@@ -270,6 +276,8 @@ func _type(l: Label) -> void:
 
 ## Okno tekstu na dole ekranu, strona po stronie.
 func say(pages: Array) -> void:
+	if skipping():
+		return
 	modal = true
 	await frame()
 	var p := panel(Rect2(10, 178, 300, 56))
@@ -549,13 +557,6 @@ func town_map(player_at: Vector2, player_yaw: float) -> void:
 	var sheet := picture(self, "res://assets/ui/mapa.png", Vector2.ZERO)
 	var k := SIZE.x / MAP_VIEW.size.x
 	var known: Array = Story.PLACES.keys().filter(func(n: int) -> bool: return Game.flags.get("place_%d" % n, false))
-	var ink := Color(0.16, 0.09, 0.05)
-	var tags := {}
-	for n: int in Story.PLACES:
-		var at: Vector2 = (Story.PLACES[n]["map"] - MAP_VIEW.position) * k
-		var l := title(sheet, str(n) if n in known else "?", Rect2(at.x - 12, at.y - 10, 24, 18), 13, Color(0.55, 0.05, 0.03) if n in known else Color(ink, 0.55), HORIZONTAL_ALIGNMENT_CENTER)
-		l.add_theme_color_override("font_shadow_color", Color(0.86, 0.78, 0.60, 0.9))
-		tags[n] = l
 	_draw_marks(sheet, k)
 	var me := Control.new()
 	me.position = (player_at - MAP_VIEW.position) * k
@@ -565,13 +566,13 @@ func town_map(player_at: Vector2, player_yaw: float) -> void:
 		me.draw_colored_polygon(PackedVector2Array([f * 6.0, -f * 4.0 + side * 4.0, -f * 4.0 - side * 4.0]), Color(0.08, 0.05, 0.03))
 		me.draw_colored_polygon(PackedVector2Array([f * 4.0, -f * 2.8 + side * 2.6, -f * 2.8 - side * 2.6]), Color(0.95, 0.75, 0.2)))
 	sheet.add_child(me)
-	var goal := Story.goal()
-	if not goal.is_empty():
-		var top := strip(Rect2(0, 0, 320, 18))
-		label(top, goal[2], Rect2(6, 0, 308, 16), CREAM, HORIZONTAL_ALIGNMENT_CENTER)
-		tags[goal[1]].text = str(goal[1])
-		tags[goal[1]].add_theme_color_override("font_color", Color(0.75, 0.02, 0.01))
-		top.reparent(sheet)
+	var pin := Control.new()  # ołówkowy krzyżyk przy miejscu, którego nazwę gracz właśnie czyta na dole
+	pin.draw.connect(func() -> void:
+		for c: Color in [Color(0.92, 0.84, 0.66, 0.6), Color(0.10, 0.12, 0.30)]:
+			for d: Vector2 in [Vector2(4, 4), Vector2(4, -4)]:
+				pin.draw_line(-d, d, c, 3.4 if c.a < 1.0 else 1.6))
+	pin.visible = false
+	sheet.add_child(pin)
 	var bar := strip(Rect2(0, 220, 320, 20))
 	var text := label(bar, "", Rect2(6, 1, 230, 16))
 	label(bar, "%d/%d" % [known.size(), Story.PLACES.size()], Rect2(240, 1, 74, 16), DIM, HORIZONTAL_ALIGNMENT_RIGHT)
@@ -583,13 +584,13 @@ func town_map(player_at: Vector2, player_yaw: float) -> void:
 		if step != 0 and not known.is_empty():
 			at = posmod(at + step, known.size()) if at >= 0 else (0 if step > 0 else known.size() - 1)
 			Sfx.play("ui_move")
-		text.text = "SALT TOWN" if at < 0 else "%d. %s: %s" % [known[at], Story.PLACES[known[at]]["name"], Story.place_state(known[at])]
+		text.text = "SALT TOWN" if at < 0 else "%s: %s" % [Story.PLACES[known[at]]["name"], Story.place_state(known[at])]
 		text.size.x = 250
 		t += get_process_delta_time()
 		me.visible = fmod(t, 0.8) < 0.55
-		for n: int in tags:
-			var blinks: bool = known[at] == n if at >= 0 else (not goal.is_empty() and goal[1] == n)
-			tags[n].visible = not blinks or fmod(t, 0.4 if at >= 0 else 0.9) < (0.25 if at >= 0 else 0.6)
+		pin.visible = at >= 0 and fmod(t, 0.5) < 0.36
+		if at >= 0:
+			pin.position = (Story.PLACES[known[at]]["map"] - MAP_VIEW.position) * k
 		await frame()
 	Sfx.play("ui_back")
 	sheet.queue_free()
@@ -604,6 +605,14 @@ func _draw_marks(sheet: Control, k: float) -> void:
 	sheet.add_child(page)
 	var strokes: Array = []  # [punkty, kolor, kiedy zacząć rysować]
 	var clock := 0.35
+	var circles := Story.circles()
+	for n: int in circles:  # czerwona kredka: miejsca, o których Marek gdzieś przeczytał
+		var fresh: bool = not Game.flags.get("circled_%d" % n, false)
+		Game.flags["circled_%d" % n] = true
+		if fresh:
+			get_tree().create_timer(clock).timeout.connect(func() -> void: Sfx.play("pencil", -4.0, 0.85))
+		strokes.append([_circle((Story.PLACES[n]["map"] - MAP_VIEW.position) * k, n), Color(0.80, 0.04, 0.02, 0.95 if circles[n] else 0.32), clock if fresh else -9.0, 0.7, 2.2])
+		clock += 0.75 if fresh else 0.0
 	for id: String in Story.marks:
 		var sign: String = Game.flags.get("mark_" + id, "")
 		if sign == "":
@@ -635,18 +644,32 @@ func _draw_marks(sheet: Control, k: float) -> void:
 			var pen := func() -> void: Sfx.play("pencil", -5.0, randf_range(0.95, 1.1))
 			get_tree().create_timer(clock).timeout.connect(pen)
 		for line: Array in lines:
-			strokes.append([PackedVector2Array(line), ink, clock if fresh else -9.0])
+			strokes.append([PackedVector2Array(line), ink, clock if fresh else -9.0, 0.16, 1.4])
 			clock += 0.16 if fresh else 0.0
 	var born := Time.get_ticks_msec()
 	page.draw.connect(func() -> void:
 		var now := (Time.get_ticks_msec() - born) / 1000.0
 		for s: Array in strokes:
-			var part := clampf((now - s[2]) / 0.16, 0.0, 1.0)
+			var part := clampf((now - s[2]) / s[3], 0.0, 1.0)
 			var line: PackedVector2Array = _part_of(s[0], part)
 			if line.size() > 1:
-				page.draw_polyline(line, Color(0.92, 0.84, 0.66, 0.55), 3.0)
-				page.draw_polyline(line, s[1], 1.4))
+				page.draw_polyline(line, Color(0.92, 0.84, 0.66, 0.55 * s[1].a), s[4] + 1.6)
+				page.draw_polyline(line, s[1], s[4]))
 	get_tree().process_frame.connect(page.queue_redraw)
+
+
+## Kółko od ręki: trochę więcej niż jeden obrót, a koniec mija początek.
+func _circle(at: Vector2, seed_: int) -> PackedVector2Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_ * 7919
+	var size := Vector2(rng.randf_range(17.0, 19.0), rng.randf_range(14.5, 16.5))
+	var from := rng.randf_range(-2.4, -1.6)
+	var out := PackedVector2Array()
+	for i in 41:
+		var part := i / 40.0
+		var a := from + part * TAU * 1.12
+		out.append(at + Vector2(cos(a), sin(a)) * size * (0.94 + 0.13 * part) + Vector2.from_angle(a * 2.0 + seed_) * 0.8)
+	return out
 
 
 ## Początek łamanej, tak długi jak podana część całości.
@@ -1396,17 +1419,76 @@ func _hand(on: Control, from: Vector2, angle: float, length: float, width: float
 
 # ----------------------------------------------------------------- scenki ---
 ## Czarne pasy u góry i u dołu na czas scenki.
-func bars() -> Control:
+## Dopóki istnieją, trwa scenka i można ją pominąć. open: scenka bez pasów, bo jest krótka i dzieje się w środku gry.
+func bars(open := false) -> Control:
 	var box := Control.new()
+	box.add_to_group("scenka")
+	box.tree_exiting.connect(func() -> void:
+		if _scene_left().is_empty():
+			_stop_skipping())
 	add_child(box)
-	for y: float in [-26.0, 240.0]:
+	for y: float in [] if open else [-26.0, 240.0]:
 		var r := ColorRect.new()
 		r.color = Color.BLACK
 		r.size = Vector2(320, 26 if y < 0.0 else 34)
 		r.position.y = y
 		box.add_child(r)
 		r.create_tween().tween_property(r, "position:y", 0.0 if y < 0.0 else 206.0, 0.35)
+	var hint := label(box, "{skip}: pomiń", Rect2(200, 5, 110, 14), DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
+	hint.add_to_group("scenka_podpis")
+	_remind = 2.6
 	return box
+
+
+func _scene_left() -> Array:
+	return get_tree().get_nodes_in_group("scenka").filter(func(n: Node) -> bool: return not n.is_queued_for_deletion()) if is_inside_tree() else []
+
+
+## Czy gracz właśnie pomija scenkę.
+func skipping() -> bool:
+	if _curtain and _scene_left().is_empty():
+		_stop_skipping()
+	return _curtain != null
+
+
+## Scenka przewija się za czarną zasłoną, więc wszystko, co w niej się dzieje, i tak się wydarzy.
+func _start_skipping() -> void:
+	_curtain = black()
+	_curtain.z_index = 100
+	_pace = [Engine.time_scale, Engine.max_physics_steps_per_frame]
+	Engine.time_scale = FORWARD
+	Engine.max_physics_steps_per_frame = int(FORWARD) * 3
+	Sfx.hush(true)
+
+
+func _stop_skipping() -> void:
+	if _curtain == null:
+		return
+	var c := _curtain
+	_curtain = null
+	Engine.time_scale = _pace[0]
+	Engine.max_physics_steps_per_frame = _pace[1]
+	Sfx.hush(false)
+	if is_instance_valid(c) and c.is_inside_tree():
+		var t := c.create_tween()
+		t.tween_interval(0.1)
+		t.tween_property(c, "color:a", 0.0, 0.35)
+		t.tween_callback(c.queue_free)
+
+
+func _process(delta: float) -> void:
+	if _scene_left().is_empty():
+		return
+	if modal and _curtain:  # pytanie do gracza: na nie musi odpowiedzieć sam
+		_stop_skipping()
+	elif not modal and not _curtain:
+		if pressed("cancel"):
+			_start_skipping()
+		elif pressed("action") or pressed("inventory") or pressed("map"):
+			_remind = 2.6
+	_remind -= delta
+	for l: Node in get_tree().get_nodes_in_group("scenka_podpis"):
+		(l as Label).modulate.a = clampf(_remind, 0.0, 1.0)
 
 
 ## Podpis w scenkach. Znika sam albo po wciśnięciu akcji. Zwraca true, gdy gracz przerwał całą scenkę.
@@ -1418,7 +1500,7 @@ func caption(text: String, seconds: float) -> bool:
 	await frame()
 	while t < seconds:
 		t += get_process_delta_time()
-		if pressed("cancel"):
+		if pressed("cancel") or skipping():
 			skipped = true
 			break
 		if pressed("action") and t > 0.3:

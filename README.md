@@ -4,6 +4,8 @@ Survival horror w stylu Resident Evil 2 (1998) i Silent Hill (1999). Gracz przyp
 
 Gra obejmuje całe Salt Town z zewnątrz, odtworzone z mapy oryginalnego REKT z Minecrafta: 17 lokacji, plac z fontanną, park, altanka, pola, mostek i wyspa, na którą pływa się łódką. Do kilku budynków można wejść, reszta otworzy się w następnych etapach.
 
+Wersja 3.4.3 zbiera trzecią turę uwag. List brata zdradza tylko walizkę i wieżę rybacką, a o medalionach i wskazówce zegara mówią dopiero papiery burmistrza. Mapa nie ma numerów i nie podpowiada, dokąd iść: Marek zakreśla na niej na czerwono miejsca, o których się dowiedział. W oknach widać to, co naprawdę jest za nimi. Dom sztygara ma parter i piętro, a piętro burmistrza i schody na nie zbudowano od nowa. Po scenie z dzwonem zombie wyłamują drzwi ratusza i od tej chwili przechodzi się przez próg bez ładowania, a goniący idą za graczem. Każdą scenkę pomija Esc.
+
 Wersja 3.4.2 zbiera drugą turę uwag. Mechanizm zegara na wieży zbudowano od nowa: koła mają zęby, zazębiają się i po naprawie naprawdę się obracają. Medalion burmistrza od początku widać na piaście największego koła, a po naprawie zegar bije, zombie na placu ruszają w stronę wieży i medalion spada na podłogę, skąd gracz podnosi go sam. Klucz do domu numer 16 leży na biurku pod tarczą, razem z sześcioma nabojami. W kopalni kamera pokazuje najpierw, co czeka z przodu, a odnoga z podpowiedzią ma światło i szyld. Krata przy szybie podnosi się na oczach gracza, a gdy zabierze on koło, łańcuch pęka i winda spada. Ogień w piecach się rusza, przecięte łańcuchy leżą obok drzwi, a groby z komory 307 to świeże kopce ze zniczami.
 
 Wersja 3.4.1 zbiera uwagi z pierwszych testów drogi do ratusza. Żywopłot nie zasłania już drzwi ratusza. Metalowa rura stoi pod zadaszeniem, w którym Marek spotyka pierwszego zombie, a przy sklepie znów ktoś chodzi. Wieprz i rzeźnik bici rurą, siekierą albo nożem wstają wolniej, ale nie da się ich już przytrzymać na ziemi: z powrotem kładzie ich dopiero kula. Po ustawieniu godziny drzwiczki zegara się otwierają i wysuwa się szufladka z kluczem. Ramka na tablicy znaczków i na piecach idzie za strzałkami. Zasada, że znaczki zmarłych się zdejmuje, jest w księdze zjazdów, a nie na tablicy. Groby przy kościele da się przeczytać, a trzy krzyże podpowiadają nazwiska z komory 307.
@@ -82,7 +84,7 @@ Wersja 0.4 poprawiła wygląd i walkę: nowe drzewa i altanka, chód i bieg z na
 
 ### Najprościej: gotowy plik, bez Godota
 
-1. Weź plik `REKT-etap-4-v3.4.2-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`. Obok leży `CZYTAJ.txt` dla testerów: sterowanie i pytania o wrażenia.
+1. Weź plik `REKT-etap-4-v3.4.3-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`. Obok leży `CZYTAJ.txt` dla testerów: sterowanie i pytania o wrażenia.
 2. Windows może pokazać niebieskie okno „System Windows ochronił ten komputer”, bo plik nie jest podpisany cyfrowo. Kliknij **Więcej informacji**, a potem **Uruchom mimo to**.
 
 ### Z kodu źródłowego, w Godocie

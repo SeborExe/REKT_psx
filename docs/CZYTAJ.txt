@@ -1,4 +1,4 @@
-﻿REKT, etap 4: droga do pierwszego medalionu, wieża ratusza (wersja 3.4.2)
+﻿REKT, etap 4: droga do pierwszego medalionu, wieża ratusza (wersja 3.4.3)
 =======================================================================
 
 URUCHOMIENIE
@@ -19,22 +19,27 @@ Ctrl / R2                celowanie (przytrzymaj)
 R / R1                   przeładowanie
 F / L1                   następna broń
 T / R3                   latarka
-M / trójkąt              mapa, a na niej podpowiedź, co dalej
+M / trójkąt              mapa z czerwonymi zakreśleniami Marka
 Tab / Options            ekwipunek i papiery
-Esc / Create             pauza
-Esc / kółko              pomija plansze i film na początku
+Esc / Create             pauza (w trakcie scenki ją pomija)
+Esc / kółko              pomija plansze, film na początku i każdą scenkę w grze
 
 W Opcjach można włączyć sterowanie nowoczesne, wyłączyć filtr CRT i zmienić ostrość postaci.
 Grę zapisuje się piórem w zeszycie, w pokoju na piętrze domu przy zboczu (numer 14). Otwarty jest dopiero w nocy,
 więc wstęp najlepiej przejść za jednym razem.
 
 NOWE W TEJ WERSJI
+Mapa nie mówi już, dokąd iść. Marek zakreśla na niej na czerwono miejsca, o których się dowie z papierów. Notatnik
+brata leży pod wieżą rybacką, a reszty trzeba szukać u burmistrza. Dom 16 ma parter i piętro, a piętro burmistrza
+jest zbudowane od nowa. Gdy na wieży zabije dzwon, zombie wyłamują drzwi ratusza i odtąd wchodzi się tam bez ładowania.
+
+Z wersji 3.4:
 Po wstępie zaczyna się szukanie medalionów. Pierwszy jest w zegarze na wieży ratusza. Nowe miejsca: ratusz i jego
 wieża, dom sztygara za mostkiem (16), kopalnia pod domem przy zboczu (14) i piętro domu burmistrza (9).
 Demo kończy się przy drugim medalionie, pod kościołem. Zapisy ze starszych wersji nie działają.
 
 Żeby zacząć od razu od nowej części, wciśnij F1 i wpisz: etap burmistrz
-Dalsze miejsca: etap ratusz, etap sztygar, etap kopalnia, etap piece, etap mechanizm
+Dalsze miejsca: etap ratusz, etap sztygar, etap kopalnia, etap piece, etap mechanizm, etap wylom
 
 CO NAS CIEKAWI
 1. Czy zawsze było wiadomo, dokąd iść dalej? Jeśli nie, to w którym miejscu?

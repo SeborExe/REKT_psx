@@ -187,6 +187,17 @@ def terrace(k, h, mat, rail=True):
     return q
 
 
+class Raised(Face):
+    """Ściana, której piętro liczy się od podanej wysokości."""
+
+    def __init__(self, side, at, z):
+        super().__init__(side, at)
+        self.z = z
+
+    def p(self, u, d, z):
+        return super().p(u, d, z + self.z)
+
+
 def railing(a, b, h=.95):
     a, b, up = Vector(a), Vector(b), Vector((0, 0, 1))
     wd = planks((0.12, 0.08, 0.05), .2, "z")
@@ -730,7 +741,7 @@ def houses():
     q, s, n, w, e = cottage("7", 9.0, stone((0.30, 0.285, 0.26), 1.2), SLATE("y"), "y", 3.0, False)
     tr = stone((0.36, 0.34, 0.31), 1.0, False)
     c = (q[1] + q[3]) / 2
-    w.cornice(q[1], q[3], 4.6, .22, tr); w.cornice(q[1], q[3], 8.8, .4, tr); w.door(c, 1.8, 2.8, DOOR((0.08, 0.05, 0.03)))
+    w.cornice(q[1], q[3], 4.6, .22, tr); w.cornice(q[1], q[3], 8.8, .4, tr); town_hall_door(w, c)
     for u in (c - 3.4, c + 3.4):
         w.window(u, 1.2, 1.1, 1.9); w.window(u, 5.4, 1.1, 1.9, lit=u > c)
     lathe(w.p(c, 0, 6.6), [(1.15, 0), (1.15, .08)], tr, 24, (-1, 0, 0)); lathe(w.p(c, .08, 6.6), [(1.0, 0), (1.0, .02)], glow((0.85, 0.8, 0.55), .5), 24, (-1, 0, 0))
@@ -778,7 +789,16 @@ def houses():
         y = Y(474) + i * .30
         bx(t[2], y, 0, t[2] + 1.3, y + .31, 3.0 * (i + 1) / n_, stp)
     cr(t[2], Y(474) + .5, t[2] + 1.35, Y(436)); cr(t[2], Y(474), t[2] + 1.35, Y(436)); bx(t[2], Y(474) + n_ * .30, 0, t[2] + 1.3, q[1], 3.0, stp)
-    s14 = Face("S", q[1]); s14.window(X(784), 4.0, .9, 1.1, lit=(1.0, .62, .28)); s14.lantern(X(776), 5.1, True, WARM, 150)
+    # wejście na górze schodów: podest, drzwi pod daszkiem, a obok nich latarnia i okno pokoju
+    s14 = Raised("S", q[1], 3.0); ux, oak = t[2] + .65, planks((0.15, 0.10, 0.06), .2, "z")
+    s14.door(ux, 1.0, 2.05, DOOR(BROWN)); s14.box(ux - .34, ux + .34, .30, .78, .012, .03, flat((0.10, 0.045, 0.03), .9))
+    for a in (-.74, .74):
+        beam(s14.p(ux + a, .04, 1.95), s14.p(ux + a, .82, 2.36), .09, oak); beam(s14.p(ux + a, .06, 2.38), s14.p(ux + a, .98, 2.34), .09, oak)
+    v = [s14.p(ux + a, d, z) for d, z in ((0, 2.82), (1.15, 2.36)) for a in (-.95, .95)] + [s14.p(ux + a, d, z) for d, z in ((0, 2.74), (1.15, 2.28)) for a in (-.95, .95)]
+    mesh(v, [(0, 1, 3, 2), (4, 6, 7, 5), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)], SLATE("x"), "daszek")
+    s14.window(X(788.5), 1.0, .9, 1.1, lit=(1.0, .62, .28)); s14.lantern(ux + 1.12, 1.75, True, WARM, 170)
+    top = Y(474) + n_ * .30
+    railing((t[2] + 1.24, top, 3.0), (t[2] + 1.24, q[1] - .06, 3.0)); railing((t[2] + 1.24, Y(474) + .16, .22), (t[2] + 1.24, top, 3.0))
     BLOCK.append((t[0], t[1], t[2], t[3]))
     # 15: dom księdza
     q, s, n, w, e = cottage("15", 6.2, pl(.46, .44, .40), SLATE("y"), "y", 4.2)
@@ -793,6 +813,31 @@ def houses():
     q, s, n, w, e = cottage("16", 6.4, planks((0.17, 0.12, 0.075), .26, "x"), WOODROOF("y"), "y", 5.0); cottage("16w", 4.4, planks((0.17, 0.12, 0.075), .26, "x"), WOODROOF("y"), "y", 1.6, False)
     s.door(X(740), 1.3, 2.4, DOOR(OXBLOOD)); dress(s, q[0], q[2], 2, (X(740),), 2.6, (4, 8), (1,), DOOR(OXBLOOD)); limb(s, q[0], q[2], 2.95, 6.4); s.lantern(X(752), 2.6, True, WARM, 230)
     villa()
+
+
+def town_hall_door(f, u, w=1.8, h=2.8):
+    """Drzwi ratusza. Po scence z dzwonem (render.py --wylom) zostaje po nich dziura, przez którą widać środek (obraz z views.py), i deski."""
+    before = set(bpy.data.objects)
+    f.door(u, w, h, DOOR((0.08, 0.05, 0.03)))
+    for o in set(bpy.data.objects) - before:
+        o["ratusz"] = "cale"
+    before = set(bpy.data.objects)
+    import rooms  # dopiero tutaj, bo rooms.py sam potrzebuje tego pliku
+    path = os.path.join(rooms.VIEWS, "ratusz_wnetrze_E.png")
+    fr = stone((0.24, 0.23, 0.21), salted=False)
+    f.box(u - w / 2, u + w / 2, -.05, .02, 0, h, rooms.night(path, "E") if os.path.exists(path) else flat((0.004, 0.003, 0.002), .95))
+    for s in (-1, 1):
+        f.box(u + s * w / 2, u + s * (w / 2 + .16), 0, .12, 0, h + .16, fr)
+    f.box(u - w / 2 - .2, u + w / 2 + .2, 0, .17, h, h + .2, fr); f.box(u - w / 2 - .12, u + w / 2 + .12, 0, .32, 0, .12, fr)
+    rr, wd = random.Random(23), DOOR((0.10, 0.063, 0.038))
+    for s, top in ((-1, 2.3), (1, 1.15)):  # po obu stronach zostało po poszarpanej desce
+        a, b = u + s * w / 2, u + s * (w / 2 - .24)
+        mesh([f.p(x, o, z) for o in (.02, .07) for x, z in ((a, .12), (b, .12), (b - s * .05, top * .55), (b + s * .06, top * .62), (b + s * .02, top * .9), (a - s * .10, top), (a, top * .93))], [tuple(range(7)), tuple(range(13, 6, -1))] + [(i, i + 7, (i + 1) % 7 + 7, (i + 1) % 7) for i in range(7)], wd, "deska")
+    for i in range(6):  # kilka spadło na zewnątrz
+        box(f.p(u + rr.uniform(-1.5, 1.5), rr.uniform(.5, 1.5), .03 + .03 * (i % 2)), (rr.uniform(.6, 1.5), rr.uniform(.13, .19), .035), DOOR((0.10, 0.063, 0.038)), rr.uniform(0, 180))
+    kit.lamp(f.p(u, .75, 1.5), WARM, 26, .3, export=False)
+    for o in set(bpy.data.objects) - before:
+        o["ratusz"], o.hide_render = "wylamane", True
 
 
 def chains(f, u):
@@ -1399,7 +1444,7 @@ SHOTS = {
     "park_1": ((606, 394, 4.6), (640, 430, .8), 52), "park_2": ((700, 490, 4.8), (668, 455, .8), 52), "kapliczka": ((627, 491, 3.0), (645, 450, 1.5), 54), "studnia": ((676, 428, 3.2), (650, 402, 1.0), 54),
     "osemka_1": ((584, 512, 4.4), (628, 497, 1.0), 50), "osemka_2": ((706, 512, 4.4), (660, 498, 1.0), 50), "altanka": ((778, 584, 3.5), (753, 533, 1.0), 54), "altanka_wejscie": ((728, 500, 2.6), (755, 535, 1.0), 56),
     "kosciol": ((768, 575, 3.2), (808, 522, 2.8), 60), "kosciol_droga": ((784, 606, 4.6), (794, 550, .9), 52), "cmentarz_1": ((800, 592, 4.2), (845, 630, .7), 52), "cmentarz_2": ((888, 668, 4.6), (850, 630, 1.2), 54), "cmentarz_3": ((836, 596, 4.4), (802, 620, .6), 54),
-    "schody": ((778, 522, 4.8), (790, 460, 1.4), 55), "droga_1": ((816, 462, 4.0), (860, 444, .9), 50), "droga_2": ((950, 460, 4.4), (905, 443, .9), 50), "droga_3": ((946, 432, 4.2), (1000, 446, .9), 50), "droga_4": ((1130, 464, 4.6), (1084, 442, .9), 54),
+    "schody": ((778, 522, 4.8), (790, 460, 1.75), 55), "droga_1": ((816, 462, 4.0), (860, 444, .9), 50), "droga_2": ((950, 460, 4.4), (905, 443, .9), 50), "droga_3": ((946, 432, 4.2), (1000, 446, .9), 50), "droga_4": ((1130, 464, 4.6), (1084, 442, .9), 54),
     "willa_brama": ((1107, 432, 4.4), (1107, 352, 3.2), 58), "willa": ((1118, 389, 2.7), (1099, 354, 2.2), 60), "willa_podjazd": ((1166, 382, 4.4), (1120, 364, 1.0), 52),
     "wyspa_brzeg": ((404, 772, 3.0), (376, 745, 1.2), 54), "wyspa_krzyz": ((372, 800, 2.4), (326, 745, 4.0), 60), "wyspa_grob": ((358, 712, 4.2), (344, 752, .6), 54), "wyspa_polnoc": ((300, 688, 4.4), (328, 730, .8), 54), "wyspa_poludnie": ((304, 806, 4.4), (336, 775, .8), 54),
     "aleja_wschod": ((775, 480, 4.2), (738, 500, .8), 54),
