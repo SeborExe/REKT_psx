@@ -56,7 +56,6 @@ const CIRCLES := [
 	[16, "wheel_note", "axle"],
 	[14, "foreman_diary", "gear"],
 	[15, "mark_church", "casket"],
-	[13, "priest_notes", "rope"], [11, "priest_notes", "hay_hook"],
 ]
 ## Miejsca, których Marek nie jest pewien: obok kółka stoi znak zapytania, aż do tej flagi.
 const UNSURE := {5: "notes", 8: "notes"}
@@ -66,7 +65,7 @@ const CIRCLE_AT := {3: Vector3(556, 747, 0.72)}
 ## Te budynki widać z całego miasteczka, więc są podpisane od początku.
 const LANDMARKS := [7, 10]
 ## Tych Marek nie zakreśli, dopóki nie wie, gdzie stoją, czyli dopóki ich nie podpisał. Kółko dochodzi razem z podpisem.
-const UNKNOWN := [6, 11, 13, 15]
+const UNKNOWN := [6, 15]
 
 ## Co Marek dopisuje na mapie, gdy podejdzie do budynku. Drugi podpis zastępuje pierwszy po fladze, bo wtedy już wie, czyj to dom.
 const SIGNS := {
@@ -194,7 +193,6 @@ const DOCS := {
 	"priest_notes": {"title": "ZAPISKI KSIĘDZA", "pages": [
 		"11 października\n\nTych trzech pochowałem sam, nocą. Każdemu dałem znak zamiast słów, bo słów mi już brakło.\n\nLeżą przy ścieżce, naprzeciwko krzyży z desek.",
 		"17 października\n\nPokłóciłem się w nocy z burmistrzem. Nie oddam mu tego, co leży pod kościołem.\n\nZaryglowałem drzwi na schody, od środka. Klucz do kościoła mam w sypialni, w kasetce. Dopóki wrota są zamknięte, oni modlą się tam, a nie tutaj.",
-		"Kościelny, wieczny mu odpoczynek, wchodził do mnie przez balkon, gdy rygiel się zaciął. Zarzucał linę z hakiem na poręcz i był na górze, zanim się ubrałem.\n\nLina wisi w większej stodole, nad polanami. Kłódkę założył sklepikarz i klucz trzyma u siebie. Hak został w małej stodole, w sianie.\n\nTeraz i tak nikt do mnie nie przyjdzie.",
 		"18 października\n\nCoś chodzi nad moim łóżkiem.\n\nNie po strychu. Po suficie.",
 	]},
 	"prayer": {"title": "KSIĘGA PARAFIALNA", "pages": [
@@ -670,10 +668,10 @@ const LINES := {
 	"no_pen": ["Nie mam czym pisać. Kałamarz jest pełny, ale potrzebuję pióra."],
 	"bell": ["Dzwon w kościele. A przecież wrota są zamknięte."],
 	"unlocked": ["Klucz pasuje. Zamek puścił.", "Już mi się nie przyda, więc zostawiam go w drzwiach."],
-	"balcony_blind": ["Słupy są śliskie od soli, więc się nie wespnę. Przydałaby się lina i coś, czym zaczepić ją o poręcz."],
-	"balcony_half": ["Sama lina zsunie się z poręczy. Muszę ją czymś zaczepić."],
-	"balcony_hook": ["Hak zaczepi się o poręcz. Brakuje mi liny."],
-	"balcony_parts": ["Mam linę i hak. Najpierw muszę je połączyć. W ekwipunku: „Połącz”."],
+	"balcony_blind": ["Słupy są śliskie od soli, więc się nie wespnę. Muszę dostać się tam inaczej."],
+	"balcony_half": ["Sama lina zsuwa się z poręczy."],
+	"balcony_hook": ["Hak trzymałby się poręczy. Tylko że sam tam nie dosięgnę."],
+	"balcony_parts": ["Sama lina zsuwa się z poręczy, a hakiem nie dosięgnę. Osobno na nic się nie zdadzą."],
 	"balcony_up": ["Linę wciągam za sobą. Jeszcze się przyda."],
 	"balcony_done": ["Już tam byłem. Teraz mogę wejść schodami."],
 	"collar": ["Koloratka."],
@@ -793,7 +791,7 @@ const LOOK := {
 	"priest_paint": ["Puszka czarnej farby i dwie deski po próbach. Na jednej ryba, na drugiej gwiazda.", "Ksiądz sam malował znaki na groby."],
 	"priest_files": ["Księgi zgonów. Ostatnia kończy się w połowie strony, na trzydziestym września."],
 	"priest_cross": ["Krzyż wisi do góry nogami. Na ścianie został jaśniejszy ślad po tym, jak wisiał wcześniej.", "Gwóźdź jest ten sam. Nikt go nie przewieszał."],
-	"priest_stairs": ["Drzwi na schody. Nie ma zamka, a i tak nie puszczają. Ktoś zasunął rygiel od środka.", "Na deskach są zadrapania. Od tej strony."],
+	"priest_stairs": ["Drzwi na schody. Nie ma zamka, a i tak nie puszczają. Ktoś zasunął rygiel od środka.", "Na deskach są zadrapania. Od tej strony.", "Nad wejściem widziałem balkon. Może tamtędy jakoś dostanę się na górę."],
 	"balcony_door": ["Pod balkonem jest ulica. Za wysoko, żeby skakać."],
 	"priest_body": ["Wisi głową w dół, owinięty nicią jak mucha. Pod brodą bieli się koloratka.", "Klucza przy sobie nie ma. W zapiskach była mowa o kasetce."],
 	"priest_night": ["Na stoliku nocnym stoi wąska fiolka. Tuż przy łóżku, żeby była pod ręką."],

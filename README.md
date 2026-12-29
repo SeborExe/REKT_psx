@@ -4,6 +4,8 @@ Survival horror w stylu Resident Evil 2 (1998) i Silent Hill (1999). Gracz przyp
 
 Gra obejmuje całe Salt Town z zewnątrz, odtworzone z mapy oryginalnego REKT z Minecrafta: 17 lokacji, plac z fontanną, park, altanka, pola, mostek i wyspa, na którą pływa się łódką. Do kilku budynków można wejść, reszta otworzy się w następnych etapach.
 
+Wersja 3.5.2 usuwa podpowiedzi o linie i haku z zapisków księdza, z mapy i spod balkonu. Zostaje jedna: przy zaryglowanych schodach Marek przypomina sobie, że nad wejściem jest balkon.
+
 Wersja 3.5.1 przenosi linę z chaty do większej stodoły, obok siekiery. Po ścianie tej stodoły chodzi pająk i ma tam własną scenkę: najpierw słychać stukot odnóży, potem schodzi i atakuje.
 
 Wersja 3.5 dodaje drogę do drugiego medalionu, tego z kościoła. Kościół jest zamknięty, a klucz ma ksiądz. Parter jego domu stoi otworem, ale schody zaryglowano od środka, więc na piętro wchodzi się przez balkon, po linie z hakiem, którą gracz składa sam. W sypialni czeka ksiądz i pierwszy pająk: spuszcza się na nici za plecami Marka. Klucz leży w kasetce z trzema pokrętłami, a kolejność znaków podpowiadają świeże groby na cmentarzu. Dochodzą cztery wnętrza: mała stodoła, parter i piętro domu księdza i druga sypialnia, do której klucz leży na ołtarzu. Każdy krok można zacząć z konsoli.
@@ -94,7 +96,7 @@ Wersja 0.4 poprawiła wygląd i walkę: nowe drzewa i altanka, chód i bieg z na
 
 ### Najprościej: gotowy plik, bez Godota
 
-1. Weź plik `REKT-etap-4-v3.5.1-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`. Obok leży `CZYTAJ.txt` dla testerów: sterowanie i pytania o wrażenia.
+1. Weź plik `REKT-etap-4-v3.5.2-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`. Obok leży `CZYTAJ.txt` dla testerów: sterowanie i pytania o wrażenia.
 2. Windows może pokazać niebieskie okno „System Windows ochronił ten komputer”, bo plik nie jest podpisany cyfrowo. Kliknij **Więcej informacji**, a potem **Uruchom mimo to**.
 
 ### Z kodu źródłowego, w Godocie

@@ -22,8 +22,10 @@ func _wskazowki() -> void:
 	check(days.map(func(d: int) -> String: return died[d]) == Story.DEPARTED, "kolejność z grobów otwiera kasetkę: %s %s" % [days, Story.DEPARTED])
 	check("W kolejności, w jakiej odeszli" in Story.LOOK["casket"][1], "kartka przy kasetce mówi, o jaką kolejność chodzi")
 	var notes := "\n".join(Story.DOCS["priest_notes"]["pages"])
-	for word: String in ["pochowałem sam", "znak zamiast słów", "kasetce", "balkon", "większej stodole", "sklepikarz", "małej stodole", "suficie"]:
+	for word: String in ["pochowałem sam", "znak zamiast słów", "kasetce", "suficie"]:
 		check(word in notes, "w zapiskach jest: " + word)
+	for word: String in ["lin", "hak", "stod", "balkon"]:  # czym się tam dostać, gracz dochodzi sam
+		check(word not in notes, "w zapiskach nie ma: " + word)
 	check(Game.recipe("rope", "hay_hook") == "rope_hook", "lina i hak dają się połączyć")
 	check(Story.ROOMS["ratusz"]["spots"].all(func(s: Dictionary) -> bool: return s.get("item", "") != "church_key"), "klucza do kościoła nie ma już w ratuszu")
 
@@ -54,13 +56,14 @@ func _parter() -> void:
 	await use("priest_stairs")
 	await finish()
 	check(World.room_name(main.world.player.position) == "ksiadz" and not Game.flags.has("mark_priest_stairs"), "drzwi na schody nie puszczają")
+	check(_said.has(Story.LOOK["priest_stairs"][2]), "przy zaryglowanych drzwiach Marek przypomina sobie balkon")
 	await use("priest_notes")
 	await finish()
 	check(Game.flags.get("priest_notes", false) and Game.counts.get("pen", 0) >= 1, "zapiski leżą na biurku, a obok pióro")
 	Game.flags["place_13"] = true
 	Game.flags["place_11"] = true
 	var rings: Dictionary = Story.circles()
-	check(rings.get(13, false) and rings.get(11, false), "zapiski zakreślają obie stodoły: %s" % [rings])
+	check(not rings.has(13) and not rings.has(11), "zapiski nie zakreślają stodół: %s" % [rings])
 	for id: String in ["priest_cupboard", "priest_sink"]:
 		await use(id)
 		await finish()
