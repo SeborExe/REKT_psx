@@ -4,6 +4,8 @@ Survival horror w stylu Resident Evil 2 (1998) i Silent Hill (1999). Gracz przyp
 
 Gra obejmuje całe Salt Town z zewnątrz, odtworzone z mapy oryginalnego REKT z Minecrafta: 17 lokacji, plac z fontanną, park, altanka, pola, mostek i wyspa, na którą pływa się łódką. Do kilku budynków można wejść, reszta otworzy się w następnych etapach.
 
+Wersja 3.4.5 prostuje początek śledztwa. O walizce w domu przy kościele i o klapie pod wieżą rybacką Marek czyta w notatkach brata, zanim znajdzie dziurę w kominku, więc po przebudzeniu nie musi wracać do jego pokoju. Notatnik pod wieżą mówi, gdzie są trzy medaliony i dom burmistrza, a o sklepie Marek dowiaduje się dopiero z papierów burmistrza.
+
 Wersja 3.4.4 zmienia mapę. Marek na początku wie tylko, że brat zatrzymał się w domu przy ratuszu, więc zakreśla dwa domy i stawia przy nich znaki zapytania. Zakreślenia są grube i niedomknięte, jak w starych horrorach. Gdy Marek podejdzie do budynku, dopisuje na mapie, co to jest, a niektóre podpisy zmienia, gdy dowie się więcej.
 
 Wersja 3.4.3 zbiera trzecią turę uwag. List brata zdradza tylko walizkę i wieżę rybacką, a o medalionach i wskazówce zegara mówią dopiero papiery burmistrza. Mapa nie ma numerów i nie podpowiada, dokąd iść: Marek zakreśla na niej na czerwono miejsca, o których się dowiedział. W oknach widać to, co naprawdę jest za nimi. Dom sztygara ma parter i piętro, a piętro burmistrza i schody na nie zbudowano od nowa. Po scenie z dzwonem zombie wyłamują drzwi ratusza i od tej chwili przechodzi się przez próg bez ładowania, a goniący idą za graczem. Każdą scenkę pomija Esc.
@@ -86,7 +88,7 @@ Wersja 0.4 poprawiła wygląd i walkę: nowe drzewa i altanka, chód i bieg z na
 
 ### Najprościej: gotowy plik, bez Godota
 
-1. Weź plik `REKT-etap-4-v3.4.4-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`. Obok leży `CZYTAJ.txt` dla testerów: sterowanie i pytania o wrażenia.
+1. Weź plik `REKT-etap-4-v3.4.5-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`. Obok leży `CZYTAJ.txt` dla testerów: sterowanie i pytania o wrażenia.
 2. Windows może pokazać niebieskie okno „System Windows ochronił ten komputer”, bo plik nie jest podpisany cyfrowo. Kliknij **Więcej informacji**, a potem **Uruchom mimo to**.
 
 ### Z kodu źródłowego, w Godocie
@@ -179,7 +181,7 @@ Klawisz `~` (nad Tabem) albo F1 zatrzymuje grę i otwiera konsolę. Tab dopowiad
 Droga do końca dema:
 
 - Rewolwer ma przewoźnik, który leży pod chatą rybacką. W chacie, nad warsztatem, wisi łom. Bez niego nie otworzysz skrzyni z nabojami do dwururki w sklepie ani płyty w kościele.
-- W domu przy placu wejdź po schodach. Na biurku brata leży list. Gdy zejdziesz z powrotem, na ścianie salonu będzie siedział pająk.
+- W domu przy placu wejdź po schodach i przeczytaj notatki na biurku brata. Mówią o walizce i o klapie pod wieżą. Dopiero wtedy w kominku otworzy się dziura. Po przebudzeniu nie trzeba tam wracać, ale w pokoju brata czekają koperta, dwa bandaże i antidotum.
 - Metalowa rura stoi pod zadaszeniem przy domu nr 8, tam, gdzie czeka pierwszy zombie.
 - W save roomie na piętrze domu przy kościele, w kącie za kufrem, leży walizka brata, a w niej zapiski i klucz do sklepu.
 - Na ladzie sklepu leży dwururka, a w kasie obok wskazówka zegara. Człowiek, który leży za ladą, wcale nie jest martwy. Gdy ze wskazówką ruszysz do wyjścia, z zaplecza wyjdzie rzeźnik.
@@ -196,7 +198,7 @@ Droga do końca dema:
 - Piętro burmistrza, za kratą w jego salonie, nie jest potrzebne do ukończenia dema. Są tam naboje, lekarstwo, antidotum i dziennik.
 - W kościele płyta jest za ołtarzem. Podniesiesz ją, gdy w promieniu czterech metrów nikt nie stoi. Zombie można odciągnąć między ławki i obiec.
 - Pod kościołem idź w stronę świec. Medalion stoi na kamieniu w ostatnim pomieszczeniu. Drabiną można wrócić na górę.
-- Pod wieżę, przez klapę obok niej, da się zejść od początku gry. Do ukończenia dema nie jest to potrzebne, ale tam widać, do czego służą medaliony.
+- Pod wieżę, przez klapę obok niej, da się zejść od początku gry. Do ukończenia dema nie jest to potrzebne, ale tam widać, do czego służą medaliony, a notatnik brata mówi, gdzie ich szukać.
 
 Reszta miasteczka:
 

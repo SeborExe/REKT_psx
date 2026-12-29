@@ -71,11 +71,15 @@ func _errand() -> void:
 	check(Story.circles() == {5: true, 8: true}, "na początku na mapie są zakreślone oba domy przy ratuszu")
 	check(Story.sign_of(5) != "Dom\nbrata", "Marek nie wie jeszcze, w którym mieszkał brat")
 	Game.flags = {"notes": true}
-	check(Story.circles() == {5: true, 8: false} and Story.sign_of(5) == "Dom\nbrata", "po notatkach brata wiadomo, który to dom")
-	Game.flags = {"notes": true, "letter": true}
-	check(Story.circles() == {5: false, 8: false, 14: true, 3: true}, "list brata zakreśla dom przy kościele i wieżę rybacką")
-	Game.flags = {"letter": true, "notebook": true}
-	check(Story.circles().get(9, false) and not Story.circles()[3], "notatnik zakreśla dom burmistrza, a wieża blednie")
+	check(Story.circles() == {5: true, 8: false, 14: true, 3: true} and Story.sign_of(5) == "Dom\nbrata", "notatki brata mówią, który to dom, i zakreślają dom przy kościele i wieżę rybacką")
+	Game.flags = {"notes": true, "hole": true, "suitcases": true}
+	check(Story.circles() == {5: false, 8: false, 14: false, 3: true}, "po walizce sklep się nie zakreśla")
+	Game.flags["notebook"] = true
+	check(Story.circles() == {5: false, 8: false, 14: false, 3: false, 9: true, 7: true, 10: true, 17: true}, "notatnik zakreśla dom burmistrza, ratusz, kościół i willę, a wieża blednie")
+	Game.flags["mayor_letter"] = true
+	check(Story.circles().get(6, false), "papiery burmistrza zakreślają sklep")
+	Game.flags.merge({"hand": true, "moot_6": true})
+	check(not Story.circles().has(6), "kto wskazówkę ma już wcześniej, temu sklep się nie zakreśla")
 	Game.flags = pinned
 	check(not by.call("letter").has("gives") and by.call("suitcases")["gives"] == "shop_key", "klucz do sklepu leży w walizce")
 	check(by.call("shop_meat")["item"] == by.call("barn13")["needs"], "klucz ze sklepu otwiera stodołę")

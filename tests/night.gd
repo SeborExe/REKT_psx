@@ -17,12 +17,12 @@ func spot_ids() -> Array:
 	return main.world.spots.map(func(s: Dictionary) -> String: return s["id"])
 
 
-## Po przebudzeniu: kominek zimny, na biurku nie ma jeszcze listu, nikogo w całym domu.
+## Po przebudzeniu: kominek zimny, na biurku nie ma jeszcze koperty, nikogo w całym domu.
 func _dom() -> void:
 	await stage("noc")
 	check(not Game.day() and main.world.enemies.is_empty(), "jest noc, a przeciwników jeszcze nie ma")
 	check(main.world.hearth == World.OUT, "kominek jest zimny")
-	check("letter" not in spot_ids() and "letter_wait" in spot_ids(), "na biurku brata nie ma jeszcze listu")
+	check("letter" not in spot_ids() and "letter_wait" in spot_ids(), "na biurku brata nie ma jeszcze koperty")
 	check("cold" in Game.flags and Story.look("house_fire")[0].begins_with("Kominek jest zimny"), "opis kominka pasuje do nocy")
 	var door: Vector2 = World.in_room("dom", Vector2(-1.6, 2.9))
 	await run_to(World.in_room("dom", Vector2(-1.6, 2.2)))
@@ -56,7 +56,7 @@ func _pies() -> void:
 	main.world.player.position = Night.spot(Vector2(690, 640))
 	check(await until(func() -> bool: return Game.flags.get("alone", false) and in_hand(), 30.0), "Marek ma chwilę oddechu")
 	check(_said.has(Story.LINES["alone"][0]), "mówi tylko, co zobaczył")
-	check(Story.circles() == {5: true, 8: false}, "na mapie liczy się jedno kółko: %s" % [Story.circles()])
+	check(Story.circles() == {5: false, 8: false, 14: true, 3: true}, "po walce wiadomo, dokąd iść, bez wracania do pokoju brata: %s" % [Story.circles()])
 
 
 ## Kto zginie w pierwszej walce, ten wraca przed zadaszenie, bez oglądania scenki od nowa.
@@ -92,7 +92,7 @@ func _miasto() -> void:
 	check(stuck.is_empty(), "każdy stoi tam, gdzie da się chodzić, poza: %s" % [stuck])
 	var refuge := World.px(Story.ROOMS["schronienie"]["back"])
 	check(outside.all(func(e: Enemy) -> bool: return Vector2(e.start.x, e.start.z).distance_to(refuge) > 7.0), "pod drzwiami bezpiecznego pokoju nikt nie czeka")
-	check("letter" in spot_ids() and "dog" in spot_ids(), "na biurku brata leży list, a przy ósemce pies")
+	check("letter" in spot_ids() and "dog" in spot_ids(), "na biurku brata leży koperta, a przy ósemce pies")
 	for id: String in ["mayor", "stairs", "villa", "hatch"]:
 		var s: Dictionary = main.world.spots.filter(func(o: Dictionary) -> bool: return o["id"] == id)[0]
 		check(s.has("door"), "otwarte: " + Story.PLACES[s["place"]]["name"])

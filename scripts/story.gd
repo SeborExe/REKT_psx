@@ -49,18 +49,17 @@ const ARRIVAL := [
 ## Czerwone kółka na mapie. Nie prowadzą za rękę: Marek zakreśla tylko to, o czym gdzieś przeczytał.
 ## Każde: numer miejsca, flaga, po której się o nim dowiaduje ("" to od początku), i flaga, po której jest tam po sprawie, więc kółko blednie.
 const CIRCLES := [
-	[5, "", "letter"], [8, "", "notes"],
-	[14, "letter", "suitcases"], [3, "letter", "notebook"],
-	[6, "suitcases", "hand"],
-	[9, "notebook", "town_hall_key"],
-	[7, "mayor_letter", "medal_ratusz"], [10, "mayor_letter", "medal"], [17, "mayor_letter", "medal_willa"], [6, "mayor_letter", "hand"],
+	[5, "", "hole"], [8, "", "notes"],
+	[14, "notes", "suitcases"], [3, "notes", "notebook"],
+	[9, "notebook", "town_hall_key"], [7, "notebook", "medal_ratusz"], [10, "notebook", "medal"], [17, "notebook", "medal_willa"],
+	[6, "mayor_letter", "hand"],
 	[16, "wheel_note", "axle"],
 	[14, "foreman_diary", "gear"],
 ]
 ## Miejsca, których Marek nie jest pewien: obok kółka stoi znak zapytania, aż do tej flagi.
 const UNSURE := {5: "notes", 8: "notes"}
 ## Kółko stoi na środku budynku, chyba że chodzi o wejście obok: klapa przy wieży. Trzecia liczba to wielkość kółka.
-const CIRCLE_AT := {3: Vector3(569, 748, 0.72)}
+const CIRCLE_AT := {3: Vector3(556, 747, 0.72)}
 
 ## Co Marek dopisuje na mapie, gdy podejdzie do budynku. Drugi podpis zastępuje pierwszy po fladze, bo wtedy już wie, czyj to dom.
 const SIGNS := {
@@ -108,13 +107,13 @@ const DOCS := {
 		"5 października\n\nDo komory 307 weszło nas czternastu. Wyszło dziewięciu. Nikt o tym nie mówi, nawet ci, którzy mieli tam braci.\n\nSól z tej ściany jest ciepła.",
 		"9 października\n\nGospodarza nie ma. Zostawił otwartą szafę i nieposłane łóżko. Teraz ja dokładam do ognia.\n\nW nocy coś oddycha za cegłami. Powoli, jak ktoś, kto tylko udaje, że śpi.",
 		"12 października\n\nZabijają deskami kolejne domy. Od zewnątrz. Pytałem, kto jest w środku. Nikt nie odpowiedział.\n\nPiję, żeby nie słuchać.",
-		"Marku, jeśli to czytasz, nie czekaj tu na mnie.\n\nI pilnuj ognia.",
+		"Marku,\n\njeśli to czytasz, nie czekaj tu na mnie. Przeniosłem się do domu przy kościele, na samą górę. Schody są z tyłu, od strony zbocza.\n\nZostawiłem tam walizkę. Zajrzyj do niej.",
+		"Pod wieżą rybacką jest coś, czego nie powinno tam być. Klapa jest w ziemi, zaraz obok wieży.\n\nNie umiem tego opisać. Zejdź i zobacz sam.",
+		"I pilnuj ognia.",
 	]},
 	"letter": {"title": "LIST BRATA", "pages": [
-		"Marku,\n\njeśli to czytasz, to znaczy, że nie posłuchałeś i przypłynąłeś.\n\nTutaj już nie śpię. W nocy coś chodzi po ścianach.",
-		"Przeniosłem się do domu przy kościele, na samą górę. Schody są z tyłu, od strony zbocza.\n\nZostawiłem tam walizkę. Jeśli mnie nie zastaniesz, zajrzyj do niej.",
-		"Pod wieżą rybacką jest coś, czego nie powinno tam być. Klapa jest w ziemi, zaraz obok wieży.\n\nNie umiem tego opisać. Zejdź i zobacz sam.",
-		"Ja zejdę tam jeszcze raz. Słyszę, jak ktoś woła mnie po imieniu. Poznaję ten głos.\n\nTo twój głos.",
+		"Marku,\n\njeśli to czytasz, to znaczy, że nie posłuchałeś i zostałeś.\n\nJa tutaj już nie śpię. W nocy coś chodzi po ścianach.",
+		"Zejdę tam jeszcze raz. Słyszę, jak ktoś woła mnie po imieniu. Poznaję ten głos.\n\nTo twój głos.",
 	]},
 	"suitcase": {"title": "ZAPISKI BRATA", "pages": [
 		"14 października\n\nTu jest spokojnie. Nie wchodzą po tych schodach. Może przez sól na progu. A może dlatego, że ktoś wciąż pali w piecyku.\n\nTo nie ja palę.",
@@ -124,7 +123,8 @@ const DOCS := {
 	"notebook": {"title": "NOTATNIK BRATA", "pages": [
 		"13 października\n\nZnalazłem to miejsce przypadkiem. Kamienna tablica w pękniętej ścianie, a w niej trzy okrągłe gniazda. Puste.\n\nNie wiem, co w nich było. Kamień jest ciepły.",
 		"14 października\n\nPrzyłapałem tu burmistrza. Stał przed tablicą i przykładał do niej dłoń, jakby coś mierzył. Na mój widok zbladł.\n\nPowiedział tylko: „Pan tego nie widział”.",
-		"17 października\n\nOn wie, czego tu brakuje. Wie o wiele więcej, niż mówi.\n\nWszystko zapisuje. Papiery trzyma u siebie w domu, na biurku w salonie. Muszę się tam dostać.",
+		"16 października\n\nWrócił w nocy z proboszczem. Siedziałem za skrzyniami i słuchałem, jak się kłócą.\n\nChodzi o trzy medaliony z komory 307. Rozdzielili je. Jeden jest w ratuszu, drugi w kościele, trzeci w willi.",
+		"17 października\n\nBurmistrz zamknął ratusz. Klucz ma u siebie, w dużym domu nad brzegiem, po zachodniej stronie parku.\n\nWszystko zapisuje, a papiery trzyma na biurku w salonie. Muszę się tam dostać.",
 	]},
 	"villa_note": {"title": "ZAKRWAWIONA KARTKA", "blood": true, "pages": [
 		"NIE BIEGAJ.\n\nNigdy. Przenigdy nie biegaj po tej posiadłości. Idź najwolniej, jak się da.\n\nOn stoi i zasłania twarz. Dopóki jest cicho, tylko chodzi za człowiekiem.",
@@ -144,8 +144,7 @@ const DOCS := {
 		"12 października\n\nW nocy coś chodziło po zapleczu. Wyniosłem dwa połcie do większej stodoły, tej na polach. Wrota zamknąłem na kłódkę.\n\nKlucz wisi na haku, między mięsem.",
 	]},
 	"mayor": {"title": "PAPIERY BURMISTRZA", "pages": [
-		"Do Rady Miejskiej\n\nZ komory 307 wyniesiono trzy medaliony z brązu. Dla bezpieczeństwa nie zostaną razem.\n\nJeden biorę ja. Drugi dostał proboszcz, trzeci pan z willi.",
-		"Swój schowałem w ratuszu. Ratusz zamknąłem i nikt tam nie wejdzie, dopóki ja żyję.\n\nCo z pozostałymi dwoma zrobili kościół i willa, wolę nie wiedzieć.",
+		"8 października\n\nRatusz zamknąłem. Nikt tam nie wejdzie, dopóki ja żyję.\n\nLudziom powiedziałem, że to przez remont dachu. Nikt nie zapytał, dlaczego w środku palą się światła.",
 		"Klucz do ratusza zamknąłem w zegarze w moim salonie. Otwiera się tylko o jednej godzinie. O tej, o której tamtej nocy stanęły wszystkie zegary w mieście.\n\nTen na wieży wciąż ją pokazuje.",
 		"9 października\n\nDwa razy obudziłem się przy tym zegarze, z ręką na wskazówkach. Nie pamiętam, żebym wstawał.\n\nWyjąłem dużą wskazówkę i zaniosłem ją do sklepu. Leży w kasie. Sklepikarz ma mi jej nie oddawać, choćbym prosił.",
 	]},
@@ -691,7 +690,7 @@ const LOOK := {
 	"armchair": ["Wytarty fotel. Aż kusi, żeby usiąść.", "Zegar nad nim stanął na 3:07."],
 	"armchair_take": ["Obok, na stosie książek, stoi butelka whisky.\nKtoś próbował tu zapomnieć."],
 	"radio": ["Radio. Na każdej stacji ten sam szum.", "Kiedy podkręcam głośność, szum zaczyna oddychać."],
-	"radio_letter": ["W szumie słychać czyjś głos. Równy, jakby czytał z kartki.", "„…sąsiedzi nic nie słyszeli…”"],
+	"radio_suitcases": ["W szumie słychać czyjś głos. Równy, jakby czytał z kartki.", "„…sąsiedzi nic nie słyszeli…”"],
 	"radio_hand": ["Ten sam głos. Teraz trochę wyraźniejszy.", "„…drzwi były zamknięte od środka…”"],
 	"radio_town_hall_key": ["Głos na chwilę milknie, jakby odwracał kartkę.", "„…wciąż nie chce otworzyć…”"],
 	"shelf": ["Półka z puszkami. Etykiety dawno odpadły."],
@@ -813,6 +812,7 @@ const LOOK := {
 	"host_bandage_take": ["Czysty. Musiał wypaść z szafy."],
 	"host_bandage_empty": ["Ubrania pachną naftaliną i dymem z kominka."],
 	"notes": ["Biurko brata. Obok lampy leżą jego notatki."],
+	"notes_take": ["Dom przy kościele to ten za parkiem, ze schodami od strony zbocza. Tam jest walizka.", "A pod wieżą rybacką jest klapa."],
 	"notes_empty": ["Biurko brata. Lampa wciąż ciepła."],
 	"attic_bottle": ["Puste butelki. Brat nigdy tyle nie pił."],
 	"attic_bottle_take": ["Jedna jest jeszcze pełna."],
@@ -821,8 +821,7 @@ const LOOK := {
 	"house_photos": ["Rodzina i pies. Twarz ojca ktoś zamazał."],
 	"letter": ["Biurko brata. Na wierzchu leży koperta z moim imieniem.", "Przedtem jej tu nie było."],
 	"letter_empty": ["Biurko brata. Lampa wciąż ciepła."],
-	"letter_wait": ["Biurko brata. Jego notatki zniknęły.", "Miałem je w ręku kilka godzin temu."],
-	"letter_take": ["Dom przy kościele to ten za parkiem, ze schodami od strony zbocza.\nA pod wieżą rybacką jest klapa."],
+	"letter_wait": ["Biurko brata. Lampa wciąż ciepła."],
 	"attic_plan": ["Plan wyrobisk. Brat zakreślił na czerwono komorę 307.", "Od niej prowadzi linia, której nie ma na wydruku. Urywa się pod kościołem."],
 	"attic_bed": ["Niepościelone łóżko."],
 	"attic_bed_take": ["Pod poduszką leżą zwinięte bandaże."],
@@ -981,6 +980,7 @@ const LOOK := {
 	"medal_take": ["Świece pochylają się w jego stronę."],
 	"board": ["W pęknięciu tkwi kamienna tablica.", "„Trzy medaliony by zejść na dno”.", "Nad napisem są trzy okrągłe miejsca. Wszystkie puste."],
 	"notebook": ["Na skrzyni leży notatnik. Poznaję pismo brata."],
+	"notebook_take": ["Ratusz, kościół i willa. A klucz do ratusza ma burmistrz.", "Zacznę od jego domu."],
 	"notebook_empty": ["Skrzynia. Na wieku został ślad po świecy brata."],
 	"den_claws": ["Zadrapania. Nisko, na wysokości kolan.", "Coś bardzo chciało wejść w tę szczelinę. Albo z niej wyjść."],
 	"den_bed": ["Materac i puste butelki. Ktoś sypiał tu częściej niż w domu."],
@@ -1055,7 +1055,7 @@ const CONTROLS_MODERN := [["WSAD", "ruch względem kamery"], ["Shift", "bieg"], 
 
 ## Klucz tekstu, który pasuje do tego, co już się wydarzyło, na przykład "radio_hand". Liczy się ostatnie ze zdarzeń.
 static func look_now(id: String) -> String:
-	for event: String in ["furnaces", "town_hall_key", "hand", "letter", "dog"]:
+	for event: String in ["furnaces", "town_hall_key", "hand", "suitcases", "dog"]:
 		if Game.flags.get(event, false) and LOOK.has("%s_%s" % [id, event]):
 			return "%s_%s" % [id, event]
 	return id
@@ -1072,7 +1072,7 @@ static func spot_now(spot: Dictionary, room: String) -> Dictionary:
 		return {}
 	var s := spot.duplicate()
 	if not Game.day():
-		if s["id"] == "letter" and not Game.flags.get("met_zombie", false):  # list pojawia się dopiero po pierwszym spotkaniu
+		if s["id"] == "letter" and not Game.flags.get("met_zombie", false):  # koperta pojawia się dopiero po pierwszym spotkaniu i nie jest do niczego potrzebna
 			for key: String in ["doc", "spark"]:
 				s.erase(key)
 			s["id"] = "letter_wait"
@@ -1092,7 +1092,9 @@ static func circles() -> Dictionary:
 	var out := {}
 	for c: Array in CIRCLES:
 		if c[1] == "" or Game.flags.get(c[1], false):
-			out[c[0]] = out.get(c[0], false) or not Game.flags.get(c[2], false)
+			var open: bool = not Game.flags.get(c[2], false)
+			if open or not Game.flags.get("moot_%d" % c[0], false):  # o tym, co już dawno załatwił, Marek nie musi sobie przypominać
+				out[c[0]] = out.get(c[0], false) or open
 	return out
 
 

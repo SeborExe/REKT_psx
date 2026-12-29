@@ -1,4 +1,4 @@
-﻿REKT, etap 4: droga do pierwszego medalionu, wieża ratusza (wersja 3.4.4)
+﻿REKT, etap 4: droga do pierwszego medalionu, wieża ratusza (wersja 3.4.5)
 =======================================================================
 
 URUCHOMIENIE
@@ -29,12 +29,15 @@ Grę zapisuje się piórem w zeszycie, w pokoju na piętrze domu przy kościele 
 więc wstęp najlepiej przejść za jednym razem.
 
 NOWE W TEJ WERSJI
+Notatki na biurku brata mówią od razu o walizce i o klapie pod wieżą rybacką. Po przebudzeniu nie trzeba wracać do jego
+pokoju. Pod wieżą Marek dowiaduje się o medalionach i o burmistrzu, a u burmistrza o sklepie.
+
+Z wersji 3.4.4:
 Na początku Marek wie tylko, że brat mieszkał w domu przy ratuszu, więc na mapie są dwa domy ze znakami zapytania.
 Gdy podejdziesz do budynku, Marek podpisze go na mapie. Podpisy zmieniają się, gdy dowie się więcej.
 
 Z wersji 3.4.3:
-Mapa nie mówi już, dokąd iść. Marek zakreśla na niej na czerwono miejsca, o których się dowie z papierów. Notatnik
-brata leży pod wieżą rybacką, a reszty trzeba szukać u burmistrza. Dom 16 ma parter i piętro, a piętro burmistrza
+Mapa nie mówi już, dokąd iść. Marek zakreśla na niej na czerwono miejsca, o których się dowie z papierów. Dom 16 ma parter i piętro, a piętro burmistrza
 jest zbudowane od nowa. Gdy na wieży zabije dzwon, zombie wyłamują drzwi ratusza i odtąd wchodzi się tam bez ładowania.
 
 Z wersji 3.4:

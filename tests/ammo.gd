@@ -11,12 +11,12 @@ const LOCKED := {"sklep": "shop_key", "stodola": "barn_key", "ratusz": "town_hal
 ## Chwile w grze: co jest już otwarte i jakie zdarzenia są za graczem.
 const MOMENTS := [
 	["po pierwszym spotkaniu", [], []],
-	["po liście brata", [], ["letter"]],
-	["ze wskazówką zegara", ["shop_key", "barn_key"], ["letter", "hand"]],
-	["w ratuszu", ["shop_key", "barn_key", "town_hall_key", "mayor_key"], ["letter", "hand", "town_hall_key"]],
-	["w domu sztygara", ["shop_key", "barn_key", "town_hall_key", "mayor_key", "foreman_key"], ["letter", "hand", "town_hall_key"]],
-	["w kopalni pod domem", ["shop_key", "barn_key", "town_hall_key", "mayor_key", "foreman_key", "cutters"], ["letter", "hand", "town_hall_key"]],
-	["w kościele i pod nim", ["shop_key", "barn_key", "town_hall_key", "mayor_key", "foreman_key", "cutters", "church_key"], ["letter", "hand", "town_hall_key", "medal_ratusz", "medal_1"]],
+	["po walizce brata", [], ["suitcases"]],
+	["ze wskazówką zegara", ["shop_key", "barn_key"], ["suitcases", "hand"]],
+	["w ratuszu", ["shop_key", "barn_key", "town_hall_key", "mayor_key"], ["suitcases", "hand", "town_hall_key"]],
+	["w domu sztygara", ["shop_key", "barn_key", "town_hall_key", "mayor_key", "foreman_key"], ["suitcases", "hand", "town_hall_key"]],
+	["w kopalni pod domem", ["shop_key", "barn_key", "town_hall_key", "mayor_key", "foreman_key", "cutters"], ["suitcases", "hand", "town_hall_key"]],
+	["w kościele i pod nim", ["shop_key", "barn_key", "town_hall_key", "mayor_key", "foreman_key", "cutters", "church_key"], ["suitcases", "hand", "town_hall_key", "medal_ratusz", "medal_1"]],
 ]
 
 var failed := 0

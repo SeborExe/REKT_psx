@@ -123,6 +123,7 @@ func label(parent: Node, text: String, rect: Rect2, color := CREAM, align := HOR
 	var l := _write(parent, text, rect, TEXT, height, color, align)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.add_theme_constant_override("line_spacing", -2)
+	l.size = rect.size  # długi tekst rozepchnął pole, zanim zaczął się łamać, i wyśrodkowany uciekał w prawo
 	return l
 
 

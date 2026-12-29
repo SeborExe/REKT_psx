@@ -19,7 +19,7 @@ const CHANGES := {
 	},
 	"backroom": {"sklep_srodek": "sklep_srodek_po", "sklep_zaplecze": "sklep_zaplecze_po"},
 	"refuge_pens": {"schron_lozko": "schron_lozko_po", "schron_piec": "schron_piec_po"},
-	"letter": {"molo": "molo_krzyz", "molo_dom": "molo_dom_krzyz", "pomost": "pomost_krzyz", "plac_fontanna": "plac_fontanna_krzyz", "plac_poludnie_2": "plac_poludnie_2_krzyz", "plac_zachod": "plac_zachod_krzyz"},
+	"suitcases": {"molo": "molo_krzyz", "molo_dom": "molo_dom_krzyz", "pomost": "pomost_krzyz", "plac_fontanna": "plac_fontanna_krzyz", "plac_poludnie_2": "plac_poludnie_2_krzyz", "plac_zachod": "plac_zachod_krzyz"},
 	"hand": {"dziewiatka": "dziewiatka_krzyz", "zachodnia_2": "zachodnia_2_krzyz", "dom_wejscie": "dom_wejscie_po", "dom_schody": "dom_schody_po", "dom_kominek": "dom_kominek_po"},
 	"chase": {"jaskinia_komora": "jaskinia_komora_po"},
 	"tag_board": {"rat_drzwi": "rat_drzwi_po", "rat_sala": "rat_sala_po", "rat_tablica": "rat_tablica_po", "rat_przejscie": "rat_przejscie_po"},
@@ -170,7 +170,7 @@ func _title() -> bool:
 	var harbour := Harbour.new()
 	ui.add_child(harbour)
 	ui.art(ui, "res://assets/ui/logo.png", Rect2(6, 5, 200, 90))
-	ui.label(ui, "etap 4 (3.4.4)", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
+	ui.label(ui, "etap 4 (3.4.5)", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
 	ui.label(ui, "Strzałki: wybór     {ok}: zatwierdź", Rect2(16, 224, 200, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_LEFT, 10)
 	fade(1.0, 1.5)
 	var fresh := true
@@ -348,7 +348,7 @@ func _play() -> void:
 ## Po pierwszym spotkaniu zombie są już wszędzie: na ulicach i w domach. Woła to scenka z psem.
 func populate() -> void:
 	_add_enemies()
-	world.remove_spot("letter_wait")  # dopiero teraz na biurku brata leży list
+	world.remove_spot("letter_wait")  # dopiero teraz na biurku brata leży koperta
 	for spot: Dictionary in Story.ROOMS["pokoj"]["spots"]:
 		if spot["id"] == "letter":
 			_add_spot(spot, World.in_room("pokoj", spot["at"]), "pokoj")
@@ -1030,14 +1030,18 @@ func _document(spot: Dictionary) -> void:
 		Game.give("pen")
 		Sfx.play("pickup")
 		ui.toast(Ui.ITEMS["pen"]["name"])
-	if id == "letter":
-		await ui.say(Story.LOOK["letter_take"])
+	if id in ["notes", "notebook"]:
+		await ui.say(Story.LOOK[id + "_take"])
 	if gift != "":
 		await ui.say(Story.LOOK[id + "_take"])
 		Game.give(gift)
 		Sfx.play("pickup")
 		ui.toast(Ui.ITEMS[gift]["name"])
 	var fresh: Array = Story.circles().keys().filter(func(n: int) -> bool: return not known.has(n))
+	for n: int in fresh:
+		if not Story.circles()[n]:
+			Game.flags["moot_%d" % n] = true
+	fresh = fresh.filter(func(n: int) -> bool: return Story.circles().get(n, false))
 	if not fresh.is_empty():
 		if gift != "" or Story.PENS.has(id):
 			await ui.wait(1.2)

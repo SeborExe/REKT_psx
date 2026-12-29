@@ -23,7 +23,7 @@ const INSIDE_DAY := {
 const ROUTE := ["journal", "notice", "sailor", "hut", "ladder", "hatch", "shop", "house5", "stairs", "cart", "house4", "pool", "shop", "town_hall", "stall", "house8", "townsman", "shrine", "mayor", "town_hall", "mayor", "barn11",
 	"mine", "salt", "field", "house16", "bridge", "barn13", "hay", "well", "priest", "chained", "villa_note", "villa", "grave", "boat", "tomb", "cross", "boat_back", "town_hall", "church"]
 ## Najkrótsza droga gracza, który nie zagląda wszędzie: --quick.
-const QUICK := ["notice", "sailor", "hut", "house5", "stairs", "shop", "town_hall", "stall", "barn13", "mayor", "town_hall", "house16", "chained", "town_hall", "church"]
+const QUICK := ["notice", "sailor", "hut", "stairs", "hatch", "shop", "town_hall", "stall", "barn13", "mayor", "town_hall", "house16", "chained", "town_hall", "church"]
 const NEEDED := ["revolver", "ammo", "crowbar", "shop_key", "barn_key", "clock_hand", "town_hall_key", "foreman_key", "cutters", "axle", "gear", "church_key", "shotgun", "shells"]  # po te rzeczy bot wróci, gdy nie ma na nie miejsca
 const KEY_THINGS := ["revolver", "crowbar", "shop_key", "clock_hand", "town_hall_key", "foreman_key", "cutters", "axle", "gear", "church_key"]  # bez tych nie ma przejścia
 const GUNS := ["revolver", "shotgun", "rifle"]
@@ -643,7 +643,10 @@ func _surplus() -> Array:
 		elif Game.counts.has(Game.WEAPONS[gun]["ammo"]) and not Game.has(gun):
 			out.append(Game.WEAPONS[gun]["ammo"])
 	out = out.filter(Game.has)
-	return out if out or not Game.has("antidote") else ["antidote"]
+	for last: String in ["antidote", "pipe"]:  # z pełnymi kieszeniami lepiej zostawić rurę niż rzecz, bez której nie ma przejścia
+		if out.is_empty() and Game.has(last):
+			out.append(last)
+	return out
 
 
 ## Wychodzi z budynku, zanosi zbędne rzeczy do skrzyni w domu przy kościele i wraca w to samo miejsce.
