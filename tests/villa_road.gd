@@ -93,6 +93,11 @@ func _basen() -> void:
 	check(main.world.changed.get("ogrod4", "") == "ogrod4_krata" and _said.has(Story.LINES["pool_deep"][0]), "pod spodem jest studnia, za głęboka bez liny")
 	check(Story.PUZZLES["pool"][2] == "grate_open", "krata na mapie jest odhaczona")
 	Game.give("rope_hook")
+	Game.flags.erase("open_priest_stairs")
+	await _enters("pool", "jaskinia_basen")
+	check(Game.has("rope_hook"), "kto nie był jeszcze u księdza, ten zabiera linę ze sobą, bo inaczej nie wszedłby na balkon")
+	await _enters("cave_rope", "")
+	Game.flags["open_priest_stairs"] = true
 	await _enters("pool", "jaskinia_basen")
 	check(Game.flags.get("pool_rope", false) and not Game.has("rope_hook"), "lina zostaje na brzegu studni")
 	await _enters("cave_rope", "")

@@ -128,7 +128,7 @@ func pool() -> void:
 		await _ui.say(Story.LINES["too_close"])
 		return
 	if await _ui.ask("Zejść po linie?"):
-		if Game.has("rope_hook"):  # zahaczona o brzeg studni zostaje tam na dobre
+		if Game.has("rope_hook") and Game.flags.get("open_priest_stairs", false):  # zostaje tu na dobre, ale tylko gdy nie jest już potrzebna pod balkonem księdza
 			Game.take("rope_hook")
 			Game.flags["pool_rope"] = true
 		await _descend()

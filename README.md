@@ -212,7 +212,7 @@ Droga do końca dema:
 - Antidotum stoi na parapecie w pokoju brata, na półce z puszkami w save roomie w chrzcielnicy zaraz za drzwiami kościoła i na stoliku nocnym księdza. W stodole i w kościele jest też lekarstwo, które leczy i rany, i truciznę.
 - Strzelby myśliwskiej na razie nie da się znaleźć. Wróci razem z willą.
 - Droga do klucza do willi: w domu gospodyni (8) list na biurku odsyła do doktora, w walizkach przy drzwiach leży torba (dwa miejsca w kieszeniach), a w fartuchu w łazience klucz do pokoju służby. W gabinecie doktora (4) leży karta pacjentki, a krew prowadzi przez drzwi do ogrodu nad basen.
-- Korba do zaworu leży na warsztacie w szopie na wschód od większej stodoły (13). Po spuszczeniu wody kratę na dnie podważa łom, a do studni schodzi się po linie z hakiem. Lina zostaje tam na dobre.
+- Korba do zaworu leży na warsztacie w szopie na wschód od większej stodoły (13). Po spuszczeniu wody kratę na dnie podważa łom, a do studni schodzi się po linie z hakiem. Lina zostaje tam na dobre, chyba że nie było się jeszcze u księdza.
 - W jaskini są dwie ślepe odnogi: na północy sześć nabojów do rewolweru, na południu bandaż. Doktor pływa w ostatniej komorze i wstaje, gdy Marek sięgnie mu do kieszeni albo go zrani. Klucz leży przy ciele.
 - Kartkę na kolumnie przed willą warto przeczytać, zanim się wejdzie. W holu, obok telefonu, leży zeszyt gospodyni, na stole w bibliotece są naboje do rewolweru, w kredensie w jadalni naboje do dwururki, a na stole apteczka. Kto się nie spieszy, ten nie obudzi Niemego.
 - Demo kończą drzwi do piwnicy willi, gdy Marek ma dwa medaliony.
