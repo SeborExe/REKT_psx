@@ -359,7 +359,7 @@ def ksiadz_gora():
     # schody w dół pod zachodnią ścianą, schodzi się na północ
     ox, oy0, n, run, up = -3.55, -1.35, 11, .265, .255
     oy1 = min(y1, oy0 + n * run + .10)
-    bx(ox, y0 - .25, -.1, x1 + .25, y1 + .25, 0, wd); bx(x0 - .25, y0 - .25, -.1, ox, oy0, 0, wd)
+    bx(ox, y0 - .25, -.1, x1 + .25, y1 + .25, 0, wd); bx(x0 - .25, y0 - .25, -.1, ox, oy0, 0, wd); bx(x0 - .25, oy1, -.1, ox, y1 + .25, 0, wd)
     low = planks((0.100, 0.066, 0.040), .22, "y", .7)
     bx(x0 - .2, oy0 - .2, -3, x0, oy1 + .2, .01, low); bx(ox, oy0, -3, ox + .1, oy1, -.1, low); bx(x0, oy1, -3, ox, oy1 + .1, .0, low); bx(x0, oy0, -3, ox, oy1, -2.9, wd)
     bx(ox - .02, oy0, -.24, ox + .05, oy1, .005, timber(DARK, "y")); bx(x0, oy0 - .10, -.045, ox, oy0 + .03, .006, timber(OAK, "x")); bx(x0, oy0 - .05, -.24, ox, oy0, -.045, timber(DARK, "x"))
@@ -371,11 +371,15 @@ def ksiadz_gora():
     beam((ox + .02, oy0, .92), (ox + .02, oy1, .92), .06, timber(DARK, "y"), .08)
     for i in range(22):
         beam((ox + .02, oy0 + .16 + i * .17, 0), (ox + .02, oy0 + .16 + i * .17, .90), .030, timber(OAK, "z"))
+    beam((x0, oy1 - .03, .92), (ox, oy1 - .03, .92), .06, timber(DARK, "x"), .08)
+    for i in range(6):
+        beam((x0 + .10 + i * .165, oy1 - .03, 0), (x0 + .10 + i * .165, oy1 - .03, .90), .030, timber(OAK, "z"))
     block(x0, oy0 + .14, ox + .08, y1); lamp((x0 + .5, .6, .2), LAMP, 8, .15); oil_lamp(x0 + .10, 1.0, -1.30, 16); bx(x0, .90, -1.34, x0 + .22, 1.10, -1.30, timber(OAK, "y"))
     # ścianka z przejściem do sypialni
     wall(xi, y0, xi + .12, y1, h, pap, [(-2.15, -1.05, 2.05)]); doorway(-2.15, -1.05, xi + .06, .10, 2.05, "y")
     # sień: drzwi drugiej sypialni na końcu, stolik z figurką bez głowy
     rooms.door(s.N, -2.62, .92, 2.02)
+    bx(-2.07, y1 - .20, 1.30, -1.81, y1, 1.34, timber(OAK, "x")); oil_lamp(-1.94, y1 - .10, 1.34, 18)  # żeby drzwi było widać od schodów
     rug(-2.65, -.2, .85, 3.0, (0.075, 0.030, 0.027)); hanging_lamp(-2.7, -.9, 2.0, h, 26)
     placed(-2.75, y0, 180, cabinet, .75, .82, .36, None, 1); block(-3.18, y0, -2.32, y0 + .42)
     lathe((-2.75, y0 + .18, .82), [(.075, 0), (.08, .02), (.05, .04), (.065, .12), (.055, .24), (.07, .30), (.03, .345), (.0, .34)], flat((0.40, 0.385, 0.34), .5, .2, .4), 14)
@@ -424,7 +428,7 @@ def ksiadz_gora():
         "ksg_sypialnia": dict(cam((-1.30, -2.65, 2.38), (2.05, .75, .75), 60, (.35, -2.0, x1, y1), (xi + .06, -.2, .35, y1)), fill=[((1.2, -.4, 2.3), (.80, .85, 1.0), 20)]),
         "ksg_sypialnia_po": dict(cam((-1.30, -2.65, 2.38), (2.05, .75, .75), 60), fill=[((1.2, -.4, 2.3), (.80, .85, 1.0), 20)], stan=1),
         "ksg_balkon": cam((3.35, .55, 2.35), (.15, -2.25, .65), 60, (xi + .06, y0, x1, -2.0), (xi + .06, -2.0, .35, -.2)),
-        "ksg_sien": cam((-1.98, 2.25, 2.38), (-3.15, -1.75, .25), 64, (x0, y0, xi + .06, y1)),
+        "ksg_sien": cam((-4.32, -2.76, 2.40), (-2.38, 1.0, .28), 64, (x0, y0, xi + .06, y1)),
         "ksg_cialo": dict(pos=(1.70, .10, 1.30), at=(2.72, 1.60, 1.02), fov=46, zone=[], hold=[], fill=[((1.7, .1, 1.7), (.86, .88, 1.0), 62), ((2.1, .5, .6), LAMP, 26)]),
         "ksg_za_plecami": dict(pos=(2.75, .75, 1.08), at=(.70, -2.10, 1.78), fov=60, zone=[], hold=[], fill=[((2.2, .2, 1.9), LAMP, 10)]),
         "ksg_kasetka": dict(pos=(x1 - 1.05, -1.38, 1.36), at=(x1 - .27, -1.38, .96), fov=40, zone=[], hold=[])})
@@ -443,11 +447,11 @@ def ksiadz_gosc():
     white = cloth((0.33, 0.32, 0.28))
     soft((-1.55, y1 - .50, 0), (.72, .72, .80), white, 12, .14); soft((-1.62, y1 - .30, .55), (.62, .26, .62), white, 12, .12); block(x0, y1 - .95, -1.15, y1)  # fotel pod prześcieradłem
     crucifix(s.N, .95, 1.75, .50); frame(s.S, .55, 1.45, .40, .30, flat((0.24, 0.19, 0.13), .6, .3, .8))
-    lathe((x1 - .24, -1.28, .85), [(.055, 0), (.075, .06), (.055, .16), (.03, .20), (.04, .24)], flat((0.10, 0.13, 0.15), .3), 14); rooms.candle(x1 - .22, -.72, .85, .09, 14)
+    lathe((x1 - .24, -1.28, .85), [(.055, 0), (.075, .06), (.055, .16), (.03, .20), (.04, .24)], flat((0.10, 0.13, 0.15), .3), 14); rooms.candle(x1 - .22, -.72, .85, .09, 6)
     web((x0, y1, 2.45), (x0 + 1.2, y1 - .03, 2.45), (x0 + .03, y1 - 1.0, 2.4), 7, 6, 3)
     rug(-.35, -.25, 1.7, 1.1, (0.045, 0.040, 0.060)); hanging_lamp(-.2, -.2, 2.0, h, 18)
     return dict(offset=(420, -290, 0), map=(746, 325), ambient=(0.022, 0.020, 0.020), fire=False, solid=list(houses.SOLID), start=(-.95, -1.15), cameras={
-        "ksn_pokoj": cam((x1 - .30, y0 + .28, 2.38), (-1.05, .85, .45), 66, (x0, y0, x1, y1))})
+        "ksn_pokoj": cam((x0 + .28, y1 - .28, 2.38), (.95, -1.0, .45), 68, (x0, y0, x1, y1))})
 
 
 ROOMS = {"stodola11": stodola11, "ksiadz": ksiadz, "ksiadz_gora": ksiadz_gora, "ksiadz_gosc": ksiadz_gosc}

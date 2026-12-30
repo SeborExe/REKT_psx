@@ -20,6 +20,7 @@ from rooms import DARK, OAK
 LAMP = (1.0, 0.76, 0.54)            # bledsze niż w domach, żeby kamień został szary
 SIGN = "oko_w_soli"                    # znak kultu na podłodze komory, z cellars.SIGNS
 C, RX, RY, TOP = (6.9, 0.0), 4.0, 3.8, 4.5   # komora: środek, promienie i wysokość
+KOR = ((-4.05, -.76, 2.02), (.55, .50, .80), 56)  # spod drabiny na ukos, żeby było widać przejście do beczek
 FLOOR_SIGN = (6.35, 0.0, 4.8, -45)  # środek i bok kwadratu ze znakiem oraz obrót: górą od kamery
 STONE = (0.128, 0.134, 0.138)
 
@@ -546,7 +547,9 @@ def podziemia():
     lathe((-3.55, -.92, .055), [(.055, 0), (.055, .11)], kit.glow((1.0, 0.60, 0.22), 9.0), 12).visible_shadow = False
     lamp((-3.55, -.74, .50), LAMP, 10, .06)
     candles([(1.95, .92, 0), (2.08, .84, 0), (2.02, .98, 0), (2.2, .95, 0)], 8, 3, 2)
-    puddle(-1.9, -.45, .55, 2); puddle(1.3, .3, .35, 5)
+    candles([(-1.38, .90, 0), (-1.50, .97, 0), (-1.42, 1.0, 0)], 4.5, 13, 2); candles([(.18, .92, 0), (.30, .98, 0), (.22, 1.0, 0)], 4.5, 14, 2)  # po obu stronach przejścia do beczek
+    lamp((-.60, 1.30, 1.55), LAMP, 9, .15); lamp((.75, 2.35, 2.0), LAMP, 14, .2)  # druga świeci na półkę, którą widać z korytarza
+    puddle(1.3, .3, .35, 5)
     smear((-2.4, .1), (-.75, .95), .34, 4); smear((-.75, .95), (-.6, 2.4), .34, 6); smear((-.2, -.05), (2.5, .05), .22, 11)
     S, N = Face("N", -1.10), Face("S", 1.10)
     over = lambda f, u, z, size: (lambda a, b, o: on_wall(f, u, z, size)(a, b, o + .052))  # na licu cegieł
@@ -584,8 +587,8 @@ def podziemia():
     round_ = komora()
     return dict(offset=(120, -220, 0), map=(870, 520), ambient=(0.020, 0.019, 0.019), fire=False, solid=list(houses.SOLID), round=round_, start=(-4.60, .42), occluders=[
         (X0 - 1, 1.10, -1.15, 1.38), (-.05, 1.10, X1, 1.38), (X1, -4.2, 3.0, -.62), (X1, .62, 3.0, 4.2)], cameras={
-        "pod_drabina": cam((-2.62, .80, 2.16), (-5.55, -.30, .70), 62, (X0, -1.4, -3.75, 1.1), grow=.35),
-        "pod_korytarz": cam((-5.85, .74, 2.05), (.80, -.20, .85), 48, (-3.75, -1.4, 3.5, 1.24)),
+        "pod_drabina": cam((-1.55, .80, 2.10), (-5.20, -.35, .62), 58, (X0, -1.4, -2.7, 1.1), grow=.35),
+        "pod_korytarz": cam(*KOR, (-2.7, -1.4, 3.5, 1.24)),
         "pod_beczki": cam((1.62, 1.60, 2.24), (-1.45, 4.35, .62), 66, (-1.45, 1.24, B[2], B[3])),
         "pod_solanka": cam((-.75, 2.55, 2.02), (-2.70, 3.85, .80), 60, (B[0], 1.38, -1.45, B[3])),
         "pod_znaki": cam((3.85, -2.85, 3.10), (6.85, .15, .35), 66, (3.5, -4.2, 8.0, 4.2)),
@@ -595,7 +598,7 @@ def podziemia():
         "pod_ciemno": dict(pos=(3.85, -2.85, 3.10), at=(6.85, .15, .35), fov=66, zone=[], hold=[], stan=1),
         # po zabraniu medalionu świece już się nie palą
         "pod_kamien_ciemno": dict(pos=(6.35, 2.0, 2.40), at=(9.55, -.15, .95), fov=58, zone=[], hold=[], stan=1),
-        "pod_korytarz_ciemno": dict(pos=(-5.85, .74, 2.05), at=(.80, -.20, .85), fov=48, zone=[], hold=[], stan=1)})
+        "pod_korytarz_ciemno": dict(pos=KOR[0], at=KOR[1], fov=KOR[2], zone=[], hold=[], stan=1)})
 
 
 ROOMS = {"podziemia": podziemia}

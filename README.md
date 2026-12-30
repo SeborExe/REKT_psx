@@ -4,6 +4,8 @@ Survival horror w stylu Resident Evil 2 (1998) i Silent Hill (1999). Gracz przyp
 
 Gra obejmuje całe Salt Town z zewnątrz, odtworzone z mapy oryginalnego REKT z Minecrafta: 17 lokacji, plac z fontanną, park, altanka, pola, mostek i wyspa, na którą pływa się łódką. Do kilku budynków można wejść, reszta otworzy się w następnych etapach.
 
+Wersja 3.6.1 poprawia kamery: w domu księdza widać zamknięte drzwi drugiej sypialni, a w niej lekarstwo na komodzie, w podziemiach kościoła widać przejście do pokoju z beczkami. Po medalionie Marek nie mówi już, gdzie jest następny.
+
 Wersja 3.6 przebudowuje podziemia kościoła (`tools/blender/crypt_room.py`): korytarz i pokój z beczkami są z bardzo starych, popękanych kamiennych cegieł, a medalion leży w komorze w skale, z naciekami i kryształami soli. Na jej podłodze jest wykuty wielki znak kultu, oko w krysztale soli.
 
 Wersja 3.5.5 to poprawki po testach etapów: każdy budynek ma w przejściu własne drzwi (`tools/blender/door.py`), pająk u księdza schodzi przez dziurę w suficie, a nie przez deski, pod balkonem wisi ułamana drabina i błyszczy miejsce na linę z hakiem, a trzy groby ze znakami mają stare, krzywe deski. Poprawiona jest też krew na podłogach.
@@ -104,7 +106,7 @@ Wersja 0.4 poprawiła wygląd i walkę: nowe drzewa i altanka, chód i bieg z na
 
 ### Najprościej: gotowy plik, bez Godota
 
-1. Weź plik `REKT-etap-4-v3.6-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`. Obok leży `CZYTAJ.txt` dla testerów: sterowanie i pytania o wrażenia.
+1. Weź plik `REKT-etap-4-v3.6.1-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`. Obok leży `CZYTAJ.txt` dla testerów: sterowanie i pytania o wrażenia.
 2. Windows może pokazać niebieskie okno „System Windows ochronił ten komputer”, bo plik nie jest podpisany cyfrowo. Kliknij **Więcej informacji**, a potem **Uruchom mimo to**.
 
 ### Z kodu źródłowego, w Godocie
@@ -214,7 +216,7 @@ Droga do końca dema:
 - Koło i oś połącz w ekwipunku („Połącz”), a potem włóż do mechanizmu na wieży ratusza.
 - Piętro burmistrza, za kratą w jego salonie, nie jest potrzebne do ukończenia dema. Są tam naboje, lekarstwo, antidotum i dziennik.
 - Klucz do kościoła miał ksiądz (15). Drzwi na jego piętro są zaryglowane, więc wejdź przez balkon: lina wisi w większej stodole (13, klucz ze sklepu), hak tkwi w beli siana w małej stodole (11), a łączy się je w ekwipunku. Kasetka w sypialni: kłos, ryba, kielich, w kolejności dat na trzech świeżych grobach na cmentarzu. Gwiazda to zmyłka.
-- Na ołtarzu w kościele leży klucz do drugiej sypialni księdza, a w niej lekarstwo i trzy naboje do dwururki.
+- Na ołtarzu w kościele leży klucz do drugiej sypialni księdza, a w niej lekarstwo i sześć nabojów do dwururki.
 - W kościele płyta jest za ołtarzem. Podniesiesz ją, gdy w promieniu czterech metrów nikt nie stoi. Zombie można odciągnąć między ławki i obiec.
 - Pod kościołem idź w stronę świec. Medalion stoi na kamieniu w ostatnim pomieszczeniu. Drabiną można wrócić na górę.
 - Pod wieżę, przez klapę obok niej, da się zejść od początku gry. Do ukończenia dema nie jest to potrzebne, ale tam widać, do czego służą medaliony, a notatnik brata mówi, gdzie ich szukać.

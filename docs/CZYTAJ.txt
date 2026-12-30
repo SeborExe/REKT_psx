@@ -1,4 +1,4 @@
-﻿REKT, etap 4: droga do medalionu z kościoła (wersja 3.6)
+﻿REKT, etap 4: droga do medalionu z kościoła (wersja 3.6.1)
 ==========================================================
 
 URUCHOMIENIE
@@ -29,6 +29,12 @@ Grę zapisuje się piórem w zeszycie, w pokoju na piętrze domu przy kościele 
 więc wstęp najlepiej przejść za jednym razem.
 
 NOWE W TEJ WERSJI
+Dom księdza (15): na piętrze widać zamknięte drzwi drugiej sypialni. W środku lekarstwo stoi na komodzie,
+a w kufrze jest 6 naboi do dwururki.
+Podziemia kościoła: widać przejście do pokoju z beczkami, po obu stronach palą się świece.
+Po zdobyciu medalionu Marek nie mówi już, gdzie jest następny.
+
+Z wersji 3.6:
 Nowe podziemia kościoła: korytarz i pokój z beczkami z bardzo starych, popękanych kamiennych cegieł,
 a za nimi komora w skale z medalionem i wielkim znakiem kultu na podłodze. Od razu: F1 i "etap podziemia".
 Po zabraniu medalionu świece w komorze już się nie palą, więc dalej prowadzi tylko latarka.

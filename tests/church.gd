@@ -235,7 +235,7 @@ func _kosciol() -> void:
 		await use(id)
 		await finish()
 		check(_said.has(Story.LOOK[id][0]), "da się zabrać albo obejrzeć: " + id)
-	check(Game.has("medicine") and Game.counts.get("shells", 0) == 7, "lekarstwo i trzy naboje do dwururki")
+	check(Game.has("medicine") and Game.counts.get("shells", 0) == 10, "lekarstwo i sześć nabojów do dwururki")
 	await _enters("guest_out", "ksiadz_gora")
 
 
