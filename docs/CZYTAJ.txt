@@ -1,5 +1,5 @@
-﻿REKT, etap 4: droga do medalionu z kościoła (wersja 3.6.1)
-==========================================================
+﻿REKT, etap 5: droga do willi (wersja 3.7)
+=========================================
 
 URUCHOMIENIE
 Rozpakuj cały ZIP i uruchom REKT.exe. Windows może ostrzec, że nie zna tej gry, bo plik
@@ -29,6 +29,22 @@ Grę zapisuje się piórem w zeszycie, w pokoju na piętrze domu przy kościele 
 więc wstęp najlepiej przejść za jednym razem.
 
 NOWE W TEJ WERSJI
+Droga do willi (17), pierwsza część trzeciego etapu. Willa jest zamknięta na klucz, a klucz trzeba zdobyć.
+Nowe miejsca: dom gospodyni (8), dom doktora (4) z piętrem i ogrodem, szopa przy większej stodole (13)
+i to, co jest pod basenem doktora. Nowy przeciwnik jest szybszy i dużo wytrzymalszy od zwykłego zombie.
+W domu gospodyni leży torba: dwa dodatkowe miejsca w kieszeniach.
+Demo nie kończy się już przy drugim medalionie. Kończą je drzwi do piwnicy willi, gdy Marek ma oba medaliony.
+
+Żeby nie grać od początku, wciśnij F1 i wpisz jedno z poleceń:
+  etap gospodyni     pod domem gospodyni, z dwoma medalionami: cała nowa droga od początku
+  etap doktor        pod domem doktora
+  etap szopa         przy szopie
+  etap basen         przy basenie, ze wszystkim, co potrzebne
+  etap studnia       na samym dole, pod basenem
+  spotkanie doktor   tuż przed nową walką
+  etap willa         pod willą, z kluczem
+
+Z wersji 3.6.1:
 Dom księdza (15): na piętrze widać zamknięte drzwi drugiej sypialni. W środku lekarstwo stoi na komodzie,
 a w kufrze jest 6 naboi do dwururki.
 Podziemia kościoła: widać przejście do pokoju z beczkami, po obu stronach palą się świece.
@@ -84,7 +100,7 @@ jest zbudowane od nowa. Gdy na wieży zabije dzwon, zombie wyłamują drzwi ratu
 Z wersji 3.4:
 Po wstępie zaczyna się szukanie medalionów. Pierwszy jest w zegarze na wieży ratusza. Nowe miejsca: ratusz i jego
 wieża, dom sztygara za mostkiem (16), kopalnia pod domem przy kościele (14) i piętro domu burmistrza (9).
-Demo kończy się przy drugim medalionie, pod kościołem. Zapisy ze starszych wersji nie działają.
+Zapisy ze starszych wersji nie działają.
 
 Polecenia do drogi z ratusza: etap burmistrz, etap ratusz, etap sztygar, etap kopalnia, etap piece, etap mechanizm, etap wylom
 
@@ -95,5 +111,6 @@ CO NAS CIEKAWI
 4. Czy łączenie przedmiotów w ekwipunku było oczywiste?
 5. Czy brakowało miejsca w kieszeniach?
 6. Gdzie zdarzyło się zginąć i czy to było uczciwe?
+7. Skąd było wiadomo, że trzeba szukać u doktora i w jego basenie? Czy coś było niejasne?
 
 Przy błędzie najbardziej pomaga zrzut ekranu i jedno zdanie, co działo się chwilę wcześniej.

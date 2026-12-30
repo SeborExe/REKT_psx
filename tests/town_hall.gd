@@ -20,7 +20,7 @@ func use(id: String) -> bool:
 	var s := spot(id)
 	var p := Vector3(s["at"].x, 0, s["at"].y)
 	var best := Vector3.INF
-	for i in 96:
+	for i in 128:
 		var at: Vector3 = p + Vector3(0, 0, 0.35 + s.get("r", 1.2) * 0.1 * (i / 16)).rotated(Vector3.UP, TAU * (i % 16) / 16.0)
 		if best == Vector3.INF and main.world.fits(at) and World.room_name(at) == s.get("room", "") and main.world.route(main.world.player.position, at).size() > 0:
 			best = at
@@ -440,7 +440,7 @@ func _pomijanie() -> void:
 	check(Gateway.open() and main.world._props.has("medal_ratusz") and main.world.enemies.filter(func(e: Enemy) -> bool: return World.room_name(e.position) == "ratusz").size() == 2, "drzwi są wyłamane, medalion leży, a dwa zombie są na dole")
 
 
-## Kościół można załatwić wcześniej. Demo kończy się przy drugim medalionie, wszystko jedno którym.
+## Kościół można załatwić wcześniej. Drugi medalion niczego jeszcze nie kończy, wszystko jedno który to.
 func _kolejnosc() -> void:
 	await stage("podziemia")
 	for f: String in ["medal_ratusz", "medal_1"]:
@@ -461,4 +461,4 @@ func _kolejnosc() -> void:
 	check(await until(func() -> bool: return Game.flags.get("clock_runs", false), 10.0) and await finish(60.0), "zegar rusza")
 	main.world.clear_enemies()
 	await use("medal_ratusz")
-	check(await until(func() -> bool: return main._leave == "end", 60.0), "drugi medalion kończy demo")
+	check(await until(func() -> bool: return Game.flags.get("medal_2", false), 60.0) and await finish(40.0) and main._leave == "", "drugi medalion niczego nie kończy, zostaje willa")

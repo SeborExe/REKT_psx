@@ -1,6 +1,6 @@
 """Przedmioty do ekwipunku: ikony 120x72 i arkusze obrotu do oglądania (24 klatki po 320x240, 6 w rzędzie).
 
-    python items.py [revolver ammo knife pipe axe shotgun shells rifle slugs book bandage medicine antidote backpack crowbar shop_key barn_key church_key clock_hand town_hall_key foreman_key mayor_key cutters gear axle clockwork medal rope hay_hook rope_hook guest_key] [--ikony]
+    python items.py [revolver ammo knife pipe axe shotgun shells rifle slugs book bandage medicine antidote backpack satchel crowbar shop_key barn_key church_key clock_hand town_hall_key foreman_key mayor_key cutters gear axle clockwork medal rope hay_hook rope_hook guest_key] [--ikony]
 """
 import math
 import os
@@ -226,6 +226,23 @@ def antidote():
             marks.append(sweep([at(s * .03, .02), at(s * out, up), at(s * (out + .05), end)], .018, .004, ink, (0, 1, 0)))
     for ob in marks:
         ob.visible_shadow = False
+
+
+def satchel():
+    """Płócienna torba gospodyni na długim pasku."""
+    cloth_, dark = flat((0.20, 0.165, 0.105), .95, .6, .5), flat((0.075, 0.040, 0.020), .7, .5, .4)
+    def soft(x0, y0, z0, x1, y1, z1, m, r, bulge=.06):
+        ob = bx(x0, y0, z0, x1, y1, z1, m)
+        ob.modifiers.new("gęściej", "SUBSURF").subdivision_type = "SIMPLE"
+        ob.modifiers[-1].levels = ob.modifiers[-1].render_levels = 4
+        ob.modifiers.new("miękko", "CAST").factor = bulge
+        b = ob.modifiers.new("brzeg", "SMOOTH")
+        b.factor, b.iterations = .5, r
+        for f in ob.data.polygons:
+            f.use_smooth = True
+    soft(-.80, -.20, -.95, .80, .20, .20, cloth_, 9, .10); soft(-.83, -.27, -.45, .83, -.10, .24, dark, 6, .04)
+    bx(-.07, -.30, -.62, .07, -.24, -.38, metal((0.42, 0.30, 0.12), .9, .35))
+    sweep([(-.78, 0, .05), (-.74, .04, .45), (-.45, .06, .88), (0, .06, 1.02), (.45, .06, .88), (.74, .04, .45), (.78, 0, .05)], .12, .035, dark, (0, 1, 0))
 
 
 def backpack():
@@ -469,7 +486,36 @@ def guest_key():
     bx(-.88, -.09, -.98, -.79, -.03, -.42, w); bx(-1.02, -.09, -.66, -.65, -.03, -.57, w)
 
 
-ITEMS = {"rope": (rope, 14, 2.6), "hay_hook": (hay_hook, 14, 2.6), "rope_hook": (rope_hook, 14, 2.6), "guest_key": (guest_key, 16, 2.5), "medal": (medal, 16, 2.5), "antidote": (antidote, 14, 2.5), "backpack": (backpack, 24, 2.75), "medicine": (medicine, 14, 2.6), "barn_key": (barn_key, 16, 2.5), "molotov": (molotov, 14, 2.9), "bottle": (bottle, 14, 2.6), "crowbar": (crowbar, 12, 2.5), "shop_key": (shop_key, 16, 2.5), "church_key": (church_key, 16, 2.4), "clock_hand": (clock_hand, 14, 2.5), "town_hall_key": (town_hall_key, 16, 2.5), "foreman_key": (foreman_key, 16, 2.5), "mayor_key": (mayor_key, 16, 2.4), "cutters": (cutters, 14, 2.9), "gear": (gear, 24, 2.4), "axle": (axle, 24, 2.9), "clockwork": (clockwork, 14, 2.6), "revolver": (revolver, 14, 2.75), "shotgun": (shotgun, 14, 3.1), "shells": (shells, 24, 2.4), "rifle": (rifle, 14, 3.35), "slugs": (slugs, 24, 2.4), "axe": (axe, 14, 3.0), "knife": (knife, 14, 2.6), "pipe": (pipe, 14, 3.75), "ammo": (ammo, 28, 2.5), "book": (book, 22, 2.35), "pen": (pen, 10, 2.5), "bandage": (bandage, 24, 2.2)}
+def crank():
+    """Korba do zaworu w basenie: czworokątne gniazdo, ramię i drewniany uchwyt."""
+    st = metal((0.27, 0.19, 0.115), .78, .36)
+    lathe((-.86, 0, -.30), [(.17, 0), (.20, .05), (.20, .42), (.17, .47)], st, 20); bx(-.95, -.09, .15, -.77, .09, .19, flat((0.012, 0.010, 0.009), .9))
+    kit.beam((-.86, 0, -.06), (.72, 0, -.06), .20, st, .11); lathe((.72, 0, -.16), [(.13, 0), (.15, .03), (.15, .17), (.13, .20)], st, 18)
+    rod((.72, 0, .0), (.72, 0, .16), .06, st, 12); lathe((.72, 0, .12), [(.09, 0), (.125, .10), (.11, .32), (.13, .50), (.10, .62), (.03, .65)], timber((0.26, 0.145, 0.07), "z"), 18)
+
+
+def maid_key():
+    """Klucz do pokoju służby: mały, z haftowaną tasiemką."""
+    old_key((0.33, 0.29, 0.22), ring_bow, ((.70, .22), (.84, .28)))
+    red, white = flat((0.30, 0.040, 0.030), .9), flat((0.50, 0.46, 0.36), .9)
+    sweep([(-.90, 0, -.10), (-.98, -.05, -.34), (-.92, -.07, -.62), (-1.00, -.05, -.92)], .20, .02, red, (0, 1, 0)); sweep([(-.90, .02, -.10), (-.80, -.03, -.36), (-.78, -.05, -.60), (-.70, -.03, -.84)], .20, .02, red, (0, 1, 0))
+    for k in range(4):
+        bx(-1.00 + .01 * k, -.105, -.40 - .13 * k, -.90 + .01 * k, -.085, -.36 - .13 * k, white)
+
+
+def villa_key():
+    """Klucz do willi: długi, z czarnego żelaza, uchwyt z literą i zielonym nalotem od wody."""
+    def bow(m):
+        for r in (.33, .20):
+            sweep([(-.70 + r * math.cos(2 * math.pi * i / 28), 0, r * math.sin(2 * math.pi * i / 28)) for i in range(28)], .060, .060, m, (0, 1, 0), True)
+        for a in (0, 90, 180, 270):
+            c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
+            rod((-.70 + .20 * c, 0, .20 * s), (-.70 + .33 * c, 0, .33 * s), .034, m, 8)
+        rod((-.70, 0, -.17), (-.70, 0, .17), .036, m, 8); rod((-.80, 0, .10), (-.60, 0, .10), .030, m, 8)
+    old_key((0.105, 0.125, 0.115), bow, ((.42, .34), (.58, .20), (.74, .34)))
+
+
+ITEMS = {"satchel": (satchel, 24, 2.75), "crank": (crank, 16, 2.5), "maid_key": (maid_key, 16, 2.5), "villa_key": (villa_key, 16, 2.4), "rope": (rope, 14, 2.6), "hay_hook": (hay_hook, 14, 2.6), "rope_hook": (rope_hook, 14, 2.6), "guest_key": (guest_key, 16, 2.5), "medal": (medal, 16, 2.5), "antidote": (antidote, 14, 2.5), "backpack": (backpack, 24, 2.75), "medicine": (medicine, 14, 2.6), "barn_key": (barn_key, 16, 2.5), "molotov": (molotov, 14, 2.9), "bottle": (bottle, 14, 2.6), "crowbar": (crowbar, 12, 2.5), "shop_key": (shop_key, 16, 2.5), "church_key": (church_key, 16, 2.4), "clock_hand": (clock_hand, 14, 2.5), "town_hall_key": (town_hall_key, 16, 2.5), "foreman_key": (foreman_key, 16, 2.5), "mayor_key": (mayor_key, 16, 2.4), "cutters": (cutters, 14, 2.9), "gear": (gear, 24, 2.4), "axle": (axle, 24, 2.9), "clockwork": (clockwork, 14, 2.6), "revolver": (revolver, 14, 2.75), "shotgun": (shotgun, 14, 3.1), "shells": (shells, 24, 2.4), "rifle": (rifle, 14, 3.35), "slugs": (slugs, 24, 2.4), "axe": (axe, 14, 3.0), "knife": (knife, 14, 2.6), "pipe": (pipe, 14, 3.75), "ammo": (ammo, 28, 2.5), "book": (book, 22, 2.35), "pen": (pen, 10, 2.5), "bandage": (bandage, 24, 2.2)}
 TURNS, COLS = 24, 6
 ICON, ROOM = (120, 72), (110, 62)  # rozmiar ikony i miejsce, które ma w niej zająć przedmiot
 VIEW = (320, 240)

@@ -163,6 +163,9 @@ KINDS = {
     "schronienie": (1.0, 2.05, boards, world.BROWN, 1, stones, lambda: stone((0.23, 0.22, 0.205), 1.1)),
     "ksiadz": (1.2, 2.30, boards, (0.06, 0.045, 0.04), 1, stones, lambda: plaster((0.46, 0.44, 0.40), wear=.62)),
     "sztygar": (1.3, 2.40, boards, world.OXBLOOD, 1, stones, lambda: planks((0.17, 0.12, 0.075), .26, "x")),
+    "gospodyni": (1.1, 2.20, boards, world.GREEN, 1, stones, lambda: plaster((0.36, 0.30, 0.20), wear=.5)),
+    "doktor": (1.2, 2.35, boards, (0.05, 0.10, 0.075), 1, stones, lambda: plaster((0.40, 0.385, 0.34), wear=.5)),
+    "szopa": (1.1, 2.05, barn, (0.12, 0.085, 0.055), 1, rails, lambda: planks((0.15, 0.105, 0.065), .22, "z")),
     "willa": (1.9, 3.00, boards, (0.07, 0.035, 0.025), 1, stones, lambda: stone((0.34, 0.32, 0.29), 1.1, False)),
 }
 

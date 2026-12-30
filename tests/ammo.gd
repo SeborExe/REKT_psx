@@ -4,10 +4,10 @@ extends Node
 ## Liczone jest tak, jak byłoby najlepiej dla gracza: nic nie chybia, każdy strzał ma pełną siłę, a przeciwnicy trafili się najsłabsi z możliwych i nie wstają.
 
 const MOST := 0.80                    # i nawet wtedy wystarczyłoby najwyżej na tyle z nich
-const LIFE := {"zombie": 5.0, "pig": 12.0, "butcher": 18.0, "meat": 2.0, "spider": 6.0, "mute": 17.0}
+const LIFE := {"zombie": 5.0, "pig": 12.0, "butcher": 18.0, "meat": 2.0, "spider": 6.0, "mute": 17.0, "doctor": 14.0}
 const WORTH := {"ammo": 1.15, "slugs": World.RIFLE, "shells": 4.0}  # rewolwer co siódmy raz trafia podwójnie, a dwa naboje dwururki z bliska to 8 strzałów
 const NEEDS := {"ammo": "revolver", "slugs": "rifle", "shells": "shotgun"}
-const LOCKED := {"sklep": "shop_key", "stodola": "barn_key", "ratusz": "town_hall_key", "wieza": "town_hall_key", "pietro9": "mayor_key", "sztygar": "foreman_key", "sztygar_gora": "foreman_key", "kopalnia14": "cutters", "ksiadz_gora": "rope_hook", "kosciol": "church_key", "podziemia": "church_key", "ksiadz_gosc": "guest_key"}
+const LOCKED := {"sklep": "shop_key", "stodola": "barn_key", "ratusz": "town_hall_key", "wieza": "town_hall_key", "pietro9": "mayor_key", "sztygar": "foreman_key", "sztygar_gora": "foreman_key", "kopalnia14": "cutters", "ksiadz_gora": "rope_hook", "kosciol": "church_key", "podziemia": "church_key", "ksiadz_gosc": "guest_key", "jaskinia_basen": "rope_hook", "willa": "villa_key"}
 ## Chwile w grze: co jest już otwarte i jakie zdarzenia są za graczem.
 const MOMENTS := [
 	["po pierwszym spotkaniu", [], []],
@@ -18,6 +18,7 @@ const MOMENTS := [
 	["w kopalni pod domem", ["shop_key", "barn_key", "town_hall_key", "mayor_key", "foreman_key", "cutters"], ["suitcases", "hand", "town_hall_key"]],
 	["w domu księdza", ["shop_key", "barn_key", "town_hall_key", "mayor_key", "foreman_key", "cutters", "rope_hook"], ["suitcases", "hand", "town_hall_key", "clock_runs", "tower_window", "medal_ratusz", "medal_1", "priest_spider"]],
 	["w kościele i pod nim", ["shop_key", "barn_key", "town_hall_key", "mayor_key", "foreman_key", "cutters", "rope_hook", "church_key", "guest_key"], ["suitcases", "hand", "town_hall_key", "clock_runs", "tower_window", "medal_ratusz", "medal_1", "priest_spider"]],
+	["w willi", ["shop_key", "barn_key", "town_hall_key", "mayor_key", "foreman_key", "cutters", "rope_hook", "church_key", "guest_key", "villa_key"], ["suitcases", "hand", "town_hall_key", "clock_runs", "tower_window", "medal_ratusz", "medal_1", "priest_spider", "medal_2"]],
 ]
 
 var failed := 0
@@ -82,7 +83,7 @@ func fire(keys: Array) -> Dictionary:
 
 ## Czy LIFE nadal zgadza się z tym, ile życia losuje gra.
 func weakest() -> void:
-	var made := {"zombie": Zombie, "pig": Pig, "butcher": Butcher, "meat": Meat, "spider": Spider, "mute": Mute}
+	var made := {"zombie": Zombie, "pig": Pig, "butcher": Butcher, "meat": Meat, "spider": Spider, "mute": Mute, "doctor": Doctor}
 	for kind: String in made:
 		var least := INF
 		for i in 60:

@@ -189,7 +189,7 @@ class Scan:
                 across.setdefault(tuple(sorted((int(q[j]), int(q[(j + 1) % 3])))), []).append(i)
         for turn in range(6):
             for e in me.edges:
-                e.use_seam = len({label[i] for i in across[tuple(sorted(e.vertices))]}) > 1
+                e.use_seam = len({label[i] for i in across.get(tuple(sorted(e.vertices)), ())}) > 1  # krawędź bez ścian zostaje po upraszczaniu
             me.polygons.foreach_set("select", np.ones(len(f), bool))
             bpy.ops.object.mode_set(mode="EDIT")
             bpy.ops.mesh.select_all(action="SELECT")

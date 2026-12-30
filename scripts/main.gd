@@ -11,7 +11,7 @@ const LIFT := 14
 const SLIDE := 12       # tyle klatek przesuwa się tablica w ratuszu (tools/blender/town.py)
 const SHARDS := 10      # tyle klatek leci szkło z okna wieży
 const TURN := 8         # po tylu klatkach koła zegara i dzwon są znów na swoich miejscach
-const LAST_MEDAL := 2  # ten kończy demo
+const LAST_MEDAL := 3  # ten kończy demo. Dopóki w willi nie ma trzeciego, kończą je z dwoma medalionami drzwi do piwnicy willi
 ## Zdarzenie: ujęcia, które po nim wyglądają inaczej.
 const CHANGES := {
 	"tower_window": {"wieza_tarcza": "wieza_tarcza_szklo", "wieza_warsztat": "wieza_warsztat_szklo", "wieza_okno": "wieza_okno_szklo"},  # przed mechanizmem, bo wygrywa wersja, która stoi wyżej
@@ -30,6 +30,9 @@ const CHANGES := {
 	"hay_hook": {"mala_siano": "mala_siano_po"},
 	"casket_open": {"ksg_sypialnia": "ksg_sypialnia_po"},
 	"cutters": {"szt_warsztat": "szt_warsztat_po"},
+	"crank": {"szopa_warsztat": "szopa_warsztat_po"},
+	"grate_open": {"ogrod4": "ogrod4_krata", "basen": "basen_krata"},  # przed pustym basenem, bo wygrywa wersja, która stoi wyżej
+	"pool_dry": {"ogrod4": "ogrod4_sucho", "basen": "basen_sucho"},
 	"gear": {"k14_krata": "k14_krata_pusta", "k14_koniec": "k14_koniec_pusta"},  # stoi przed piecami, bo z dwóch wersji ujęcia wygrywa ta, która jest tu wcześniej
 	"furnaces": {"k14_koniec": "k14_koniec_po", "k14_komora": "k14_komora_po", "k14_piece": "k14_piece_po", "k14_krata": "k14_krata_po", "k14_za_krata": "k14_za_krata_po"},
 	"crypt_dark": {"pod_znaki": "pod_ciemno", "pod_kamien": "pod_kamien_ciemno", "pod_korytarz": "pod_korytarz_ciemno"},
@@ -42,6 +45,7 @@ var console: Console
 var hole: Hole  # drugi etap
 var night: Night  # i trzeci
 var parish: Parish    # dom księdza i to, co prowadzi do kościoła
+var road: Road        # i to, co prowadzi do willi
 var gateway: Gateway  # próg ratusza, gdy nie ma już drzwi
 
 var _view: SubViewport
@@ -88,6 +92,7 @@ func _ready() -> void:
 	night = Night.new(self)
 	gateway = Gateway.new(self)
 	parish = Parish.new(self)
+	road = Road.new(self)
 	console = Console.new(self)
 	add_child(console)
 	ui.console = console
@@ -178,7 +183,7 @@ func _title() -> bool:
 	var harbour := Harbour.new()
 	ui.add_child(harbour)
 	ui.art(ui, "res://assets/ui/logo.png", Rect2(6, 5, 200, 90))
-	ui.label(ui, "etap 4 (3.6.1)", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
+	ui.label(ui, "etap 5 (3.7)", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
 	ui.label(ui, "Strzałki: wybór     {ok}: zatwierdź", Rect2(16, 224, 200, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_LEFT, 10)
 	fade(1.0, 1.5)
 	var fresh := true
@@ -305,6 +310,7 @@ func _play() -> void:
 	for room: String in Story.ROOMS:
 		for spot: Dictionary in Story.ROOMS[room]["spots"]:
 			_add_spot(spot, World.in_room(room, spot["at"]), room)
+	road.setup()
 	if not Game.flags.get("clock_runs", false):
 		world.add_prop("hub_medal", "medal", _on_hub())
 	if not Game.flags.get("town_hall_key", false):  # potem wstają i idą do kościoła
@@ -338,6 +344,7 @@ func _play() -> void:
 			await night.watch()
 			gateway.watch(get_process_delta_time())
 			await parish.watch()
+			road.watch()
 		if _leave != "":
 			break
 		if not _busy and not Game.day():
@@ -370,7 +377,7 @@ func _add_enemies() -> void:
 	for room: String in Story.ROOMS:
 		var n := 0
 		for z: Dictionary in Story.ROOMS[room].get("zombies", []):
-			var e := _add_enemy(z.get("kind", "zombie"), "%s_%d" % [room, n], World.in_room(room, z["at"]), z["yaw"], z["mode"], z.get("model", 0))
+			var e := _add_enemy(z.get("kind", "zombie"), "%s_%d" % [room, n], World.in_room(room, z["at"]), z["yaw"], "still" if Game.flags.get(z.get("met", ""), false) else z["mode"], z.get("model", 0))
 			if e and z.has("scene") and not Game.flags.get(z["scene"], false):
 				e.set_meta("camera", z["camera"])
 				e.set_meta("scene", z["scene"])
@@ -515,7 +522,7 @@ func _new_monster() -> Enemy:
 	for e in world.enemies:
 		if e.kind == "spider" and not e.has_meta("camera"):  # ten u księdza ma scenkę w parish.gd, a w kościele schodzi po swojemu
 			continue
-		if e.kind not in ["zombie", "mute"] and not Game.flags.get(e.get_meta("scene", "met_" + e.kind), false) and not e.dead():
+		if e.kind not in ["zombie", "mute", "doctor"] and not Game.flags.get(e.get_meta("scene", "met_" + e.kind), false) and not e.dead():
 			var far := e.global_position.distance_to(world.player.global_position)
 			if far < (5.0 if e.kind in ["meat", "spider"] else 7.5) and world.player.state == Player.State.FREE and world.sees(e.global_position + Vector3.UP, world.player.global_position + Vector3.UP):
 				return e
@@ -887,6 +894,8 @@ func _on_interact(spot: Dictionary) -> void:
 		await _furnaces()
 	elif spot.has("parish"):
 		await parish.call(spot["parish"])
+	elif spot.has("road"):
+		await road.call(spot["road"])
 	elif spot.has("sign"):
 		await parish.grave(spot)
 	elif spot.has("machine"):
@@ -902,7 +911,7 @@ func _on_interact(spot: Dictionary) -> void:
 			await _enter(spot)
 	elif spot.has("exit"):
 		var home: Dictionary = Story.ROOMS[spot["room"]]
-		await _through_door(World.px(home["back"]), home["back_yaw"], spot.get("stairs", false), _door_of(spot["room"]))
+		await _through_door(World.px(spot.get("back", home["back"])), spot.get("back_yaw", home["back_yaw"]), spot.get("stairs", false), _door_of(spot["room"]))
 	elif id == "trunk":
 		if not Game.flags.get(id, false):
 			Game.flags[id] = true
@@ -931,6 +940,14 @@ func _on_interact(spot: Dictionary) -> void:
 		await _boards(id)
 	elif id == "shop_back" and Game.flags.get("backroom", false):
 		await ui.say(Story.LOOK["shop_back_open"])
+	elif id == "villa_maids" and Game.has("maid_key"):  # do czasu, aż powstanie galeria dla służby
+		Sfx.play("locked", -4.0)
+		await ui.say(Story.LINES["maids_bolt"])
+	elif id == "villa_cellar" and Game.flags.get("medal_2", false):
+		Sfx.play("locked", -4.0)
+		await ui.say(Story.LINES["cellar_end"])
+		await _finale()
+		return
 	else:
 		if spot.get("sound", false):
 			Sfx.play("locked", -4.0)
@@ -1135,6 +1152,8 @@ func _item(spot: Dictionary) -> void:
 			await ui.say(Story.LINES["square"])
 	elif id == "backpack":
 		ui.toast("Plecak\nDwa miejsca więcej w ekwipunku")
+	elif id == "maid_suitcase":
+		ui.toast("Torba na ramię\nDwa miejsca więcej w ekwipunku")
 	elif id == "hand":
 		await _bell_tolls()
 	elif id == "medal":
@@ -1561,7 +1580,7 @@ func _medal_falls() -> void:
 	await ui.wait(1.3)
 
 
-## Każdy medalion coś zmienia w miasteczku, wszystko jedno, który to. Na razie drugi kończy demo i wtedy zwraca true.
+## Każdy medalion coś zmienia w miasteczku, wszystko jedno, który to. Gdy to już ostatni, kończy demo i zwraca true.
 func _another_medal(which: String) -> bool:
 	var nth := 1
 	while Game.flags.get("medal_%d" % nth, false):

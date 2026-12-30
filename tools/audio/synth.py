@@ -1176,7 +1176,60 @@ def step_flesh():
     return reverb(x, .4, .15, 1500)
 
 
+def bubbles(x, n, lo, hi, a, b, g):
+    for _ in range(n):
+        f, q = rng.uniform(lo, hi), T(.06)
+        put(x, np.sin(2 * np.pi * (f * q + 4600 * q ** 2)) * env(len(q), .002, .012), rng.uniform(a, b), rng.uniform(.25, 1) * g)
+
+
+def step_water():
+    """Krok po kolana w wodzie: noga rozgarnia taflę, a potem coś z niej kapie."""
+    x, v = np.zeros(int(.62 * SR)), rng.uniform(.85, 1.15)
+    n = int(.40 * SR)
+    put(x, filt(noise(.40), 260 * v, 1900) * np.sin(np.pi * np.linspace(0, 1, n) ** .6) ** 2, 0, .8)
+    put(x, filt(noise(.22), 900, 5200) * env(int(.22 * SR), .02, .045), .10, .30)
+    bubbles(x, 7, 300, 900, .08, .42, .22)
+    return reverb(x, .9, .28, 2200)
+
+
+def splash():
+    """Ktoś ciężki wstaje z wody."""
+    x = np.zeros(int(1.9 * SR)); n = int(1.1 * SR)
+    put(x, filt(noise(1.1), 180, 2600) * np.minimum(1, np.arange(n) / (.12 * SR)) * np.exp(-np.arange(n) / (.30 * SR)), 0, 1.0)
+    put(x, filt(noise(.9), 1200, 7000) * env(int(.9 * SR), .08, .22), .10, .45)
+    q = T(.4); put(x, np.sin(2 * np.pi * 58 * q) * np.exp(-q / .09), .03, .8)
+    bubbles(x, 40, 350, 1700, .3, 1.6, .20)
+    return reverb(x, 1.6, .35, 2600)
+
+
+def drain():
+    """Zawór puszcza i basen się opróżnia: szum, coraz głębsze bulgotanie, a na końcu odpływ łapie powietrze."""
+    d = 7.0
+    x, k = np.zeros(int((d + .6) * SR)), T(d)
+    put(x, filt(noise(d), 90, 900) * np.minimum(1, k / .8) * np.clip((6.2 - k) / 1.4, 0, 1) * slow(d, 5, .5, 1), 0, .9)
+    put(x, filt(noise(d), 900, 3600) * np.minimum(1, k / 1.2) * np.clip((5.6 - k) / 1.6, 0, 1) * slow(d, 9, .1, .5), 0, .5)
+    bubbles(x, 220, 130, 620, .6, 6.0, .30)
+    for i in range(9):  # siorbnięcia na dnie
+        at, q = 4.9 + i * .21 + rng.uniform(0, .05), T(.20)
+        put(x, np.sin(2 * np.pi * np.cumsum(np.linspace(95 + 9 * i, 230 + 14 * i, len(q))) / SR) * np.sin(np.pi * np.linspace(0, 1, len(q))) * (.7 + .3 * noise(.20)[:len(q)]), at, .75)
+    return reverb(x, 1.8, .3, 1800)
+
+
+def amb_drip():
+    """Zalana jaskinia: woda kapie ze stropu, a daleko coś się w niej porusza."""
+    d = 27.0
+    x = filt(wind(d + 3, .3, .9, .1), 0, 170) * .5 + filt(noise(d + 3), 250, 900) * slow(d + 3, .7, 0, .035)
+    for at in np.sort(rng.uniform(0, d + 2, 46)):
+        f, q = rng.uniform(700, 2100), T(.16)
+        put(x, np.sin(2 * np.pi * (f * q + 1500 * q ** 2)) * np.exp(-q / .022), at, rng.uniform(.04, .22))
+        put(x, np.sin(2 * np.pi * (f * .5 * q + 900 * q ** 2)) * np.exp(-q / .03), at + .05, rng.uniform(.02, .10))
+    for at in (7.5, 17.0, 23.2):
+        n = int(1.6 * SR); put(x, filt(noise(1.6), 140, 700) * np.sin(np.pi * np.linspace(0, 1, n)) ** 2, at, .22)
+    return loop(reverb(x, 3.6, .5, 2600)[:int((d + 2.5) * SR)], 2.5)
+
+
 SOUNDS = {
+    **{"step_water%d" % i: (step_water, .5) for i in (1, 2, 3)}, "splash": (splash, .85), "drain": (drain, .8), "amb_drip": (amb_drip, .5),
     "squelch": (squelch, .8), "swallow": (swallow, .9), "heart": (heart, .9), "amb_flesh": (amb_flesh, .55), "music_chase": (music_chase, .65), "hero_scream": (hero_scream, .95),
     **{"step_flesh%d" % i: (step_flesh, .55) for i in (1, 2, 3)}, "clink": (lambda: reverb(metal_hit([(2100, 1), (3320, .6), (5150, .35)], .3, .05), .6, .2), .5),
     "film_przybycie": (film, .8),

@@ -712,11 +712,11 @@ def houses():
     dress(w, q[1], q[3], 2, (Y(935),), 3.0, (7,), (2,), DOOR(GREEN)); w.door(Y(935), mat=DOOR(BROWN)); n.lantern(X(600), 2.6, True, WARM, 230)
     terrace("4t", 3.0, pl(.40, .37, .30)); t = B("4t")
     tn = Face("N", t[3]); tn.window(X(541), 1.0, shutters=DOOR(GREEN)); tn.window(X(556), 1.0, shutters=DOOR(GREEN), lit=True); tw = Face("W", t[0]); tw.window(Y(868), 1.0); tw.window(Y(890), 1.0, boarded=True)
-    px0, py0, px1, py1 = rc(538, 914, 557, 944)
+    px0, py0, px1, py1 = rc(*POOL)
     mt = slabs((0.40, 0.38, 0.31), .7, .5)
     for a in ((px0 - .45, py0 - .45, px1 + .45, py0), (px0 - .45, py1, px1 + .45, py1 + .45), (px0 - .45, py0, px0, py1), (px1, py0, px1 + .45, py1)):
         bx(a[0], a[1], -.3, a[2], a[3], .22, mt)
-    bx(px0, py0, -.2, px1, py1, .06, water()); cr(px0 - .45, py0 - .45, px1 + .45, py1 + .45)
+    pool(px0, py0, px1, py1, mt); cr(px0 - .45, py0 - .45, px1 + .45, py1 + .45)
     lantern_post(X(524), Y(948), True, WARM, 130, rot=.8); cc(X(524), Y(948), .15)
     # 5: dom mieszkalny
     q, s, n, w, e = cottage("5", 5.8, brick(*RED), WOODROOF("y"), "y", 3.2)
@@ -950,6 +950,116 @@ NAMES = {3: "DUDEK", 8: "KRUK", 18: "SOWA"}  # czwarty krzyż nie ma nazwiska
 
 ## Trzej, których ksiądz pochował sam: znak zamiast słów i data, z drugiej strony ścieżki niż krzyże górników. Tak samo opisuje je Story.LOOK.
 PRIESTS = {2: ("kielich", "11 X 1987"), 7: ("klos", "6 X 1987"), 12: ("ryba", "9 X 1987")}
+
+
+POOL = (538, 914, 557, 944)
+POOL_DEEP = 1.24  # nie głębiej, bo na 1.35 pod całym miasteczkiem leży tafla morza
+POOL_LEVELS = (.06, -.10, -.28, -.48, -.69, -.89, -1.07, -1.19)  # tafla w kolejnych klatkach, gdy basen się opróżnia
+
+
+def drain_hole(px0, py0, px1, py1):
+    """Wycina z terenu prostokąt pod basenem, żeby po spuszczeniu wody było widać dno, a nie trawę."""
+    import bmesh
+    me = bpy.data.objects["land"].data
+    bm = bmesh.new(); bm.from_mesh(me)
+    a, b, c, d = px0 - .2, py0 - .2, px1 + .2, py1 + .2
+    near = lambda: [f for f in bm.faces if a - 2 < f.calc_center_median().x < c + 2 and b - 2 < f.calc_center_median().y < d + 2]
+    for co, no in (((a, 0, 0), (1, 0, 0)), ((c, 0, 0), (1, 0, 0)), ((0, b, 0), (0, 1, 0)), ((0, d, 0), (0, 1, 0))):
+        fs = near()
+        bmesh.ops.bisect_plane(bm, geom=fs + list({e for f in fs for e in f.edges}) + list({v for f in fs for v in f.verts}), plane_co=co, plane_no=no)
+    inner = [f for f in near() if a < f.calc_center_median().x < c and b < f.calc_center_median().y < d]
+    bmesh.ops.delete(bm, geom=inner, context="FACES")
+    bm.to_mesh(me); bm.free()
+
+
+def pool(x0, y0, x1, y1, rim):
+    """Basen doktora. "basen" na obiekcie mówi, w jakim stanie go widać: woda, krata (sucho, krata leży na dnie), otwarta (krata podważona), korba (na zaworze siedzi korba)."""
+    drain_hole(x0, y0, x1, y1)
+    tile, D = flat((0.115, 0.145, 0.135), .42, .5, .75), POOL_DEEP
+    for a in ((x0 - .16, y0 - .16, x0, y1 + .16), (x1, y0 - .16, x1 + .16, y1 + .16), (x0, y0 - .16, x1, y0), (x0, y1, x1, y1 + .16)):
+        bx(a[0], a[1], -D, a[2], a[3], .02, tile)
+    joint = flat((0.030, 0.034, 0.026), .8)
+    for k in range(1, 5):  # fugi między kaflami
+        z = -k * .27
+        for a in ((x0, y0, x1, y0 + .004), (x0, y1 - .004, x1, y1), (x0, y0, x0 + .004, y1), (x1 - .004, y0, x1, y1)):
+            bx(a[0], a[1], z - .006, a[2], a[3], z + .006, joint)
+    for k in range(1, 18):
+        for q in (x0, x1):
+            bx(q - .004, y0 + k * .27 - .006, -D, q + .004, y0 + k * .27 + .006, -.02, joint)
+        if k < 12:
+            for q in (y0, y1):
+                bx(x0 + k * .27 - .006, q - .004, -D, x0 + k * .27 + .006, q + .004, -.02, joint)
+    cx, cy, r = (x0 + x1) / 2 + .15, (y0 + y1) / 2 - .35, .62
+    slime = flat((0.022, 0.030, 0.012), .30, .8, .6)
+    # dno z otworem na środku, a pod nim ciemna studnia
+    for a in ((x0, y0, cx - r, y1), (cx + r, y0, x1, y1), (cx - r, y0, cx + r, cy - r), (cx - r, cy + r, cx + r, y1)):
+        bx(a[0], a[1], -D - .2, a[2], a[3], -D, tile)
+    st = stone((0.24, 0.23, 0.20), .7, False)
+    for a in ((-r, -r, r, -r + .10), (-r, r - .10, r, r), (-r, -r + .10, -r + .10, r - .10), (r - .10, -r + .10, r, r - .10)):
+        bx(cx + a[0], cy + a[1], -D - .9, cx + a[2], cy + a[3], -D + .03, st)
+    bx(cx - r, cy - r, -1.345, cx + r, cy + r, -1.335, flat((0.002, 0.002, 0.003), .95))
+    rr = random.Random(12)
+    for i in range(30):  # muł i liście na dnie
+        a, b = rr.uniform(x0 + .15, x1 - .15), rr.uniform(y0 + .15, y1 - .15)
+        if max(abs(a - cx), abs(b - cy)) > r + .14:
+            heap((a, b, -D), rr.uniform(.06, .22), .025, slime if i % 3 else flat((0.075, 0.050, 0.018), .9, .6, .6), i, .5)
+    for a in ((x0, y0, x1, y0 + .012), (x0, y1 - .012, x1, y1), (x0, y0, x0 + .012, y1), (x1 - .012, y0, x1, y1)):  # osad na linii wody i zielone ściany pod nią
+        bx(a[0], a[1], -.14, a[2], a[3], -.02, slime)
+    ir = metal((0.085, 0.060, 0.042), .8, .45)
+    for x in (-.17, .17):  # drabinka przy zachodnim brzegu
+        rod((x0 + .10, y0 + 1.0 + x, -D), (x0 + .10, y0 + 1.0 + x, .62), .018, ir); rod((x0 + .10, y0 + 1.0 + x, .62), (x0 - .20, y0 + 1.0 + x, .50), .018, ir); rod((x0 - .20, y0 + 1.0 + x, .50), (x0 - .20, y0 + 1.0 + x, .22), .018, ir)
+    for k in range(4):
+        rod((x0 + .10, y0 + .83, -.25 - .32 * k), (x0 + .10, y0 + 1.17, -.25 - .32 * k), .015, ir)
+
+    def state(names, make, *a):
+        before = set(bpy.data.objects)
+        make(*a)
+        for o in set(bpy.data.objects) - before:
+            o["basen"], o.hide_render = names, "woda" not in names.split()
+    state("woda", lambda: bx(x0, y0, -.2, x1, y1, .06, water()))
+    def sheet():
+        o = bx(x0 + .002, y0 + .002, -.03, x1 - .002, y1 - .002, 0, water()); o.name = "tafla"
+    state("ubywa", sheet)
+
+    def moonlight():  # w suchym basenie dno leżałoby w zupełnym cieniu i nie byłoby widać kraty
+        for q, k in (((cx - .2, cy + .1, -.10), 15), ((x0 + .6, y1 - .8, -.35), 5), ((x1 - .6, y0 + .8, -.35), 5)):
+            lamp(q, (0.52, 0.68, 0.90), k, .35, export=False).visible_glossy = False
+    state("krata otwarta ubywa", moonlight)
+
+    def grate(M):
+        ir = metal((0.20, 0.105, 0.050), .55, .6)  # rdza, żeby odcinała się od kafli
+        parts = [bx(-r + .02, k * .17 - .02, 0, r - .02, k * .17 + .02, .035, ir) for k in range(-3, 4)] + [bx(k * .17 - .02, -r + .02, -.012, k * .17 + .02, r - .02, .022, ir) for k in range(-3, 4)]
+        for q in ((-r, -r, r, -r + .06), (-r, r - .06, r, r), (-r, -r, -r + .06, r), (r - .06, -r, r, r)):
+            parts.append(bx(q[0], q[1], -.02, q[2], q[3], .045, ir))
+        for o in parts:
+            o.matrix_world = M @ o.matrix_world
+    state("krata", grate, Matrix.Translation((cx, cy, -D + .04)))
+    state("otwarta", grate, Matrix.Translation((cx + .50, cy + .98, -D + .33)) @ Matrix.Rotation(math.radians(14), 4, "Z") @ Matrix.Rotation(math.radians(-28), 4, "X"))
+    # zawór na zachodnim brzegu: rura z kołnierzem i czworokątny trzpień bez pokrętła
+    vx, vy = x0 - .24, Y(921)
+    def valve():
+        lathe((vx, vy, .22), [(.16, 0), (.16, .03), (.07, .04), (.07, .52), (.12, .54), (.12, .60), (.05, .62), (.05, .70)], ir, 18)
+        for i in range(6):
+            a = i * math.pi / 3
+            lathe((vx + .125 * math.cos(a), vy + .125 * math.sin(a), .25), [(.018, 0), (.018, .02)], ir, 6)
+        bx(vx - .022, vy - .022, .90, vx + .022, vy + .022, 1.04, metal((0.24, 0.225, 0.19), .5, .35))
+        rod((vx, vy, .42), (vx + .20, vy, .42), .055, ir); rod((vx + .20, vy, .42), (vx + .20, vy, -.4), .055, ir)
+    changed(valve)
+    def crank():
+        st_ = metal((0.20, 0.15, 0.10), .7, .4)
+        lathe((vx, vy, .97), [(.05, 0), (.05, .07)], st_, 12); beam((vx, vy, 1.01), (vx - .30, vy + .10, 1.01), .045, st_, .025); rod((vx - .28, vy + .093, 1.01), (vx - .28, vy + .093, 1.17), .018, timber((0.17, 0.10, 0.055), "z"), 10)
+    state("krata otwarta ubywa", crank)
+    # krew od drzwi do ogrodu aż na brzeg basenu
+    from houses import blood, smear
+    def trail():
+        gx, gy = X(567), Y(935)
+        blood(gx - .55, gy + .05, .34, 61, .012); smear((gx - .5, gy), (x1 + .75, gy + .35), .42, 62); smear((x1 + .75, gy + .35), (x1 + .72, gy + 1.5), .40, 63); smear((x1 + .72, gy + 1.5), (x1 + .10, gy + 1.7), .44, 64)
+        before = set(bpy.data.objects)
+        blood(x1 + .20, gy + 1.7, .20, 65, 0); smear((x1 + .24, gy + .3), (x1 + .20, gy + 1.7), .30, 66); smear((x1 + .22, gy + 1.75), (x1 + .01, gy + 1.85), .34, 67)
+        for o in set(bpy.data.objects) - before:
+            o.location.z += .226
+    if not kit.DAY:
+        changed(trail)
 
 
 def changed(make, *a):
@@ -1533,7 +1643,7 @@ MOON_DAY = dict(color=(0.88, 0.94, 1.0), energy=0.24, spread=70)
 NAILED = {"9e": ("E", Y(477), 1.5, 2.6), "14": ("W", Y(416), 1.4, 2.4), "17": ("S", X(1107), 1.9, 3.0), "4": ("N", X(587), 1.2, 2.2)}  # drzwi zabite deskami do zmroku: dom, ściana, środek, szerokość, wysokość
 
 
-AJAR = {"9e": OXBLOOD, "17": (0.07, 0.035, 0.025)}
+AJAR = {"9e": OXBLOOD}
 
 
 def by_day():
@@ -1566,7 +1676,7 @@ def nail_doors():
 
 
 def break_doors():
-    """Noc: coś zerwało deski, które do zmroku trzymały te drzwi. Dom burmistrza i willa stoją otworem."""
+    """Noc: coś zerwało deski, które do zmroku trzymały te drzwi. Dom burmistrza stoi otworem, a willa jest zamknięta na klucz."""
     for k, (side, u, w, h) in NAILED.items():
         q = B(k)
         f = Face(side, {"S": q[1], "N": q[3], "W": q[0], "E": q[2]}[side])
@@ -1606,7 +1716,7 @@ def build():
 SHOTS = {
     "molo": ((466, 668, 3.4), (522, 636, 1.2), 50), "molo_dom": ((528, 694, 4.4), (560, 654, .9), 52), "pomost": ((498, 712, 3.8), (540, 674, .8), 50),
     "nabrzeze": ((598, 728, 5.6), (560, 680, .6), 50), "wieza": ((584, 794, 4.8), (566, 738, .9), 52),
-    "dom4_ulica": ((560, 770, 5.2), (584, 815, .8), 52), "dom4": ((628, 812, 4.6), (572, 838, .9), 52), "dom4_przejscie": ((530, 822, 4.6), (524, 880, .6), 50), "ogrod4": ((512, 962, 4.8), (545, 925, .7), 52),
+    "dom4_ulica": ((560, 770, 5.2), (584, 815, .8), 52), "dom4": ((628, 812, 4.6), (572, 838, .9), 52), "dom4_przejscie": ((530, 822, 4.6), (524, 880, .6), 50), "ogrod4": ((512, 962, 4.8), (545, 925, .7), 52), "basen": ((533.5, 953, 3.4), (548.5, 925, -1.5), 54),
     "tyl_zachod": ((590, 806, 4.4), (640, 788, .8), 50), "tyl_wschod": ((705, 806, 4.6), (660, 786, .9), 50), "sklep": ((668, 762, 3.6), (712, 786, 1.3), 54), "wschod_dol": ((706, 680, 4.8), (694, 735, .6), 50),
     "ratusz": ((655, 690, 3.0), (712, 640, 2.2), 56), "plac_polnoc": ((676, 630, 4.2), (620, 594, 1.0), 52), "plac_fontanna": ((645, 592, 5.8), (645, 650, .4), 52), "plac_zachod": ((578, 700, 4.6), (604, 640, .8), 50),
     "plac_wschod": ((713, 574, 4.6), (690, 612, .8), 54),
@@ -1654,4 +1764,4 @@ CLAIMS = {"piatka": (618, 676, 652, 706), "zadaszenie": (675, 552, 697, 595)}  #
 for k_ in ("grob_kielich", "grob_klos", "grob_ryba", "grob_gwiazda"):
     x_, y_, z_ = CAMERAS[k_]["pos"]
     CAMERAS[k_]["fill"] = [((x_ - .5, y_ + .1, z_ + .7), (1.0, .80, .56), 14)]
-CUTS = ("grob_kielich", "grob_klos", "grob_ryba", "grob_gwiazda", "pietnastka_balkon", "altanka_zblizenie", "wyspa_krzyz", "noc_drzwi", "noc_sylwetka", "pies", "pies_zblizenie", "pies_marek")  # ujęcia tylko do scenek, bez stref
+CUTS = ("basen", "grob_kielich", "grob_klos", "grob_ryba", "grob_gwiazda", "pietnastka_balkon", "altanka_zblizenie", "wyspa_krzyz", "noc_drzwi", "noc_sylwetka", "pies", "pies_zblizenie", "pies_marek")  # ujęcia tylko do scenek, bez stref

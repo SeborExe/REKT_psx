@@ -4,10 +4,10 @@ extends CanvasLayer
 
 const FONT_SIZE := 18
 const LINES := 400
-const KINDS := {"zombie": "zombie", "z": "zombie", "wieprz": "pig", "swinia": "pig", "pig": "pig", "rzeznik": "butcher", "butcher": "butcher", "scierwo": "meat", "mieso": "meat", "latajacy": "meat", "meat": "meat", "pajak": "spider", "spider": "spider", "niemy": "mute", "mute": "mute"}
+const KINDS := {"zombie": "zombie", "z": "zombie", "wieprz": "pig", "swinia": "pig", "pig": "pig", "rzeznik": "butcher", "butcher": "butcher", "scierwo": "meat", "mieso": "meat", "latajacy": "meat", "meat": "meat", "pajak": "spider", "spider": "spider", "niemy": "mute", "mute": "mute", "doktor": "doctor", "doctor": "doctor"}
 ## Nazwy rzeczy po polsku, żeby nie trzeba było znać tych z kodu.
-const THINGS := {"noz": "knife", "rura": "pipe", "siekiera": "axe", "mysliwska": "rifle", "rewolwer": "revolver", "strzelba": "shotgun", "dwururka": "shotgun", "naboje": "ammo", "srut": "shells", "kule": "slugs", "bandaz": "bandage", "lekarstwo": "medicine", "lek": "medicine", "antidotum": "antidote", "plecak": "backpack", "butelka": "bottle", "whisky": "bottle", "alkohol": "bottle", "koktajl": "molotov", "molotow": "molotov", "pioro": "pen", "lom": "crowbar",
-	"klucz_sklep": "shop_key", "klucz_stodola": "barn_key", "wskazowka": "clock_hand", "klucz_ratusz": "town_hall_key", "klucz_16": "foreman_key", "klucz_krata": "mayor_key", "nozyce": "cutters", "kolo": "gear", "os": "axle", "kolo_na_osi": "clockwork", "klucz_kosciol": "church_key", "lina": "rope", "hak": "hay_hook", "lina_z_hakiem": "rope_hook", "klucz_krzyzyk": "guest_key", "medalion": "medal"}
+const THINGS := {"noz": "knife", "rura": "pipe", "siekiera": "axe", "mysliwska": "rifle", "rewolwer": "revolver", "strzelba": "shotgun", "dwururka": "shotgun", "naboje": "ammo", "srut": "shells", "kule": "slugs", "bandaz": "bandage", "lekarstwo": "medicine", "lek": "medicine", "antidotum": "antidote", "plecak": "backpack", "torba": "satchel", "butelka": "bottle", "whisky": "bottle", "alkohol": "bottle", "koktajl": "molotov", "molotow": "molotov", "pioro": "pen", "lom": "crowbar",
+	"klucz_sklep": "shop_key", "klucz_stodola": "barn_key", "wskazowka": "clock_hand", "klucz_ratusz": "town_hall_key", "klucz_16": "foreman_key", "klucz_krata": "mayor_key", "nozyce": "cutters", "kolo": "gear", "os": "axle", "kolo_na_osi": "clockwork", "klucz_kosciol": "church_key", "lina": "rope", "hak": "hay_hook", "lina_z_hakiem": "rope_hook", "klucz_krzyzyk": "guest_key", "klucz_sluzba": "maid_key", "klucz_willa": "villa_key", "korba": "crank", "medalion": "medal"}
 const AMOUNTS := {"ammo": 24, "shells": 12, "slugs": 9, "bandage": 3, "medicine": 2, "antidote": 2, "bottle": 2, "molotov": 3, "pen": 3}
 ## Etapy: miejsce startu, co już załatwione i co jest w kieszeniach. Te z flagą "day" dzieją się przed zmrokiem, "noc" i "pies" to początek pierwszej nocy, a reszta jest po walce przy psie.
 const BEFORE_HOLE := ["day", "crowbar", "hut_knife", "hut_bed", "sailor", "house5", "notes"]
@@ -24,6 +24,12 @@ const AFTER_NOTES := AFTER_TOWER + ["mark_church", "priest_notes"]
 const AFTER_HOOK := AFTER_NOTES + ["barn_spider", "met_spider", "dead_stodola_0", "rope", "hay_hook"]
 const AFTER_SPIDER := AFTER_HOOK + ["climbed", "balcony", "priest_spider", "met_spider", "dead_priest_spider_0", "seen_casket"]
 const AFTER_CASKET := AFTER_SPIDER + ["open_priest_stairs", "casket_open", "casket"]
+## Droga do willi: list gospodyni, karta pacjentki, korba z szopy, basen i doktor w jaskini pod nim.
+const AFTER_CHURCH := AFTER_CASKET + ["open_church", "congregation", "slab_moved", "slab", "medal", "medal_2"]
+const AFTER_MAID := AFTER_CHURCH + ["maid_letter", "maid_suitcase", "satchel", "maid_bar", "maid_apron", "maid_cabinet"]
+const AFTER_SURGERY := AFTER_MAID + ["patient", "doc_case", "doc_drawer", "doc_night"]
+const AFTER_POOL := AFTER_SURGERY + ["crank", "mark_pool", "pool_dry", "grate_open"]
+const AFTER_CAVE := AFTER_POOL + ["cave_down", "pool_rope", "cave_crate", "cave_bag", "met_doctor", "dead_jaskinia_basen_0", "doctor_key"]
 const LATER_ITEMS := {"revolver": 1, "ammo": 10, "crowbar": 1, "bandage": 2, "shotgun": 1, "shells": 4, "axe": 1, "backpack": 1}
 const STAGES := {
 	"start": {"room": "", "at": Story.START, "yaw": PI / 2.0, "flags": ["day"], "items": {}},
@@ -56,6 +62,12 @@ const STAGES := {
 	"kasetka": {"room": "ksiadz_gora", "at": Vector2(2.75, -1.35), "yaw": PI / 2.0, "flags": AFTER_SPIDER, "items": LATER_ITEMS, "gives": {"medal": 1, "rope_hook": 1}},
 	"kosciol": {"room": "", "at": Vector2(800, 524), "yaw": PI / 2.0, "flags": AFTER_CASKET, "items": LATER_ITEMS, "gives": {"church_key": 1, "medal": 1, "rope_hook": 1}},
 	"podziemia": {"room": "podziemia", "flags": AFTER_CASKET + ["open_church", "congregation", "slab_moved", "slab"], "items": LATER_ITEMS, "gives": {"medal": 1, "rope_hook": 1}},
+	"gospodyni": {"room": "", "at": Vector2(640, 597.5), "yaw": 0.0, "flags": AFTER_CHURCH, "items": LATER_ITEMS, "gives": {"medal": 2, "rope_hook": 1}},
+	"doktor": {"room": "", "at": Vector2(587, 836), "yaw": PI, "flags": AFTER_MAID, "items": LATER_ITEMS, "gives": {"medal": 2, "rope_hook": 1, "maid_key": 1}},
+	"szopa": {"room": "", "at": Vector2(634, 366), "yaw": PI / 2.0, "flags": AFTER_SURGERY, "items": LATER_ITEMS, "gives": {"medal": 2, "rope_hook": 1, "maid_key": 1}},
+	"basen": {"room": "", "at": Vector2(530, 921), "yaw": PI / 2.0, "flags": AFTER_SURGERY + ["crank"], "items": LATER_ITEMS, "gives": {"medal": 2, "rope_hook": 1, "maid_key": 1, "crank": 1}},
+	"studnia": {"room": "jaskinia_basen", "flags": AFTER_POOL + ["pool_rope"], "items": LATER_ITEMS, "gives": {"medal": 2, "maid_key": 1}},
+	"willa": {"room": "", "at": Vector2(1107, 360), "yaw": 0.0, "flags": AFTER_CAVE + ["dead_medal_ratusz_4"], "items": LATER_ITEMS, "gives": {"medal": 2, "maid_key": 1, "villa_key": 1}},
 }
 
 ## Pierwsze spotkania: like to etap, z którego bierze się reszta, plus: co jeszcze już się stało, gives: co jeszcze jest w kieszeniach.
@@ -65,11 +77,12 @@ const MEETINGS := {
 	"butcher": {"like": "sklep", "room": "sklep", "at": Vector2(-1.4, -0.2), "yaw": -PI / 2.0, "plus": ["shotgun", "hand"], "gives": {"shotgun": 1, "shells": 4, "clock_hand": 1}},
 	"meat": {"like": "mechanizm"},  # wlatuje przez okno, gdy zegar ruszy
 	"pig": {"like": "ksiadz", "at": Vector2(700, 552), "yaw": PI / 2.0, "plus": ["medal_2"]},
-	"mute": {"like": "ksiadz", "room": "willa"},
+	"mute": {"like": "willa", "room": "willa"},
+	"doctor": {"like": "studnia", "at": Vector2(5.9, 0.7), "yaw": PI / 2.0},
 }
-const ENEMIES := "zombie|wieprz|rzeznik|scierwo|pajak|niemy"
+const ENEMIES := "zombie|wieprz|rzeznik|scierwo|pajak|niemy|doktor"
 ## Inne nazwy pokojów, pod którymi można ich szukać w poleceniu „pokoj”.
-const ROOM_NAMES := {"brat": "pokoj", "pokoj_brata": "pokoj", "bezpieczny": "schronienie", "zapis": "schronienie", "krypta": "podziemia", "nora": "pod_wieza", "villa": "willa", "port": "chata"}
+const ROOM_NAMES := {"brat": "pokoj", "pokoj_brata": "pokoj", "bezpieczny": "schronienie", "zapis": "schronienie", "krypta": "podziemia", "nora": "pod_wieza", "villa": "willa", "studnia": "jaskinia_basen", "port": "chata"}
 
 var is_open := false
 var overlay := false       # podgląd położenia, kamery i liczby klatek
@@ -321,7 +334,7 @@ func _complete() -> void:
 func _register() -> void:
 	var none := func() -> Array: return []
 	var places := func() -> Array: return range(1, 18).map(func(n: int) -> String: return str(n)) + Story.ROOMS.keys() + _spot_names()
-	var kinds := func() -> Array: return ["zombie", "wieprz", "rzeznik", "scierwo", "pajak"]
+	var kinds := func() -> Array: return Array(ENEMIES.split("|"))
 	var things := func() -> Array: return ["wszystko", "bron"] + THINGS.keys()
 	_commands = {
 		"pomoc": [["help", "?"], "", "lista poleceń", _help, none],
@@ -634,7 +647,7 @@ func _first(args: Array) -> void:
 		stage.erase("yaw")
 	stage["flags"] += m.get("plus", [])
 	for other: String in MEETINGS:  # scenki pozostałych już były, więc żadna się nie wtrąci
-		if other != kind:
+		if other not in [kind, "doctor"]:  # doktor leży w wodzie, dopóki nikt go nie ruszy
 			stage["flags"].append("met_" + other)
 	stage["items"].merge(m.get("gives", {}), true)
 	_begin(stage)
@@ -653,6 +666,9 @@ func _stage(args: Array) -> void:
 ## Zaczyna od podanego etapu, tak jakby wszystko przed nim już się wydarzyło.
 func _begin(stage: Dictionary) -> void:
 	Game.reset()
+	for bag: String in Game.BAGS:  # torby znalezione po drodze: najpierw miejsce, potem rzeczy
+		if bag in stage["flags"]:
+			Game.add_pockets(Game.BAGS[bag])
 	if "day" in stage["flags"]:
 		Game.begin()
 	for f: String in stage["flags"]:
@@ -704,7 +720,7 @@ func _meeting(args: Array) -> void:
 		_backroom(w)
 		return
 	var kind: String = KINDS.get(args[0] if args else "", "")
-	if w == null or kind in ["", "zombie"]:
+	if w == null or kind in ["", "zombie", "mute", "doctor"]:
 		bad("Do wyboru: wieprz, rzeznik, scierwo, pajak, zaplecze")
 		return
 	Game.flags.erase("met_" + kind)

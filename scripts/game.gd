@@ -24,7 +24,7 @@ const POISON_EVERY := 5.0 # co tyle sekund zabiera punkt zdrowia
 const POISON_LEAVES := 5  # ale sama nie zabija
 const POCKETS := 8        # miejsca w ekwipunku na początku gry
 const MOST_POCKETS := 12  # i po wszystkich powiększeniach
-const BAGS := {"backpack": 2}  # powiększenia ekwipunku: nosi się je na sobie i nie zajmują miejsca
+const BAGS := {"backpack": 2, "satchel": 2}  # powiększenia ekwipunku: nosi się je na sobie i nie zajmują miejsca
 const LOOSE := ["pen", "medal"]  # drobiazgi, które leżą w teczce i nie zajmują miejsca
 ## Tylko to można wyrzucić z ekwipunku. Broń, klucze i rzeczy potrzebne dalej zostają, bo bez nich nie dałoby się skończyć gry.
 const DISPOSABLE := ["ammo", "shells", "slugs", "bandage", "medicine", "antidote", "bottle", "molotov"]

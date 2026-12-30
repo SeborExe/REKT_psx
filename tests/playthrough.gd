@@ -6,6 +6,7 @@ extends Node
 ##   --reach tylko liczy, z ilu pól da się sięgnąć do każdego miejsca, --menus sprawdza menu, śmierć i sterowanie nowoczesne,
 ##   a --tour=a,b,c idzie tylko do wybranych miejsc i nie spotyka zombie,
 ##   --seed=5 powtarza zawsze ten sam przebieg,
+##   --etap=gospodyni zaczyna od tego etapu z konsoli i przechodzi już tylko drogę do willi, --bog robi to bez ran,
 ##   z --give=shop_key,ammo:20 zaczyna wycieczkę z tymi przedmiotami
 ## Kończy się kodem 0, gdy bot zobaczy ekran końcowy, a w nocy, gdy odkryje wszystkie 17 miejsc.
 
@@ -24,8 +25,10 @@ const ROUTE := ["journal", "notice", "sailor", "hut", "ladder", "hatch", "shop",
 	"mine", "salt", "field", "house16", "bridge", "barn13", "hay", "well", "priest", "chained", "villa_note", "villa", "grave", "boat", "tomb", "cross", "boat_back", "town_hall", "church", "priest", "barn13", "barn11", "grave_klos", "grave_ryba", "grave_kielich", "balcony", "church"]
 ## Najkrótsza droga gracza, który nie zagląda wszędzie: --quick.
 const QUICK := ["notice", "sailor", "hut", "stairs", "hatch", "shop", "town_hall", "stall", "barn13", "mayor", "town_hall", "house16", "chained", "town_hall", "church", "priest", "barn13", "barn11", "grave_klos", "grave_ryba", "grave_kielich", "balcony", "church"]
-const NEEDED := ["revolver", "ammo", "crowbar", "shop_key", "barn_key", "clock_hand", "town_hall_key", "foreman_key", "cutters", "axle", "gear", "church_key", "rope", "hay_hook", "shotgun", "shells"]  # po te rzeczy bot wróci, gdy nie ma na nie miejsca
-const KEY_THINGS := ["revolver", "crowbar", "shop_key", "barn_key", "clock_hand", "town_hall_key", "foreman_key", "cutters", "axle", "gear", "church_key", "rope", "hay_hook"]  # bez tych nie ma przejścia
+## Po obu medalionach: klucz od doktora i drzwi do piwnicy willi, które kończą demo.
+const VILLA := ["house8", "house4", "shed", "valve", "pool", "villa"]
+const NEEDED := ["crank", "villa_key", "rope_hook", "revolver", "ammo", "crowbar", "shop_key", "barn_key", "clock_hand", "town_hall_key", "foreman_key", "cutters", "axle", "gear", "church_key", "rope", "hay_hook", "shotgun", "shells"]  # po te rzeczy bot wróci, gdy nie ma na nie miejsca
+const KEY_THINGS := ["crank", "villa_key", "revolver", "crowbar", "shop_key", "barn_key", "clock_hand", "town_hall_key", "foreman_key", "cutters", "axle", "gear", "church_key", "rope", "hay_hook"]  # bez tych nie ma przejścia
 const GUNS := ["revolver", "shotgun", "rifle"]
 const INSIDE := {
 	"chata": ["crowbar", "note", "hut_ammo", "hut_ladder", "hut_bed", "hut_net"],
@@ -49,11 +52,16 @@ const INSIDE := {
 	"stodola": ["axe", "rope", "barn_medicine", "barn_tools", "barn_ladder", "barn_cocoon", "barn_meat"],
 	"podziemia": ["crypt_rubble", "crypt_brine", "crypt_table", "crypt_signs", "medal"],
 	"pod_wieza": ["board", "notebook", "den_claws", "den_bed", "den_crates"],
-	"willa": ["servant", "villa_stairs", "villa_cellar", "villa_pram", "villa_reading", "villa_shelves", "villa_study", "villa_maids", "villa_table", "villa_kitchen", "villa_sideboard", "villa_portrait", "villa_belt", "villa_hearth", "villa_shut"],
+	"gospodyni": ["maid_suitcase", "maid_letter", "maid_bar", "maid_sofa", "maid_clock", "maid_kitchen", "maid_shelf", "maid_cabinet", "maid_apron", "maid_tub"],
+	"doktor": ["doc_desk", "doc_papers", "doc_case", "patient", "doc_couch", "doc_chart", "doc_drawer", "doc_stairs"],
+	"doktor_gora": ["doc_night", "doc_balcony", "doc_bed", "doc_wardrobe", "doc_mirror"],
+	"szopa": ["shed_plan", "shed_sacks", "crank"],
+	"jaskinia_basen": ["cave_crate", "cave_bag", "doctor", "doctor_key"],
+	"willa": ["servant", "villa_stairs", "villa_pram", "villa_reading", "villa_shelves", "villa_study", "villa_maids", "villa_table", "villa_kitchen", "villa_sideboard", "villa_portrait", "villa_belt", "villa_hearth", "villa_shut", "villa_cellar"],
 }
 
 ## Pokoje, z których wychodzi się do innego pokoju, a nie na ulicę.
-const BACK := {"pokoj": "attic_door", "gospodarz": "host_door", "pietro": "landing_stairs", "wieza": "tower_stairs", "pietro9": "mayor_stairs", "sztygar_gora": "foreman_down", "ksiadz_gora": "priest_down", "ksiadz_gosc": "guest_out"}
+const BACK := {"pokoj": "attic_door", "gospodarz": "host_door", "pietro": "landing_stairs", "wieza": "tower_stairs", "pietro9": "mayor_stairs", "sztygar_gora": "foreman_down", "ksiadz_gora": "priest_down", "ksiadz_gosc": "guest_out", "doktor_gora": "doc_down", "jaskinia_basen": "cave_rope"}
 
 var main: Control
 var shots := ""
@@ -64,6 +72,7 @@ var seen_cameras := {}
 var menus := false
 var quick := false
 var night := false
+var from_stage := ""
 var reach := false
 var shots_fired := 0
 var stabs := 0
@@ -94,6 +103,10 @@ func _ready() -> void:
 			gifts = a.trim_prefix("--give=").split(",")
 		if a.begins_with("--seed="):
 			seed(int(a.trim_prefix("--seed=")))
+		if a.begins_with("--etap="):
+			from_stage = a.trim_prefix("--etap=")
+			night = true
+		Game.god = Game.god or a == "--bog"
 		menus = menus or a == "--menus"
 		quick = quick or a == "--quick"
 		night = night or a in ["--noc", "--quick"]
@@ -646,8 +659,6 @@ func _surplus() -> Array:
 			out.append(gun)
 		elif Game.counts.has(Game.WEAPONS[gun]["ammo"]) and not Game.has(gun):
 			out.append(Game.WEAPONS[gun]["ammo"])
-	if Game.flags.get("climbed", false):
-		out.append("rope_hook")
 	out = out.filter(Game.has)
 	for last: String in ["antidote", "pipe"]:  # z pełnymi kieszeniami lepiej zostawić rurę niż rzecz, bez której nie ma przejścia
 		if out.is_empty() and Game.has(last):
@@ -744,7 +755,7 @@ func visit(id: String) -> void:
 		await _make_room(s["item"])
 	if s.get("parish", "") == "casket" and not taken:
 		await _make_room("church_key")
-	if s.get("parish", "") == "balcony":
+	if s.get("parish", s.get("road", "")) in ["balcony", "pool"]:
 		Game.combine("rope", "hay_hook")
 	if s.has("gives") and not taken:
 		await _make_room(s["gives"])
@@ -780,6 +791,11 @@ func visit(id: String) -> void:
 			await wait(0.1)
 		await _inside("ksiadz_gora")
 		await _pass("priest_door")
+		return
+	if s.has("road") and await _on_the_road(id):
+		return
+	if id == "villa_cellar" and Game.flags.get("medal_2", false):
+		await _the_end()
 		return
 	if s.has("puzzle") and not Game.flags.get(id, false):
 		if s["puzzle"] == "tags":
@@ -871,6 +887,8 @@ func _inside(room: String) -> void:
 	toured[room] = true
 	if room == "kosciol":
 		await _bottom()
+		return
+	if main.world == null:  # drzwi do piwnicy willi skończyły demo
 		return
 	if room == "dom" and Game.day():
 		await _hearth()
@@ -977,8 +995,8 @@ func _first_night() -> void:
 ## Zaczyna tam, gdzie kończy się drugi etap: w domu nr 5, z tym, co gracz ma ze sobą po przebudzeniu.
 ## Wycieczki i próby menu zaczynają w porcie, już po pierwszej walce i z pustymi rękami.
 func _nightfall() -> void:
-	var whole := tour.is_empty() and not menus and not reach
-	main.console.run("etap noc" if whole else "etap port")
+	var whole := tour.is_empty() and not menus and not reach and from_stage == ""
+	main.console.run("etap " + from_stage if from_stage != "" else "etap noc" if whole else "etap port")
 	await wait(0.2)
 	while main.world == null or Game.day() or main._busy or main._fade < 1.0:
 		await wait(0.1)
@@ -1151,6 +1169,63 @@ func _bottom() -> void:
 		await tap("action")
 		await wait(0.2)
 	await check(Game.has("medal"), "medalion księdza")
+	release()
+	while main._busy:
+		await tap("action")
+		await wait(0.1)
+	await _settle()
+	await shot("medalion_po")
+	await travel(spot("crypt_ladder")["at"])
+	await use(spot("crypt_ladder")["at"])
+	while World.room_name(main.world.player.position) != "kosciol":
+		await wait(0.05)
+	await _settle()
+	_build_nav("kosciol")
+	await _pass("church_door")
+
+
+## Droga do willi: zawór, zejście do jaskini i doktor. Zwraca false, gdy na razie jest tylko opis do przeczytania.
+func _on_the_road(id: String) -> bool:
+	if id == "valve" and Game.has("crank"):
+		await _insist(id, func() -> bool: return Game.flags.get("pool_dry", false))
+		return true
+	if id == "pool" and Game.flags.get("pool_dry", false) and (Game.has("rope_hook") or Game.flags.get("pool_rope", false)):
+		await _insist(id, func() -> bool: return World.room_name(main.world.player.position) == Road.CAVE)
+		await _inside(Road.CAVE)
+		return true
+	if id == "doctor":
+		await _insist(id, func() -> bool: return Game.flags.get("met_doctor", false))
+		var doctor: Enemy = main.world.enemies.filter(func(e: Enemy) -> bool: return e is Doctor)[0]
+		while not doctor.dead():
+			await fight()
+			await wait(0.1)
+		await check(true, "doktor pokonany, HP %d, naboje %d + %d" % [Game.hp, ammo_left("revolver"), ammo_left("shotgun")])
+		await wait(2.0)
+		await shot("doktor_po")
+		return true
+	return false
+
+
+## Próbuje tak długo, aż się uda: gdy ktoś jest za blisko, najpierw się z nim rozprawia.
+func _insist(id: String, over: Callable) -> void:
+	var last := ""
+	while not over.call() or main._busy:
+		if main.world.camera_name != last and main._fade > 0.9:
+			last = main.world.camera_name
+			await shot("scena_" + last)
+		if main.ui.modal:
+			await tap("action")
+		elif not main._busy and main.world.in_danger(8.0):
+			await fight()
+		elif not main._busy:
+			await travel(spot(id)["at"])
+			await use(spot(id)["at"])
+		await wait(0.1)
+	await _settle()
+
+
+## Ostatnie sceny i ekran końcowy.
+func _the_end() -> void:
 	release()
 	var last := ""
 	while main._leave != "end":
@@ -1338,7 +1413,7 @@ func _script() -> void:
 		print("OK, cały wstęp zajął %.0f s" % Game.played)
 		get_tree().quit(0)
 		return
-	for id: String in QUICK if quick else ROUTE:
+	for id: String in VILLA if from_stage != "" else (QUICK if quick else ROUTE) + VILLA:
 		await visit(id)
 		if id == "cart":
 			await tap("map")
@@ -1360,7 +1435,7 @@ func _script() -> void:
 			await wait(0.3)
 			await tap("cancel")
 			await _settle()
-	if not quick:
+	if not quick and from_stage == "":
 		await check(Game.places_found() == 17 and Game.flags.get("all_found", false), "wszystkie 17 miejsc")
 		await check(Game.docs.size() == Story.DOCS.size() - 1, "wszystkie dokumenty")  # notatki brata leżą na biurku tylko przed zmrokiem
 	print("kamery użyte: %d z %d" % [seen_cameras.size(), World.data()["cameras"].size()])

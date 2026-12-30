@@ -32,6 +32,7 @@ WINDOWS = {
     "ratusz_prog": ("7", 1.6, dict(W=0), False),
     "stodola": ("13", 1.8, dict(N=0, W=2, E=-2), False), "ratusz": ("7", 1.8, dict(W=2.4, E=1.3), False), "sztygar": ("16", 1.6, dict(W=0, E=1, S=0, N=0), False), "sztygar_gora": ("16", 4.7, dict(W=0, E=0, S=0, N=0), False),
     "stodola11": ("11", 1.8, dict(S=0, N=0, W=1), False), "ksiadz": ("15", 1.7, dict(W=-.35, S=3.05), False), "ksiadz_gora": ("15", 4.6, dict(S=.95), False), "ksiadz_gosc": ("15", 4.6, dict(W=.45), False),
+    "gospodyni": ("8", 1.6, dict(S=-2.9, W=.6), False), "doktor": ("4", 1.7, dict(S=1.7, W=-2.3), False), "doktor_gora": ("4", 4.6, dict(W=4.4), False),
     "willa": ("17", 1.8, dict(S=0, N=0, W=0, E=0), False),
 }
 # z balkonu księdza patrzyłoby się prosto w ścianę domu nr 14, pięć metrów dalej. W tym widoku go nie ma, więc widać miasteczko i wieżę kościoła

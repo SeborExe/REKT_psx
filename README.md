@@ -4,6 +4,8 @@ Survival horror w stylu Resident Evil 2 (1998) i Silent Hill (1999). Gracz przyp
 
 Gra obejmuje całe Salt Town z zewnątrz, odtworzone z mapy oryginalnego REKT z Minecrafta: 17 lokacji, plac z fontanną, park, altanka, pola, mostek i wyspa, na którą pływa się łódką. Do kilku budynków można wejść, reszta otworzy się w następnych etapach.
 
+Wersja 3.7 zaczyna trzeci etap: drogę do willi. Willa jest zamknięta na klucz, a prowadzą do niego dom gospodyni (8), dom doktora (4) z ogrodem, szopa przy większej stodole (13) i jaskinia pod basenem. Wodę spuszcza się korbą, kratę podważa łomem, a na dół schodzi po linie z hakiem. Na dole czeka doktor, szybszy i wytrzymalszy od zwykłego zombie (`scripts/road.gd`, `scripts/doctor.gd`, wnętrza w `tools/blender/road.py`). Demo kończą teraz drzwi do piwnicy willi, gdy Marek ma dwa medaliony.
+
 Wersja 3.6.1 poprawia kamery: w domu księdza widać zamknięte drzwi drugiej sypialni, a w niej lekarstwo na komodzie, w podziemiach kościoła widać przejście do pokoju z beczkami. Po medalionie Marek nie mówi już, gdzie jest następny.
 
 Wersja 3.6 przebudowuje podziemia kościoła (`tools/blender/crypt_room.py`): korytarz i pokój z beczkami są z bardzo starych, popękanych kamiennych cegieł, a medalion leży w komorze w skale, z naciekami i kryształami soli. Na jej podłodze jest wykuty wielki znak kultu, oko w krysztale soli.
@@ -106,7 +108,7 @@ Wersja 0.4 poprawiła wygląd i walkę: nowe drzewa i altanka, chód i bieg z na
 
 ### Najprościej: gotowy plik, bez Godota
 
-1. Weź plik `REKT-etap-4-v3.6.1-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`. Obok leży `CZYTAJ.txt` dla testerów: sterowanie i pytania o wrażenia.
+1. Weź plik `REKT-etap-5-v3.7.0-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`. Obok leży `CZYTAJ.txt` dla testerów: sterowanie i pytania o wrażenia.
 2. Windows może pokazać niebieskie okno „System Windows ochronił ten komputer”, bo plik nie jest podpisany cyfrowo. Kliknij **Więcej informacji**, a potem **Uruchom mimo to**.
 
 ### Z kodu źródłowego, w Godocie
@@ -175,16 +177,17 @@ Klawisz `~` (nad Tabem) albo F1 zatrzymuje grę i otwiera konsolę. Tab dopowiad
 | `bog`, `amunicja`, `duch`, `noclip` | nieśmiertelność, naboje bez końca, przeciwnicy nie widzą gracza, przechodzenie przez ściany |
 | `daj wszystko`, `daj bron`, `daj naboje 50` | rzeczy do ekwipunku |
 | `zdrowie 40` | ustawia zdrowie |
-| `dodaj zombie 3`, `dodaj wieprz`, `dodaj rzeznik`, `dodaj scierwo 2`, `dodaj pajak`, `dodaj niemy` | stawia przeciwników przed bohaterem, a pająka w domu na ścianie |
+| `dodaj zombie 3`, `dodaj wieprz`, `dodaj rzeznik`, `dodaj scierwo 2`, `dodaj pajak`, `dodaj niemy`, `dodaj doktor` | stawia przeciwników przed bohaterem, a pająka w domu na ścianie |
 | `zabij`, `zabij wieprz`, `czysto`, `wrogowie` | zabija w okolicy, usuwa wszystkich, pokazuje listę |
 | `idz 9`, `idz kosciol`, `idz clock` | przenosi do miejsca z mapy, pokoju albo przedmiotu |
 | `pokoj`, `pokoj willa`, `pokoj brat` | lista pokojów albo przeniesienie do dowolnego z nich |
-| `spotkanie rzeznik`, `zombie`, `wieprz`, `scierwo`, `pajak`, `niemy` | zaczyna tam, gdzie gracz pierwszy raz spotyka tego przeciwnika, z pasującym ekwipunkiem |
+| `spotkanie rzeznik`, `zombie`, `wieprz`, `scierwo`, `pajak`, `niemy`, `doktor` | zaczyna tam, gdzie gracz pierwszy raz spotyka tego przeciwnika, z pasującym ekwipunkiem |
 | `etap start`, `dom5`, `kominek` | zaczyna pierwszy etap od przystani, od wejścia do domu przy placu albo z piętra, tuż przed odkryciem dziury |
 | `etap dziura`, `jaskinia`, `butelka`, `ucieczka` | zaczyna drugi etap przy kominku, na początku jaskini, przed pustą butelką albo od razu z wieprzami za plecami |
 | `etap noc`, `etap pies` | zaczyna trzeci etap w domu przy placu zaraz po przebudzeniu albo od scenki przed domem |
 | `etap port`, `dom`, `sklep`, `burmistrz`, `ratusz`, `tablica`, `wieza`, `sztygar`, `kopalnia`, `piece`, `mechanizm`, `pietro9` | zaczyna noc od tego momentu, już po pierwszej walce, z pasującym ekwipunkiem |
 | `etap ksiadz`, `lina`, `hak`, `balkon`, `groby`, `kasetka`, `kosciol`, `podziemia` | zaczyna drogę do medalionu z kościoła: pod domem księdza, w większej stodole z liną, w małej stodole, pod balkonem z gotową liną, na cmentarzu, przy kasetce, pod kościołem z kluczem albo pod płytą |
+| `etap gospodyni`, `doktor`, `szopa`, `basen`, `studnia`, `willa` | zaczyna drogę do willi: pod domem gospodyni z dwoma medalionami, pod domem doktora, przy szopie, przy basenie z korbą, w jaskini pod nim albo pod willą z kluczem |
 | `scenka wieprz`, `scenka rzeznik`, `scenka scierwo`, `scenka pajak` | powtarza pierwsze spotkanie |
 | `scenka zaplecze` | rzeźnik wchodzi do sklepu |
 | `tempo 0.5`, `info` | zwolnione tempo, podgląd położenia, kamery i liczby klatek |
@@ -208,7 +211,11 @@ Droga do końca dema:
 - Plecak stoi w salonie burmistrza pod schodami, między regałem a kratą.
 - Antidotum stoi na parapecie w pokoju brata, na półce z puszkami w save roomie w chrzcielnicy zaraz za drzwiami kościoła i na stoliku nocnym księdza. W stodole i w kościele jest też lekarstwo, które leczy i rany, i truciznę.
 - Strzelby myśliwskiej na razie nie da się znaleźć. Wróci razem z willą.
-- Willa jest otwarta i do ukończenia dema nie jest potrzebna. Kartkę na kolumnie przed wejściem warto przeczytać, zanim się wejdzie. W holu, obok telefonu, leży zeszyt gospodyni, na stole w bibliotece są naboje do rewolweru, w kredensie w jadalni naboje do dwururki, a na stole apteczka. Kto się nie spieszy, ten nie obudzi Niemego.
+- Droga do klucza do willi: w domu gospodyni (8) list na biurku odsyła do doktora, w walizkach przy drzwiach leży torba (dwa miejsca w kieszeniach), a w fartuchu w łazience klucz do pokoju służby. W gabinecie doktora (4) leży karta pacjentki, a krew prowadzi przez drzwi do ogrodu nad basen.
+- Korba do zaworu leży na warsztacie w szopie na wschód od większej stodoły (13). Po spuszczeniu wody kratę na dnie podważa łom, a do studni schodzi się po linie z hakiem. Lina zostaje tam na dobre.
+- W jaskini są dwie ślepe odnogi: na północy sześć nabojów do rewolweru, na południu bandaż. Doktor pływa w ostatniej komorze i wstaje, gdy Marek sięgnie mu do kieszeni albo go zrani. Klucz leży przy ciele.
+- Kartkę na kolumnie przed willą warto przeczytać, zanim się wejdzie. W holu, obok telefonu, leży zeszyt gospodyni, na stole w bibliotece są naboje do rewolweru, w kredensie w jadalni naboje do dwururki, a na stole apteczka. Kto się nie spieszy, ten nie obudzi Niemego.
+- Demo kończą drzwi do piwnicy willi, gdy Marek ma dwa medaliony.
 - Zegar stoi w salonie burmistrza. Trzeba ustawić godzinę, o której wszystko stanęło. Pokazuje ją ratusz: 3:07. W środku jest klucz do ratusza.
 - Ratusz: z tablicy zdejmij pięć znaczków, 9, 18, 23, 31 i 34. Czterech górników nie odebrało wypłaty (lista leży w archiwum), a o piątym pisze wdowa w liście na biurku burmistrza. Za tablicą wisi klucz do domu numer 16 i są schody na wieżę. W gabinecie wisi też kluczyk do kraty w domu burmistrza.
 - Dom za mostkiem (16): nożyce do łańcuchów wiszą nad warsztatem, a w pudle obok leży oś.

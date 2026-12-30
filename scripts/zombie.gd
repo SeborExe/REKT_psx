@@ -28,6 +28,8 @@ const CHOP := 1.2     # siekiera
 const HEW := 2.7      # siekiera znad głowy
 
 var state := State.FEEDING
+var haste := 1.0       # ile razy jest szybszy od zwykłego zombie
+var tough := false     # nie ginie od śrutu tylko dlatego, że właśnie wstawał
 
 var _falls := 0
 var _pace := randf_range(0.85, 1.25)
@@ -231,7 +233,7 @@ func _chase(player: Player, dist: float, delta: float) -> void:
 	var goal := _way_to(player.global_position, delta) if _called > 0.0 else player.global_position
 	if _detour > 0.0:
 		goal = global_position + (goal - global_position).rotated(Vector3.UP, 1.2 * _way)
-	var off := turn_towards(goal, TURN * (1.8 if _rush > 0.0 else 1.0) * delta)
+	var off := turn_towards(goal, TURN * haste * (1.8 if _rush > 0.0 else 1.0) * delta)
 	if _mood <= 0.0:
 		_mood = randf_range(0.6, 1.2)
 		_decide(player, dist, off)
@@ -240,11 +242,11 @@ func _chase(player: Player, dist: float, delta: float) -> void:
 	if _halt > 0.0:
 		play("idle", 1.0, 0.25)
 	elif _rush > 0.0:
-		play("rush", 1.0, 0.15)
-		velocity = facing() * RUSH * (1.0 if off < 1.0 else 0.4)
+		play("rush", haste, 0.15)
+		velocity = facing() * RUSH * haste * (1.0 if off < 1.0 else 0.4)
 	else:
-		play("walk", _pace, 0.3)
-		velocity = facing() * SPEED * _pace * _gait() * (1.0 if off < 1.2 else 0.3)
+		play("walk", _pace * haste, 0.3)
+		velocity = facing() * SPEED * _pace * haste * _gait() * (1.0 if off < 1.2 else 0.3)
 	if dist < 1.25 and off < 0.5 and _detour == 0.0 and player.grace == 0.0 and player.state not in [Player.State.GRABBED, Player.State.PUSH]:
 		state = State.LUNGE
 		_halt = 0.0
@@ -509,7 +511,7 @@ func blast(damage: float, direction: Vector3, force: float) -> void:
 			_die()
 	elif _half_risen():
 		_push = direction * (1.0 + 2.0 * force)
-		if randf() < 0.4 + 0.5 * force:
+		if not tough and randf() < 0.4 + 0.5 * force:
 			_life = 0.0
 		_drop_back()
 	elif crawling():

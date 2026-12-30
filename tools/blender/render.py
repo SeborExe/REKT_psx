@@ -350,6 +350,7 @@ def main():
     a.add_argument("--wylom", action="store_true", help="ujęcia, w których widać drzwi ratusza, już po ich wyłamaniu (z krzyżami, które wyrosły wcześniej)")
     a.add_argument("--zmiana", action="store_true", help="tylko ujęcia, w których widać to, co world.changed() dołożył do gotowego miasteczka")
     a.add_argument("--lina", action="store_true", help="ujęcia z liną wiszącą na balkonie domu księdza")
+    a.add_argument("--basen", default="", help="ujęcia basenu po spuszczeniu wody: krata (_sucho), otwarta (_krata) albo ubywa (klatki ujęcia basen)")
     a.add_argument("--spis", action="store_true", help="razem z --zmiana: tylko wypisuje te ujęcia")
     a.add_argument("--out", default=os.path.join(ROOT, "assets", "backgrounds"))
     a = a.parse_args()
@@ -380,6 +381,25 @@ def main():
         print("zmiany widać w:", ",".join(seen), flush=True)
         for name in [] if a.spis else seen:
             take(s, name, world.CAMERAS[name], a.out, "_dzien" if a.dzien else "", a.skin)
+        return
+    if a.basen:
+        for o in bpy.data.objects:
+            if o.get("basen"):
+                o.hide_render = a.basen not in o["basen"].split()
+        if a.basen == "ubywa":
+            sheet = bpy.data.objects["tafla"]
+            glow = [(o.data, o.data.energy) for o in bpy.data.objects if o.type == "LIGHT" and o.get("basen")]
+            def level(k):
+                sheet.location.z = world.POOL_LEVELS[k]
+                for li, power in glow:  # nad pełnym basenem światło robiłoby plamy na wodzie
+                    li.energy = power * max(0.0, (k - 4) / 3)
+                for o in bpy.data.objects:
+                    if o.get("basen") == "krata":  # krata wyłania się spod wody
+                        o.hide_render = False
+            frames(s, "basen", world.CAMERAS["basen"], a.out, len(world.POOL_LEVELS), level)
+            return
+        for name in a.cams.split(","):
+            take(s, name, world.CAMERAS[name], a.out, {"krata": "_sucho", "otwarta": "_krata"}[a.basen], a.skin)
         return
     if a.lina:
         for o in bpy.data.objects:

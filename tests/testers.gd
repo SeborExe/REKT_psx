@@ -150,7 +150,7 @@ func _discard() -> void:
 	Game.counts = {"knife": 1, "axe": 1, "ammo": 24, "bandage": 2, "shop_key": 1, "molotov": 1}
 	Game.weapon = "knife"
 	check(Game.WEAPONS.keys().all(func(w: String) -> bool: return w == "molotov" or not Game.disposable(w)), "broni nie da się wyrzucić")
-	check(["shop_key", "barn_key", "church_key", "town_hall_key", "foreman_key", "mayor_key", "cutters", "gear", "axle", "clockwork", "clock_hand", "crowbar", "medal", "pen", "rope", "hay_hook", "rope_hook", "guest_key"].all(func(k: String) -> bool: return not Game.disposable(k)), "kluczy i rzeczy potrzebnych dalej też nie")
+	check(["shop_key", "barn_key", "church_key", "town_hall_key", "foreman_key", "mayor_key", "cutters", "gear", "axle", "clockwork", "clock_hand", "crowbar", "medal", "pen", "rope", "hay_hook", "rope_hook", "guest_key", "crank", "maid_key", "villa_key"].all(func(k: String) -> bool: return not Game.disposable(k)), "kluczy i rzeczy potrzebnych dalej też nie")
 	await _open("ammo")
 	await tap("forward")  # z pierwszego wiersza na ostatni
 	await snap("wyrzuc_menu")
