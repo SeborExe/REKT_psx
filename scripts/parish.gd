@@ -5,9 +5,10 @@ extends RefCounted
 const HOME := "ksiadz_gora"
 const LOW_HOOK := "pietnastka_balkon"
 const SPIDER := "priest_spider"  # flaga i początek nazwy pająka, patrz Story.LATE
-const TOP := 2.35          # stąd pająk spuszcza się na nici
+const ATTIC := 3.5         # stąd pająk spuszcza się na nici przez dziurę w suficie
+const UNFOLDS := 1.4       # na tej wysokości, już pod sufitem, rozkłada nogi
 const BODY := Vector2(2.75, 1.55)
-const BEHIND := Vector2(0.75, -1.95)  # gdzie ląduje, za plecami Marka
+const BEHIND := Vector2(1.02, -1.87)  # środek dziury (HOLE w tools/blender/parish.py), za plecami Marka
 const STANDS := Vector2(1.45, -0.35)  # i gdzie Marek wtedy stoi
 
 var _main: Node
@@ -84,6 +85,7 @@ func _climb() -> void:
 		await ui.wait(0.42)
 	world.changed.erase(LOW_HOOK)
 	Game.flags["climbed"] = true
+	_main._done("balcony")
 	var start: Array = World.data()["rooms"][HOME]["start"]
 	world.move_player(Vector2(start[0], start[1]), PI)
 	_main._end_scene()
@@ -129,17 +131,20 @@ func _spider_comes_down() -> void:
 		return
 	spider.set_physics_process(false)
 	var thread := _thread(world)
-	var low := 0.75
+	var low := 1.0
 	var hang := func(y: float) -> void:
 		spider.hang(Vector3(at.x, y, at.y), stands)
-		thread.position = Vector3(at.x, (y + 2.55) / 2.0 + 0.1, at.y)
-		(thread.mesh as BoxMesh).size.y = maxf(0.02, 2.55 - y)
-	hang.call(TOP + 0.45)
+		thread.position = Vector3(at.x, (y + ATTIC + 0.6) / 2.0, at.y)
+		(thread.mesh as BoxMesh).size.y = ATTIC + 0.6 - y
+	hang.call(ATTIC)
 	spider.reset_physics_interpolation()
-	spider.play("idle", 0.6)
+	spider.play("dead", 1.0, 0.0)  # zwinięty mieści się w dziurze, rozłożone nogi przechodziłyby przez deski
 	for k in 90:
 		var t := (k + 1) / 90.0
-		hang.call(lerpf(TOP + 0.45, low, t * t * (3.0 - 2.0 * t)))
+		var y := lerpf(ATTIC, low, t * t * (3.0 - 2.0 * t))
+		hang.call(y)
+		if y < UNFOLDS:
+			spider.play("idle", 0.6, 0.7)
 		spider.animate(_main.get_process_delta_time())
 		if k in [18, 45, 66]:
 			Sfx.play_any("spider_tap", 3, -9.0)
@@ -150,6 +155,9 @@ func _spider_comes_down() -> void:
 	Sfx.play("sting", -4.0)
 	await ui.wait(0.5)
 	thread.queue_free()
+	for k in 7:
+		spider.drop(Vector3(at.x, low, at.y), atan2(stands.x - at.x, stands.y - at.y), (k + 1) / 7.0)
+		await ui.wait(0.026)
 	spider.land(atan2(stands.x - at.x, stands.y - at.y))
 	Sfx.play("thud", -4.0, 1.3)
 	spider.set_physics_process(true)

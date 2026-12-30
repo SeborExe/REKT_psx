@@ -4,6 +4,8 @@ Survival horror w stylu Resident Evil 2 (1998) i Silent Hill (1999). Gracz przyp
 
 Gra obejmuje całe Salt Town z zewnątrz, odtworzone z mapy oryginalnego REKT z Minecrafta: 17 lokacji, plac z fontanną, park, altanka, pola, mostek i wyspa, na którą pływa się łódką. Do kilku budynków można wejść, reszta otworzy się w następnych etapach.
 
+Wersja 3.5.5 to poprawki po testach etapów: każdy budynek ma w przejściu własne drzwi (`tools/blender/door.py`), pająk u księdza schodzi przez dziurę w suficie, a nie przez deski, pod balkonem wisi ułamana drabina i błyszczy miejsce na linę z hakiem, a trzy groby ze znakami mają stare, krzywe deski. Poprawiona jest też krew na podłogach.
+
 Wersja 3.5.4 dodaje podpowiedź pod balkonem dla gracza, który ma już linę: potrzebne jest coś, co zahaczy się o barierkę.
 
 Wersja 3.5.3 wiesza klucz do stodoły w sklepie na oczach gracza, między połciami mięsa. Błyszczy dopiero po przeczytaniu zeszytu sklepowego i oświetleniu mięsa latarką.
@@ -100,7 +102,7 @@ Wersja 0.4 poprawiła wygląd i walkę: nowe drzewa i altanka, chód i bieg z na
 
 ### Najprościej: gotowy plik, bez Godota
 
-1. Weź plik `REKT-etap-4-v3.5.4-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`. Obok leży `CZYTAJ.txt` dla testerów: sterowanie i pytania o wrażenia.
+1. Weź plik `REKT-etap-4-v3.5.5-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`. Obok leży `CZYTAJ.txt` dla testerów: sterowanie i pytania o wrażenia.
 2. Windows może pokazać niebieskie okno „System Windows ochronił ten komputer”, bo plik nie jest podpisany cyfrowo. Kliknij **Więcej informacji**, a potem **Uruchom mimo to**.
 
 ### Z kodu źródłowego, w Godocie

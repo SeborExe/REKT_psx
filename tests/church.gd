@@ -1,12 +1,12 @@
 extends "res://tests/town_hall.gd"
 ## Próba drogi do medalionu z kościoła: dom księdza, lina z hakiem, balkon z pierwszym pająkiem, groby ze znakami i kasetka.
 ##   godot --headless --path . --fixed-fps 30 res://tests/church.tscn
-##   --only=wskazowki,parter,lina,balkon,znaki,kasetka,kosciol,etapy,przewijanie i --shots=KATALOG opisuje StageTest
+##   --only=wskazowki,parter,lina,balkon,znaki,kasetka,kosciol,drzwi,etapy,przewijanie i --shots=KATALOG opisuje StageTest
 
 
 func _init() -> void:
 	title = "droga do kościoła"
-	parts = ["wskazowki", "parter", "lina", "balkon", "znaki", "kasetka", "kosciol", "etapy", "przewijanie"]
+	parts = ["wskazowki", "parter", "lina", "balkon", "znaki", "kasetka", "kosciol", "drzwi", "etapy", "przewijanie"]
 
 
 ## Każdy krok wynika z czegoś, co gracz przeczytał albo zobaczył.
@@ -131,6 +131,7 @@ func _balkon() -> void:
 	if spiders:
 		await wait(2.0)
 		check(spiders[0].is_physics_processing() and spiders[0].position.y > -0.1, "pająk stoi na nogach: %s" % spiders[0].state_name())
+		await _corpse(spiders[0])
 	main.world.clear_enemies()
 	await use("priest_body")
 	await finish()
@@ -143,6 +144,38 @@ func _balkon() -> void:
 	await _enters("priest_down", "ksiadz")
 	check(Game.flags.get("open_priest_stairs", false), "rygiel jest odsunięty")
 	await _enters("priest_stairs", "ksiadz_gora")
+
+
+## Martwego pająka nie da się przesunąć ani o niego potknąć.
+func _corpse(spider: Spider) -> void:
+	var hero: Player = main.world.player
+	Game.god = true
+	spider.shot(99, Vector3.RIGHT)
+	check(await until(func() -> bool: return spider.dead(), 5.0), "pająk ginie")
+	await wait(3.0)
+	var lies := spider.position
+	for side: Vector3 in [Vector3(0.9, 0, 0), Vector3(0, 0, 0.9)]:
+		hero.position = lies + side
+		for k in 40:  # Marek wchodzi prosto w ciało i przechodzi na drugą stronę
+			hero.position = lies + side * (1.0 - k / 20.0)
+			await get_tree().physics_frame
+	check(spider.position.distance_to(lies) < 0.01, "martwy pająk nie przesuwa się pod nogami: %.3f m" % spider.position.distance_to(lies))
+	Game.god = false
+
+
+## Każdy budynek ma w przejściu własne drzwi.
+func _drzwi() -> void:
+	await stage("ksiadz")
+	for name: String in Story.DOORS + ["pokoj"]:
+		var path := "res://assets/ui/drzwi_%s.png" % name
+		check(ResourceLoader.exists(path) and (load(path) as Texture2D).get_size() == Vector2(1920, 960), "są klatki drzwi: " + name)
+	Game.flags.erase("clock_runs")
+	for room: String in Story.ROOMS:
+		for s: Dictionary in Story.ROOMS[room]["spots"]:
+			if s.get("exit", false) and not s.get("stairs", false):
+				check(main._door_of(room) == room, "wyjście ma drzwi swojego domu: " + room)
+	Game.flags["clock_runs"] = true
+	check(main._door_of("ratusz") == "", "wyłamane drzwi ratusza już się nie otwierają")
 
 
 ## Znaki na grobach widać z bliska.

@@ -177,7 +177,7 @@ func _title() -> bool:
 	var harbour := Harbour.new()
 	ui.add_child(harbour)
 	ui.art(ui, "res://assets/ui/logo.png", Rect2(6, 5, 200, 90))
-	ui.label(ui, "etap 4 (3.5.4)", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
+	ui.label(ui, "etap 4 (3.5.5)", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
 	ui.label(ui, "Strzałki: wybór     {ok}: zatwierdź", Rect2(16, 224, 200, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_LEFT, 10)
 	fade(1.0, 1.5)
 	var fresh := true
@@ -899,7 +899,7 @@ func _on_interact(spot: Dictionary) -> void:
 			await _enter(spot)
 	elif spot.has("exit"):
 		var home: Dictionary = Story.ROOMS[spot["room"]]
-		await _through_door(World.px(home["back"]), home["back_yaw"], spot.get("stairs", false))
+		await _through_door(World.px(home["back"]), home["back_yaw"], spot.get("stairs", false), _door_of(spot["room"]))
 	elif id == "trunk":
 		if not Game.flags.get(id, false):
 			Game.flags[id] = true
@@ -1021,7 +1021,7 @@ func _enter(spot: Dictionary) -> void:
 	var room: String = spot["door"]
 	var start: Array = World.data()["rooms"][room]["start"]
 	var to: Vector2 = World.in_room(room, spot["enter"]) if spot.has("enter") else Vector2(start[0], start[1])
-	await _through_door(to, spot.get("enter_yaw", Story.ROOMS[room]["yaw"]), spot.get("stairs", false))
+	await _through_door(to, spot.get("enter_yaw", Story.ROOMS[room]["yaw"]), spot.get("stairs", false), _door_of(room) if not spot.has("room") else "pokoj")
 	if spot.has("place") and spot.get("mark", true):
 		_mark(spot["id"], "open")
 	if room == "dom" and Game.day() and Game.flags.get("notes", false) and not Game.flags.get("cold", false):
@@ -1612,8 +1612,15 @@ func _slab() -> void:
 	await _through_door(Vector2(start[0], start[1]), Story.ROOMS["podziemia"]["yaw"], true)
 
 
-## stairs: zamiast otwierających się drzwi słychać tylko kroki po schodach.
-func _through_door(to: Vector2, yaw: float, stairs := false) -> void:
+## Drzwi między ulicą a budynkiem. Po scence z dzwonem ratusz stoi otworem i nie ma czego otwierać.
+func _door_of(room: String) -> String:
+	if room == "ratusz" and Game.flags.get("clock_runs", false):
+		return ""
+	return room if room in Story.DOORS else "pokoj"
+
+
+## stairs: zamiast otwierających się drzwi słychać tylko kroki po schodach. door: czyje drzwi widać, a puste, gdy ich już nie ma.
+func _through_door(to: Vector2, yaw: float, stairs := false, door := "pokoj") -> void:
 	await fade(0.0, 0.35)
 	var dark := ui.black()
 	_fade = 1.0
@@ -1621,14 +1628,18 @@ func _through_door(to: Vector2, yaw: float, stairs := false) -> void:
 		for i in 5:
 			Sfx.play_any("step_wood", 3, -4.0)
 			await ui.wait(0.34)
+	elif door == "":
+		for i in 3:
+			Sfx.play_any("step_stone", 3, -4.0)
+			await ui.wait(0.34)
 	else:
-		await ui.door()
+		await ui.door(door)
 	var calm := not world.in_danger()
 	world.move_player(to, yaw)
 	_fade = 0.0
 	dark.queue_free()
 	await _thaw()
-	if not stairs:
+	if not stairs and door != "":
 		Sfx.play("door_shut", -4.0)
 	await fade(1.0, 0.5)
 	if calm:

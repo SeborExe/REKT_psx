@@ -446,28 +446,16 @@ def rope():
     strands([(.55, -.16, -.35), (.80, -.20, -.55), (1.02, -.18, -.62), (1.18, -.14, -.52)], .062, m)
 
 
-def hook_iron(at, k=1.0, turn=0.0):
-    """Hak do bel: zagięty kolec na trzonku z poprzecznym uchwytem. at to środek uchwytu."""
-    st = metal((0.17, 0.165, 0.16), .72, .34)
-    M = Matrix.Translation(at) @ Matrix.Rotation(turn, 4, "Y") @ Matrix.Scale(k, 4)
-    g = lambda *p: tuple(M @ Vector(p))
-    line = [(0, 0, 0), (.30, 0, 0), (.62, 0, .01), (.92, 0, 0), (1.18, 0, -.10), (1.34, 0, -.30), (1.34, 0, -.54), (1.18, 0, -.73), (.95, 0, -.80), (.76, 0, -.74)]
-    for i, (a, b) in enumerate(zip(line, line[1:])):
-        rod(g(*a), g(*b), (.052 if i < 7 else .040 if i == 7 else .024) * k, st, 12)
-        lathe(g(*b), [(0, -.048 * k), (.050 * k, 0), (0, .048 * k)] if i < 6 else [(0, -.03 * k), (.036 * k, 0), (0, .03 * k)] if i < 8 else [(0, -.01), (.01, 0), (0, .01)], st, 10)
-    lathe(g(0, 0, -.36), [(.055 * k, 0), (.085 * k, .05 * k), (.075 * k, .24 * k), (.092 * k, .36 * k), (.075 * k, .48 * k), (.085 * k, .67 * k), (.055 * k, .72 * k)], timber((0.24, 0.135, 0.065), "z"), 16, Vector(g(0, 0, 1)) - Vector(g(0, 0, 0)))
-
-
 def hay_hook():
     """Hak do bel siana z małej stodoły."""
-    hook_iron((-.72, 0, .34), 1.0)
+    kit.hook_iron((-.72, 0, .34), 1.0)
 
 
 def rope_hook():
     """Lina przywiązana do haka."""
     m = HEMP()
     strands(loops(5, .50, .58, .05, (-.52, .12, -.18), 0, 4), .056, m)
-    hook_iron((.10, -.10, .42), .82)
+    kit.hook_iron((.10, -.10, .42), .82)
     for k in range(5):
         kit.sweep([(.20 + .055 * k, -.10 + .085 * math.cos(a), .42 + .085 * math.sin(a)) for a in (2 * math.pi * i / 14 for i in range(14))], .052, .052, m, (1, 0, 0), True, .4)
     strands([(-.10, .02, .22), (.02, -.06, .34), (.12, -.10, .36), (.20, -.10, .34)], .056, m)

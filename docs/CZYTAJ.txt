@@ -1,4 +1,4 @@
-﻿REKT, etap 4: droga do medalionu z kościoła (wersja 3.5.4)
+﻿REKT, etap 4: droga do medalionu z kościoła (wersja 3.5.5)
 ==========================================================
 
 URUCHOMIENIE
@@ -29,6 +29,12 @@ Grę zapisuje się piórem w zeszycie, w pokoju na piętrze domu przy kościele 
 więc wstęp najlepiej przejść za jednym razem.
 
 NOWE W TEJ WERSJI
+Każdy budynek ma w przejściu własne drzwi: wrota kościoła, wrota stodół, drzwi sklepu, willi i pozostałe.
+Pająk w domu księdza schodzi przez dziurę w suficie. Od razu: F1 i "spotkanie pajak".
+Pod balkonem księdza widać ułamaną drabinę i błysk w miejscu, gdzie można użyć przedmiotu ("etap balkon").
+Nowe znaczniki na trzech grobach ("etap groby"), nowy hak w sianie ("etap hak") i krew na podłogach.
+
+Z wersji 3.5.1 do 3.5.4:
 Lina wisi w większej stodole (13), obok siekiery. Klucz do niej jest w sklepie, na haku między mięsem.
 Błyszczy po przeczytaniu zeszytu sklepowego i oświetleniu mięsa latarką (F1 i "etap sklep").
 Po ścianie stodoły chodzi pająk i ma swoją scenkę. Od razu: F1 i "etap lina".

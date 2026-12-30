@@ -39,7 +39,8 @@ def placed(x, y, rot, make, *a, **k):
 class Shell:
     """Cztery ściany, podłoga i sufit z belkami. Belki biegną wzdłuż krótszego boku."""
 
-    def __init__(self, x0, x1, y0, y1, h, wall, floor, wains=None, ceiling=(0.10, 0.063, 0.036), beams=(), top=.95):
+    def __init__(self, x0, x1, y0, y1, h, wall, floor, wains=None, ceiling=(0.10, 0.063, 0.036), beams=(), top=.95, gap=None):
+        """gap: (od, do, wysokość) otworu w południowej ścianie, na drzwi balkonowe."""
         SOLID.clear()
         self.box = x0, x1, y0, y1
         self.N, self.S, self.W, self.E = Face("S", y1), Face("N", y0), Face("E", x0), Face("W", x1)
@@ -48,10 +49,15 @@ class Shell:
             bx(x0 - t, y0 - t, -.1, x1 + t, y1 + t, 0, floor)
         for f, a, b in ((self.N, x0, x1), (self.S, x0, x1), (self.W, y0, y1), (self.E, y0, y1)):
             ax = "x" if f in (self.N, self.S) else "y"
-            f.box(a - t, b + t, -t, 0, 0, h + .3, wall(ax) if callable(wall) else wall)  # deski w poprzek patrzącego muszą iść wzdłuż swojej ściany
-            f.box(a, b, 0, .035, 0, .13, timber(DARK, ax))
-            if wains:
-                f.box(a, b, 0, .02, 0, top, wains); f.box(a, b, 0, .045, top - .02, top + .04, timber(DARK, ax))
+            face = wall(ax) if callable(wall) else wall  # deski w poprzek patrzącego muszą iść wzdłuż swojej ściany
+            if f is self.S and gap:
+                f.box(a - t, gap[0], -t, 0, 0, h + .3, face); f.box(gap[1], b + t, -t, 0, 0, h + .3, face); f.box(gap[0], gap[1], -t, 0, gap[2], h + .3, face)
+            else:
+                f.box(a - t, b + t, -t, 0, 0, h + .3, face)
+            for a, b in ((a, gap[0]), (gap[1], b)) if f is self.S and gap else ((a, b),):
+                f.box(a, b, 0, .035, 0, .13, timber(DARK, ax))
+                if wains:
+                    f.box(a, b, 0, .02, 0, top, wains); f.box(a, b, 0, .045, top - .02, top + .04, timber(DARK, ax))
         if ceiling:
             bx(x0 - t, y0 - t, h, x1 + t, y1 + t, h + .1, planks(ceiling, .2, "x"))
             bm = timber((0.095, 0.056, 0.031), "y")
@@ -465,24 +471,77 @@ def candles(pts, power=0.0, seed=1, lit=99):
         lamp((sum(p[0] for p in pts) / n, sum(p[1] for p in pts) / n, max(p[2] for p in pts) + .32), LAMP, power, .12)
 
 
+@material
+def gore(g, length=0.0):
+    """Zaschnięta krew. Pokrywa podłogę nierówno, więc między plamami widać deski. length: długość smugi w metrach, 0 to kałuża.
+
+    Smuga ma w UV (postęp 0..1, szerokość 0..1), a kałuża położenie względem środka."""
+    uv = g.n("SeparateXYZ", {0: g.n("TexCoord").outputs["UV"]})
+    grain, rough = g.noise(g.pos(), 34, 4, .7), g.noise(g.pos(), 5.5, 5, .7)
+    if length:
+        t, v = uv.outputs[0], uv.outputs[1]
+        side = g.math("ABSOLUTE", g.math("MULTIPLY", g.math("SUBTRACT", v, .5), 2.0))
+        ends = g.math("MULTIPLY", g.step(t, 0.0, .10), g.step(t, 1.0, .80))
+        hair = g.noise(g.n("CombineXYZ", {0: g.math("MULTIPLY", t, length * 1.6), 1: g.math("MULTIPLY", v, 17.0), 2: length}).outputs[0], 1.0, 3, .65)
+        heels = g.step(g.math("ABSOLUTE", g.math("SUBTRACT", side, .42)), .30, .02, 0.0, .30)  # ciągnięte nogi zostawiają dwa mocniejsze pasy
+        body = g.math("ADD", g.step(side, 1.0, .25, 0.0, .50), heels)
+        body = g.math("ADD", body, g.math("MULTIPLY", g.math("SUBTRACT", hair, .5), 2.6))
+        body = g.math("ADD", body, g.math("MULTIPLY", g.math("SUBTRACT", rough, .5), 1.3))
+        body = g.math("SUBTRACT", body, g.math("MULTIPLY", g.math("SUBTRACT", 1.0, ends), .9))
+        cover = g.step(g.math("ADD", body, g.math("MULTIPLY", g.math("SUBTRACT", grain, .5), .7)), .30, .62, 0.0, .93)
+        thick, wet = g.step(body, .4, 1.1), .62
+    else:
+        r = g.math("SQRT", g.math("ADD", g.math("POWER", uv.outputs[0], 2.0), g.math("POWER", uv.outputs[1], 2.0)))
+        body = g.math("ADD", g.math("SUBTRACT", .80, r), g.math("MULTIPLY", g.math("SUBTRACT", rough, .5), .85))
+        cover = g.step(g.math("ADD", body, g.math("MULTIPLY", g.math("SUBTRACT", grain, .5), .10)), .0, .07, 0.0, .97)
+        thick, wet = g.step(body, .10, .45), g.step(body, .15, .50, .75, .20)
+    col = g.mix(thick, (0.060, 0.012, 0.008), (0.020, 0.0035, 0.003))
+    skin = g.n("BsdfPrincipled", {"Base Color": col, "Roughness": wet, "Normal": g.bump(grain, .25, .004)})
+    both = g.n("MixShader", {0: cover, 1: g.n("BsdfTransparent").outputs[0], 2: skin.outputs[0]})
+    g.t.links.new(both.outputs[0], g.n("OutputMaterial").inputs[0])
+
+
+def _soaked(v, f, uv, mat):
+    """Siatka z jedną parą UV na wierzchołek."""
+    ob = mesh(v, f, mat, "krew")
+    layer = ob.data.uv_layers.new()
+    for l in ob.data.loops:
+        layer.data[l.index].uv = uv[l.vertex_index]
+    return ob
+
+
 def blood(x, y, r, seed=0, z=.004):
-    m = flat((0.055, 0.006, 0.005), .22, .1, .5)
-    rr, n = random.Random(seed), 26
-    ph = [rr.uniform(0, 6.28) for _ in range(4)]
-    q = [(x + r * (1 + .22 * math.sin(2 * t + ph[0]) + .14 * math.sin(5 * t + ph[1]) + .08 * math.sin(9 * t + ph[2])) * math.cos(t), y + r * (1 + .22 * math.sin(2 * t + ph[0]) + .14 * math.sin(5 * t + ph[1])) * math.sin(t) * .8, z) for t in (2 * math.pi * i / n for i in range(n))]
-    mesh([(x, y, z + .002)] + q, [(0, i + 1, (i + 1) % n + 1) for i in range(n)], m, "krew")
+    """Zaschnięta kałuża i kilka kropel dookoła."""
+    rr, n = random.Random(seed), 28
+    spots = [(0, 0, r * 1.45, 1.0)]
+    for _ in range(9):
+        a, d, k = rr.uniform(0, 6.28), r * rr.uniform(1.15, 1.9), r * rr.uniform(.05, .17)
+        spots.append((d * math.cos(a), d * math.sin(a), k, rr.uniform(.6, 1.0)))
+    for i, (dx, dy, k, flat_) in enumerate(spots):
+        ph = [rr.uniform(0, 6.28) for _ in range(2)]
+        ring = [(1 + .16 * math.sin(2 * t + ph[0]) + .09 * math.sin(3 * t + ph[1])) for t in (2 * math.pi * q / n for q in range(n))]
+        v = [(x + dx, y + dy, z + .0004 * i)] + [(x + dx + k * ring[q] * math.cos(2 * math.pi * q / n), y + dy + k * flat_ * ring[q] * math.sin(2 * math.pi * q / n), z + .0004 * i) for q in range(n)]
+        uv = [(0, 0)] + [(math.cos(2 * math.pi * q / n), math.sin(2 * math.pi * q / n)) for q in range(n)]
+        _soaked(v, [(0, q + 1, (q + 1) % n + 1) for q in range(n)], uv, gore())
 
 
 def smear(a, b, w, seed=0):
-    """Ślad po ciągnięciu ciała."""
-    rr, n = random.Random(seed), 14
+    """Ślad po ciągnięciu ciała: porwany, z prześwitującą podłogą i kroplami po bokach."""
+    rr, n = random.Random(seed), 22
     a, b = Vector((*a, .003)), Vector((*b, .003))
-    s = (b - a).cross(Vector((0, 0, 1))).normalized()
-    v = []
+    s, length = (b - a).cross(Vector((0, 0, 1))).normalized(), round((b - a).length, 1)
+    v, uv = [], []
     for i in range(n + 1):
-        p, k = a.lerp(b, i / n) + s * .10 * math.sin(i * .8 + seed), w * rr.uniform(.35, .6)
+        t = i / n
+        p, k = a.lerp(b, t) + s * .10 * math.sin(t * 11.2 + seed), w * rr.uniform(.62, .80)
         v += [p - s * k, p + s * k]
-    mesh(v, [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(n)], flat((0.06, 0.008, 0.006), .3, .1, .6), "smuga")
+        uv += [(t, 0.0), (t, 1.0)]
+    _soaked(v, [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(n)], uv, gore(max(.1, length)))
+    for i in range(int(6 * length)):
+        p = a.lerp(b, rr.random()) + s * rr.choice((-1, 1)) * w * rr.uniform(.5, 1.1)
+        k = rr.uniform(.010, .035)
+        ring = [(math.cos(2 * math.pi * q / 10), math.sin(2 * math.pi * q / 10)) for q in range(10)]
+        _soaked([(p.x, p.y, .0046)] + [(p.x + k * 1.4 * c, p.y + k * 1.4 * d, .0046) for c, d in ring], [(0, q + 1, (q + 1) % 10 + 1) for q in range(10)], [(0, 0)] + ring, gore())
 
 
 def boards(f, u, z, w, h, seed=0):

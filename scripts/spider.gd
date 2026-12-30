@@ -152,6 +152,13 @@ func hang(at: Vector3, facing: Vector2) -> void:
 	_place()
 
 
+## Obraca się w powietrzu nogami do podłogi: k rośnie od 0 (wisi w punkcie from) do 1 (stoi).
+func drop(from: Vector3, facing: float, k: float) -> void:
+	_spot = from.lerp(position, k * k)
+	_lay = _lay.slerp(Quaternion(Vector3.UP, facing), k)
+	_place()
+
+
 ## I spada z nici na nogi.
 func land(facing: float) -> void:
 	yaw = facing
@@ -337,6 +344,7 @@ func _physics_process(delta: float) -> void:
 func _settle(delta: float) -> void:
 	var up := perched() or airborne()
 	collision_layer = 0 if up or dead() else 4
+	collision_mask = 1 if dead() else 5  # gracz przechodzi nad martwym i go nie przesuwa
 	velocity += _push
 	_push *= exp(-6.0 * delta)
 	if not up:

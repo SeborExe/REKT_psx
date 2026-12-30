@@ -262,7 +262,7 @@ const SPOTS := [
 	{"id": "chained", "px": Vector2(724, 416), "r": 1.6, "place": 14, "door": "kopalnia14", "needs": "cutters"},
 	{"id": "stairs", "px": Vector2(774, 474), "r": 1.9, "place": 14, "door": "schronienie"},
 	{"id": "priest", "px": Vector2(745, 361), "r": 1.5, "place": 15, "door": "ksiadz"},
-	{"id": "balcony", "when": "night", "px": Vector2(732, 372), "r": 1.35, "parish": "balcony"},
+	{"id": "balcony", "when": "night", "px": Vector2(734, 372), "r": 1.6, "spark": true, "spark_at": Vector2(736.0, 372.6), "height": 3.45, "parish": "balcony"},
 	{"id": "house16", "px": Vector2(740, 188), "r": 1.6, "place": 16, "door": "sztygar", "needs": "foreman_key"},
 	{"id": "villa_note", "when": "night", "px": Vector2(1093.5, 367.5), "r": 1.35, "spark": true, "height": 1.5, "doc": true},
 	{"id": "villa", "px": Vector2(1107, 352), "r": 1.6, "place": 17, "door": "willa"},
@@ -310,6 +310,8 @@ const SPOTS := [
 ## door i enter: przejście do innego pokoju, w to samo miejsce co z dworu albo w podane. stairs: schody zamiast drzwi.
 ## walls: po których kawałkach ścian chodzi pająk: skąd, dokąd i jak wysoko, jeśli nie 1,7 m.
 ## notebook: zeszyt do zapisu gry, a camera to jego zbliżenie.
+## Czyje drzwi otwierają się w przejściu: obrazek assets/ui/drzwi_NAZWA.png z tools/blender/door.py. Reszta ma zwykłe drzwi pokojowe.
+const DOORS := ["chata", "schronienie", "dom", "sklep", "ratusz", "burmistrz", "kosciol", "stodola11", "stodola", "kopalnia14", "ksiadz", "sztygar", "willa"]
 const ROOMS := {
 	"schronienie": {"name": "Dom przy kościele", "back": Vector2(778, 483), "back_yaw": 0.0, "yaw": PI, "ambience": "amb_room", "music": "music_safe", "spots": [
 		{"id": "room_door", "at": Vector2(0.6, -2.6), "r": 1.3, "exit": true},
@@ -722,7 +724,6 @@ const LINES := {
 ## Dokumenty, przy których leży pióro.
 const PENS := ["note", "mayor_letter", "prayer", "priest_notes"]
 
-const REST := "Nie wszyscy z tamtej zmiany mają krzyż. Reszta nazwisk powinna być w papierach w ratuszu."
 const LOOK := {
 	"hut": ["Chata rybacka. Drzwi są uchylone."],
 	"notice": ["Obok drzwi ktoś przybił urzędowe ogłoszenie."],
@@ -765,7 +766,7 @@ const LOOK := {
 	"suitcases_take": ["Pod koszulami leży klucz z kartonikiem na sznurku."],
 	"suitcases_empty": ["Walizka brata. Spakował się, ale nigdzie nie wyjechał."],
 	"priest": ["Drzwi nie są zamknięte. W kuchni pali się światło."],
-	"balcony": ["Nad drzwiami jest balkon. Drzwi na górze są uchylone, a przez poręcz przewieszono sutannę."],
+	"balcony": ["Nad drzwiami jest balkon. Drzwi na górze są uchylone, a przez poręcz przewieszono sutannę.", "Na poręczy wisi pół drabiny, reszta leży na bruku. Ktoś już tędy wchodził."],
 	"rope": ["Na kołku nad polanami wisi zwój konopnej liny."],
 	"rope_take": ["Mocna i prawie nowa. Utrzyma mnie."],
 	"rope_empty": ["Pusty kołek nad polanami."],
@@ -868,23 +869,23 @@ const LOOK := {
 	"grave": ["Krzyż bez nazwiska, a pod nim świeży grób. Ziemia zapada się od środka."],
 	"grave_1": ["„Maria Kos, 1902–1961”.", "Pod spodem ktoś dorysował węglem ptaka."],
 	"grave_2": ["Rodzina Zięba. Pięć imion, a przy ostatnim nie ma daty."],
-	"grave_kielich": ["Świeży grób. Zamiast krzyża deska, a na niej kielich.", "Z boku nożem: „Feliks Gromnica, kościelny, 11 października 1987”."],
+	"grave_kielich": ["Świeży grób. Zamiast krzyża kilka starych desek pod blachą, a na nich wypalony kielich.", "Z boku nożem: „Feliks Morawski, kościelny, 11 października 1987”."],
 	"grave_4": ["„Tu śpi Antoni Wilga, górnik. Sól go wzięła, sól go trzyma”."],
 	"grave_5": ["„Helenka, żyła 4 lata”.", "Przed płytą stoi miseczka z solą. Świeża."],
 	"grave_6": ["Stary grób. Litery starł wiatr od morza."],
-	"grave_klos": ["Świeży grób. Na desce ktoś namalował kłos.", "Z boku nożem: „Jan Żytko, młynarz, 6 października 1987”."],
+	"grave_klos": ["Świeży grób. Na deskach ktoś wypalił kłos.", "Z boku nożem: „Józef Walczak, młynarz, 6 października 1987”."],
 	"grave_8": ["Płyta pękła na pół. Od spodu."],
 	"grave_9": ["„Stanisław Kania, górnik, 1921–1970”.", "Obok zostawiono miejsce dla syna."],
 	"grave_10": ["„Anna i Piotr Czapla. Razem do końca”.", "Druga data jest wykuta innym dłutem."],
-	"grave_ryba": ["Świeży grób. Na desce ktoś namalował rybę.", "Z boku nożem: „Wincenty Sum, rybak, 9 października 1987”."],
+	"grave_ryba": ["Świeży grób. Na deskach ktoś wypalił rybę.", "Z boku nożem: „Wincenty Zawada, rybak, 9 października 1987”."],
 	"grave_12": ["„Ksiądz Walenty, proboszcz, 1874–1943”.", "Trawa rośnie wszędzie, tylko nie tu."],
 	"grave_13": ["„Dobremu ojcu. Dzieci”.", "Słowo „dobremu” ktoś próbował zeskrobać."],
 	"grave_14": ["Mech, a pod nim rok 1888. Najstarszy grób na tym cmentarzu."],
 	"grave_15": ["„Teresa Jastrząb, 1930–1979”.", "W wazonie zamiast kwiatów stoją gwoździe."],
 	"grave_gwiazda": ["Stary kamień z wykutą gwiazdą. Nazwisko jest zatarte, został tylko rok: 1962.", "Trawa zdążyła tu zarosnąć na dobre."],
-	"grave_dudek": ["Krzyż zbity z dwóch desek. „Dudek. Komora 307, 4 października”.", "Ziemia jest świeża, ale to tylko kopiec. Nie mieli czego pochować.", REST],
-	"grave_kruk": ["Krzyż zbity z dwóch desek. „Kruk. Komora 307, 4 października”.", "Na kopcu leży kask. Nic więcej z niego nie zostało.", REST],
-	"grave_sowa": ["„Sowa. Komora 307, 4 października”.", "Niżej ktoś dopisał drobnym pismem: „Nie pukaj więcej. Helena”.", REST],
+	"grave_dudek": ["Krzyż zbity z dwóch desek. „Dudek. Komora 307, 4 października”.", "Ziemia jest świeża, ale to tylko kopiec. Nie mieli czego pochować."],
+	"grave_kruk": ["Krzyż zbity z dwóch desek. „Kruk. Komora 307, 4 października”.", "Na kopcu leży kask. Nic więcej z niego nie zostało."],
+	"grave_sowa": ["„Sowa. Komora 307, 4 października”.", "Niżej ktoś dopisał drobnym pismem: „Nie pukaj więcej. Helena”."],
 	"grave_take": ["Na płycie leżą naboje. Pewnie nie wystarczyły."],
 	"crowbar": ["Tablica z narzędziami."],
 	"crowbar_take": ["Łom. Ciężki, ale może się przydać."],

@@ -84,7 +84,7 @@ const ITEMS := {
 		"look": ["Koło siedzi na osi i nie ma prawa się ruszyć.", "Tego brakuje zegarowi na wieży ratusza."]},
 }
 const AMMO := {"ammo": "revolver", "shells": "shotgun", "slugs": "rifle"}  # naboje: broń
-const REEL := 24          # tyle klatek mają drzwi.png i zegar_skrytka.png
+const REEL := 24          # tyle klatek mają drzwi_*.png i zegar_skrytka.png
 const CLOCK_START := 600  # dziesiąta zero zero
 const CLOCK_ANSWER := 187 # trzecia siedem
 ## Środki znaczków i pieców na obrazkach z tools/blender/boards.py, które wypisuje te liczby.
@@ -1173,8 +1173,9 @@ func slots(heading: String, saving: bool) -> int:
 
 
 ## Drzwi otwierają się w ciemności, a gra w tym czasie przestawia świat. Akcja skraca scenę.
-func door() -> void:
-	var view := _reel("res://assets/ui/drzwi.png")
+## kind: czyje to drzwi, patrz Story.DOORS.
+func door(kind := "pokoj") -> void:
+	var view := _reel("res://assets/ui/drzwi_%s.png" % kind)
 	Sfx.play("door_open", -3.0)
 	var t := 0.0
 	await frame()

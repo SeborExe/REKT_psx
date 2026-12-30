@@ -71,11 +71,9 @@ def stodola11():
     block(x0, -2.30, -1.98, 1.90)
     hay_heap(-2.55, 2.15, 0, .65, .40, 4); hay_heap(-1.75, -2.05, 0, .60, .28, 9); hay_heap(-2.75, -2.15, .1, .5, .8, 12)
     def hook():  # hak wbity w belę z przodu, znika, gdy Marek go zabierze
-        st, y = metal((0.42, 0.41, 0.39), .75, .30), .12
-        line = [(-2.02, y, 1.26), (-2.05, y, 1.08), (-2.02, y - .02, .96), (-2.06, y - .05, .86), (-2.16, y - .08, .80), (-2.24, y - .10, .72)]
-        for a, b in zip(line, line[1:]):
-            rod(a, b, .021, st, 8)
-        lathe((-2.02, y - .19, 1.27), [(.020, 0), (.036, .02), (.030, .12), (.038, .19), (.030, .26), (.036, .36), (.020, .38)], timber((0.46, 0.20, 0.080), "y"), 14, (0, 1, 0))
+        # bokiem do kamery, więc widać cały łuk: kolec siedzi w sianie, a trzonek z uchwytem sterczy nad belą
+        turn = math.atan2(.88, .47)
+        kit.hook_iron(None, .44, M=Matrix.Translation((-2.42, -.12, 1.02)) @ Matrix.Rotation(turn, 4, "Z") @ Matrix.Rotation(math.radians(-7), 4, "Y") @ Matrix.Scale(.44, 4), st=metal((0.42, 0.41, 0.39), .75, .30))
     tagged(0, hook, whole=True)
     # drabina oparta o bele
     for a in (-.20, .20):
@@ -289,12 +287,75 @@ def fallen_priest(x, y, z):
         rod((x - .335 + .018 * k, y - .13, hand - .08), (x - .345 + .024 * k, y - .145, hand - .175), .0075, skin, 6)
 
 
+HOLE = (.32, -2.62, 1.72, -1.12)  # dziura w suficie sypialni, którą schodzi pająk (Parish.BEHIND w grze)
+
+
+def ceiling_hole(x0, x1, y0, y1, h, beams, hole):
+    """Sufit z wyłamaną dziurą: poszarpane deski, ciemny strych nad nimi, pajęczyna na brzegach i gruz na podłodze."""
+    a, b, c, d = hole
+    t, rr = .25, random.Random(17)
+    wood, bm = planks((0.10, 0.063, 0.036), .2, "x"), timber((0.095, 0.056, 0.031), "y")
+    for q in ((x0 - t, y0 - t, x1 + t, b), (x0 - t, d, x1 + t, y1 + t), (x0 - t, b, a, d), (c, b, x1 + t, d)):
+        bx(q[0], q[1], h, q[2], q[3], h + .1, wood)
+    for x in beams:
+        bx(x - .08, y0, h - .17, x + .08, y1, h, bm)
+    raw, old = timber((0.27, 0.185, 0.105), "x"), timber((0.085, 0.055, 0.033), "x")
+    n = 8
+    for i in range(n):  # każda deska urywa się gdzie indziej, a jej koniec wisi
+        y, w = b + (i + .5) * (d - b) / n, (d - b) / n * .47
+        for side in (-1, 1):
+            edge, L = (a if side < 0 else c), rr.uniform(.04, .15 if 1 < i < n - 2 else .42)
+            drop = rr.uniform(.0, .10)
+            tip = edge - side * L
+            v = [(edge + side * .06, y - w, h + .005), (edge + side * .06, y + w, h + .005), (tip, y + w * .7, h - drop), (tip - side * rr.uniform(.02, .10), y + rr.uniform(-.4, .4) * w, h - drop - .01), (tip, y - w * .7, h - drop + .01)]
+            m = len(v)
+            up = [(p[0], p[1], p[2] + .026) for p in v]
+            f = [tuple(range(m))[::-1], tuple(range(m, 2 * m))] + [(k, (k + 1) % m, m + (k + 1) % m, m + k) for k in range(m)]
+            mesh(v + up, f, raw if rr.random() < .55 else old, "drzazga")
+    # strych: krokwie i deski dachu, na które pada odrobina zimnego światła
+    dk = planks((0.050, 0.034, 0.022), .2, "x")
+    top = h + 1.55
+    mesh([(a - 1.2, y0 - .3, h + .25), (c + 1.2, y0 - .3, h + .25), (c + 1.2, d + 1.0, top), (a - 1.2, d + 1.0, top)], [(0, 1, 2, 3)], dk, "dach")
+    bx(a - 1.2, d + .9, h + .1, c + 1.2, d + 1.0, top, dk); bx(a - 1.3, y0 - .3, h + .1, a - 1.2, d + 1.0, top, dk); bx(c + 1.2, y0 - .3, h + .1, c + 1.3, d + 1.0, top, dk)
+    for x in (a - .15, (a + c) / 2 + .1, c + .3):
+        beam((x, y0 - .2, h + .22), (x, d + .95, top - .08), .12, timber((0.075, 0.048, 0.028), "y"))
+    lamp((a + .3, d + .3, h + .75), COLD, 5, .2)
+    # nici na brzegach i kłaki zwisające z dziury
+    for k in range(4):
+        x, y = rr.uniform(a + .1, c - .1), rr.choice((b + .08, d - .08))
+        rod((x, y, h - .01), (x + rr.uniform(-.05, .05), y, h - rr.uniform(.18, .45)), .0035, silk(), 4)
+    web((a, d, h - .01), (a + .62, d, h - .01), (a, d - .55, h - .01), 6, 6, 21); web((c, b, h - .01), (c - .60, b, h - .01), (c, b + .50, h - .01), 6, 6, 22)
+    # gruz pod dziurą
+    cx, cy = (a + c) / 2, (b + d) / 2
+    for k in range(9):
+        L = rr.uniform(.16, .50)
+        box((cx + rr.uniform(-.75, .75), cy + rr.uniform(-.45, .70), .012 + .012 * (k % 3)), (L, rr.uniform(.05, .13), .022), raw if k % 2 else old, rr.uniform(0, 180), rr.uniform(-4, 4))
+    for k in range(26):
+        r = rr.uniform(.012, .045)
+        heap((cx + rr.gauss(0, .38), cy + rr.gauss(0, .34), .002), r, r * .7, flat((0.21, 0.195, 0.165), .95, .8, .5), k)
+
+
+def balcony(u, y0):
+    """To, co widać przez otwarte drzwi: deski balkonu, poręcz z sutanną, a za nią nocne miasteczko z wieżą kościoła."""
+    wd, dk = planks((0.12, 0.08, 0.05), .2, "z"), planks((0.17, 0.12, 0.075), .2, "x")
+    far = y0 - 1.75
+    bx(u - 3.2, far, -.14, u + 3.2, y0 - .25, -.02, dk); bx(u - .55, y0 - .27, -.02, u + .55, y0, .004, timber(OAK, "x"))
+    beam((u - 3.2, far + .05, .93), (u + 3.2, far + .05, .93), .08, wd)
+    beam((u - 3.2, far + .05, .12), (u + 3.2, far + .05, .12), .06, wd)
+    for i in range(16):
+        beam((u - 3.15 + i * .42, far + .05, -.02), (u - 3.15 + i * .42, far + .05, .93), .045, wd)
+    curtain(Face("N", far + .08), u - .62, u + .02, .10, 1.00, cloth((0.018, 0.017, 0.019)), 4, .10)
+    lamp((u + .9, far + .7, 2.3), COLD, 9, .3)
+    bx(u - 9, far - .62, -4, u + 9, far - .60, 6, rooms.pane(Face("N", far - .6)))
+
+
 def ksiadz_gora():
     """Dom księdza (15), piętro: sień ze schodami i sypialnia z balkonem od południa, cała w pajęczynach."""
     x0, x1, y0, y1, h, xi = -4.6, 3.8, -3.0, 2.6, 2.55, -1.75
     pap = wallpaper((0.095, 0.105, 0.085), (0.120, 0.128, 0.100))
     wd = old_floor((0.105, 0.070, 0.042), .20)
-    s = Shell(x0, x1, y0, y1, h, pap, None, planks((0.078, 0.046, 0.027), .15, "z", .5), beams=(-2.9, .4, 2.3), top=.90)
+    s = Shell(x0, x1, y0, y1, h, pap, None, planks((0.078, 0.046, 0.027), .15, "z", .5), None, (), .90, (.40, 1.50, 2.12))
+    ceiling_hole(x0, x1, y0, y1, h, (-2.9, -.12, 2.3), HOLE)
     # schody w dół pod zachodnią ścianą, schodzi się na północ
     ox, oy0, n, run, up = -3.55, -1.35, 11, .265, .255
     oy1 = min(y1, oy0 + n * run + .10)
@@ -322,7 +383,7 @@ def ksiadz_gora():
     # --- sypialnia. Drzwi balkonowe od południa, uchylone, z wybitą szybą
     bu = .95
     fr = timber((0.13, 0.105, 0.080), "z")
-    s.S.box(bu - .50, bu + .50, -.02, .008, .10, 2.10, rooms.pane(s.S))
+    balcony(bu, y0)
     for a, b in ((-.62, -.50), (.50, .62)):
         s.S.box(bu + a, bu + b, 0, .08, 0, 2.22, fr)
     s.S.box(bu - .62, bu + .62, 0, .08, 2.10, 2.22, timber((0.13, 0.105, 0.080), "x")); s.S.box(bu - .5, bu + .5, 0, .10, 0, .05, timber(OAK, "x"))
@@ -365,7 +426,7 @@ def ksiadz_gora():
         "ksg_balkon": cam((3.35, .55, 2.35), (.15, -2.25, .65), 60, (xi + .06, y0, x1, -2.0), (xi + .06, -2.0, .35, -.2)),
         "ksg_sien": cam((-1.98, 2.25, 2.38), (-3.15, -1.75, .25), 64, (x0, y0, xi + .06, y1)),
         "ksg_cialo": dict(pos=(1.70, .10, 1.30), at=(2.72, 1.60, 1.02), fov=46, zone=[], hold=[], fill=[((1.7, .1, 1.7), (.86, .88, 1.0), 62), ((2.1, .5, .6), LAMP, 26)]),
-        "ksg_za_plecami": dict(pos=(2.75, .75, 1.20), at=(.55, -2.30, 1.42), fov=58, zone=[], hold=[], fill=[((2.2, .2, 1.9), LAMP, 10)]),
+        "ksg_za_plecami": dict(pos=(2.75, .75, 1.08), at=(.70, -2.10, 1.78), fov=60, zone=[], hold=[], fill=[((2.2, .2, 1.9), LAMP, 10)]),
         "ksg_kasetka": dict(pos=(x1 - 1.05, -1.38, 1.36), at=(x1 - .27, -1.38, .96), fov=40, zone=[], hold=[])})
 
 

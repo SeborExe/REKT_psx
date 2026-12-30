@@ -809,7 +809,7 @@ def houses():
     for u in (X(729), X(761)):
         o = s.p(u, 1.6, 0); beam(o, (o[0], o[1], 2.9), .16, wd); cc(o[0], o[1], .16)
     s.lantern(X(753), 2.2, True, WARM, 230)
-    balcony_door(s, (q[0] + q[2]) / 2); hung_rope(s, X(733), 1.65)
+    balcony_door(s, (q[0] + q[2]) / 2); hung_rope(s, X(733), 1.65); broken_ladder(s, X(737.5), 1.65)
     # 16: duży dom za mostkiem
     q, s, n, w, e = cottage("16", 6.4, planks((0.17, 0.12, 0.075), .26, "x"), WOODROOF("y"), "y", 5.0); cottage("16w", 4.4, planks((0.17, 0.12, 0.075), .26, "x"), WOODROOF("y"), "y", 1.6, False)
     s.door(X(740), 1.3, 2.4, DOOR(OXBLOOD)); dress(s, q[0], q[2], 2, (X(740),), 2.6, (4, 8), (1,), DOOR(OXBLOOD)); limb(s, q[0], q[2], 2.95, 6.4); s.lantern(X(752), 2.6, True, WARM, 230)
@@ -960,22 +960,72 @@ def changed(make, *a):
         o["zmiana"] = True
 
 
+@kit.material
+def weathered(g, c, low=.45):
+    """Deska, która stała lata na deszczu, zanim trafiła na grób: szara, spękana, każda inna, z zaciekami od gwoździ, mchem i błotem od dołu."""
+    one, pos = g.n("NewGeometry").outputs["Random Per Island"], g.pos()
+    grain = g.noise(g.scaled(pos, (30.0, 30.0, 1.5)), 1.6, 7.0, .74)
+    k = g.math("ADD", g.math("MULTIPLY", one, .45), g.math("MULTIPLY", grain, .75))
+    col = g.mix(g.step(k, .25, 1.0), tuple(v * .30 for v in c), tuple(v * 1.25 for v in c))
+    crack = g.step(g.noise(g.scaled(pos, (42.0, 42.0, .9)), 1.0, 3.0, .6), .60, .65)
+    col = g.mix(g.math("MULTIPLY", crack, .9), col, (0.009, 0.007, 0.006))
+    blot = g.noise(pos, 5.0, 6.0, .7)
+    col = g.mix(g.step(blot, .52, .72, 0.0, .65), col, (0.030, 0.026, 0.021))
+    h = g.math("ADD", g.height(), g.math("MULTIPLY", g.math("SUBTRACT", blot, .5), 1.1))
+    col = g.mix(g.step(h, low + .42, low, 0.0, .85), col, (0.026, 0.034, 0.014))  # mech
+    col = g.mix(g.step(h, low + .08, low - .15, 0.0, .95), col, (0.034, 0.023, 0.015))  # błoto
+    g.out(col, .93, g.bump(g.math("SUBTRACT", grain, crack), .9, .012))
+
+
+@kit.material
+def burnt(g, seed=0.0):
+    """Znak wypalony w desce i starty przez pogodę: miejscami już go nie widać."""
+    pos = g.pos()
+    fine, wide = g.noise(g.scaled(pos, (60.0, 60.0, 9.0)), 1.0, 5.0, .7), g.noise(pos, 13.0, 4.0, .6)
+    k = g.math("ADD", g.math("MULTIPLY", fine, .55), g.math("MULTIPLY", wide, .55))
+    char = g.n("BsdfPrincipled", {"Base Color": g.mix(wide, (0.007, 0.006, 0.005), (0.022, 0.014, 0.009)), "Roughness": .95})
+    both = g.n("MixShader", {0: g.step(k, .36, .47, .10, .97), 1: g.n("BsdfTransparent").outputs[0], 2: char.outputs[0]})
+    g.t.links.new(both.outputs[0], g.n("OutputMaterial").inputs[0])
+
+
 def priests_grave(x, y, seed, kind, date):
-    """Szeroka deska na słupku, a na niej czarną farbą znak i data. Kopiec jest niższy i starszy o kilka dni niż te przy krzyżach."""
+    """Stare deski zbite pod daszkiem z blachy, a na nich wypalony znak i data. Kopiec jest niższy i starszy o kilka dni niż te przy krzyżach."""
     import signs
 
     def make():
         rr = random.Random(seed * 7)
-        wood, ink = planks((0.34, 0.245, 0.145), .30, "x"), flat((0.012, 0.010, 0.009), .6)
-        for a in (-.22, .22):
-            beam((x + a, y + .035, -.1), (x + a, y + .035, 1.22), .07, timber((0.24, 0.165, 0.095), "z"), .05)
-        box((x, y - .010, .55), (.68, .035, .66), wood, 0, 0, rr.uniform(-2.5, 2.5))
-        f = Face("S", y - .0275)
-        signs.emblem(f, x, .955, .36, kind, ink, wood, .004)
-        kit.text(date, f.p(x, .006, .665), .125, ink, "S", True, .003)
+        wood, char, rust = weathered((0.150, 0.132, 0.108)), burnt(), metal((0.030, 0.020, 0.015), .20, .90)
+        before = set(bpy.data.objects)
         for a in (-.27, .27):
-            for z in (.62, 1.14):
-                lathe(f.p(x + a, .0, z), [(.012, 0), (.010, .006), (.002, .009)], IRON(), 7, (0, -1, 0))
+            beam((x + a, y + .040, -.1), (x + a, y + .040, 1.16), .075, weathered((0.120, 0.104, 0.084)), .06)
+        u = -.33
+        for w in rr.choice(((.20, .25, .21), (.24, .19, .23), (.17, .27, .22))):  # trzy deski, każda ucięta gdzie indziej
+            lo, hi, t = .40 + rr.uniform(-.09, .05), 1.17 + rr.uniform(-.02, .02), rr.uniform(-.006, .006)
+            v = []
+            for d in (-.0275 + t, .0075 + t):
+                v += [(x + u + .004, y + d, lo + rr.uniform(-.03, .03)), (x + u + w * .55, y + d, lo + rr.uniform(-.05, .02)), (x + u + w - .004, y + d, lo + rr.uniform(-.03, .03)), (x + u + w - .004, y + d, hi), (x + u + .004, y + d, hi)]
+            mesh(v, [(0, 1, 2, 3, 4), (9, 8, 7, 6, 5)] + [(k, k + 5, (k + 1) % 5 + 5, (k + 1) % 5) for k in range(5)], wood, "deska")
+            for z in (.53, 1.12):
+                lathe((x + u + w / 2 + rr.uniform(-.03, .03), y - .030, z), [(.011, 0), (.009, .006), (.002, .008)], rust, 7, (0, -1, 0))
+            u += w
+        for s_ in (-1, 1):  # daszek z zardzewiałej blachy
+            mesh([(x + s_ * .43, y - .11, 1.11), (x + s_ * .43, y + .11, 1.11), (x, y + .11, 1.32), (x, y - .11, 1.32), (x + s_ * .43, y - .11, 1.125), (x + s_ * .43, y + .11, 1.125), (x, y + .11, 1.335), (x, y - .11, 1.335)], kit.BOX_F, rust, "daszek")
+        mesh([(x - .33, y - .02, 1.15), (x + .33, y - .02, 1.15), (x, y - .02, 1.315)], [(0, 1, 2)], wood, "szczyt")
+        f = Face("S", y - .0275)
+        signs.emblem(f, x, .905, .34, kind, char, None, .008)
+        pen = x - .066 * (len(date) - 1) / 2
+        for ch in date:  # litery wypalane po jednej, więc żadna nie stoi równo
+            if ch != " ":
+                ob = kit.text(ch, f.p(pen, .009, .625 + rr.uniform(-.007, .007)), .112 * rr.uniform(.92, 1.06), char, "S", False, .0015)
+                ob.rotation_euler[1] = math.radians(rr.uniform(-7, 7))
+            pen += .066
+        bpy.context.view_layer.update()
+        lean = Matrix.Translation((x, y, 0)) @ Matrix.Rotation(math.radians(rr.choice((-1, 1)) * rr.uniform(2.0, 4.5)), 4, "Y") @ Matrix.Rotation(math.radians(rr.uniform(-3, 2)), 4, "X") @ Matrix.Translation((-x, -y, 0))
+        for o in set(bpy.data.objects) - before:
+            o.matrix_world = lean @ o.matrix_world
+        for k in range(16):  # trawa i chwast przy słupkach
+            a = rr.choice((-.27, .27)) + rr.uniform(-.09, .09)
+            rod((x + a, y + rr.uniform(-.06, .02), 0), (x + a + rr.uniform(-.06, .06), y - rr.uniform(.0, .10), rr.uniform(.10, .24)), .004, flat((0.045, 0.055, 0.022), .9), 4)
         n, m = 13, 9
         soil = flat((0.056, 0.036, 0.022), .97, 1.0, .7)
         v = [(x + (j / (m - 1) - .5) * .80 * (1 - .22 * abs(2 * i / (n - 1) - 1) ** 3) + rr.uniform(-.02, .02), y - .26 - 1.55 * i / (n - 1) + rr.uniform(-.03, .03),
@@ -1019,6 +1069,30 @@ def balcony_door(s, u):
             s.box(u - w / 2, u + w / 2, 0, .05, z + k - .02, z + k + .02, fr)
         import rooms
         rooms.curtain(Face("S", s.c - 1.60), X(752), X(756.5), 2.95, 4.04, rooms.cloth((0.014, 0.013, 0.015)), 4, .10)
+    changed(make)
+
+
+def broken_ladder(s, u, o):
+    """Ułamana drabina: góra została na poręczy balkonu, a dół leży na bruku. Po tym widać, że ktoś tędy wchodził."""
+    def make():
+        rr, wd = random.Random(6), planks((0.26, 0.185, 0.110), .2, "z")
+        for a, z, snap in ((-.21, 1.78, .16), (.21, 2.12, -.10)):
+            beam(s.p(u + a + .10, o + .42, z), s.p(u + a, o + .06, 4.10), .055, wd, .075)
+            for k in range(4):  # drzazgi na złamaniu
+                beam(s.p(u + a + .10 + rr.uniform(-.02, .02), o + .42, z + .05), s.p(u + a + .10 + rr.uniform(-.03, .03), o + .44 + rr.uniform(-.03, .03), z - rr.uniform(.05, .20)), .014, wd)
+        for z in (2.36, 2.74, 3.12, 3.50, 3.88):
+            t = (4.10 - z) / 2.32
+            c, d = u + .10 * t, o + .06 + .36 * t
+            if z == 2.36:  # ostatni szczebel wisi na jednym gwoździu
+                beam(s.p(c - .20, d, z), s.p(c + .02, d + .05, z - .30), .040, wd)
+            else:
+                beam(s.p(c - .25, d + .03, z), s.p(c + .25, d + .03, z), .040, wd, .05)
+        for a in (0, .40):
+            beam(s.p(u - 1.75, o - .95 + a, .06), s.p(u - a * .5, o - .63 + a, .07), .055, wd, .075)
+        for k in range(4):
+            c = u - 1.50 + .36 * k
+            beam(s.p(c, o - .97 + .065 * k, .11), s.p(c - .02, o - .43 + .065 * k, .11), .040, wd, .05)
+        beam(s.p(u + .30, o - .75, .04), s.p(u + .62, o - .42, .04), .040, wd, .05); beam(s.p(u - .35, o + .10, .04), s.p(u + .10, o + .22, .04), .03, wd)
     changed(make)
 
 

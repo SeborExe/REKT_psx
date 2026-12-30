@@ -1104,3 +1104,15 @@ def arch(f, u, w, z, o, mat):
                 a, b = f.p(prev[0], o / 2, prev[1]), f.p(p[0], o / 2, p[1])
                 beam(a, b, .2, mat, o) if f.side in "EW" else beam(a, b, .2, mat, o)
             prev = p
+
+
+def hook_iron(at, k=1.0, turn=0.0, M=None, st=None):
+    """Hak do bel: zagięty kolec na trzonku z poprzecznym uchwytem. at to środek uchwytu. M: całe położenie zamiast at i turn."""
+    st = st or metal((0.17, 0.165, 0.16), .72, .34)
+    M = M or Matrix.Translation(at) @ Matrix.Rotation(turn, 4, "Y") @ Matrix.Scale(k, 4)
+    g = lambda *p: tuple(M @ Vector(p))
+    line = [(0, 0, 0), (.30, 0, 0), (.62, 0, .01), (.92, 0, 0), (1.18, 0, -.10), (1.34, 0, -.30), (1.34, 0, -.54), (1.18, 0, -.73), (.95, 0, -.80), (.76, 0, -.74)]
+    for i, (a, b) in enumerate(zip(line, line[1:])):
+        rod(g(*a), g(*b), (.052 if i < 7 else .040 if i == 7 else .024) * k, st, 12)
+        lathe(g(*b), [(0, -.048 * k), (.050 * k, 0), (0, .048 * k)] if i < 6 else [(0, -.03 * k), (.036 * k, 0), (0, .03 * k)] if i < 8 else [(0, -.01), (.01, 0), (0, .01)], st, 10)
+    lathe(g(0, 0, -.36), [(.055 * k, 0), (.085 * k, .05 * k), (.075 * k, .24 * k), (.092 * k, .36 * k), (.075 * k, .48 * k), (.085 * k, .67 * k), (.055 * k, .72 * k)], timber((0.24, 0.135, 0.065), "z"), 16, Vector(g(0, 0, 1)) - Vector(g(0, 0, 0)))

@@ -34,6 +34,8 @@ WINDOWS = {
     "stodola11": ("11", 1.8, dict(S=0, N=0, W=1), False), "ksiadz": ("15", 1.7, dict(W=-.35, S=3.05), False), "ksiadz_gora": ("15", 4.6, dict(S=.95), False), "ksiadz_gosc": ("15", 4.6, dict(W=.45), False),
     "willa": ("17", 1.8, dict(S=0, N=0, W=0, E=0), False),
 }
+# z balkonu księdza patrzyłoby się prosto w ścianę domu nr 14, pięć metrów dalej. W tym widoku go nie ma, więc widać miasteczko i wieżę kościoła
+WITHOUT = {"ksiadz_gora": ("14", "14s")}
 OUTWARD = dict(N=(0, 1), S=(0, -1), W=(-1, 0), E=(1, 0))
 
 
@@ -41,6 +43,31 @@ def spot(key, side, u, z):
     x0, y0, x1, y1 = world.B(key)
     cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
     return {"N": (cx + u, y1 + .55, z), "S": (cx + u, y0 - .55, z), "W": (x0 - .55, cy + u, z), "E": (x1 + .55, cy + u, z)}[side]
+
+
+def standing(keys):
+    """Wszystko, co stoi na działkach tych budynków: ściany, dach, schody, latarnie."""
+    out = []
+    for key in keys:
+        x0, y0, x1, y1 = world.B(key)
+        for o in bpy.data.objects:
+            if o.type in ("MESH", "FONT", "CURVE"):
+                q = [o.matrix_world @ Vector(c) for c in o.bound_box]
+                a, b = [min(v[k] for v in q) for k in range(3)], [max(v[k] for v in q) for k in range(3)]
+                if a[0] > x0 - 2.2 and b[0] < x1 + 2.2 and a[1] > y0 - 5.0 and b[1] < y1 + 1.2 and b[2] > .25:
+                    out.append(o)
+    return out
+
+
+def in_front(pos, side):
+    """Poręcz i słupki balkonu, na którym stoi kamera: pokój ma własne."""
+    out = []
+    for o in bpy.data.objects:
+        if o.type == "MESH" and max(o.dimensions) < 7:
+            c = sum((o.matrix_world @ Vector(q) for q in o.bound_box), Vector()) / 8 - Vector(pos)
+            if abs(c.dot(Vector((-OUTWARD[side][1], OUTWARD[side][0], 0)))) < 5 and -.3 < c.dot(Vector((*OUTWARD[side], 0))) < 1.6 and -2.2 < c.z < .3:
+                out.append(o)
+    return out
 
 
 def shoot(s, name, pos, side, indoors=False):
@@ -119,7 +146,12 @@ def main():
             name = "%s_%s" % (room, side)
             if a.only and name not in a.only.split(",") or a.dzien and not day:
                 continue
+            gone = [o for o in standing(WITHOUT.get(room, ())) + (in_front(spot(key, side, u, z), side) if room in WITHOUT else []) if not o.hide_render]
+            for o in gone:
+                o.hide_render = True
             shoot(s, name + ("_dzien" if a.dzien else ""), spot(key, side, u, z), side)
+            for o in gone:
+                o.hide_render = False
 
 
 if __name__ == "__main__":

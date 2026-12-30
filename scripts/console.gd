@@ -22,7 +22,7 @@ const AFTER_TOWER := AFTER_CUTTERS + ["open_chained", "hydra", "mark_furnaces", 
 ## Droga do kościoła: zapiski księdza, lina z hakiem, balkon z pająkiem i kasetka.
 const AFTER_NOTES := AFTER_TOWER + ["mark_church", "priest_notes"]
 const AFTER_HOOK := AFTER_NOTES + ["barn_spider", "met_spider", "dead_stodola_0", "rope", "hay_hook"]
-const AFTER_SPIDER := AFTER_HOOK + ["climbed", "priest_spider", "met_spider", "dead_priest_spider_0", "seen_casket"]
+const AFTER_SPIDER := AFTER_HOOK + ["climbed", "balcony", "priest_spider", "met_spider", "dead_priest_spider_0", "seen_casket"]
 const AFTER_CASKET := AFTER_SPIDER + ["open_priest_stairs", "casket_open", "casket"]
 const LATER_ITEMS := {"revolver": 1, "ammo": 10, "crowbar": 1, "bandage": 2, "shotgun": 1, "shells": 4, "axe": 1, "backpack": 1}
 const STAGES := {
@@ -61,7 +61,7 @@ const STAGES := {
 ## Pierwsze spotkania: like to etap, z którego bierze się reszta, plus: co jeszcze już się stało, gives: co jeszcze jest w kieszeniach.
 const MEETINGS := {
 	"zombie": {"like": "pies"},
-	"spider": {"like": "balkon", "room": "ksiadz_gora", "plus": ["climbed"], "gives": {"antidote": 1}},  # spuszcza się na nici, gdy podejdzie się do ciała
+	"spider": {"like": "balkon", "room": "ksiadz_gora", "plus": ["climbed", "balcony"], "gives": {"antidote": 1}},  # spuszcza się na nici, gdy podejdzie się do ciała
 	"butcher": {"like": "sklep", "room": "sklep", "at": Vector2(-1.4, -0.2), "yaw": -PI / 2.0, "plus": ["shotgun", "hand"], "gives": {"shotgun": 1, "shells": 4, "clock_hand": 1}},
 	"meat": {"like": "mechanizm"},  # wlatuje przez okno, gdy zegar ruszy
 	"pig": {"like": "ksiadz", "at": Vector2(700, 552), "yaw": PI / 2.0, "plus": ["medal_2"]},

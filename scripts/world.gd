@@ -401,7 +401,7 @@ func figure(model: String) -> Actor:
 	return null
 
 
-## spot: id, at (Vector2), r (zasięg), spark (czy błyska), lit (flaga, po której błysk czeka jeszcze na światło latarki).
+## spot: id, at (Vector2), r (zasięg), spark (czy błyska), spark_at (gdzie na mapie, jeśli nie w at), lit (flaga, po której błysk czeka jeszcze na światło latarki).
 func add_spot(spot: Dictionary) -> void:
 	spots.append(spot)
 	if spot.get("spark", false):
@@ -410,7 +410,8 @@ func add_spot(spot: Dictionary) -> void:
 		s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		s.shaded = false
 		s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-		s.position = Vector3(spot["at"].x, spot.get("height", 0.8), spot["at"].y)
+		var p: Vector2 = px(spot["spark_at"]) if spot.has("spark_at") else spot["at"]
+		s.position = Vector3(p.x, spot.get("height", 0.8), p.y)
 		s.visible = false
 		if spot.has("lit") and not Game.flags.get(spot["id"] + "_lit", false):
 			s.set_meta("lit", spot["lit"])
