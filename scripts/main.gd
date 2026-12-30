@@ -32,6 +32,7 @@ const CHANGES := {
 	"cutters": {"szt_warsztat": "szt_warsztat_po"},
 	"gear": {"k14_krata": "k14_krata_pusta", "k14_koniec": "k14_koniec_pusta"},  # stoi przed piecami, bo z dwóch wersji ujęcia wygrywa ta, która jest tu wcześniej
 	"furnaces": {"k14_koniec": "k14_koniec_po", "k14_komora": "k14_komora_po", "k14_piece": "k14_piece_po", "k14_krata": "k14_krata_po", "k14_za_krata": "k14_za_krata_po"},
+	"crypt_dark": {"pod_znaki": "pod_ciemno", "pod_kamien": "pod_kamien_ciemno", "pod_korytarz": "pod_korytarz_ciemno"},
 	"town_hall_key": {"kosciol": "kosciol_krzyz", "kosciol_droga": "kosciol_droga_krzyz", "altanka_wejscie": "altanka_wejscie_krzyz"},
 }
 
@@ -177,7 +178,7 @@ func _title() -> bool:
 	var harbour := Harbour.new()
 	ui.add_child(harbour)
 	ui.art(ui, "res://assets/ui/logo.png", Rect2(6, 5, 200, 90))
-	ui.label(ui, "etap 4 (3.5.5)", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
+	ui.label(ui, "etap 4 (3.6)", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
 	ui.label(ui, "Strzałki: wybór     {ok}: zatwierdź", Rect2(16, 224, 200, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_LEFT, 10)
 	fade(1.0, 1.5)
 	var fresh := true
@@ -756,6 +757,8 @@ func _crypt_goes_dark() -> void:
 	Sfx.play("gasna", -2.0)
 	await ui.wait(0.35)
 	world.player.visible = false  # w ciemności nic by go już nie oświetlało
+	Game.flags["crypt_dark"] = true  # i świece już się nie zapalą
+	_repaint()
 	_scene("pod_ciemno")
 	await ui.wait(1.9)
 	Sfx.play("skomlenie1", -12.0, 0.8)
@@ -970,6 +973,8 @@ func _close_look(spot: Dictionary) -> void:
 	world.player.visible = false
 	world.camera_locked = true
 	world.set_camera(spot["camera"])
+	world.dim = spot.get("dim", 1.0)
+	world._torchlight(0.0)  # świat stoi, więc trzeba to przeliczyć ręcznie
 	await fade(1.0, 0.45)
 	await ui.say(Story.look(spot["id"]))
 	if spot["id"] == "board":

@@ -161,10 +161,13 @@ func relight() -> void:
 	_lights.clear()
 	for l: Dictionary in data()["lights"]:
 		var home: bool = l.has("pos") and room_name(vec(l["pos"])) in ["dom", "pietro"]
+		var crypt: bool = l.has("stan") and l.has("pos") and room_name(vec(l["pos"])) == "podziemia"
+		if crypt and l["stan"] != int(Game.flags.get("crypt_dark", false)):  # świece w komorze są w danych dwa razy: z medalionem i bez niego. Stoją na ziemi, więc na postać świecą mocniej, niż by wynikało z odległości
+			continue
 		var gone: Array = l["bez"] if l.get("bez") is Array else [l.get("bez", -1)]
 		if home and (gone.has(float(hearth)) or l.get("stan", float(hearth)) != hearth):
 			continue
-		_lights.append({"pos": vec(l["pos"]), "color": vec(l["color"]), "power": l["power"] * (l.get("day", 1.0) if Game.day() and not late else 1.0), "flicker": l["flicker"]})
+		_lights.append({"pos": vec(l["pos"]), "color": vec(l["color"]), "power": l["power"] * (3.0 if crypt else 1.0) * (l.get("day", 1.0) if Game.day() and not late else 1.0), "flicker": l["flicker"]})
 
 
 func _build_camera() -> void:

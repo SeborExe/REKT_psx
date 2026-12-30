@@ -1,4 +1,4 @@
-﻿REKT, etap 4: droga do medalionu z kościoła (wersja 3.5.5)
+﻿REKT, etap 4: droga do medalionu z kościoła (wersja 3.6)
 ==========================================================
 
 URUCHOMIENIE
@@ -29,6 +29,11 @@ Grę zapisuje się piórem w zeszycie, w pokoju na piętrze domu przy kościele 
 więc wstęp najlepiej przejść za jednym razem.
 
 NOWE W TEJ WERSJI
+Nowe podziemia kościoła: korytarz i pokój z beczkami z bardzo starych, popękanych kamiennych cegieł,
+a za nimi komora w skale z medalionem i wielkim znakiem kultu na podłodze. Od razu: F1 i "etap podziemia".
+Po zabraniu medalionu świece w komorze już się nie palą, więc dalej prowadzi tylko latarka.
+
+Z wersji 3.5.5:
 Każdy budynek ma w przejściu własne drzwi: wrota kościoła, wrota stodół, drzwi sklepu, willi i pozostałe.
 Pająk w domu księdza schodzi przez dziurę w suficie. Od razu: F1 i "spotkanie pajak".
 Pod balkonem księdza widać ułamaną drabinę i błysk w miejscu, gdzie można użyć przedmiotu ("etap balkon").

@@ -608,12 +608,13 @@ def main():
     kit.DAY = a.dzien
     import cave
     import cellars
+    import crypt_room
     import houses
     import parish
     import town
     import villa
     data = dict(rooms={}, cameras={}, lights=[], colliders=[], occluders=[])
-    for room, build in {**ROOMS, **houses.ROOMS, **cellars.ROOMS, **cave.ROOMS, "willa": villa.willa, **town.ROOMS, **parish.ROOMS}.items():
+    for room, build in {**ROOMS, **houses.ROOMS, **cellars.ROOMS, **crypt_room.ROOMS, **cave.ROOMS, "willa": villa.willa, **town.ROOMS, **parish.ROOMS}.items():
         bpy.ops.wm.read_factory_settings(use_empty=True)
         kit._mats.clear(); kit.FONT.clear(); kit.LIGHTS.clear()
         houses.rooms.ROOM[0] = ROOM[0] = room  # uruchomiony plik i ten zaimportowany przez houses.py to dwa osobne moduły

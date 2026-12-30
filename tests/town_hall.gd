@@ -449,6 +449,7 @@ func _kolejnosc() -> void:
 	await use("medal")
 	check(await until(func() -> bool: return Game.flags.get("medal_1", false), 40.0), "medalion księdza jako pierwszy")
 	check(await finish(40.0) and main.world.player.visible, "po ciemnej scence gracz wraca do gry")
+	check(main.world.changed.get("pod_znaki", "") == "pod_ciemno", "a świece w komorze już się nie palą")
 	await use("crypt_ladder")
 	check(await until(func() -> bool: return World.room_name(main.world.player.position) == "kosciol", 15.0), "i wychodzi na górę")
 	await finish()
