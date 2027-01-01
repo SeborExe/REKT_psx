@@ -67,6 +67,8 @@ func _process(delta: float) -> void:
 
 
 func snap() -> void:
+	if shots == "":  # bez obrazu klatka nigdy się nie narysuje
+		return
 	_n += 1
 	var label := "%s/%03d_%s_%s.png" % [shots, _n, main.world.camera_name, main.world.player.anim.current_animation]
 	RenderingServer.render_loop_enabled = true

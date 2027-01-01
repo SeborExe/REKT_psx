@@ -1,6 +1,6 @@
 """Dziewczynka z anomalii w willi (17) oraz rzeczy, które się tam ruszają: wózek i siedzisko huśtawki.
 
-    python girl.py [girl pram swing ball teddy arm]
+    python girl.py [girl pram swing ball teddy arm hatch_pole]
 
 Widać ją tylko z daleka, przez chwilę i nigdy od przodu, więc wystarcza prosta bryła: koszula nocna, bose nogi i długie ciemne włosy.
 Szkielet ma te same nazwy kości co reszta postaci (characters.py), więc chód i bieg bierze z tych samych nagrań.
@@ -216,7 +216,7 @@ def teddy():
 
 
 def arm():
-    """Chuda, za długa ręka, która wysuwa się zza rogu. Bark jest w (0, 0, 1.05), dłoń sięga podłogi półtora metra dalej na wschód (+X)."""
+    """Chuda, za długa ręka, która wysuwa się zza rogu. Łokieć jest w (0, 0), bark za nim na północy, a dłoń sięga w dół na wschód."""
     import kit
     skin, nail = kit.flat((0.30, 0.25, 0.22), .6), kit.flat((0.06, 0.045, 0.04), .5)
     def limb(pts, radii, sides=9):
@@ -225,21 +225,32 @@ def arm():
             kit.lathe(a, [(p, 0), (p * .5 + q * .5, d.length / 2), (q, d.length)], skin, sides, tuple(d))
     def knob(at, r):
         kit.lathe((at[0], at[1], at[2] - r), [(r * math.sin(math.pi * i / 6), r * (1 - math.cos(math.pi * i / 6))) for i in range(7)], skin, 9)
-    limb([(-.35, 0, 1.00), (.0, 0, 1.05), (.34, .01, 1.12), (.66, .0, 1.16)], [.036, .034, .038, .026]); knob((.66, 0, 1.16), .040)
-    limb([(.66, 0, 1.16), (.84, -.01, .84), (1.08, 0, .42), (1.18, 0, .25)], [.026, .034, .024, .018]); knob((1.18, 0, .25), .026)
-    limb([(1.18, 0, .25), (1.25, 0, .16), (1.31, 0, .115)], [.022, .034, .030])
-    for i, (y, k) in enumerate(((-.044, .92), (-.016, 1.1), (.014, 1.06), (.042, .90))):
-        a, b, c, e = (1.30, y, .115), (1.40 + .03 * k, y * 1.9, .135), (1.49 + .05 * k, y * 2.4, .075), (1.50 + .04 * k, y * 2.5, .012)
-        limb([a, b, c, e], [.0115, .010, .0085, .004], 6); knob(b, .0125); knob(c, .0110)
-        kit.lathe(c if False else (e[0], e[1], e[2] + .012), [(.005, 0), (.003, .012), (0, .016)], nail, 5, (.2, 0, -1))
-    limb([(1.24, -.03, .15), (1.30, -.10, .11), (1.38, -.125, .04)], [.013, .011, .005], 6); knob((1.30, -.10, .11), .0135)
+    limb([(-.10, 1.05, 1.22), (-.07, .70, 1.24), (-.03, .34, 1.20), (0, 0, 1.10)], [.036, .034, .038, .026]); knob((0, 0, 1.10), .042)
+    limb([(0, 0, 1.10), (.20, -.05, .86), (.48, -.14, .50), (.60, -.19, .34)], [.026, .034, .024, .018]); knob((.60, -.19, .34), .026)
+    limb([(.60, -.19, .34), (.66, -.21, .27), (.72, -.23, .235)], [.022, .034, .030])
+    for i, (y, k) in enumerate(((-.060, .92), (-.022, 1.1), (.016, 1.06), (.052, .90))):
+        at = lambda d, y_, z: (.72 + d, -.23 + y_ - d * .25, z)
+        a, b, c, e = at(-.01, y * .8, .235), at(.09 + .03 * k, y * 1.5, .245), at(.17 + .05 * k, y * 2.0, .165), at(.165 + .04 * k, y * 1.9, .085)
+        limb([a, b, c, e], [.0125, .011, .0095, .004], 6); knob(b, .0138); knob(c, .0120)
+        kit.lathe(e, [(.005, 0), (.003, .012), (0, .018)], nail, 5, (-.1, 0, -1))
+    limb([(.66, -.24, .26), (.74, -.33, .20), (.80, -.34, .11)], [.014, .012, .005], 6); knob((.74, -.33, .20), .0145)
     return {"skin": (skin.name, (150, 132, 118)), "nail": (nail.name, (44, 34, 30))}
 
 
+def hatch_pole():
+    """Drążek do klapy na strych. Stoi na podłodze, hakiem do góry."""
+    import kit
+    wd, br = kit.timber((0.15, 0.085, 0.042), "z"), kit.metal((0.30, 0.20, 0.08), .8, .35)
+    kit.lathe((0, 0, 0), [(.0, 0), (.015, .01), (.018, .05), (.015, 1.62)], wd, 8)
+    kit.lathe((0, 0, 1.60), [(.020, 0), (.020, .10), (.011, .13), (.010, .20)], br, 8)
+    kit.sweep([(0, 0, 1.79), (.02, 0, 1.86), (.06, 0, 1.90), (.11, 0, 1.88), (.12, 0, 1.83)], .016, .016, br, (0, 1, 0))
+    return {"wood": (wd.name, (112, 72, 44)), "brass": (br.name, (150, 116, 56))}
+
+
 if __name__ == "__main__":
-    want = sys.argv[1:] or ["girl", "pram", "swing", "ball", "teddy", "arm"]
+    want = sys.argv[1:] or ["girl", "pram", "swing", "ball", "teddy", "arm", "hatch_pole"]
     if "girl" in want:
         girl()
-    for n in ("pram", "swing", "ball", "teddy", "arm"):
+    for n in ("pram", "swing", "ball", "teddy", "arm", "hatch_pole"):
         if n in want:
             exported(n, globals()[n])

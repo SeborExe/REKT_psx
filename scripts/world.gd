@@ -473,7 +473,7 @@ func camera_for(p: Vector3, current := "") -> String:
 	var better: String = table.get("%d,%d" % [c.x, c.y], "")
 	if better != "":
 		return better
-	if current != wanted and _cams.has(current):  # wraca dopiero o krok dalej, żeby na granicy nic nie migało
+	if current != wanted and _cams.has(current) and _in_frame(current, p):  # wraca dopiero o krok dalej, żeby na granicy nic nie migało
 		for x in range(-2, 3):
 			for y in range(-2, 3):
 				if table.get("%d,%d" % [c.x + x, c.y + y], "") == current:
@@ -488,6 +488,11 @@ func _zone_camera(p: Vector3, current: String) -> String:
 		if _in_zone(cam_name, p, "zone"):
 			return cam_name
 	return current
+
+
+## Czy głowa kogoś, kto tu stoi, mieści się w kadrze tej kamery.
+func _in_frame(cam_name: String, p: Vector3) -> bool:
+	return cam_name != camera_name or camera.is_position_in_frustum(p + Vector3.UP * 1.45)
 
 
 static func blind() -> Dictionary:

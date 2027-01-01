@@ -3,13 +3,13 @@ extends Scenes
 ## Wielka willa (17): pilnuje Niemego, który po niej krąży, i rządzi anomaliami.
 ## Flagi: met_haunt (pierwsze spotkanie), villa_kitchen_open (deski zerwane z drzwi do kuchni), omens (anomalie wylosowane), omen_NAZWA: "drawn" albo "done".
 
-const HOUSE := ["willa", "willa_gabinet", "willa_muzyczny", "willa_balowa", "willa_powozownia", "willa_kuchnia", "willa_galeria", "willa_sluzba"]
+const HOUSE := ["willa", "willa_gabinet", "willa_muzyczny", "willa_balowa", "willa_powozownia", "willa_kuchnia", "willa_galeria", "willa_sluzba", "willa_pietro", "willa_dziadkowie", "willa_szwalnia", "willa_goscinne", "willa_zabaw"]
 const SAFE := "willa_sluzba"   # tu Niemy nie wchodzi
 const ID := "niemy_willa"
 const CLOSE := 5.0             # tak blisko drzwi, którymi wchodzi Marek, Niemego nie ma
 const MAX_STUCK := 14.0        # tyle czeka za drzwiami, przy których Marek stoi, a potem rezygnuje
 
-## Anomalie, z których nowa gra losuje DRAWN. Nazwa: piętro. Na razie gra potrafi pokazać te z parteru.
+## Anomalie, z których nowa gra losuje DRAWN. Nazwa: piętro. Na razie gra nie potrafi pokazać tych, które czekają za mięsem, na strychu i w piwnicy.
 const OMENS := {
 	"cien": "parter", "dziewczynka": "parter", "portret": "parter", "hustawka": "parter", "twarz": "parter", "krzesla": "parter", "pianino": "parter", "telefon": "parter", "wozek": "parter", "goscie": "parter",
 	"pilka": "pietro", "mis": "pietro", "manekin": "pietro", "stopy": "pietro", "drzwi": "pietro", "pas": "pietro", "lustro": "pietro",
@@ -27,6 +27,11 @@ const SEEN_FROM := {
 	"krzesla": ["willa", Vector2(-9.5, 12.9), PI, "Zajrzyj do jadalni, a potem wyjdź i wróć."],
 	"goscie": ["willa", Vector2(15.8, 6.6), PI / 2.0, "Zajrzyj do sali balowej, a potem wyjdź i wróć."],
 	"wozek": ["willa", Vector2(10.7, 6.6), -PI / 2.0, "Wróć do holu, na prawo od schodów."],
+	"pilka": ["willa_pietro", Vector2(-14.6, 16.5), PI / 2.0, "Patrz na drzwi pokoju zabaw, po prawej."],
+	"mis": ["willa_goscinne", Vector2(-20.3, 13.6), PI, "Wyjdź na korytarz i spójrz na róg przy schodach."],
+	"manekin": ["willa_zabaw", Vector2(-10.4, 13.6), PI, "Wyjdź na korytarz."],
+	"stopy": ["willa_pietro", Vector2(-9.4, 16.6), PI / 2.0, "Patrz na podłogę pod drzwiami łazienki."],
+	"drzwi": ["willa_pietro", Vector2(-7.7, 16.6), PI * 0.75, "Patrz na szparę pod drzwiami łazienki."],
 }
 const DRAWN := 10
 const LEAST := {"parter": 4, "pietro": 3}
@@ -38,6 +43,7 @@ const PICTURES := {
 	"portret": ["willa_kominek", "willa_kominek_2"],
 	"krzesla": ["willa_jadalnia_w", "willa_jadalnia", "willa_jadalnia_2", "willa_jadalnia_e"],
 	"goscie": ["wbal_zachod", "wbal_srodek", "wbal_wschod"],
+	"manekin": ["wpie_srodek", "wpie_mieso", "wszw_drzwi", "wszw_rzad", "wszw_okno"],
 }
 const DOOR_OPEN := "villa_kitchen_open"
 const BOARDED := ["willa_jadalnia", "willa_jadalnia_e"]  # stąd widać drzwi do kuchni
@@ -50,6 +56,7 @@ const BEAM := 2.60             # na tej wysokości wisi huśtawka
 const ROPE := 2.0
 const FACE := Vector2(2.84, 25.92)   # szyba galerii od strony ogrodu
 
+var _upper: Upper           # pierwsze piętro
 var _haunt: Haunt
 var _gone := false           # konsola usunęła wszystkich, więc nowego nie będzie aż do wczytania gry
 var _room := ""
@@ -88,6 +95,8 @@ func setup() -> void:
 	_sway = 0.0
 	_rider = null
 	_rings = 0
+	_upper = Upper.new(_main)
+	_upper.setup()
 	if not Game.flags.get("omens", false):
 		_draw()
 	_swing = Gib.new()
@@ -145,6 +154,8 @@ func repaint() -> void:
 			_world.changed[c] = c + "_otw"
 	for c: String in PICTURES.get(_altered, []):
 		_world.changed[c] = c + ("_otw" if open and c in BOARDED else "") + "_po"
+	_upper.stand(_altered == "manekin")
+	_upper.repaint()
 
 
 ## Woła to główna pętla w każdej klatce.
@@ -154,8 +165,10 @@ func watch(delta: float) -> void:
 		_gone = true
 	var room := World.room_name(_hero.position)
 	if room != _room:
+		_upper.crossed(room)
 		_crossed(room)
 	_still_moving(delta)
+	_upper.watch(delta)
 	if room not in HOUSE or Game.day():
 		return
 	if _haunt == null and not _gone and Night.begun():
@@ -194,7 +207,10 @@ func _crossed(room: String) -> void:
 	elif _haunt.lying():
 		pass
 	elif his != room and _haunt.hunting:
-		_comes = randf_range(4.0, 7.0)
+		if Haunt.reaches(before, room):
+			_comes = randf_range(4.0, 7.0)
+		else:
+			_haunt.return_home(_hero.position)
 	elif his == room and not _haunt.hunting and _haunt.position.distance_to(_hero.position) < CLOSE:
 		_haunt.stand_aside(_hero.position)  # nigdy nie czeka tuż za drzwiami
 	elif his == before and not _haunt.hunting and _haunt.tempted():
@@ -206,7 +222,7 @@ func _pursue(room: String, delta: float) -> void:
 	var his := _haunt.where()
 	if _world.shots != _shots:
 		_shots = _world.shots
-		if _haunt.lying() or room == SAFE:
+		if _haunt.lying() or room == SAFE or Haunt.floor_of(his) != Haunt.floor_of(room) or not Haunt.reaches(his, room):
 			pass
 		elif his == room:
 			_haunt.hear()
@@ -228,7 +244,8 @@ func _pursue(room: String, delta: float) -> void:
 			_haunt.return_home(_hero.position)
 		return
 	_stuck = 0.0
-	Sfx.play("door_open", -2.0, 0.85)
+	if not Haunt.by_stairs(_entry):
+		Sfx.play("door_open", -2.0, 0.85)
 	_haunt.arrive(_entry)
 
 
@@ -358,11 +375,17 @@ func boarded() -> void:
 	await _main._enter({"id": "kit_boards", "room": "willa_kuchnia", "door": "willa", "enter": Vector2(7.2, 18.5), "enter_yaw": -PI / 2.0})
 
 
-## Schody dla służby. Wyżej na razie nic nie ma.
-func upstairs() -> void:
-	await _ui.say(Story.LOOK["villa_up"])
-	if await _ui.ask(Story.LINES["up_ask"]):
-		await _main._finale()
+func meat() -> void:
+	await _upper.meat()
+
+
+func hatch() -> void:
+	await _upper.hatch()
+
+
+## Płacz zza drzwi łazienki właśnie umilkł.
+func hushed() -> bool:
+	return _upper != null and _upper.hushed()
 
 
 func telephone() -> void:
@@ -435,7 +458,7 @@ func _omens(delta: float) -> void:
 			show(_wanted)
 			_wanted = ""
 		return
-	var ready := OMENS.keys().filter(func(n: String) -> bool: return Game.flags.get("omen_" + n, "") == "drawn" and OMENS[n] == "parter" and n != _altered and _fits(n))
+	var ready := OMENS.keys().filter(func(n: String) -> bool: return Game.flags.get("omen_" + n, "") == "drawn" and n != _altered and _fits(n))
 	if ready.is_empty():
 		return
 	show(ready.pick_random())
@@ -467,14 +490,16 @@ func _fits(omen: String) -> bool:
 			return _room == "willa" and absf(p.x) < 5.0 and p.y < 13.0 and p.distance_to(PHONE) > 4.5 and _rings == 0
 		"wozek":
 			return _room == "willa" and absf(p.x) > 6.5 and _seen.has("willa_wozek")
-	return false
+		"manekin":
+			return _altered == "" and _room in ["willa_dziadkowie", "willa_goscinne", "willa_zabaw"] and _seen.has("wszw_rzad")
+	return _upper.fits(omen, cam, p)
 
 
 ## Pokazuje anomalię. Ta, którą Marek dopiero zauważy, liczy się od chwili, gdy na nią spojrzy.
 func show(omen: String) -> void:
 	_next = randf_range(BETWEEN.x, BETWEEN.y)
 	match omen:
-		"portret", "krzesla", "goscie":
+		"portret", "krzesla", "goscie", "manekin":
 			_altered = omen
 			_noticed = false
 			repaint()
@@ -499,6 +524,9 @@ func show(omen: String) -> void:
 			_rock = -1.0
 			_over(omen)
 			return
+		_:
+			if not _upper.show(omen):
+				return
 	_over(omen)
 
 

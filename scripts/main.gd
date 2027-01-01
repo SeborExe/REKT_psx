@@ -198,7 +198,7 @@ func _title() -> bool:
 	var harbour := Harbour.new()
 	ui.add_child(harbour)
 	ui.art(ui, "res://assets/ui/logo.png", Rect2(6, 5, 200, 90))
-	ui.label(ui, "etap 5 (3.9.1)", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
+	ui.label(ui, "etap 5 (3.10)", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
 	ui.label(ui, "Strzałki: wybór     {ok}: zatwierdź", Rect2(16, 224, 200, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_LEFT, 10)
 	fade(1.0, 1.5)
 	var fresh := true
@@ -503,7 +503,7 @@ func _atmosphere() -> void:
 
 ## Płacz zza drzwi willi i skowyt spod wieży. Im bliżej, tym głośniej, a gdy coś goni gracza, milkną.
 func _voices() -> void:
-	if _busy or Game.day() or Time.get_ticks_msec() < _next_voice or world.in_danger():
+	if _busy or Game.day() or Time.get_ticks_msec() < _next_voice or world.in_danger() or villa.hushed():
 		return
 	var here := World.room_name(world.player.position)
 	var p := Vector2(world.player.position.x, world.player.position.z)
@@ -1095,7 +1095,7 @@ func _document(spot: Dictionary) -> void:
 		return
 	await ui.say(Story.LOOK[id])
 	if doc not in Game.docs:
-		await ui.read(Story.DOCS[doc]["title"], Story.DOCS[doc]["pages"], Story.DOCS[doc].get("blood", false))
+		await ui.read(Story.DOCS[doc]["title"], Story.DOCS[doc]["pages"], Story.DOCS[doc].get("blood", false), Story.DOCS[doc].get("picture", ""))
 		Game.docs.append(doc)
 		Sfx.play("pickup", -6.0)
 		ui.toast("Dokument trafia do teczki.")

@@ -136,11 +136,16 @@ func _walks_in_frame(room: String, stops: Array) -> void:
 	main.world.clear_enemies()
 	Game.god = true
 	var out := {}  # miejsca, w których kadr go zgubił
+	var lost := [0]
 	var watch := func() -> void:
 		var w: World = main.world
 		if w != null and w.player != null and World.room_name(w.player.position) == room and not w.camera.is_position_in_frustum(w.player.position + Vector3.UP * 1.45):
 			var at := Vector2(w.player.position.x, w.player.position.z) - World.in_room(room, Vector2.ZERO)
-			out["%s %s" % [w.camera_name, at.snapped(Vector2(0.5, 0.5))]] = true
+			lost[0] += 1
+			if lost[0] > 2:  # kamera zmienia się dopiero w następnej klatce
+				out["%s %s" % [w.camera_name, at.snapped(Vector2(0.5, 0.5))]] = true
+		else:
+			lost[0] = 0
 	get_tree().physics_frame.connect(watch)
 	for to: Vector2 in stops:
 		var at := World.in_room(room, to)

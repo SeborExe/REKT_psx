@@ -30,10 +30,12 @@ func _wskazowki() -> void:
 	check(Story.ROOMS["ratusz"]["spots"].all(func(s: Dictionary) -> bool: return s.get("item", "") != "church_key"), "klucza do kościoła nie ma już w ratuszu")
 
 
-func _enters(id: String, room: String) -> void:
+func _enters(id: String, room: String) -> bool:
 	await use(id)
-	check(await until(func() -> bool: return World.room_name(main.world.player.position) == room, 20.0), "%s prowadzi do: %s" % [id, room])
+	var inside := await until(func() -> bool: return World.room_name(main.world.player.position) == room, 20.0)
+	check(inside, "%s prowadzi do: %s" % [id, room])
 	await finish()
+	return inside
 
 
 ## Kościół odsyła do księdza, a jego parter jest otwarty. Schody trzyma rygiel.

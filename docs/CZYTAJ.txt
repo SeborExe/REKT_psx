@@ -1,5 +1,5 @@
-﻿REKT, etap 5: parter willi (wersja 3.9.1)
-=========================================
+﻿REKT, etap 5: pierwsze piętro willi (wersja 3.10)
+=================================================
 
 URUCHOMIENIE
 Rozpakuj cały ZIP i uruchom REKT.exe. Windows może ostrzec, że nie zna tej gry, bo plik
@@ -28,7 +28,31 @@ W Opcjach można włączyć sterowanie nowoczesne, wyłączyć filtr CRT i zmien
 Grę zapisuje się piórem w zeszycie, w pokoju na piętrze domu przy kościele (numer 14). Otwarty jest dopiero w nocy,
 więc wstęp najlepiej przejść za jednym razem.
 
-NOWE W TEJ WERSJI (3.9.1)
+NOWE W TEJ WERSJI (3.10)
+Otwarte jest pierwsze piętro willi (17) i gabinet ojca na parterze. Na górę prowadzą schody dla służby na końcu
+galerii. Na piętrze są: długi korytarz, pokój dziadków, szwalnia, pokoje gościnne i pokój zabaw. W połowie korytarz
+zamyka ściana z mięsa, a nad nim jest klapa na strych.
+Niemy też chodzi po schodach. Jeśli Marek ucieknie na inne piętro, Niemy może przyjść za nim.
+Na piętrze dochodzą nowe anomalie: piłka, miś, manekin, mokre ślady i ktoś za drzwiami łazienki.
+Plan willi pokazuje teraz także pokoje na piętrze.
+Ta wersja kończy się przy klapie na strych, kiedy Marek ma czym ją otworzyć.
+
+Żeby nie grać od początku, wciśnij F1 i wpisz jedno z poleceń:
+  etap willa         pod willą, z kluczem: od pierwszego wejścia
+  spotkanie niemy    pod samymi drzwiami, tuż przed pierwszym spotkaniem
+  etap parter        w holu, już po tym spotkaniu
+  etap kuchnia       w jadalni, przed drzwiami zabitymi deskami, z planem willi
+  etap sluzba        w pokoju służby
+  etap schody        przy schodach na piętro
+  etap pietro        na pierwszym piętrze: cała nowa część od początku
+  etap gabinet       pod gabinetem ojca, z kluczem
+  etap klapa         pod klapą na strych, czyli tuż przed końcem tej wersji
+  anomalia           lista rzeczy, które mogą się zdarzyć, i to, które wylosowała ta gra
+  anomalia pilka     pokazuje jedną z nich od razu; na piętrze są: pilka, mis, manekin, stopy, drzwi,
+                     a na parterze: cien, dziewczynka, hustawka, twarz, pianino, telefon, portret, krzesla,
+                     goscie, wozek
+
+Z wersji 3.9.1:
 Nie ma już miejsc, w których kamera gubi Marka. Gdy wychodzi z kadru albo chowa się za ścianą, gra sama
 przechodzi na ujęcie, z którego go widać. Poprawione są też same ujęcia w willi, w starszych domach i na cmentarzu.
 Kufer w pokoju służby to ta sama skrzynia co w domu przy kościele: leżą w niej te same rzeczy.
@@ -45,18 +69,7 @@ Po domu krąży Niemy. Dopóki jest cicho, chodzi z zasłoniętą twarzą. Budzi
 Nie da się go zabić. Można go powalić, poleży pół minuty i wstanie. Do pokoju służby nie wchodzi, tam też
 leży zeszyt do zapisu gry. W domu dzieją się rzeczy, których nie widać za każdym razem: gra losuje je na początku.
 W domu 16 obraz przy drzwiach nie migocze już starym kadrem.
-Gabinet i piwnica są jeszcze zamknięte. Ta wersja kończy się na schodach dla służby.
 
-Żeby nie grać od początku, wciśnij F1 i wpisz jedno z poleceń:
-  etap willa         pod willą, z kluczem: od pierwszego wejścia
-  spotkanie niemy    pod samymi drzwiami, tuż przed pierwszym spotkaniem
-  etap parter        w holu, już po tym spotkaniu
-  etap kuchnia       w jadalni, przed drzwiami zabitymi deskami, z planem willi
-  etap sluzba        w pokoju służby
-  etap schody        przy schodach dla służby, czyli przed końcem tej wersji
-  anomalia           lista rzeczy, które mogą się zdarzyć, i to, które wylosowała ta gra
-  anomalia cien      pokazuje jedną z nich od razu; inne nazwy: dziewczynka, hustawka, twarz, pianino,
-                     telefon, portret, krzesla, goscie, wozek
 
 Z wersji 3.8.1:
 Po spuszczeniu wody basen jest suchy i nic się w nim nie rusza. Kafle na ścianach są brudne i matowe.

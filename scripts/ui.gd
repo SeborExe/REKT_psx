@@ -87,6 +87,14 @@ const ITEMS := {
 		"look": ["Mały klucz na czerwonej tasiemce. Ktoś wyhaftował na niej jedno słowo: „służba”.", "Pokój służby w willi. Gospodyni wróciła do domu, a klucza nie oddała."]},
 	"villa_key": {"name": "Klucz do willi", "about": "Długi, z czarnego żelaza. Jest zimny i mokry.",
 		"look": ["Długi klucz z czarnego żelaza. Na uchwycie osiadł zielony nalot.", "Doktor miał go w kieszeni. Ojciec z willi nie zdążył go sobie odebrać."]},
+	"study_key": {"name": "Klucz do gabinetu", "short": "Kl. gabinetu", "about": "Mosiężny, z uchwytem jak poroże. Owinięty czarną nicią.",
+		"look": ["Ciężki mosiężny klucz, a uchwyt odlano w kształt poroża.", "Nić jest ta sama co na maszynie. Ktoś schował go tam, gdzie ojciec nigdy nie zaglądał."]},
+	"hatch_pole": {"name": "Drążek", "about": "Długi, z mosiężnym hakiem. Do klapy w suficie.",
+		"look": ["Kij prawie dwumetrowy, a na końcu hak zagięty do środka.", "Drewno wytarło się w dwóch miejscach. Ktoś wchodził na górę często."]},
+	"father_doll": {"name": "Lalka ojca", "about": "Drewniana, w czarnym surduciku, z prawdziwym paskiem.",
+		"look": ["Lalka z drewna, ubrana w czarny surducik. Pasek jest z prawdziwej skóry.", "Nie ma twarzy. Nikt jej nie starł, po prostu nigdy jej nie narysowano."]},
+	"bell_heart": {"name": "Serce dzwonka", "short": "Serce dzw.", "about": "Metalowy bijak, owinięty szmatką, żeby nie brzęknął.",
+		"look": ["Mały żelazny bijak z uchem do zawieszenia.", "Szmatka jest zawiązana starannie. Komuś zależało, żeby ten dzwonek już nigdy nie zadzwonił."]},
 	"clockwork": {"name": "Koło na osi", "about": "Pasuje do mechanizmu na wieży ratusza.",
 		"look": ["Koło siedzi na osi i nie ma prawa się ruszyć.", "Tego brakuje zegarowi na wieży ratusza."]},
 }
@@ -353,7 +361,8 @@ func ask(question: String, yes := true) -> bool:
 
 
 ## Dokument na papierze, strzałki przewracają strony.
-func read(heading: String, pages: Array, bloody := false) -> void:
+## drawn: obrazek z assets/ui, który leży na pierwszej stronie zamiast tekstu.
+func read(heading: String, pages: Array, bloody := false, drawn := "") -> void:
 	modal = true
 	await frame()
 	var shade := black()
@@ -370,10 +379,13 @@ func read(heading: String, pages: Array, bloody := false) -> void:
 		_bleed_on(sheet)
 	_on_paper(title(sheet, heading, Rect2(16, 15, 226, 18), 13, Color(0.42, 0.05, 0.03), HORIZONTAL_ALIGNMENT_CENTER))
 	var l := typed(sheet, "", Rect2(24, 38, 214, 164))
+	var sketch := picture(sheet, "res://assets/ui/%s.png" % drawn, Vector2(27, 40)) if drawn else null
 	var n := _on_paper(title(sheet, "", Rect2(16, 204, 226, 16), 11, Color(0.32, 0.22, 0.12), HORIZONTAL_ALIGNMENT_CENTER))
 	var i := 0
 	while true:
 		l.text = pages[i]
+		if sketch:
+			sketch.visible = i == 0
 		n.text = "‹  %d / %d  ›" % [i + 1, pages.size()] if pages.size() > 1 else ""
 		await frame()
 		if pressed("cancel") or pressed("inventory"):
@@ -1062,6 +1074,7 @@ func documents() -> void:
 	var start := typed(sheet, "", Rect2(15, 30, 114, 132), 8)
 	start.clip_text = true
 	var marker := _marker(bg, Rect2(18, 33, 136, 17))
+	var sketch: TextureRect = null
 	var at := 0
 	while true:
 		await frame()
@@ -1070,6 +1083,12 @@ func documents() -> void:
 		top.text = doc["title"]
 		_shrink(top, 10, 116.0)
 		start.text = doc["pages"][0]
+		if sketch:
+			sketch.queue_free()
+			sketch = null
+		if doc.has("picture"):
+			sketch = art(sheet, "res://assets/ui/%s.png" % doc["picture"], Rect2(13, 46, 120, 84))
+			sketch.stretch_mode = TextureRect.STRETCH_SCALE
 		for k in rows.size():
 			rows[k].modulate = Color.WHITE if k == at else FAINT
 		var step := int(pressed("back")) - int(pressed("forward"))
@@ -1081,7 +1100,7 @@ func documents() -> void:
 			break
 		elif pressed("action"):
 			Sfx.play("ui_ok")
-			await read(doc["title"], doc["pages"], doc.get("blood", false))
+			await read(doc["title"], doc["pages"], doc.get("blood", false), doc.get("picture", ""))
 			modal = true
 	bg.queue_free()
 	await frame()
