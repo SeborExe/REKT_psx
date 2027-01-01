@@ -19,6 +19,8 @@ const CHANGES := {
 		"wieza_tarcza": "wieza_tarcza_po", "wieza_warsztat": "wieza_warsztat_po", "wieza_mechanizm": "wieza_mechanizm_po",
 		"rat_drzwi": "rat_drzwi_wylom", "ratusz": "ratusz_wylom", "plac_wschod": "plac_wschod_wylom", "molo": "molo_wylom", "pomost": "pomost_wylom",
 	},
+	"dolls_done": {"wkat_domek": "wkat_domek_po", "wkat_lalki": "wkat_lalki_po"},
+	"rifle": {"wgab_szyba": "wgab_szyba_po"},
 	"backroom": {"sklep_srodek": "sklep_srodek_po", "sklep_zaplecze": "sklep_zaplecze_po"},
 	"refuge_pens": {"schron_lozko": "schron_lozko_po", "schron_piec": "schron_piec_po"},
 	"suitcases": {"molo": "molo_krzyz", "molo_dom": "molo_dom_krzyz", "pomost": "pomost_krzyz", "plac_fontanna": "plac_fontanna_krzyz", "plac_poludnie_2": "plac_poludnie_2_krzyz", "plac_zachod": "plac_zachod_krzyz"},
@@ -198,7 +200,7 @@ func _title() -> bool:
 	var harbour := Harbour.new()
 	ui.add_child(harbour)
 	ui.art(ui, "res://assets/ui/logo.png", Rect2(6, 5, 200, 90))
-	ui.label(ui, "etap 5 (3.10)", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
+	ui.label(ui, "etap 5 (3.11)", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
 	ui.label(ui, "Strzałki: wybór     {ok}: zatwierdź", Rect2(16, 224, 200, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_LEFT, 10)
 	fade(1.0, 1.5)
 	var fresh := true

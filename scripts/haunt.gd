@@ -566,7 +566,7 @@ func _search(delta: float) -> void:
 
 ## Na którym piętrze jest ten pokój. Strzał słychać tylko na tym samym.
 static func floor_of(room: String) -> int:
-	return int(room in Upper.ROOMS)
+	return 2 if room == Attic.ROOM else int(room in Upper.ROOMS)
 
 
 ## Strzał słychać na całym piętrze.

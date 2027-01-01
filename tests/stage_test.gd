@@ -136,9 +136,21 @@ func run_to(to: Vector2, limit := 60.0) -> void:
 	var path := Array(main.world.route(p.position, Vector3(to.x, 0, to.y)))
 	path.append(to)
 	var end := _t + limit
+	var ahead := 0.9
+	var mark := Vector2(p.position.x, p.position.z)
+	var since := _t
 	while not path.is_empty() and _t < end and main.world != null and p.state not in [Player.State.SCRIPTED, Player.State.DEAD]:
 		var here := Vector2(p.position.x, p.position.z)
-		while path.size() > 1 and here.distance_to(path[0]) < 0.9:
+		if here.distance_to(mark) > 0.3:
+			mark = here
+			since = _t
+		elif _t - since > 1.5:  # ściął róg i stoi pod framugą, więc dalej idzie dokładnie po śladzie
+			print("zaczepił się przy %s, cel %s, obok %s" % [here, to, main.world.enemies.filter(func(e: Enemy) -> bool: return e.position.distance_to(p.position) < 1.5).map(func(e: Enemy) -> String: return e.id)])
+			ahead = 0.3
+			since = _t
+			path = Array(main.world.route(p.position, Vector3(to.x, 0, to.y)))
+			path.append(to)
+		while path.size() > 1 and here.distance_to(path[0]) < ahead:
 			path.pop_front()
 		var d: Vector2 = path[0] - here
 		if path.size() == 1 and d.length() < 0.35:

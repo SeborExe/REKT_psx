@@ -1,6 +1,6 @@
 """Dziewczynka z anomalii w willi (17) oraz rzeczy, które się tam ruszają: wózek i siedzisko huśtawki.
 
-    python girl.py [girl pram swing ball teddy arm hatch_pole]
+    python girl.py [girl pram swing ball teddy arm hatch_pole ladder lalki]
 
 Widać ją tylko z daleka, przez chwilę i nigdy od przodu, więc wystarcza prosta bryła: koszula nocna, bose nogi i długie ciemne włosy.
 Szkielet ma te same nazwy kości co reszta postaci (characters.py), więc chód i bieg bierze z tych samych nagrań.
@@ -247,10 +247,112 @@ def hatch_pole():
     return {"wood": (wd.name, (112, 72, 44)), "brass": (br.name, (150, 116, 56))}
 
 
+def doll(who):
+    """Drewniana lalka domownika bez twarzy, ze swoim znakiem. Stoi na podstawce, przodem na południe, dorosły ma .2 m."""
+    import kit
+    from mathutils import Matrix
+    bx, rod, lathe, sweep, flat = kit.bx, kit.rod, kit.lathe, kit.sweep, kit.flat
+    wood = kit.timber((0.27, 0.19, 0.115), "z")
+    out = {"wood": (wood.name, (176, 138, 96))}
+    def paint(name, rgb):
+        m = flat(tuple((c / 255) ** 2.2 for c in rgb), .8)
+        out[name] = (m.name, rgb)
+        return m
+    DRESS = {"matka": (74, 104, 66), "corka": (186, 180, 160), "babcia": (74, 88, 128), "gospodyni": (70, 68, 74)}
+    HAIR = {"ojciec": (34, 26, 22), "matka": (96, 58, 32), "corka": (22, 18, 20), "dziadek": (150, 146, 138), "gospodyni": (112, 106, 98)}
+    rod((0, 0, 0), (0, 0, .03), .15, wood, 14); rod((0, 0, .62), (0, 0, .76), .045, wood, 8)
+    ball_ = [(.118 * math.sin(math.pi * i / 7), .118 * 1.15 * (1 - math.cos(math.pi * i / 7))) for i in range(8)]
+    lathe((0, 0, .71), ball_, wood, 12)
+    if who in HAIR:
+        h = paint("hair", HAIR[who])
+        lathe((0, .012, .825), [(.126, 0), (.130, .05), (.105, .12), (.05, .158), (0, .165)], h, 12)
+        if who in ("matka", "gospodyni"):
+            lathe((0, .10, .80), [(0, 0), (.05, .02), (.058, .06), (.04, .10), (0, .115)], h, 8)
+        if who == "corka":
+            bx(-.11, .05, .50, .11, .125, .86, h); bx(-.125, -.03, .58, -.085, .09, .88, h); bx(.085, -.03, .58, .125, .09, .88, h)
+    if who in DRESS:
+        d = paint("dress", DRESS[who])
+        lathe((0, 0, .05), [(.0, 0), (.20, .0), (.185, .10), (.12, .36), (.115, .42), (.14, .56), (.10, .63), (.045, .66)], d, 14)
+        for s in (-1, 1):
+            rod((s * .05, -.02, .02), (s * .05, -.02, .08), .03, wood, 6)
+    else:
+        d, tr = paint("coat", (40, 38, 44) if who == "ojciec" else (104, 98, 88)), paint("trousers", (58, 52, 50) if who == "ojciec" else (70, 60, 48))
+        for s in (-1, 1):
+            lathe((s * .062, 0, .03), [(.045, 0), (.05, .1), (.058, .34)], tr, 8); bx(s * .062 - .04, -.085, .025, s * .062 + .04, .04, .065, paint("shoe", (26, 20, 18)))
+        lathe((0, 0, .32), [(.125, 0), (.118, .08), (.15, .28), (.11, .36), (.045, .39)], d, 14)
+        bx(-.03, -.155, .50, .03, -.09, .66, paint("shirt", (190, 182, 162)))
+    sleeve = d
+    def arms(l, r):
+        """Dłonie w punktach l i r, a łokcie lekko na zewnątrz."""
+        for s, h in ((1, l), (-1, r)):
+            a, e = (s * .135, 0, .63), (s * .215, -.01, .46)
+            kit.beam(a, e, .062, sleeve); kit.beam(e, h, .052, sleeve); lathe((h[0], h[1], h[2] - .03), [(0, 0), (.032, .015), (.032, .04), (0, .06)], wood, 7)
+    if who == "ojciec":
+        belt, br = paint("belt", (150, 84, 40)), paint("brass", (206, 164, 66))
+        lathe((0, 0, .385), [(.134, 0), (.140, .005), (.136, .055), (.128, .06)], belt, 16); bx(-.045, -.155, .372, .045, -.125, .458, br); bx(-.024, -.158, .392, .024, -.150, .438, belt)
+        arms((.20, -.10, .33), (-.20, -.10, .33)); sweep([(.20, -.11, .38), (.205, -.13, .30), (.19, -.12, .18), (.21, -.10, .07)], .045, .012, belt, (0, 1, 0)); bx(.175, -.125, .035, .245, -.085, .10, br)
+    if who == "matka":
+        st = paint("steel", (196, 200, 206))
+        arms((.20, -.09, .36), (-.12, -.20, .50))
+        for s in (-1, 1):
+            kit.beam((-.12 - s * .035, -.215, .46), (-.12 + s * .05, -.215, .72), .022, st, .012)
+            sweep([(-.12 - s * .05 + .034 * math.cos(a), -.215, .425 + .038 * math.sin(a)) for a in (2 * math.pi * i / 10 for i in range(10))], .016, .016, st, (0, 1, 0), True)
+        kit.beam((0, -.118, .42), (0, -.196, .13), .20, paint("apron", (190, 182, 160)), .02)
+    if who == "corka":
+        fur = paint("fur", (122, 78, 40))
+        arms((.06, -.15, .44), (-.08, -.15, .40))
+        for z, r in ((.33, .070), (.455, .055)):
+            lathe((0, -.19, z), [(r * math.sin(math.pi * i / 6), r * (1 - math.cos(math.pi * i / 6))) for i in range(7)], fur, 9)
+        for s in (-1, 1):
+            rod((s * .045, -.19, .545), (s * .05, -.19, .575), .024, fur, 7); kit.beam((s * .05, -.19, .43), (s * .10, -.215, .37), .034, fur); kit.beam((s * .035, -.20, .36), (s * .06, -.25, .30), .038, fur)
+    if who == "dziadek":
+        cane = paint("cane", (92, 50, 26))
+        arms((.19, -.05, .36), (-.19, -.13, .43)); rod((-.19, -.15, .03), (-.19, -.15, .46), .016, cane, 7)
+        sweep([(-.19, -.15, .45), (-.19, -.155, .51), (-.19, -.19, .535), (-.19, -.225, .51), (-.19, -.23, .48)], .030, .030, cane, (1, 0, 0))
+        lathe((0, -.085, .715), [(0, 0), (.05, .02), (.065, .06), (.05, .085)], h, 8)
+    if who == "babcia":
+        red = paint("shawl", (156, 36, 32))
+        arms((.06, -.17, .44), (-.06, -.17, .42))
+        sweep([(-.10, -.07, .70), (-.145, -.02, .80), (-.13, .0, .93), (-.06, .0, 1.015), (.06, .0, 1.015), (.13, .0, .93), (.145, -.02, .80), (.10, -.07, .70)], .12, .04, red, (0, 1, 0))
+        lathe((0, .045, .76), [(.09, 0), (.125, .05), (.125, .14), (.08, .22), (0, .25)], red, 12); lathe((0, 0, .46), [(.225, 0), (.215, .05), (.16, .16), (.09, .235)], red, 14); bx(-.045, -.20, .33, .045, -.165, .56, red)
+    if who == "gospodyni":
+        wh, br = paint("apron", (196, 190, 172)), paint("brass", (214, 172, 70))
+        kit.beam((0, -.118, .42), (0, -.200, .10), .23, wh, .02); bx(-.07, -.150, .42, .07, -.10, .62, wh); bx(-.09, -.075, .945, .09, .03, .985, wh)
+        arms((.20, -.06, .36), (-.19, -.17, .46))
+        sweep([(-.19 + .055 * math.cos(a), -.205, .40 + .055 * math.sin(a)) for a in (2 * math.pi * i / 12 for i in range(12))], .018, .018, br, (0, 1, 0), True)
+        for k, (dx, L) in enumerate(((-.045, .17), (0, .21), (.045, .15))):
+            rod((-.19 + dx, -.205, .35), (-.19 + dx * 1.7, -.205, .35 - L), .011, br, 6); bx(-.19 + dx * 1.7 - .004, -.215, .35 - L, -.19 + dx * 1.7 + .036, -.195, .35 - L + .035, br)
+    bpy.context.view_layer.update()
+    k = {"corka": .155, "babcia": .18, "dziadek": .185}.get(who, .20)
+    for ob in bpy.data.objects:
+        ob.matrix_world = Matrix.Scale(k, 4) @ ob.matrix_world
+    return out
+
+
+def ladder():
+    """Drabina spuszczona z klapy na strych i czarny otwór nad nią. (0, 0, 0) to podłoga korytarza pod środkiem klapy."""
+    import kit
+    wd, dk = kit.timber((0.15, 0.085, 0.042), "z"), kit.flat((0.004, 0.004, 0.005), .9)
+    x = lambda z: .55 - .25 * z / 3.5
+    for s in (-1, 1):
+        kit.beam((x(0), s * .21, 0), (x(3.6), s * .21, 3.6), .045, wd, .075)
+    for i in range(11):
+        z = .28 + i * .30
+        kit.beam((x(z), -.21, z), (x(z), .21, z), .032, wd, .032)
+    kit.bx(-.495, -.415, 3.425, .495, .415, 3.43, dk)
+    return {"wood": (wd.name, (104, 70, 44)), "dark": (dk.name, (3, 3, 4))}
+
+
+DOLLS = {"lalka_" + n: n for n in ("ojciec", "matka", "corka", "dziadek", "babcia", "gospodyni")}
+
+
 if __name__ == "__main__":
-    want = sys.argv[1:] or ["girl", "pram", "swing", "ball", "teddy", "arm", "hatch_pole"]
+    want = sys.argv[1:] or ["girl", "pram", "swing", "ball", "teddy", "arm", "hatch_pole", "ladder"]
     if "girl" in want:
         girl()
-    for n in ("pram", "swing", "ball", "teddy", "arm", "hatch_pole"):
+    for n in ("pram", "swing", "ball", "teddy", "arm", "hatch_pole", "ladder"):
         if n in want:
             exported(n, globals()[n])
+    for n, who in DOLLS.items():
+        if n in want or "lalki" in want:
+            exported(n, lambda: doll(who))

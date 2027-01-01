@@ -3,17 +3,18 @@ extends Scenes
 ## Wielka willa (17): pilnuje Niemego, który po niej krąży, i rządzi anomaliami.
 ## Flagi: met_haunt (pierwsze spotkanie), villa_kitchen_open (deski zerwane z drzwi do kuchni), omens (anomalie wylosowane), omen_NAZWA: "drawn" albo "done".
 
-const HOUSE := ["willa", "willa_gabinet", "willa_muzyczny", "willa_balowa", "willa_powozownia", "willa_kuchnia", "willa_galeria", "willa_sluzba", "willa_pietro", "willa_dziadkowie", "willa_szwalnia", "willa_goscinne", "willa_zabaw"]
-const SAFE := "willa_sluzba"   # tu Niemy nie wchodzi
+const HOUSE := ["willa", "willa_gabinet", "willa_muzyczny", "willa_balowa", "willa_powozownia", "willa_kuchnia", "willa_galeria", "willa_sluzba", "willa_pietro", "willa_dziadkowie", "willa_szwalnia", "willa_goscinne", "willa_zabaw", Attic.ROOM]
+const SAFE := "willa_sluzba"
+const AWAY := [SAFE, Attic.ROOM]   # tu Niemy nie wchodzi
 const ID := "niemy_willa"
 const CLOSE := 5.0             # tak blisko drzwi, którymi wchodzi Marek, Niemego nie ma
 const MAX_STUCK := 14.0        # tyle czeka za drzwiami, przy których Marek stoi, a potem rezygnuje
 
-## Anomalie, z których nowa gra losuje DRAWN. Nazwa: piętro. Na razie gra nie potrafi pokazać tych, które czekają za mięsem, na strychu i w piwnicy.
+## Anomalie, z których nowa gra losuje DRAWN. Nazwa: piętro. Na razie gra nie potrafi pokazać tych, które czekają za mięsem i w piwnicy.
 const OMENS := {
 	"cien": "parter", "dziewczynka": "parter", "portret": "parter", "hustawka": "parter", "twarz": "parter", "krzesla": "parter", "pianino": "parter", "telefon": "parter", "wozek": "parter", "goscie": "parter",
 	"pilka": "pietro", "mis": "pietro", "manekin": "pietro", "stopy": "pietro", "drzwi": "pietro", "pas": "pietro", "lustro": "pietro",
-	"przescieradla": "strych", "strych": "strych", "dzwonek": "piwnica",
+	"przescieradla": "strych", "kroki": "strych", "dzwonek": "piwnica",
 }
 ## Skąd najlepiej ją widać albo gdzie poczekać, aż się zdarzy: pokój, miejsce, kierunek i to, czego potem szukać. Dla polecenia „anomalia”.
 const SEEN_FROM := {
@@ -32,9 +33,11 @@ const SEEN_FROM := {
 	"manekin": ["willa_zabaw", Vector2(-10.4, 13.6), PI, "Wyjdź na korytarz."],
 	"stopy": ["willa_pietro", Vector2(-9.4, 16.6), PI / 2.0, "Patrz na podłogę pod drzwiami łazienki."],
 	"drzwi": ["willa_pietro", Vector2(-7.7, 16.6), PI * 0.75, "Patrz na szparę pod drzwiami łazienki."],
+	"przescieradla": [Attic.ROOM, Vector2(-17.0, 13.3), PI, "Idź prosto wzdłuż prześcieradeł, a potem stań."],
+	"kroki": [Attic.ROOM, Vector2(0.4, 13.9), -PI / 2.0, "Słuchaj, a potem spójrz na portrety przy klapie."],
 }
 const DRAWN := 10
-const LEAST := {"parter": 4, "pietro": 3}
+const LEAST := {"parter": 4, "pietro": 3, "strych": 1}
 const FIRST := Vector2(45.0, 90.0)     # po tylu sekundach od wejścia może się zdarzyć pierwsza
 const BETWEEN := Vector2(90.0, 300.0)  # a tyle mija między dwiema
 
@@ -57,6 +60,7 @@ const ROPE := 2.0
 const FACE := Vector2(2.84, 25.92)   # szyba galerii od strony ogrodu
 
 var _upper: Upper           # pierwsze piętro
+var _attic: Attic           # i strych
 var _haunt: Haunt
 var _gone := false           # konsola usunęła wszystkich, więc nowego nie będzie aż do wczytania gry
 var _room := ""
@@ -71,6 +75,7 @@ var _altered := ""           # która z PICTURES właśnie wisi
 var _noticed := false        # i czy Marek ją już zobaczył
 var _pram: Gib
 var _pram_body: StaticBody3D
+var _pram_cells: Array[Vector2i] = []  # oczka siatki dróg pod wózkiem
 var _rock := 0.0             # przez ile sekund wózek się jeszcze kołysze
 var _swing: Gib
 var _sway := 0.0             # jak mocno kołysze się huśtawka
@@ -97,6 +102,11 @@ func setup() -> void:
 	_rings = 0
 	_upper = Upper.new(_main)
 	_upper.setup()
+	_attic = Attic.new(_main)
+	_attic.setup()
+	if Game.flags.has("omen_strych"):  # tak ta anomalia nazywała się w starszych zapisach
+		Game.flags["omen_kroki"] = Game.flags["omen_strych"]
+		Game.flags.erase("omen_strych")
 	if not Game.flags.get("omens", false):
 		_draw()
 	_swing = Gib.new()
@@ -138,6 +148,8 @@ func _park(at: int) -> void:
 	_pram.position = spot(PRAM[at], "willa")
 	_pram.rotation = Vector3(0, deg_to_rad(PRAM_YAW[at]), 0)
 	_pram_body.position = _pram.position
+	_world.unbar("willa", _pram_cells)
+	_pram_cells = _world.bar(_pram.position, 0.36)
 	for s in _world.spots:
 		if s["id"] == "villa_pram":
 			s["at"] = Vector2(_pram.position.x, _pram.position.z)
@@ -156,6 +168,7 @@ func repaint() -> void:
 		_world.changed[c] = c + ("_otw" if open and c in BOARDED else "") + "_po"
 	_upper.stand(_altered == "manekin")
 	_upper.repaint()
+	_attic.repaint()
 
 
 ## Woła to główna pętla w każdej klatce.
@@ -166,9 +179,11 @@ func watch(delta: float) -> void:
 	var room := World.room_name(_hero.position)
 	if room != _room:
 		_upper.crossed(room)
+		_attic.crossed(room)
 		_crossed(room)
 	_still_moving(delta)
 	_upper.watch(delta)
+	_attic.watch(delta)
 	if room not in HOUSE or Game.day():
 		return
 	if _haunt == null and not _gone and Night.begun():
@@ -198,7 +213,7 @@ func _crossed(room: String) -> void:
 	if _haunt == null:
 		return
 	var his := _haunt.where()
-	if room not in HOUSE or room == SAFE:
+	if room not in HOUSE or room in AWAY:
 		if _haunt.hunting and not _haunt.knocked_out():
 			_haunt.return_home(_hero.position)
 		return
@@ -222,7 +237,7 @@ func _pursue(room: String, delta: float) -> void:
 	var his := _haunt.where()
 	if _world.shots != _shots:
 		_shots = _world.shots
-		if _haunt.lying() or room == SAFE or Haunt.floor_of(his) != Haunt.floor_of(room) or not Haunt.reaches(his, room):
+		if _haunt.lying() or room in AWAY or Haunt.floor_of(his) != Haunt.floor_of(room) or not Haunt.reaches(his, room):
 			pass
 		elif his == room:
 			_haunt.hear()
@@ -383,6 +398,38 @@ func hatch() -> void:
 	await _upper.hatch()
 
 
+func dolls() -> void:
+	await _attic.dolls()
+
+
+func portraits() -> void:
+	await _ui.say(Story.LOOK["att_portraits_down" if Game.flags.get("omen_kroki", "") == "done" else "att_portraits"])
+
+
+## Gablota w gabinecie. Mały kluczyk leży na strychu, w kącie córki.
+func case() -> void:
+	if Game.flags.get("rifle", false):
+		if Game.flags.get("rest_rifle", false):
+			await _main._spare("rifle")
+		else:
+			await _ui.say(Story.LOOK["rifle_empty"])
+		return
+	await _main._close_look({"id": "gab_case", "camera": "wgab_szyba", "dim": 0.05})
+	_main._freeze()
+	if not Game.flags.get("open_gab_case", false):
+		if not Game.has("case_key"):
+			Sfx.play("locked", -4.0)
+			Game.flags["tried_gab_case"] = true
+			await _ui.say(Story.LINES["case_locked"])
+			return
+		Sfx.play("unlock", 0.0, 1.3)
+		Game.take("case_key")
+		Game.flags["open_gab_case"] = true
+		await _ui.wait(0.5)
+		Sfx.play("door_open", -8.0, 1.5)
+	await _main._item({"id": "rifle", "item": "rifle"})
+
+
 ## Płacz zza drzwi łazienki właśnie umilkł.
 func hushed() -> bool:
 	return _upper != null and _upper.hushed()
@@ -491,8 +538,8 @@ func _fits(omen: String) -> bool:
 		"wozek":
 			return _room == "willa" and absf(p.x) > 6.5 and _seen.has("willa_wozek")
 		"manekin":
-			return _altered == "" and _room in ["willa_dziadkowie", "willa_goscinne", "willa_zabaw"] and _seen.has("wszw_rzad")
-	return _upper.fits(omen, cam, p)
+			return _altered == "" and not Game.flags.get("dolls_done", false) and _room in ["willa_dziadkowie", "willa_goscinne", "willa_zabaw"] and _seen.has("wszw_rzad")
+	return _attic.fits(omen, cam, p) if omen in Attic.OMENS else _upper.fits(omen, cam, p)
 
 
 ## Pokazuje anomalię. Ta, którą Marek dopiero zauważy, liczy się od chwili, gdy na nią spojrzy.
@@ -525,7 +572,7 @@ func show(omen: String) -> void:
 			_over(omen)
 			return
 		_:
-			if not _upper.show(omen):
+			if not (_attic.show(omen) if omen in Attic.OMENS else _upper.show(omen)):
 				return
 	_over(omen)
 

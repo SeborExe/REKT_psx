@@ -555,7 +555,7 @@ const ROOMS := {
 		{"id": "gab_drawing", "at": Vector2(-16.6, 1.9), "r": 1.15, "spark": true, "height": 0.05, "doc": "girl_house"},
 		{"id": "gab_desk", "at": Vector2(-20.5, 3.3), "r": 1.75, "spark": true, "height": 0.84, "doc": "father_letter", "gives": "father_doll"},
 		{"id": "gab_drawer", "at": Vector2(-24.2, 4.3), "r": 1.35, "spark": true, "height": 0.98, "item": "bell_heart"},
-		{"id": "gab_case", "at": Vector2(-18.1, 6.7), "r": 1.3, "sound": true},
+		{"id": "gab_case", "at": Vector2(-18.1, 6.7), "r": 1.3, "villa": "case"},
 		{"id": "gab_hearth", "at": Vector2(-22.3, 6.3), "r": 1.35},
 	]},
 	"willa_balowa": {"name": "Sala balowa", "yaw": PI / 2.0, "spots": [
@@ -613,9 +613,22 @@ const ROOMS := {
 		{"id": "up_chair", "at": Vector2(-15.4, 15.4), "r": 1.0},
 		{"id": "up_window", "at": Vector2(-24.3, 16.25), "r": 1.2},
 	]},
+	"willa_strych": {"name": "Strych", "yaw": 0.0, "ambience": "amb_house", "spots": [
+		{"id": "att_down", "at": Vector2(-9.1, 15.75), "r": 1.15, "door": "willa_pietro", "stairs": true, "enter": Vector2(-10.1, 16.25), "enter_yaw": -PI / 2.0},
+		{"id": "att_house", "at": Vector2(14.9, 12.95), "r": 1.5, "villa": "dolls"},
+		{"id": "att_box", "at": Vector2(14.7, 8.2), "r": 1.35, "spark": true, "height": 0.72, "item": "case_key"},
+		{"id": "att_trunk", "at": Vector2(-11.9, 9.2), "r": 1.45, "spark": true, "height": 0.62, "item": "shells", "amount": 2},
+		{"id": "att_linen", "at": Vector2(-20.1, 21.0), "r": 1.35, "spark": true, "height": 0.9, "item": "bandage"},
+		{"id": "att_portraits", "at": Vector2(-9.8, 20.9), "r": 1.7, "villa": "portraits"},
+		{"id": "att_cradle", "at": Vector2(-4.2, 9.6), "r": 1.35},
+		{"id": "att_bed", "at": Vector2(13.3, 18.2), "r": 1.5},
+		{"id": "att_mangle", "at": Vector2(-23.5, 18.9), "r": 1.4},
+	], "zombies": [
+		{"at": Vector2(-22.9, 16.6), "yaw": 0.0, "mode": "still", "model": 1},
+	]},
 	"willa_dziadkowie": {"name": "Pokój dziadków", "yaw": PI, "spots": [
 		{"id": "old_door", "at": Vector2(-17.0, 18.05), "r": 1.2, "door": "willa_pietro", "enter": Vector2(-17.0, 16.6), "enter_yaw": 0.0},
-		{"id": "old_dresser", "at": Vector2(-15.1, 18.0), "r": 1.35, "spark": true, "height": 1.0, "item": "shells", "amount": 4},
+		{"id": "old_dresser", "at": Vector2(-15.1, 18.0), "r": 1.35, "spark": true, "height": 1.0, "item": "shells", "amount": 2},
 		{"id": "old_chairs", "at": Vector2(-14.7, 21.8), "r": 1.35},
 		{"id": "old_beds", "at": Vector2(-18.7, 22.35), "r": 1.35},
 	], "zombies": [
@@ -805,6 +818,9 @@ const ROOMS := {
 ## Zasada całej gry: naboi jest zawsze mniej, niż potrzeba na wszystkich. Kto chce przejść dalej, musi omijać, uciekać i bić z bliska.
 ## Pilnuje tego tests/ammo.tscn. Kto dokłada tu naboje albo zabiera przeciwników, niech go uruchomi.
 ## Naboje, które leżą razem z bronią: miejsce: [co, ile].
+## Lalki i pokoje domku tak, jak widzi je Marek: po znakach i po meblach.
+const DOLLS := {"ojciec": "Lalka z pasem", "matka": "Lalka z nożyczkami", "corka": "Lalka z misiem", "dziadek": "Lalka z laską", "babcia": "Lalka w chuście", "gospodyni": "Lalka z kluczami"}
+const DOLL_ROOMS := {"dziadkowie": "Dwa łóżka", "szwalnia": "Maszyna do szycia", "lazienka": "Wanna", "corka": "Małe łóżko", "rodzice": "Szerokie łóżko", "sluzba": "Dzwonki na ścianie", "jadalnia": "Długi stół", "kuchnia": "Piec"}
 const SPARE := {"sailor": ["ammo", 6], "shotgun": ["shells", 2], "rifle": ["slugs", 1]}
 
 ## Zombie w miasteczku po scence z psem, w miejscach zaznaczonych przez autora na mapie (28 grudnia).
@@ -891,7 +907,13 @@ const LINES := {
 	"kitchen_ask": "Zerwać deski łomem?\nUsłyszy to cały dom.",
 	"kitchen_open": ["Ostatnia deska puszcza z trzaskiem.", "Gdzieś w domu kroki przyspieszają."],
 	"hatch_high": ["Za wysoko. Potrzebuję czegoś długiego, z hakiem."],
-	"hatch_ask": "Zahaczyć drążek i otworzyć klapę?\nNa tym kończy się ta wersja gry.",
+	"hatch_open": ["Hak trafia w ucho. Klapa idzie w górę, a w dół zjeżdża drabina.", "Drążek zostawiam pod ścianą. Na górze jest zimno i coś pachnie mydłem."],
+	"meat_ask": "Przecisnąć się na drugą stronę?\nNa tym kończy się ta wersja gry.",
+	"case_locked": ["Zamknięte. Zamek jest mały i mocny, potrzebuję do niego kluczyka."],
+	"doll_sixth": ["Na ławeczce jest jedno puste miejsce. Stawiam na nim lalkę z gabinetu."],
+	"dolls_lie": ["Lalki leżą na ławeczce, wszystkie na plecach. Ktoś ułożył je równo.", "Stawiam je z powrotem."],
+	"dolls_fall": ["Za plecami słyszę stuknięcia. Jedno po drugim, sześć razy."],
+	"dolls_right": ["Coś się oderwało. Piętro niżej, na korytarzu.", "Lalka z pasem patrzy teraz w inną stronę. Nie ruszałem jej."],
 	"phone_answer": ["Ktoś oddycha. Cicho i szybko, jak dziecko, które się chowa.", "W słuchawce słychać kroki. Te same kroki słyszę nad sobą."],
 	"bolt": ["Schody na parter. Na dole drzwi trzyma rygiel, zasunięty od tej strony.", "Odsuwam go."],
 	"casket_wrong": ["Coś przeskoczyło w środku i pokrętła znowu są luźne. To nie ta kolejność."],
@@ -1113,6 +1135,26 @@ const LOOK := {
 	"villa_up": ["Schody dla służby. Wąskie i strome.", "Na górze ktoś zostawił zapalone światło."],
 	"up_bath": ["Łazienka. Zamknięta od środka.", "Ktoś tam płacze. Bardzo cicho, żeby nikt nie usłyszał."],
 	"up_meat": ["Mięso zarosło cały korytarz, od podłogi po sufit. Jest ciepłe i oddycha.", "Kule w nim znikają, a siekiera grzęźnie. Tędy nie przejdę."],
+	"up_meat_dry": ["Mięso zeschło i popękało. Przez szczelinę widać dalszą część korytarza.", "Po drugiej stronie są jeszcze trzy pary drzwi."],
+	"att_house": ["Domek dla lalek. To ten dom, pokój po pokoju. Nawet plamy na tapetach są te same.", "W środek ktoś wcisnął surowe mięso. Na ławeczce czekają lalki, a żadna nie ma twarzy."],
+	"att_house_empty": ["Domek dla lalek. Mięsa już nie ma, na tapetach zostały tylko mokre ślady.", "Nie mam ochoty ich ruszać."],
+	"att_box": ["Szkatułka z pozytywką. Ktoś przykrył ją chustką i postawił obok świec."],
+	"att_box_take": ["Pozytywka nie gra. W środku, na niebieskiej wstążce, leży mały kluczyk."],
+	"att_box_empty": ["Szkatułka z pozytywką. Nie gra, ale walec obrócił się o jeden ząbek."],
+	"att_trunk": ["Kufer podróżny. Naklejki z pięciu portów, wszystkie sprzed dziesięciu lat."],
+	"att_trunk_take": ["Pod płaszczami leżą dwa naboje do dwururki."],
+	"att_trunk_empty": ["Kufer podróżny. Zostały w nim płaszcze i zapach naftaliny."],
+	"att_linen": ["Szafka z bielizną. Wszystko wyprane i złożone w kostkę, także to, czego nie dało się doprać."],
+	"att_linen_take": ["Między poszewkami leży czysty bandaż."],
+	"att_linen_empty": ["Szafka z bielizną. Wszystko wyprane i złożone w kostkę."],
+	"att_portraits": ["Portrety, odwrócone twarzami do ściany. Na odwrocie każdego ktoś zapisał datę.", "Co roku jeden. Na żadnym nie chcieli na siebie patrzeć."],
+	"att_portraits_down": ["Portrety leżą na podłodze, twarzami w dół. W kurzu nie ma ani jednego śladu."],
+	"att_cradle": ["Kołyska. Na materacyku leży sól, usypana w kształt małego dziecka."],
+	"att_bed": ["Posłanie z koców, schowane za kominem. Dwa misie pilnują przejścia.", "Na krokwi ktoś policzył kreskami noce. Jest ich osiemdziesiąt cztery."],
+	"att_mangle": ["Magiel. Między wałkami została dziecięca koszula, skręcona w sznur."],
+	"rifle": ["W gablocie wisi jedna strzelba. Dwa miejsca obok są puste."],
+	"rifle_take": ["Kluczyk pasuje. Kolba jest wytarta od policzka, a lufa świeżo naoliwiona."],
+	"rifle_empty": ["Gablota. Zostało zielone sukno i trzy puste miejsca."],
 	"up_hatch": ["W suficie jest klapa z żelaznym uchem."],
 	"up_dresser": ["Komoda. W wazonie stoją łodygi, płatki ktoś pozbierał."],
 	"up_chair": ["Krzesło na środku korytarza, twarzą do drzwi dziadków.", "Ktoś na nim siedział i pilnował."],
@@ -1152,7 +1194,7 @@ const LOOK := {
 	"gab_drawer": ["Komoda z butelkami. Jedna szuflada jest zamknięta gorzej niż inne."],
 	"gab_drawer_take": ["Pod nabojami na grubego zwierza leży coś małego, owinięte w szmatkę. Serce dzwonka."],
 	"gab_drawer_empty": ["Komoda z butelkami. Szuflada jest pusta."],
-	"gab_case": ["Gablota. Za szybą wisi strzelba myśliwska.", "Zamek jest mały i mocny. Potrzebuję do niego kluczyka."],
+	"gab_case": ["Gablota ojca. Za szybą wisi strzelba myśliwska."],
 	"gab_hearth": ["Zimny kominek. W popiele leży okładka dziecięcej książki.", "Nad nim wisi poroże. Każde ma tabliczkę z datą, a pod ostatnią nie ma nic."],
 	"mus_piano": ["Pianino. Na klawiszach leży kurz, tylko na kilku go nie ma.", "Zawsze na tych samych."],
 	"mus_chairs": ["Dwanaście krzeseł dla słuchaczy. Jedno leży na boku i nikt go nie podniósł."],

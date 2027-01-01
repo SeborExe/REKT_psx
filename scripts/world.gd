@@ -254,6 +254,28 @@ func _grid(area: Rect2, cell: float, girth: float, list: Array) -> AStarGrid2D:
 	return grid
 
 
+## Coś, czego nie ma w danych pokoju, stanęło na drodze: potwory i scenki zaczynają to obchodzić.
+## Oddaje zajęte oczka siatki, żeby unbar() mogło je zwolnić, gdy rzecz pojedzie dalej.
+func bar(at: Vector3, radius: float) -> Array[Vector2i]:
+	var grid: AStarGrid2D = _paths[World.room_name(at)]
+	var r := Rect2(at.x, at.z, 0, 0).grow(radius + GIRTH_INDOORS)
+	var from := Vector2i((r.position / grid.cell_size).ceil())
+	var to := Vector2i((r.end / grid.cell_size).floor())
+	var taken: Array[Vector2i] = []
+	for x in range(from.x, to.x + 1):
+		for y in range(from.y, to.y + 1):
+			var c := Vector2i(x, y)
+			if grid.is_in_boundsv(c) and not grid.is_point_solid(c):
+				grid.set_point_solid(c)
+				taken.append(c)
+	return taken
+
+
+func unbar(room: String, taken: Array[Vector2i]) -> void:
+	for c in taken:
+		_paths[room].set_point_solid(c, false)
+
+
 ## Zostawia tylko to, dokąd da się dojść od wejścia. Bez tego za najbliższe wolne miejsce uchodziłaby pustka za ścianą albo kąt za ławką.
 func _wall_off(grid: AStarGrid2D, start: Vector2) -> void:
 	var first := _open_cell(grid, Vector3(start.x, 0, start.y))

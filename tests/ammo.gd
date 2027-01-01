@@ -8,7 +8,7 @@ const MOST := 0.80                    # i nawet wtedy wystarczyłoby najwyżej n
 const LIFE := {"zombie": 5.0, "pig": 12.0, "butcher": 18.0, "meat": 2.0, "spider": 6.0, "mute": 17.0, "doctor": 14.0}
 const WORTH := {"ammo": 1.15, "slugs": World.RIFLE, "shells": 4.0}  # rewolwer co siódmy raz trafia podwójnie, a dwa naboje dwururki z bliska to 8 strzałów
 const NEEDS := {"ammo": "revolver", "slugs": "rifle", "shells": "shotgun"}
-const LOCKED := {"sklep": "shop_key", "stodola": "barn_key", "ratusz": "town_hall_key", "wieza": "town_hall_key", "pietro9": "mayor_key", "sztygar": "foreman_key", "sztygar_gora": "foreman_key", "kopalnia14": "cutters", "ksiadz_gora": "rope_hook", "kosciol": "church_key", "podziemia": "church_key", "ksiadz_gosc": "guest_key", "jaskinia_basen": "rope_hook", "willa": "villa_key", "willa_muzyczny": "villa_key", "willa_balowa": "villa_key", "willa_powozownia": "villa_key", "willa_kuchnia": "villa_key", "willa_sluzba": "villa_key", "willa_galeria": "villa_key", "willa_gabinet": "study_key", "willa_pietro": "villa_key", "willa_dziadkowie": "villa_key", "willa_szwalnia": "villa_key", "willa_goscinne": "villa_key", "willa_zabaw": "villa_key"}
+const LOCKED := {"sklep": "shop_key", "stodola": "barn_key", "ratusz": "town_hall_key", "wieza": "town_hall_key", "pietro9": "mayor_key", "sztygar": "foreman_key", "sztygar_gora": "foreman_key", "kopalnia14": "cutters", "ksiadz_gora": "rope_hook", "kosciol": "church_key", "podziemia": "church_key", "ksiadz_gosc": "guest_key", "jaskinia_basen": "rope_hook", "willa": "villa_key", "willa_muzyczny": "villa_key", "willa_balowa": "villa_key", "willa_powozownia": "villa_key", "willa_kuchnia": "villa_key", "willa_sluzba": "villa_key", "willa_galeria": "villa_key", "willa_gabinet": "study_key", "willa_pietro": "villa_key", "willa_dziadkowie": "villa_key", "willa_szwalnia": "villa_key", "willa_goscinne": "villa_key", "willa_zabaw": "villa_key", "willa_strych": "villa_key"}
 ## Chwile w grze: co jest już otwarte i jakie zdarzenia są za graczem.
 const MOMENTS := [
 	["po pierwszym spotkaniu", [], []],
@@ -67,14 +67,15 @@ func fire(keys: Array) -> Dictionary:
 			lists.append(Story.ROOMS[room]["spots"])
 	for spots: Array in lists:
 		for s: Dictionary in spots:
-			var item: String = s.get("item", "")
+			var item: String = "rifle" if s["id"] == "gab_case" else s.get("item", "")  # strzelbę z gabloty daje kluczyk
 			if rounds.has(item):
 				rounds[item] += s.get("amount", 1)
 			elif Game.WEAPONS.has(item) and Game.WEAPONS[item].has("ammo"):
 				guns[item] = true
 				rounds[Game.WEAPONS[item]["ammo"]] += Game.WEAPONS[item]["holds"]
-				if Story.SPARE.has(s["id"]):
-					rounds[Story.SPARE[s["id"]][0]] += Story.SPARE[s["id"]][1]
+				var spare: Array = Story.SPARE.get(item if item == "rifle" else s["id"], [])
+				if spare:
+					rounds[spare[0]] += spare[1]
 	var all := 0.0
 	for a: String in rounds:
 		if guns.has(NEEDS[a]):

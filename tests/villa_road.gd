@@ -134,6 +134,7 @@ func _kamery() -> void:
 
 func _walks_in_frame(room: String, stops: Array) -> void:
 	main.world.clear_enemies()
+	main.villa._gone = true  # Niemy też schodzi z drogi, bo liczą się tylko kadry
 	Game.god = true
 	var out := {}  # miejsca, w których kadr go zgubił
 	var lost := [0]

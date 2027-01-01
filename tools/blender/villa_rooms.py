@@ -9,6 +9,7 @@ import bpy
 from mathutils import Matrix, Vector
 
 import houses
+import items
 import kit
 import rooms
 import views
@@ -18,6 +19,7 @@ from rooms import DARK, LAMP, OAK, cloth, sheet, soft, wallpaper
 from villa import T, WALLS, chequer, discard, floor_and_ceiling, later, prefab, rim, sconce, shrouded, side, stamp, tall_window, wheel
 
 GOSCIE = 1      # stan sali balowej, w którym pod prześcieradłami ktoś siedzi
+ZABRANA = 1     # stan gabinetu, w którym w gablocie nie ma już strzelby
 OFF = {"willa_gabinet": (700, -150, 0), "willa_muzyczny": (700, -230, 0), "willa_balowa": (800, -150, 0), "willa_powozownia": (800, -230, 0), "willa_kuchnia": (600, -230, 0), "willa_galeria": (600, -310, 0), "willa_sluzba": (700, -310, 0)}
 
 
@@ -69,12 +71,30 @@ def gun_case(L=1.25, h=2.05):
         bx(s * L / 2, -.42, .55, s * (L / 2 - .05), 0, h, dk)
     bx(-.025, -.42, .55, .025, -.39, h, dk)
     for s in (-1, 1):
-        bx(s * .03, -.405, .60, s * (L / 2 - .05), -.400, h - .05, kit.glass())
+        bx(s * .03, -.405, .60, s * (L / 2 - .05), -.400, h - .05, pane())
         lathe((s * .10, -.43, .28), [(.010, 0), (.020, .014), (.010, .028)], BRASS(), 8, (0, -1, 0))
     bx(-L / 2 + .05, -.34, .86, L / 2 - .05, -.02, .88, cloth((0.045, 0.06, 0.04))); bx(-L / 2 + .05, -.10, 1.42, L / 2 - .05, -.02, 1.48, dk)
     bx(-.055, -.445, 1.10, .055, -.42, 1.24, BRASS()); bx(-.010, -.45, 1.14, .010, -.444, 1.19, flat((0.01, 0.01, 0.01)))
-    wd2, ir = timber((0.14, 0.065, 0.030), "z"), metal((0.05, 0.05, 0.055), .35, .5)     # strzelba myśliwska ojca
-    beam((.22, -.20, .90), (.25, -.15, 1.22), .05, wd2, .10); rod((.25, -.15, 1.20), (.30, -.08, 1.96), .013, ir); rod((.255, -.16, 1.20), (.285, -.11, 1.62), .018, wd2)
+    for s in (-1, 1):                                       # kołki, na których leży broń, i dwa puste miejsca po innych
+        for z in (1.05, 1.28, 1.72):
+            rod((s * .36, -.02, z), (s * .36, -.13, z + .02), .012, BRASS(), 8)
+    before = set(bpy.data.objects)
+    items.rifle()                                           # strzelba myśliwska ojca, ta sama co w ekwipunku
+    bpy.context.view_layer.update()
+    for o in set(bpy.data.objects) - before:
+        o.matrix_world = Matrix.Translation((-.01, -.15, 1.30)) @ Matrix.Rotation(math.radians(-9), 4, "Y") @ Matrix.Scale(.355, 4) @ o.matrix_world
+        o["bez"] = [ZABRANA]
+    for tag in ("wgab_szyba", "wgab_szyba_po"):             # z bliska widać, co jest w środku
+        for x in (-.45, .45):
+            lamp((x, -.36, 1.80), LAMP, 9, .05, export=False)["tylko"] = tag
+
+
+@kit.material
+def pane(g):
+    """Cienka szyba, przez którą widać, co jest za nią."""
+    clear, shine = g.n("BsdfTransparent", {"Color": (.62, .66, .62, 1)}), g.n("BsdfGlossy", {"Color": (.5, .5, .5, 1), "Roughness": .06})
+    mix = g.n("MixShader", {"Fac": .045, 1: clear.outputs[0], 2: shine.outputs[0]})
+    g.t.links.new(mix.outputs[0], g.n("OutputMaterial").inputs[0])
 
 
 def writing_desk():
@@ -340,6 +360,8 @@ def gabinet():
     return room("willa_gabinet", (-16.4, 3.4), (-25, -2, -15.4, 7.4), {
         "wgab_biurko": cam((-16.1, -1.05, 3.4), (-21.71, 3.39, .5), 62, (-24.6, -1.4, -18.6, 7.0)),
         "wgab_gablota": cam((-24.2, 6.4, 3.4), (-17.2, 2.4, .5), 60, (-18.6, -1.4, -15.7, 7.0)),
+        "wgab_szyba": dict(pos=(-18.45, 4.95, 1.55), at=(-18.08, 7.0, 1.28), fov=44, zone=[], hold=[]),
+        "wgab_szyba_po": dict(pos=(-18.45, 4.95, 1.55), at=(-18.08, 7.0, 1.28), fov=44, zone=[], hold=[], stan=ZABRANA),
     }, (0.022, 0.019, 0.016), True)
 
 

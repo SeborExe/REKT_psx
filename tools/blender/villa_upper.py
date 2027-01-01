@@ -21,9 +21,20 @@ MANEKIN = 1     # stan szwalni i korytarza, w którym jeden manekin stoi pod drz
 ZGASZONE = 2    # stan korytarza, w którym pod drzwiami łazienki nie widać już światła
 OBA = 3
 UCHYLONE = 4    # stan korytarza, w którym drzwi do pokoju zabaw są otwarte
+SUCHE = 5       # stan korytarza po zagadce z domkiem dla lalek: mięso zeschło, popękało i da się za nie zajrzeć
 H = 3.5
 OFF |= {"willa_pietro": (900, -150, 0), "willa_dziadkowie": (900, -230, 0), "willa_szwalnia": (900, -310, 0), "willa_goscinne": (1000, -150, 0), "willa_zabaw": (1000, -230, 0)}
 FLESH = lambda: kit.flesh()
+
+
+@kit.material
+def dried(g):
+    """Zeschłe mięso: prawie czarne, popękane, z jasnymi włóknami na krawędziach."""
+    pos = g.pos()
+    fib, lump = g.noise(g.scaled(pos, (9, 9, 1.4)), 1.0, 5.0, .65), g.noise(pos, 2.2, 6.0, .7)
+    col = g.mix(g.step(fib, .36, .68), (0.030, 0.017, 0.014), (0.120, 0.066, 0.050))
+    col = g.mix(g.step(lump, .60, .72), col, (0.17, 0.125, 0.09))
+    g.out(col, .9, g.bump(g.math("ADD", fib, lump), 1.0, .12))
 
 
 # ------------------------------------------------------------------- meble ---
@@ -202,11 +213,17 @@ def pietro():
             w = .11 * math.sin(k * .55 + i)
             p = (-5.3 - far * t, yy + w, .02) if kind == 0 else (-5.3 - far * t, yy + w, h - .03) if kind == 1 else (-5.3 - far * t, (y0 + .03 if i % 2 else y1 - .03), .5 + (i * .37) % 2.4 + w)
             balls.append((*p, .17 * (1 - .75 * t)))
-    growth(balls, .05)
+    growth(balls, .05)["bez"] = [SUCHE]
+    dry = [(x, y, z, r * .74) for x, y, z, r in balls if x < -5.75 and r < .18 and z > 2 or not (((y - 16.3) / .92) ** 2 + ((z - .95) / 1.62) ** 2 < 1 + .25 * math.sin(7 * y + 3 * z))]
+    growth(dry, .05, mat=dried())["stan"] = [SUCHE]
+    for i in range(7):                 # strzępy, które zostały w szczelinie
+        yy, zz = 15.85 + i * .17, 2.25 - .5 * abs(i - 3) / 3
+        sweep([(-5.2 + .05 * math.sin(i), yy, zz), (-5.25, yy + .03, zz - .25 - .05 * (i % 3)), (-5.2, yy - .02, zz - .5 - .16 * (i % 4))], .05, .03, dried())["stan"] = [SUCHE]
+    lamp((-1.6, 16.3, 2.4), COLD, 9, .3, export=False)["stan"] = [SUCHE]; lamp((-8.2, 16.2, 3.2), (1.0, .62, .36), 34, .3, export=False)["stan"] = [SUCHE]
     block(-5.95, y0, x1, y1)
     for p, k in (((-5.55, 16.2, 1.45), .20), ((-5.72, 15.7, 2.3), .13), ((-5.70, 16.9, .8), .15)):      # wilgotne pęcherze, pod którymi coś świeci
-        lathe((p[0] - .10, p[1], p[2]), [(k, 0), (k * .9, .07), (k * .55, .13), (0, .15)], flat((0.34, 0.07, 0.05), .12, .2, .3), 18, (-1, 0, 0))
-    lamp((-7.3, 16.2, 1.7), (1.0, .22, .12), 26, .4)
+        lathe((p[0] - .10, p[1], p[2]), [(k, 0), (k * .9, .07), (k * .55, .13), (0, .15)], flat((0.34, 0.07, 0.05), .12, .2, .3), 18, (-1, 0, 0))["bez"] = [SUCHE]
+    lamp((-7.3, 16.2, 1.7), (1.0, .22, .12), 26, .4)["bez"] = [SUCHE]
     dark = flat((0.060, 0.010, 0.014), .35, .3, .3)
     veins(N, -13.5, -5.6, 1.05, 3.2, 26, 3, dark); veins(S, -13.5, -5.6, 1.05, 3.2, 26, 4, dark)
     veins(N, -19.5, -13.0, 1.2, 3.0, 7, 5, dark); veins(S, -19.0, -13.0, 1.2, 3.0, 7, 6, dark)
@@ -269,7 +286,9 @@ def pietro():
         "wpie_klapa": dict(pos=(-11.0, 15.5, 1.5), at=(-9.1, 16.25, 3.45), fov=52, zone=[], hold=[]),
     }, MANEKIN, "wpie_srodek", "wpie_mieso") | {"wpie_mieso_ciemno": dict(pos=(-16.9, 15.25, 3.05), at=(-9.2, 16.5, .5), fov=56, zone=[], hold=[], stan=ZGASZONE),
         "wpie_mieso_ciemno_po": dict(pos=(-16.9, 15.25, 3.05), at=(-9.2, 16.5, .5), fov=56, zone=[], hold=[], stan=OBA),
-        "wpie_srodek_uch": dict(pos=(-24.2, 17.1, 3.05), at=(-15.0, 15.9, .4), fov=54, zone=[], hold=[], stan=UCHYLONE)}, (0.021, 0.016, 0.016))
+        "wpie_srodek_uch": dict(pos=(-24.2, 17.1, 3.05), at=(-15.0, 15.9, .4), fov=54, zone=[], hold=[], stan=UCHYLONE),
+        "wpie_srodek_suche": dict(pos=(-24.2, 17.1, 3.05), at=(-15.0, 15.9, .4), fov=54, zone=[], hold=[], stan=SUCHE),
+        "wpie_mieso_suche": dict(pos=(-16.9, 15.25, 3.05), at=(-9.2, 16.5, .5), fov=56, zone=[], hold=[], stan=SUCHE)}, (0.021, 0.016, 0.016))
 
 
 # --------------------------------------------------------- pokój dziadków ---

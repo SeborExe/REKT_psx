@@ -15,6 +15,8 @@ const BEAR := Vector2(-21.68, 16.70)
 const REACH := -1.22                     # w poprzek korytarza, żeby było ją widać z boku
 const EYE := Vector2(-13.4, 15.25)       # stąd patrzy kamera wpie_zachod
 const MANNEQUIN := Vector2(-10.75, 15.75)
+const LADDER := Vector2(-9.1, 16.25)
+const FOOT := LADDER + Vector2(0.5, 0.0)   # tu drabina stoi na podłodze
 const ONLY_PLAYER := 32                  # warstwa, na której manekin zatrzymuje Marka, a Niemego nie
 
 var _room := ""
@@ -55,6 +57,7 @@ func setup() -> void:
 	_dummy.add_child(shape)
 	_dummy.position = spot(MANNEQUIN, HALL)
 	stand(false)
+	_lower_ladder()
 
 
 func _thing(model: String) -> Gib:
@@ -75,6 +78,9 @@ func stand(there: bool) -> void:
 
 ## Ujęcia korytarza, na których teraz coś się zmieniło.
 func repaint() -> void:
+	if Game.flags.get("dolls_done", false):  # po zagadce z domkiem mięso zeschło
+		_world.changed["wpie_srodek"] = "wpie_srodek_suche"
+		_world.changed["wpie_mieso"] = "wpie_mieso_suche"
 	if _ajar:
 		_world.changed["wpie_srodek"] = "wpie_srodek_uch"
 	if _dark:
@@ -89,6 +95,8 @@ func hushed() -> bool:
 func crossed(room: String) -> void:
 	var left := _room
 	_room = room
+	if room == HALL:
+		_hero.collision_mask |= ONLY_PLAYER
 	if left != HALL:
 		return
 	for s in _shoes:
@@ -110,7 +118,7 @@ func fits(omen: String, cam: String, p: Vector2) -> bool:
 		"stopy":
 			return cam in ["wpie_srodek", "wpie_mieso"] and p.x < -8.6 and p.x > -16.0
 		"drzwi":
-			return cam == "wpie_mieso" and p.distance_to(BATH) < 3.2 and not _dark
+			return cam == "wpie_mieso" and p.distance_to(BATH) < 3.2 and not _dark and not Game.flags.get("dolls_done", false)
 	return false
 
 
@@ -280,24 +288,54 @@ func _someone() -> void:
 
 
 # ----------------------------------------------------------------- miejsca ---
+## Gdy klapa jest otwarta, na korytarzu stoi spuszczona z niej drabina.
+func _lower_ladder() -> void:
+	if not Game.flags.get("open_up_hatch", false):
+		return
+	_world.add_prop("ladder", "ladder", Transform3D(Basis.IDENTITY, spot(LADDER, HALL)))
+	var body := _world._body(ONLY_PLAYER)
+	var shape := CollisionShape3D.new()
+	var round := CylinderShape3D.new()
+	round.radius = 0.16
+	round.height = 2.0
+	shape.shape = round
+	shape.position.y = 1.0
+	body.add_child(shape)
+	body.position = spot(FOOT, HALL)
+	_world.bar(body.position, 0.16)
+
+
 ## Mięso w połowie korytarza. Kule i siekiera nic tu nie dadzą.
 func meat() -> void:
+	if Game.flags.get("dolls_done", false):
+		await _ui.say(Story.LOOK["up_meat_dry"])
+		if await _ui.ask(Story.LINES["meat_ask"]):
+			Sfx.play("rip", -2.0, 0.8)
+			await _ui.wait(0.9)
+			await _main._finale()
+		return
 	Game.flags["tried_up_meat"] = true
 	Sfx.play("squelch", -10.0, 0.7)
 	await _ui.say(Story.look("up_meat"))
 
 
-## Klapa na strych jest za wysoko, żeby jej dosięgnąć bez drążka. Wyżej na razie nic nie ma.
+## Klapa na strych jest za wysoko, żeby jej dosięgnąć bez drążka.
 func hatch() -> void:
-	await _main._close_look({"id": "up_hatch", "camera": "wpie_klapa"})
-	_main._freeze()
-	if not Game.has("hatch_pole"):
-		Game.flags["tried_up_hatch"] = true
-		await _ui.say(Story.LINES["hatch_high"])
-		return
-	if await _ui.ask(Story.LINES["hatch_ask"]):
+	if not Game.flags.get("open_up_hatch", false):
+		await _main._close_look({"id": "up_hatch", "camera": "wpie_klapa"})
+		_main._freeze()
+		if not Game.has("hatch_pole"):
+			Game.flags["tried_up_hatch"] = true
+			await _ui.say(Story.LINES["hatch_high"])
+			return
 		Sfx.play("clink", -2.0, 0.7)
 		await _ui.wait(0.8)
 		Sfx.play("door_open", 0.0, 0.6)
-		await _ui.wait(1.0)
-		await _main._finale()
+		await _ui.wait(0.6)
+		Sfx.play("slab", -6.0, 1.5)
+		await _ui.wait(0.5)
+		Game.take("hatch_pole")
+		Game.flags["open_up_hatch"] = true
+		_lower_ladder()
+		await _ui.say(Story.LINES["hatch_open"])
+	await _main._enter({"id": "up_hatch", "room": HALL, "door": Attic.ROOM, "stairs": true})

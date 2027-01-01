@@ -503,6 +503,17 @@ def maid_key():
         bx(-1.00 + .01 * k, -.105, -.40 - .13 * k, -.90 + .01 * k, -.085, -.36 - .13 * k, white)
 
 
+def case_key():
+    """Kluczyk do gabloty: mały, mosiężny, na niebieskiej wstążce do włosów."""
+    def bow(m):
+        for s in (-1, 1):
+            sweep([(-.72 + .17 * math.cos(2 * math.pi * i / 20), 0, s * .20 + .19 * math.sin(2 * math.pi * i / 20)) for i in range(20)], .060, .060, m, (0, 1, 0), True)
+        lathe((-.48, 0, 0), [(.0, 0), (.10, .01), (.10, .07), (.06, .10)], m, 16, (1, 0, 0))
+    old_key((0.46, 0.33, 0.12), bow, ((.66, .20), (.80, .30)))
+    blue = flat((0.085, 0.13, 0.24), .8)
+    sweep([(-.72, 0, .22), (-.92, -.05, .02), (-1.02, -.08, -.26), (-.94, -.07, -.52), (-1.04, -.06, -.86)], .17, .02, blue, (0, 1, 0)); sweep([(-.72, .02, .22), (-.80, -.04, -.08), (-.74, -.08, -.40), (-.82, -.05, -.74)], .17, .02, blue, (0, 1, 0))
+
+
 def villa_key():
     """Klucz do willi: długi, z czarnego żelaza, uchwyt z literą i zielonym nalotem od wody."""
     def bow(m):
@@ -572,7 +583,7 @@ def bell_heart():
     sweep([(.08, -.05, .22), (.20, -.10, .14), (.26, -.10, -.02), (.34, -.08, -.10)], .09, .016, rag, (0, 1, 0))
 
 
-ITEMS = {"study_key": (study_key, 16, 2.5), "hatch_pole": (hatch_pole, 14, 3.2), "father_doll": (father_doll, 20, 2.4), "bell_heart": (bell_heart, 16, 2.4), "satchel": (satchel, 24, 2.75), "crank": (crank, 16, 2.5), "maid_key": (maid_key, 16, 2.5), "villa_key": (villa_key, 16, 2.4), "rope": (rope, 14, 2.6), "hay_hook": (hay_hook, 14, 2.6), "rope_hook": (rope_hook, 14, 2.6), "guest_key": (guest_key, 16, 2.5), "medal": (medal, 16, 2.5), "antidote": (antidote, 14, 2.5), "backpack": (backpack, 24, 2.75), "medicine": (medicine, 14, 2.6), "barn_key": (barn_key, 16, 2.5), "molotov": (molotov, 14, 2.9), "bottle": (bottle, 14, 2.6), "crowbar": (crowbar, 12, 2.5), "shop_key": (shop_key, 16, 2.5), "church_key": (church_key, 16, 2.4), "clock_hand": (clock_hand, 14, 2.5), "town_hall_key": (town_hall_key, 16, 2.5), "foreman_key": (foreman_key, 16, 2.5), "mayor_key": (mayor_key, 16, 2.4), "cutters": (cutters, 14, 2.9), "gear": (gear, 24, 2.4), "axle": (axle, 24, 2.9), "clockwork": (clockwork, 14, 2.6), "revolver": (revolver, 14, 2.75), "shotgun": (shotgun, 14, 3.1), "shells": (shells, 24, 2.4), "rifle": (rifle, 14, 3.35), "slugs": (slugs, 24, 2.4), "axe": (axe, 14, 3.0), "knife": (knife, 14, 2.6), "pipe": (pipe, 14, 3.75), "ammo": (ammo, 28, 2.5), "book": (book, 22, 2.35), "pen": (pen, 10, 2.5), "bandage": (bandage, 24, 2.2)}
+ITEMS = {"case_key": (case_key, 16, 2.5), "study_key": (study_key, 16, 2.5), "hatch_pole": (hatch_pole, 14, 3.2), "father_doll": (father_doll, 20, 2.4), "bell_heart": (bell_heart, 16, 2.4), "satchel": (satchel, 24, 2.75), "crank": (crank, 16, 2.5), "maid_key": (maid_key, 16, 2.5), "villa_key": (villa_key, 16, 2.4), "rope": (rope, 14, 2.6), "hay_hook": (hay_hook, 14, 2.6), "rope_hook": (rope_hook, 14, 2.6), "guest_key": (guest_key, 16, 2.5), "medal": (medal, 16, 2.5), "antidote": (antidote, 14, 2.5), "backpack": (backpack, 24, 2.75), "medicine": (medicine, 14, 2.6), "barn_key": (barn_key, 16, 2.5), "molotov": (molotov, 14, 2.9), "bottle": (bottle, 14, 2.6), "crowbar": (crowbar, 12, 2.5), "shop_key": (shop_key, 16, 2.5), "church_key": (church_key, 16, 2.4), "clock_hand": (clock_hand, 14, 2.5), "town_hall_key": (town_hall_key, 16, 2.5), "foreman_key": (foreman_key, 16, 2.5), "mayor_key": (mayor_key, 16, 2.4), "cutters": (cutters, 14, 2.9), "gear": (gear, 24, 2.4), "axle": (axle, 24, 2.9), "clockwork": (clockwork, 14, 2.6), "revolver": (revolver, 14, 2.75), "shotgun": (shotgun, 14, 3.1), "shells": (shells, 24, 2.4), "rifle": (rifle, 14, 3.35), "slugs": (slugs, 24, 2.4), "axe": (axe, 14, 3.0), "knife": (knife, 14, 2.6), "pipe": (pipe, 14, 3.75), "ammo": (ammo, 28, 2.5), "book": (book, 22, 2.35), "pen": (pen, 10, 2.5), "bandage": (bandage, 24, 2.2)}
 TURNS, COLS = 24, 6
 ICON, ROOM = (120, 72), (110, 62)  # rozmiar ikony i miejsce, które ma w niej zająć przedmiot
 VIEW = (320, 240)
@@ -663,4 +674,5 @@ def main(only):
 
 
 ICONS_ONLY = "--ikony" in sys.argv
-main([a for a in sys.argv[1:] if not a.startswith("--")])
+if __name__ == "__main__":  # villa_rooms.py bierze stąd sam model strzelby
+    main([a for a in sys.argv[1:] if not a.startswith("--")])

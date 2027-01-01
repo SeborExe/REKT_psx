@@ -1,14 +1,14 @@
 extends "res://tests/villa_road.gd"
 ## Próba parteru i piętra willi: pokoje i drzwi, Niemy, który po nim krąży, i anomalie.
 ##   godot --headless --path . --fixed-fps 30 res://tests/villa_house.tscn
-##   --only=wejscie,drzwi,miejsca,kuchnia,obchod,budzenie,powalony,przez_drzwi,pokoje,mapa,azyl,losowanie,anomalie,obrazy,kamery,zapis,schody,pietro,zjawy,na_pietrze,konsola i --shots=KATALOG opisuje StageTest
+##   --only=wejscie,drzwi,miejsca,kuchnia,obchod,budzenie,powalony,przez_drzwi,pokoje,mapa,azyl,losowanie,anomalie,obrazy,kamery,zapis,schody,pietro,zjawy,na_pietrze,strych,domek,gablota,poddasze,konsola i --shots=KATALOG opisuje StageTest
 
 const LOOP := Haunt.LOOP
 
 
 func _init() -> void:
 	title = "parter willi"
-	parts = ["wejscie", "drzwi", "miejsca", "kuchnia", "obchod", "budzenie", "powalony", "przez_drzwi", "pokoje", "mapa", "azyl", "losowanie", "anomalie", "obrazy", "kamery", "zapis", "schody", "pietro", "zjawy", "na_pietrze", "konsola"]
+	parts = ["wejscie", "drzwi", "miejsca", "kuchnia", "obchod", "budzenie", "powalony", "przez_drzwi", "pokoje", "mapa", "azyl", "losowanie", "anomalie", "obrazy", "kamery", "zapis", "schody", "pietro", "zjawy", "na_pietrze", "strych", "domek", "gablota", "poddasze", "konsola"]
 
 
 func haunt() -> Haunt:
@@ -385,7 +385,8 @@ func _losowanie() -> void:
 		var drawn := Villa.OMENS.keys().filter(func(n: String) -> bool: return Game.flags.get("omen_" + n, "") == "drawn")
 		var ground := drawn.filter(func(n: String) -> bool: return Villa.OMENS[n] == "parter").size()
 		var upper := drawn.filter(func(n: String) -> bool: return Villa.OMENS[n] == "pietro").size()
-		if drawn.size() != 10 or ground < 4 or upper < 3:
+		var top := drawn.filter(func(n: String) -> bool: return Villa.OMENS[n] == "strych").size()
+		if drawn.size() != 10 or ground < 4 or upper < 3 or top < 1:
 			check(false, "zły zestaw: %s" % [drawn])
 		drawn.sort()
 		sets[str(drawn)] = true
@@ -465,7 +466,8 @@ func _kamery() -> void:
 			["willa_powozownia", [Vector2(29.0, 24.5), Vector2(19.0, 21.0), Vector2(32.6, 18.4), Vector2(39.6, 18.8), Vector2(41.0, 23.5)]],
 			["willa_kuchnia", [Vector2(10.0, 23.8), Vector2(14.3, 22.5), Vector2(14.0, 17.0), Vector2(9.5, 17.0)]],
 			["willa_sluzba", [Vector2(-17.0, 19.0), Vector2(-16.5, 16.4), Vector2(-21.3, 16.0), Vector2(-17.5, 22.5)]],
-			["willa_galeria", [Vector2(-21.5, 24.6), Vector2(-22.3, 20.8), Vector2(-21.5, 24.6), Vector2(-7.5, 24.8), Vector2(-7.5, 27.5), Vector2(-3.8, 31.5), Vector2(-11.9, 29.5), Vector2(-7.5, 27.5), Vector2(-7.5, 24.8), Vector2(6.8, 24.6)]]]:
+			["willa_galeria", [Vector2(-21.5, 24.6), Vector2(-22.3, 20.8), Vector2(-21.5, 24.6), Vector2(-7.5, 24.8), Vector2(-7.5, 27.5), Vector2(-3.8, 31.5), Vector2(-11.9, 29.5), Vector2(-7.5, 27.5), Vector2(-7.5, 24.8), Vector2(6.8, 24.6)]],
+			["willa_strych", [Vector2(-10.6, 13.0), Vector2(-7.0, 8.4), Vector2(-1.0, 9.4), Vector2(3.0, 11.6), Vector2(1.6, 18.6), Vector2(3.0, 12.2), Vector2(7.0, 12.2), Vector2(7.2, 8.0), Vector2(13.4, 9.4), Vector2(13.0, 13.0), Vector2(11.9, 18.8), Vector2(7.0, 15.0), Vector2(7.0, 12.2), Vector2(-4.0, 15.2), Vector2(-12.0, 12.2), Vector2(-17.0, 12.0), Vector2(-17.0, 19.0), Vector2(-20.2, 19.4), Vector2(-23.0, 12.0), Vector2(-20.2, 5.2), Vector2(-17.0, 5.0)]]]:
 		var start: Array = World.data()["rooms"][walk[0]]["start"]
 		main.world.move_player(Vector2(start[0], start[1]), 0.0)
 		await wait(0.3)
@@ -550,7 +552,214 @@ func _pietro() -> void:
 	check("girl_house" in Game.docs and "father_letter" in Game.docs, "rysunek i list są w teczce")
 	await _scene_in(Vector2(-9.1, 16.9), 0.0, Vector2(0.0, 4.9), "willa_pietro")
 	await use("up_hatch")
-	check(await until(func() -> bool: return main._leave == "end", 30.0), "drążek otwiera klapę i na tym kończy się ta wersja")
+	check(await until(func() -> bool: return World.room_name(main.world.player.position) == Attic.ROOM, 30.0) and await finish(), "drążek otwiera klapę, a z niej schodzi drabina")
+	check(not Game.has("hatch_pole") and main.world._props.has("ladder"), "drążek zostaje na dole")
+
+
+func _in_attic() -> void:
+	await stage("strych")
+	Game.god = true
+	await wait(0.3)
+
+
+## Marek idzie prosto w to miejsce, a potem staje.
+func _strolls(to: Vector2, room := Attic.ROOM) -> void:
+	var goal := at(to, room)
+	for i in 400:
+		var way: Vector3 = goal - main.world.player.position
+		if Vector2(way.x, way.z).length() < 0.15:
+			break
+		main.world.player.yaw = atan2(way.x, way.z)
+		Input.action_press("forward")
+		await get_tree().process_frame
+	Input.action_release("forward")
+
+
+## Strych: wejście i zejście po drabinie, rzeczy i zombie w suszarni.
+func _strych() -> void:
+	await _in_attic()
+	check(haunt() == null or World.room_name(haunt().position) != Attic.ROOM, "Niemego tu nie ma")
+	var here: Array = main.world.enemies.filter(func(e: Enemy) -> bool: return World.room_name(e.position) == Attic.ROOM)
+	check(here.size() == 1 and main.world.fits(here[0].position), "w suszarni stoi jeden zombie")
+	here[0].position.y = -50.0
+	for s: Dictionary in Story.ROOMS[Attic.ROOM]["spots"]:
+		var near := false
+		for k in 200:
+			var p: Vector3 = at(s["at"], Attic.ROOM) + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * s["r"] * 0.8
+			near = near or p.distance_to(at(s["at"], Attic.ROOM)) < s["r"] * 0.9 and main.world.fits(p)
+		check(near, "da się podejść: %s" % s["id"])
+	Game.pockets = 12
+	for take: Array in [["att_box", "case_key"], ["att_trunk", "shells"], ["att_linen", "bandage"]]:
+		var s: Dictionary = spot(take[0])
+		main.world.player.position = main.world.open_spot(Vector3(s["at"].x, 0, s["at"].y))
+		await wait(0.2)
+		await snap()
+		await use(take[0])
+		check(await finish() and Game.flags.get(take[0], false) and Game.has(take[1]), "%s: jest %s" % take)
+	for look: String in ["att_portraits", "att_cradle", "att_bed", "att_mangle"]:
+		_said.clear()
+		await use(look)
+		await finish()
+		check(_said.has(Story.LOOK[look][0]), look)
+	Game.flags["villa_plan"] = true
+	check(main.villa.on_plan(main.world.player.position).get("floor", "") == "strych", "plan wie, że Marek jest na strychu")
+	await _enters("att_down", "willa_pietro")
+	check(main.world.fits(main.world.player.position), "Marek staje obok drabiny")
+	await snap()
+	await _enters("up_hatch", Attic.ROOM)
+	await snap()
+
+
+## Przenosi ramkę w domku dla lalek: dół i góra to rzędy, a potem w bok.
+func _aim_at(row: int, k: int) -> void:
+	for i in 2:
+		await tap("back")
+	for i in 2 - row:
+		await tap("forward")
+	for i in 8:
+		await tap("left") if _dolls_at(row, k) < 0 else await tap("right")
+		if _dolls_at(row, k) == 0:
+			return
+
+
+## Ile pól jest od ramki do celu. Ramkę widać na ekranie, więc liczy się z jej położenia.
+func _dolls_at(row: int, k: int) -> int:
+	var marker: Control = null
+	for c in main.ui.find_children("*", "Control", true, false):
+		if c.has_meta("dolls_marker"):
+			marker = c
+	var a: Attic = main.villa._attic
+	var now: int = marker.get_meta("dolls_marker")[1]
+	assert(marker.get_meta("dolls_marker")[0] == row, "zły rząd")
+	return signi(k - now) if a else 0
+
+
+func _carry_doll(who: String, cell: int) -> void:
+	await _aim_at(2, Attic.WHO.find(who))
+	await tap("action")
+	await _aim_at(0 if cell < Attic.UP else 1, cell if cell < Attic.UP else cell - Attic.UP)
+	await tap("action")
+
+
+func _ready_dolls() -> bool:
+	return main.ui.puzzle
+
+
+func _domek() -> void:
+	await stage("domek")
+	Game.god = true
+	Game.take("father_doll")
+	await use("att_house")
+	check(await until(_ready_dolls, 20.0), "domek dla lalek z bliska")
+	await wait(0.4)
+	await snap()
+	check(not main.villa._attic._dolls["ojciec"].visible, "brakuje lalki ojca")
+	await tap("cancel")
+	check(await finish() and not Game.flags.get("dolls_fell", false), "można odejść i nic się nie dzieje")
+	Game.give("father_doll")
+	await use("att_house")
+	await until(_ready_dolls, 20.0)
+	check(not Game.has("father_doll") and main.villa._attic._dolls["ojciec"].visible, "Marek stawia lalkę z gabinetu obok innych")
+	# tak, jak na rysunku, bez odwracania stron
+	for put: Array in [["ojciec", 0], ["matka", 3], ["corka", 2], ["dziadek", 4], ["babcia", 4], ["gospodyni", 5]]:
+		await _carry_doll(put[0], put[1])
+		check(Game.flags["dolls"][put[0]] == put[1], "%s stoi tam, gdzie ją postawiono" % put[0])
+	await wait(0.5)
+	await snap()
+	check(main.ui.puzzle and not Game.flags.get("dolls_done", false), "przepisany rysunek to zła odpowiedź")
+	await tap("cancel")
+	await until(func() -> bool: return Game.flags.get("dolls_fell", false), 10.0)
+	check(await finish() and _said.has(Story.LINES["dolls_fall"][0]), "gdy Marek się odwraca, lalki się przewracają")
+	await snap()
+	await use("att_house")
+	await until(_ready_dolls, 20.0)
+	check(Attic.WHO.all(func(w: String) -> bool: return main.villa._attic._where(w) == Attic.WAITS), "wszystkie czekają znowu na ławeczce")
+	var n := 0
+	for who: String in Attic.ANSWER:
+		await _carry_doll(who, Attic.ANSWER[who])
+		n += 1
+		if n == 3:
+			await wait(0.3)
+			await snap()
+	check(await until(func() -> bool: return Game.flags.get("dolls_done", false), 3.0), "właściwy układ od razu działa")
+	for i in 14 if shots != "" else 0:
+		await wait(0.7)
+		await snap()
+	check(await finish(40.0) and _said.has(Story.LINES["dolls_right"][0]) and main.world.player.visible, "mięso puszcza i wraca sterowanie")
+	check(main.world.changed.get("wpie_mieso", "") == "wpie_mieso_suche" and main.world.changed.get("wkat_domek", "") == "wkat_domek_po", "mięso w domku zniknęło, a na korytarzu zeschło")
+	await use("att_house")
+	await finish()
+	check(_said.has(Story.LOOK["att_house_empty"][0]), "domku nie da się już ruszyć")
+	await _scene_in(Vector2(-8.0, 16.9), PI / 2.0, Vector2.INF, "willa_pietro")
+	await snap()
+	await use("up_meat")
+	check(await until(func() -> bool: return main._leave == "end", 30.0), "za szczeliną kończy się ta wersja")
+
+
+func _gablota() -> void:
+	await stage("gablota")
+	Game.god = true
+	Game.take("case_key")
+	Game.items.erase("rifle")
+	await use("gab_case")
+	await until(func() -> bool: return main.world.camera_name == "wgab_szyba", 5.0)
+	await wait(0.5)
+	await snap()
+	check(await finish() and not Game.has("rifle") and _said.has(Story.LINES["case_locked"][0]), "gablota jest zamknięta")
+	Game.give("case_key")
+	await use("gab_case")
+	check(await finish(30.0) and Game.has("rifle") and Game.loaded["rifle"] == 3 and not Game.has("case_key"), "kluczyk ze strychu otwiera gablotę: jest strzelba myśliwska")
+	check(Game.weapon == "rifle" and main.world.changed.get("wgab_szyba", "") == "wgab_szyba_po", "trafia do ręki, a miejsce w gablocie jest puste")
+	_said.clear()
+	await use("gab_case")
+	await finish()
+	check(_said.has(Story.LOOK["rifle_empty"][0]) or Game.flags.get("rest_rifle", false), "drugi raz nie ma czego brać")
+
+
+## Anomalie na strychu: cień za prześcieradłami i kroki.
+func _poddasze() -> void:
+	await _in_attic()
+	var v: Villa = main.villa
+	var a: Attic = v._attic
+	for e: Enemy in main.world.enemies:
+		if e is not Haunt:
+			e.position.y = -50.0
+	var only := func(name_: String) -> void:
+		for n: String in Villa.OMENS:
+			Game.flags["omen_" + n] = "drawn" if n == name_ else "done"
+	for side: Array in [[-17.0, 13.6, 17.8], [-20.2, 10.5, 6.2]]:
+		only.call("przescieradla")
+		await _scene_in(Vector2(side[0], side[1]), 0.0, Vector2.INF, Attic.ROOM)
+		v._next = 0.0
+		await wait(0.8)
+		check(a._shade == null, "dopóki Marek stoi, nic się nie dzieje")
+		_strolls(Vector2(side[0], side[2]))
+		check(await until(func() -> bool: return a._shade != null, 2.0), "za płótnem idzie mały cień")
+		for i in 7:
+			await wait(0.3)
+			await snap()
+		check(a._shade != null and absf(a._y - a._hero_at().y) < 0.9, "idzie równo z Markiem")
+		await until(func() -> bool: return a._last > 0.0, 5.0)
+		var y := a._y
+		await wait(0.9)
+		await snap()
+		check(absf(a._y - y) > 0.15 and absf(a._y - y) < 0.45, "gdy Marek staje, robi jeszcze jeden krok (%.2f m)" % absf(a._y - y))
+		check(await until(func() -> bool: return a._shade == null, 4.0) and Game.flags["omen_przescieradla"] == "done", "i znika")
+	only.call("kroki")
+	await _scene_in(Vector2(-1.0, 14.5), -PI / 2.0, Vector2.INF, Attic.ROOM)
+	v._next = 0.0
+	check(await until(func() -> bool: return Game.flags["omen_kroki"] == "done", 2.0), "ktoś biegnie przez strych")
+	for i in 8:
+		await wait(0.3)
+		await snap()
+	await wait(5.0)
+	check(main.world.changed.get("wstr_klapa", "") == "wstr_klapa_po", "portrety leżą")
+	await _scene_in(Vector2(-7.0, 18.0), 0.0, Vector2.INF, Attic.ROOM)
+	await snap()
+	_said.clear()
+	await use("att_portraits")
+	await finish()
+	check(_said.has(Story.LOOK["att_portraits_down"][0]), "i widać, że leżą")
 
 
 func ui_modal() -> bool:
@@ -700,8 +909,10 @@ func _konsola() -> void:
 		if n == "mis":  # na misia trzeba jeszcze spojrzeć z korytarza
 			await until(func() -> bool: return up._bear.visible, 4.0)
 			main.world.player.position = at(Vector2(-18.9, 15.6), "willa_pietro")
+		if n == "przescieradla":  # cień idzie tylko wtedy, gdy Marek idzie
+			await _strolls(Vector2(-17.0, 17.4))
 		check(await until(func() -> bool: return v._altered == n or Game.flags["omen_" + n] == "done" or v._rings > 0 and n == "telefon", 6.0), "anomalia %s zdarza się na życzenie" % n)
 		await wait(0.5)
-	for where: Array in [["parter", "willa"], ["kuchnia", "willa"], ["sluzba", "willa_sluzba"], ["schody", "willa_galeria"], ["pietro", "willa_pietro"], ["gabinet", "willa"], ["klapa", "willa_pietro"]]:
+	for where: Array in [["parter", "willa"], ["kuchnia", "willa"], ["sluzba", "willa_sluzba"], ["schody", "willa_galeria"], ["pietro", "willa_pietro"], ["gabinet", "willa"], ["klapa", "willa_pietro"], ["strych", "willa_strych"], ["domek", "willa_strych"], ["gablota", "willa_gabinet"], ["mieso", "willa_pietro"]]:
 		await stage(where[0])
 		check(World.room_name(main.world.player.position) == where[1] and main.world.fits(main.world.player.position), "etap %s" % where[0])

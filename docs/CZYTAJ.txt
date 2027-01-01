@@ -1,5 +1,5 @@
-﻿REKT, etap 5: pierwsze piętro willi (wersja 3.10)
-=================================================
+﻿REKT, etap 5: strych willi (wersja 3.11)
+========================================
 
 URUCHOMIENIE
 Rozpakuj cały ZIP i uruchom REKT.exe. Windows może ostrzec, że nie zna tej gry, bo plik
@@ -28,14 +28,30 @@ W Opcjach można włączyć sterowanie nowoczesne, wyłączyć filtr CRT i zmien
 Grę zapisuje się piórem w zeszycie, w pokoju na piętrze domu przy kościele (numer 14). Otwarty jest dopiero w nocy,
 więc wstęp najlepiej przejść za jednym razem.
 
-NOWE W TEJ WERSJI (3.10)
+NOWE W TEJ WERSJI (3.11)
+Otwarty jest strych willi (17). Klapę w korytarzu na piętrze otwiera drążek ze szwalni, a potem stoi tam drabina.
+Na strychu są: skład mebli, suszarnia z prześcieradłami i kąt córki z domkiem dla lalek.
+Domek to nowa zagadka. Potrzebna jest do niej lalka z gabinetu ojca, a podpowiedź Marek ma już w teczce.
+Strzałki przenoszą ramkę, akcja podnosi lalkę i stawia ją w pokoju, Esc odchodzi od domku.
+W kącie córki leży też mały kluczyk. Pasuje do gabloty w gabinecie.
+Na strychu dochodzą dwie anomalie. Niemy tam nie wchodzi, ale w suszarni ktoś stoi.
+Ta wersja kończy się na piętrze, przy szczelinie w zeschłym mięsie.
+
+Żeby nie grać od początku, wciśnij F1 i wpisz jedno z poleceń:
+  etap klapa         pod klapą na strych, z drążkiem i lalką ojca: cała nowa część od początku
+  etap strych        na strychu, obok klapy
+  etap domek         przy domku dla lalek
+  etap gablota       w gabinecie ojca, z kluczykiem do gabloty
+  etap mieso         na piętrze, już po zagadce
+  anomalia kroki, anomalia przescieradla
+
+Z wersji 3.10:
 Otwarte jest pierwsze piętro willi (17) i gabinet ojca na parterze. Na górę prowadzą schody dla służby na końcu
 galerii. Na piętrze są: długi korytarz, pokój dziadków, szwalnia, pokoje gościnne i pokój zabaw. W połowie korytarz
 zamyka ściana z mięsa, a nad nim jest klapa na strych.
 Niemy też chodzi po schodach. Jeśli Marek ucieknie na inne piętro, Niemy może przyjść za nim.
 Na piętrze dochodzą nowe anomalie: piłka, miś, manekin, mokre ślady i ktoś za drzwiami łazienki.
 Plan willi pokazuje teraz także pokoje na piętrze.
-Ta wersja kończy się przy klapie na strych, kiedy Marek ma czym ją otworzyć.
 
 Żeby nie grać od początku, wciśnij F1 i wpisz jedno z poleceń:
   etap willa         pod willą, z kluczem: od pierwszego wejścia
@@ -46,7 +62,7 @@ Ta wersja kończy się przy klapie na strych, kiedy Marek ma czym ją otworzyć.
   etap schody        przy schodach na piętro
   etap pietro        na pierwszym piętrze: cała nowa część od początku
   etap gabinet       pod gabinetem ojca, z kluczem
-  etap klapa         pod klapą na strych, czyli tuż przed końcem tej wersji
+  etap klapa         pod klapą na strych
   anomalia           lista rzeczy, które mogą się zdarzyć, i to, które wylosowała ta gra
   anomalia pilka     pokazuje jedną z nich od razu; na piętrze są: pilka, mis, manekin, stopy, drzwi,
                      a na parterze: cien, dziewczynka, hustawka, twarz, pianino, telefon, portret, krzesla,
@@ -176,6 +192,7 @@ CO NAS CIEKAWI
 4. Czy łączenie przedmiotów w ekwipunku było oczywiste?
 5. Czy brakowało miejsca w kieszeniach?
 6. Gdzie zdarzyło się zginąć i czy to było uczciwe?
-7. Skąd było wiadomo, że trzeba szukać u doktora i w jego basenie? Czy coś było niejasne?
+7. Domek dla lalek: ile było prób i co naprowadziło na rozwiązanie?
+8. Skąd było wiadomo, że trzeba szukać u doktora i w jego basenie? Czy coś było niejasne?
 
 Przy błędzie najbardziej pomaga zrzut ekranu i jedno zdanie, co działo się chwilę wcześniej.

@@ -1,6 +1,6 @@
 """Obrazki do anomalii w willi: długi cień człowieka, blada twarz za szybą i ślad oddechu.
 
-  python anomalie.py            zapisuje assets/ui/cien.png, twarz.png i oddech.png (wymaga Pillow)
+  python anomalie.py            zapisuje assets/ui/cien.png, cien_maly.png, twarz.png i oddech.png (wymaga Pillow)
 """
 import os
 
@@ -51,6 +51,21 @@ def face():
     c.putalpha(a); c.save(os.path.join(OUT, "twarz.png"))
 
 
+def small():
+    """Cień dziewczynki na prześcieradle: długie włosy i koszula nocna, jedna ręka trochę odsunięta."""
+    k, w, h = 6, 56, 124
+    im = Image.new("L", (w * k, h * k), 0)
+    d = ImageDraw.Draw(im)
+    p = lambda *q: [(x * k, y * k) for x, y in q]
+    d.ellipse([19 * k, 3 * k, 37 * k, 25 * k], fill=255)
+    d.polygon(p((19, 12), (37, 12), (41, 46), (34, 50), (22, 50), (15, 46)), fill=255)
+    d.polygon(p((20, 27), (36, 27), (40, 60), (46, 100), (10, 100), (16, 60)), fill=255)
+    d.line(p((19, 30), (11, 52), (9, 72)), fill=255, width=5 * k, joint="curve"); d.line(p((37, 30), (45, 50), (49, 66)), fill=255, width=5 * k, joint="curve")
+    d.polygon(p((20, 98), (27, 98), (26, 122), (20, 122)), fill=255); d.polygon(p((30, 98), (37, 98), (37, 122), (31, 122)), fill=255)
+    im = im.filter(ImageFilter.GaussianBlur(1.5 * k)).resize((w, h), Image.LANCZOS)
+    Image.merge("LA", (Image.new("L", (w, h), 0), im)).convert("RGBA").save(os.path.join(OUT, "cien_maly.png"))
+
+
 def breath():
     a = Image.new("L", (192, 160), 0)
     ImageDraw.Draw(a).ellipse([40, 36, 152, 124], fill=230)
@@ -59,4 +74,4 @@ def breath():
 
 
 if __name__ == "__main__":
-    shadow(); face(); breath()
+    shadow(); small(); face(); breath()
