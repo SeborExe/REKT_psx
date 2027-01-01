@@ -365,7 +365,7 @@ func travel(to: Vector2) -> void:
 				continue
 		if _threat():
 			await fight()
-		elif not _lost and here().distance_to(Vector2(_nearest(to)) * CELL) < 0.45:
+		elif not _lost and here().distance_to(Vector2(_nearest(to)) * CELL) < 0.6:
 			return
 	if _lost or _t >= end:
 		for z: Enemy in main.world.enemies:
@@ -785,6 +785,9 @@ func visit(id: String) -> void:
 		if main.world.player.state != Player.State.FREE:
 			await fight()
 		await travel(at)
+		if here().distance_to(at) > s.get("r", 1.2) - 0.1:  # stoi tuż poza zasięgiem, więc robi jeszcze krok
+			await go([at], false, _threat, s.get("r", 1.2) - 0.2)
+			_lost = false
 	if not main._busy:
 		await fail("miejsce %s nie reaguje, odległość %.2f" % [id, here().distance_to(at)])
 		return
