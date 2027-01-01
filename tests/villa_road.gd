@@ -6,7 +6,7 @@ extends "res://tests/church.gd"
 
 func _init() -> void:
 	title = "droga do willi"
-	parts = ["poszlaki", "gospodyni", "doktor", "szopa", "basen", "jaskinia", "walka", "powrot", "kamery", "koniec", "przystanki", "esc"]
+	parts = ["poszlaki", "gospodyni", "doktor", "szopa", "basen", "jaskinia", "walka", "oczy", "powrot", "kamery", "koniec", "przystanki", "esc"]
 
 
 ## Teksty prowadzą krok po kroku, ale żaden nie mówi wprost, gdzie leży klucz.
@@ -111,11 +111,13 @@ func _basen() -> void:
 
 ## Z ostatniej komory da się wrócić do liny na własnych nogach i wyjść do ogrodu.
 func _powrot() -> void:
+	Game.eyes = false
 	main.console.run("spotkanie doktor")
 	await until(func() -> bool: return main.world.camera_name == "jb_komora" and in_hand(), 15.0)
 	await _walks_in_frame("jaskinia_basen", [Vector2(5.3, 0.6), Vector2(3.0, 0.5), Vector2(0.0, 0.1), Vector2(-3.4, -0.1), Vector2(-7.2, -1.4)])
 	check(World.room_name(main.world.player.position) == "jaskinia_basen" and main.world.camera_name == "jb_studnia", "dochodzi do liny")
 	await _enters("cave_rope", "")
+	Game.eyes = true
 
 
 ## W obu domach kamera pokazuje Marka w każdym miejscu, do którego dochodzi.
@@ -181,7 +183,7 @@ func _walka() -> void:
 	w.player.position = Vector3(at.x, 0, at.y)
 	await face(World.in_room("jaskinia_basen", Road.BODY))
 	await tap("action")
-	check(await until(func() -> bool: return _seen.has("jb_doktor"), 10.0), "scenka przy ciele")
+	check(await until(func() -> bool: return w.player.state == Player.State.SCRIPTED, 10.0), "scenka przy ciele")
 	check(await finish() and Game.flags.get("met_doctor", false) and not doctor.asleep(), "doktor łapie go za rękę")
 	check(await until(func() -> bool: return doctor.dangerous(), 8.0), "i wstaje: " + doctor.state_name())
 	var falls := 0
@@ -208,6 +210,69 @@ func _walka() -> void:
 	check(Game.has("villa_key") and not Story.circles().get(4, false), "klucz do willi, a dom doktora nie jest już zakreślony")
 
 
+## Widok z oczu Marka: wchodzi w nim do jaskini, chodzi w bok, celuje wzrokiem i od razu strzela lewym przyciskiem, a po wyjściu wracają zwykłe kamery.
+func _oczy() -> void:
+	await stage("basen")
+	Game.flags["grate_open"] = true
+	check(not main.world.eyes.active, "w ogrodzie jest zwykła kamera")
+	await _enters("pool", "jaskinia_basen")
+	await finish()
+	var w: World = main.world
+	var p: Player = w.player
+	check(w.eyes.active and not w._quad.visible and p.visible, "w jaskini patrzy się oczami Marka")
+	check(w.camera.global_position.distance_to(p.position + Vector3.UP * Eyes.TALL) < 0.2, "kamera jest na wysokości oczu: %s" % (w.camera.global_position - p.position))
+	await stage("studnia")
+	w = main.world
+	p = w.player
+	p.position = Scenes.spot(Vector2(7.0, 2.6), "jaskinia_basen")
+	p.yaw = PI / 2.0
+	Eyes.arrows = false
+	var from := p.position
+	press("right", true)
+	await wait(0.6)
+	release()
+	check(p.position.z - from.z > 0.3 and absf(p.yaw - PI / 2.0) < 0.05, "D idzie w prawo i nie obraca: %s" % (p.position - from))
+	Eyes.arrows = true
+	Game.look = Vector2(-200, 100)
+	await wait(0.1)
+	check(p.yaw > PI / 2.0 + 0.2 and w.eyes.pitch < -0.1, "mysz w lewo i w dół obraca wzrok: %.2f %.2f" % [p.yaw, w.eyes.pitch])
+	var doctor := _cave_doctor()
+	doctor.wake()
+	Game.god = true
+	await until(func() -> bool: return doctor.dangerous() and doctor.upright(), 10.0)
+	for id: String in ["revolver", "axe"]:
+		if not Game.has(id):
+			Game.give(id)
+		Game.loaded[id] = 6
+		Game.weapon = id
+		await wait(0.3)
+		var life: float = doctor._life
+		for i in 12:
+			if doctor._life < life:
+				break
+			await until(func() -> bool: return p.state == Player.State.FREE and doctor.upright(), 6.0)
+			await face(Vector2(doctor.position.x, doctor.position.z))
+			w.eyes.pitch = atan2(1.2 - Eyes.TALL, maxf(p.position.distance_to(doctor.position), 0.5))
+			await wait(0.05)
+			await tap("action")
+			await wait(0.5)
+		check(doctor._life < life, "trafia go to, co jest pod celownikiem: %s, zostało %.1f" % [id, doctor._life])
+	p.yaw += PI
+	await wait(0.1)
+	check(w.eyes.sighted(13.0) == null, "a za plecami nie trafia się nikogo")
+	Game.god = false
+	await _enters("cave_rope", "")
+	await finish()
+	check(not w.eyes.active and w._quad.visible and w.camera_name != "" and (p.get_child(0) as Node3D).transform.is_equal_approx(Transform3D.IDENTITY), "w ogrodzie wraca zwykła kamera: " + w.camera_name)
+	await stage("studnia")
+	main.console.run("oczy")
+	await wait(0.3)
+	check(not main.world.eyes.active and main.world.camera_name.begins_with("jb_"), "polecenie oczy przywraca poprzednią wersję: " + main.world.camera_name)
+	main.console.run("oczy")
+	await wait(0.3)
+	check(main.world.eyes.active, "i włącza nową")
+
+
 func _koniec() -> void:
 	await stage("willa")
 	Game.take("villa_key")
@@ -231,7 +296,7 @@ func _przystanki() -> void:
 		check(main.world.fits(main.world.player.position), "etap %s: jest gdzie stać" % id)
 		check(main.world.enemies.all(func(e: Enemy) -> bool: return e.position.distance_to(main.world.player.position) > 2.5), "etap %s: nikt nie stoi tuż obok" % id)
 	main.console.run("spotkanie doktor")
-	check(await until(func() -> bool: return main.world.camera_name.begins_with("jb_") and in_hand(), 15.0) and _cave_doctor().asleep(), "spotkanie doktor zaczyna w ostatniej komorze")
+	check(await until(func() -> bool: return main.world.eyes.active and in_hand(), 15.0) and _cave_doctor().asleep(), "spotkanie doktor zaczyna w ostatniej komorze")
 
 
 func _esc() -> void:

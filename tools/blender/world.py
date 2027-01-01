@@ -993,16 +993,31 @@ def pool(x0, y0, x1, y1, rim):
     slime = flat((0.022, 0.030, 0.012), .30, .8, .6)
     # dno z otworem na środku, a pod nim ciemna studnia
     for a in ((x0, y0, cx - r, y1), (cx + r, y0, x1, y1), (cx - r, y0, cx + r, cy - r), (cx - r, cy + r, cx + r, y1)):
-        bx(a[0], a[1], -D - .2, a[2], a[3], -D, tile)
+        bx(a[0], a[1], -D - .2, a[2], a[3], -D - .010, flat((0.040, 0.030, 0.020), .97, .9, .6))
+    # suche dno: osobne, matowe kafle z brudnymi fugami. Gładkie i niebieskie wyglądało jak resztka wody
+    rr = random.Random(31)
+    pale, silt = [flat(c, .96, .7, .8) for c in ((0.190, 0.170, 0.130), (0.165, 0.145, 0.108), (0.135, 0.115, 0.082))], flat((0.070, 0.050, 0.030), .97, 1.0, .5)
+    nx, ny = round((x1 - x0) / .27), round((y1 - y0) / .27)
+    for i in range(nx):
+        for j in range(ny):
+            a, b = x0 + (i + .5) * (x1 - x0) / nx, y0 + (j + .5) * (y1 - y0) / ny
+            if max(abs(a - cx), abs(b - cy)) < r + .02 or rr.random() < .05:  # kilku brakuje
+                continue
+            hx, hy = (x1 - x0) / nx / 2 - .007, (y1 - y0) / ny / 2 - .007
+            o = bx(-hx, -hy, -.03, hx, hy, 0, pale[min(2, int(rr.random() ** 1.5 * 3))])
+            o.matrix_world = Matrix.Translation((a, b, -D + rr.uniform(-.004, .003))) @ Matrix.Rotation(rr.uniform(-.012, .012), 4, "X") @ Matrix.Rotation(rr.uniform(-.012, .012), 4, "Y")
     st = stone((0.24, 0.23, 0.20), .7, False)
     for a in ((-r, -r, r, -r + .10), (-r, r - .10, r, r), (-r, -r + .10, -r + .10, r - .10), (r - .10, -r + .10, r, r - .10)):
         bx(cx + a[0], cy + a[1], -D - .9, cx + a[2], cy + a[3], -D + .03, st)
     bx(cx - r, cy - r, -1.345, cx + r, cy + r, -1.335, flat((0.002, 0.002, 0.003), .95))
+    for i in range(16):  # zaschnięty muł pod ścianami i w smugach, którymi woda spłynęła do otworu
+        a, b = ((x0 + .10, rr.uniform(y0, y1)), (x1 - .10, rr.uniform(y0, y1)), (rr.uniform(x0, x1), y0 + .10), (rr.uniform(x0, x1), y1 - .10))[i % 4]
+        heap((min(max(a, x0 + .2), x1 - .2), min(max(b, y0 + .2), y1 - .2), -D), rr.uniform(.14, .26), .03, silt, 60 + i, .35)
     rr = random.Random(12)
     for i in range(30):  # muł i liście na dnie
         a, b = rr.uniform(x0 + .15, x1 - .15), rr.uniform(y0 + .15, y1 - .15)
         if max(abs(a - cx), abs(b - cy)) > r + .14:
-            heap((a, b, -D), rr.uniform(.06, .22), .025, slime if i % 3 else flat((0.075, 0.050, 0.018), .9, .6, .6), i, .5)
+            heap((a, b, -D), rr.uniform(.06, .22), .025, silt if i % 3 else flat((0.095, 0.055, 0.018), .9, .6, .6), i, .5)
     for a in ((x0, y0, x1, y0 + .012), (x0, y1 - .012, x1, y1), (x0, y0, x0 + .012, y1), (x1 - .012, y0, x1, y1)):  # osad na linii wody i zielone ściany pod nią
         bx(a[0], a[1], -.14, a[2], a[3], -.02, slime)
     ir = metal((0.085, 0.060, 0.042), .8, .45)
@@ -1023,7 +1038,7 @@ def pool(x0, y0, x1, y1, rim):
 
     def moonlight():  # w suchym basenie dno leżałoby w zupełnym cieniu i nie byłoby widać kraty
         for q, k in (((cx - .2, cy + .1, -.10), 15), ((x0 + .6, y1 - .8, -.35), 5), ((x1 - .6, y0 + .8, -.35), 5)):
-            lamp(q, (0.52, 0.68, 0.90), k, .35, export=False).visible_glossy = False
+            lamp(q, (0.80, 0.80, 0.78), k * .8, .35, export=False).visible_glossy = False
     state("krata otwarta ubywa", moonlight)
 
     def grate(M):

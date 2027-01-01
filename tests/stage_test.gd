@@ -27,6 +27,7 @@ func _ready() -> void:
 		if a.begins_with("--only="):
 			only = Array(a.trim_prefix("--only=").split(","))
 	Game.modern_controls = false
+	Eyes.arrows = true
 	Game.save_path = "user://proba_%d.sav"
 	_forget()
 	main = (load("res://scenes/main.tscn") as PackedScene).instantiate()

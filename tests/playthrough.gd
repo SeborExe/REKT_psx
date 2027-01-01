@@ -112,6 +112,7 @@ func _ready() -> void:
 		night = night or a in ["--noc", "--quick"]
 		reach = reach or a == "--reach"
 	Game.modern_controls = false
+	Eyes.arrows = true  # bot obraca się klawiszami, tak jak ktoś bez myszy
 	Game.save_path = "user://bot_%d.sav"  # nie rusza zapisów gracza
 	for slot in range(1, Game.SLOTS + 1):
 		DirAccess.remove_absolute(Game.save_path % slot)

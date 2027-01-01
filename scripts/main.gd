@@ -57,6 +57,7 @@ var _sick := 0.0     # i jak bardzo fioletowieje na brzegach po zatruciu
 var _muffled := 0.0
 var _swim := 0.0
 var _busy := false
+var _paused := false
 var _next_voice := 0     # kiedy znów odezwie się ktoś zza drzwi, w milisekundach od startu gry
 var _unplugged := false  # pad się rozłączył, więc gra sama robi pauzę
 var _leave := ""  # "dead", "title", "end" albo "jump", gdy konsola zaczyna od innego miejsca
@@ -86,6 +87,7 @@ func _ready() -> void:
 	add_child(_screen)
 	var layer := CanvasLayer.new()
 	_view.add_child(layer)
+	layer.add_child(Sight.new(self))
 	ui = Ui.new()
 	layer.add_child(ui)
 	hole = Hole.new(self)
@@ -113,6 +115,7 @@ func _process(delta: float) -> void:
 	_shader.set_shader_parameter("fade", _fade)
 	_shader.set_shader_parameter("crt", Game.crt)
 	_reel(delta)
+	_grip()
 	_view.scaling_3d_scale = 1.0 if Game.sharp else 0.5  # napisy i ekwipunek zawsze są w 640x480
 	if world and _leave == "":
 		Game.played += delta
@@ -128,6 +131,16 @@ func _process(delta: float) -> void:
 		elif Input.is_action_just_pressed("pause") or _unplugged:
 			_unplugged = false
 			_pause()
+
+
+## Z oczu Marka mysz obraca wzrokiem, więc gra trzyma kursor, dopóki nie ma pauzy. Ruch myszy przy napisach się nie liczy.
+func _grip() -> void:
+	var held := world != null and world.eyes.active and not _paused and get_window().has_focus()
+	var mode := Input.MOUSE_MODE_CAPTURED if held else Input.MOUSE_MODE_VISIBLE
+	if Input.mouse_mode != mode and DisplayServer.get_name() != "headless":
+		Input.mouse_mode = mode
+	if world and world.process_mode == Node.PROCESS_MODE_DISABLED:
+		Game.look = Vector2.ZERO
 
 
 ## Pijany widzi podwójnie, obraz faluje, a dźwięki są stłumione. Przy napisach i w ekwipunku wzrok się wyostrza.
@@ -183,7 +196,7 @@ func _title() -> bool:
 	var harbour := Harbour.new()
 	ui.add_child(harbour)
 	ui.art(ui, "res://assets/ui/logo.png", Rect2(6, 5, 200, 90))
-	ui.label(ui, "etap 5 (3.7.1)", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
+	ui.label(ui, "etap 5 (3.8)", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
 	ui.label(ui, "Strzałki: wybór     {ok}: zatwierdź", Rect2(16, 224, 200, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_LEFT, 10)
 	fade(1.0, 1.5)
 	var fresh := true
@@ -859,6 +872,7 @@ func _inventory() -> void:
 
 func _pause() -> void:
 	_busy = true
+	_paused = true
 	_freeze()
 	var shade := ui.window("PAUZA", Rect2(80, 54, 160, 126), 0.55)
 	var at := 0
@@ -871,6 +885,7 @@ func _pause() -> void:
 		else:
 			break
 	shade.queue_free()
+	_paused = false
 	if at == 3:
 		_leave = "title"
 	await _thaw()

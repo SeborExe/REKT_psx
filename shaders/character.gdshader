@@ -22,6 +22,7 @@ const int GRIME = 24;
 uniform int grime_count = 0;
 uniform vec4 grime_at[GRIME];
 uniform vec2 grime_more[GRIME];
+uniform bool hands = false; // z oczu bohatera widać tylko jego ręce i to, co w nich trzyma
 uniform vec2 snap = vec2(160.0, 120.0);
 
 varying vec3 lit;
@@ -88,10 +89,13 @@ void vertex() {
 	if (clip.w > 0.0) {
 		clip.xy = floor(clip.xy / clip.w * snap + 0.5) / snap * clip.w;
 	}
+	if (hands) {
+		clip.z = mix(clip.z, clip.w, 0.9); // broń przy oku nie wbija się w skałę
+	}
 	POSITION = clip;
 	affine_uv = vec3(UV * clip.w, clip.w);
 	rest = CUSTOM0.xyz;
-	steady = CUSTOM0.w; // 2: przedmiot w ręku, dopisuje to scripts/grime.gd
+	steady = CUSTOM0.w; // 2: broń w ręku, 1: same ręce, dopisuje to scripts/grime.gd
 }
 
 // Średni kolor z tego kawałka tekstury, który zajmuje piksel.
@@ -104,8 +108,12 @@ vec4 averaged(vec2 uv, vec2 dx, vec2 dy) {
 }
 
 void fragment() {
+	if (hands && (steady < 0.5 || steady < 1.5 && rest.y > 1.31)) { // rękaw kończy się poniżej barku
+		discard;
+	}
 	vec2 dx = dFdx(UV), dy = dFdy(UV);
-	vec4 texel = steady > 1.5 ? averaged(UV, dx, dy) : texture(albedo_tex, affine_uv.xy / affine_uv.z);
+	float soft = hands ? 1.6 / float(textureSize(albedo_tex, 0).x) : 0.0; // z tak bliska widać byłoby pojedyncze piksele broni
+	vec4 texel = steady > 1.5 ? averaged(UV, dx + vec2(soft, 0.0), dy + vec2(0.0, soft)) : texture(albedo_tex, affine_uv.xy / affine_uv.z);
 	if (texel.a < 0.5) {
 		discard; // końcówki włosów
 	}

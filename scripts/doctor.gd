@@ -13,7 +13,7 @@ func _init() -> void:
 	super()
 	_life = LIFE
 	_nerve = 5.0
-	haste = 1.33
+	haste = 1.33 if not Game.eyes else 1.15  # z oczu Marka trudniej go wymanewrować
 	tough = true
 
 

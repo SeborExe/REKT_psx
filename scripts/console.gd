@@ -342,6 +342,7 @@ func _register() -> void:
 		"bog": [["god"], "", "nic nie rani bohatera", func(_a: Array) -> void: Game.god = _flip("Nieśmiertelność", Game.god), none],
 		"amunicja": [["ammo"], "", "naboje się nie kończą", func(_a: Array) -> void: Game.endless = _flip("Amunicja bez końca", Game.endless), none],
 		"duch": [["ghost", "notarget"], "", "przeciwnicy nie widzą bohatera", _ghost, none],
+		"oczy": [["eyes", "fps"], "", "jaskinia pod basenem z oczu Marka albo ze zwykłych kamer", _eyes, none],
 		"noclip": [["przenikanie"], "", "bohater przechodzi przez ściany", _noclip, none],
 		"zdrowie": [["hp", "health"], "<1-100>", "ustawia zdrowie", _health, none],
 		"kieszenie": [["pockets"], "<8 do 12>", "ustawia liczbę miejsc w ekwipunku", _pockets, []],
@@ -412,6 +413,13 @@ func _ghost(_args: Array) -> void:
 	var w := _world()
 	if w:
 		w.unseen = _flip("Duch", w.unseen)
+
+
+func _eyes(_args: Array) -> void:
+	Game.eyes = _flip("Widok z oczu w jaskini", Game.eyes)
+	if _main.world and _main.world.eyes.active and not Game.eyes:
+		_main.world.eyes.leave()
+		_main.world.camera_name = ""
 
 
 func _noclip(_args: Array) -> void:

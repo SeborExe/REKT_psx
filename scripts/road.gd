@@ -12,6 +12,7 @@ const BY_POOL := Vector2(531.5, 929)
 const BODY := Vector2(8.75, -0.70)      # tu unosi się ciało, patrz road.py
 const REACHES := Vector2(8.55, 0.22)    # a tu staje Marek, gdy sięga do kieszeni
 const RECOILS := Vector2(6.95, 0.30)    # stąd zaczyna walkę: między filarem a ścianą, plecami do wyjścia
+const HANGS := Vector2(-7.64, -1.66)    # tu wisi na linie ten, kto schodzi
 const CLOSE := "jb_doktor"
 
 var _seen_dead := false
@@ -172,14 +173,69 @@ func _descend() -> void:
 		await _ui.wait(0.45)
 	var start: Array = World.data()["rooms"][CAVE]["start"]
 	_world.move_player(Vector2(start[0], start[1]), PI / 2.0)
-	Sfx.play("splash", -4.0, 1.1)
-	await _main._thaw()
-	await _main.fade(1.0, 0.7)
+	if Game.eyes:
+		await _down_the_rope()
+	else:
+		Sfx.play("splash", -4.0, 1.1)
+		await _main._thaw()
+		await _main.fade(1.0, 0.7)
 	if not Game.flags.get("cave_down", false):
 		Game.flags["cave_down"] = true
 		_main._freeze()
 		await _ui.say(Story.LINES["cave_down"])
+		if _world.eyes.active:
+			_ui.toast(Game.keys("{look}"))
 	Game.save_checkpoint(_hero.position, _hero.yaw)
+
+
+## Obraz wraca już z oczu Marka: najpierw krata nad głową, potem ostatnie metry liny i woda.
+func _down_the_rope() -> void:
+	var bars := _begin()
+	var eyes := _world.eyes
+	_world.camera_locked = false
+	_place(HANGS, PI / 2.0, CAVE)
+	_hero.lift = 2.7
+	await _main._thaw()
+	_world._choose_camera()
+	eyes.still = 1.0
+	eyes.pitch = 1.15
+	_main.fade(1.0, 1.1)
+	var fall := _move("lift", 0.0, 3.4, Tween.EASE_IN)
+	_main.create_tween().tween_property(eyes, "pitch", -0.10, 3.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT).set_delay(0.6)
+	for i in 3:
+		await _ui.wait(0.75)
+		Sfx.play("heave", -12.0, randf_range(0.95, 1.1))
+		Sfx.play_any("step_stone", 3, -11.0)
+	if fall.is_running():
+		await fall.finished
+	Sfx.play("splash", -4.0, 1.1)
+	eyes.ripple(_hero.position, 2.5)
+	var start: Array = World.data()["rooms"][CAVE]["start"]
+	_move("position", Vector3(start[0], 0, start[1]), 0.9, Tween.EASE_OUT)
+	await _ui.wait(1.0)
+	eyes.still = 0.0
+	_finish(bars)
+	_hero.hold(Game.weapon)
+
+
+## I z powrotem: wzrok idzie w górę za liną, a potem robi się ciemno.
+func _up_the_rope() -> void:
+	var bars := _begin()
+	var eyes := _world.eyes
+	eyes.still = 1.0
+	_move("position", spot(HANGS, CAVE), 0.6)
+	_main.create_tween().tween_property(eyes, "pitch", 1.1, 0.9).set_trans(Tween.TRANS_SINE)
+	await _ui.wait(0.7)
+	_move("lift", 2.4, 2.2, Tween.EASE_IN)
+	_main.fade(0.0, 1.9)
+	for i in 3:
+		Sfx.play("heave", -8.0, randf_range(0.95, 1.1))
+		Sfx.play_any("step_stone", 3, -8.0)
+		await _ui.wait(0.65)
+	eyes.still = 0.0
+	_hero.lift = 0.0
+	_finish(bars)
+	_hero.hold(Game.weapon)
 
 
 ## Lina wisi tam, gdzie się po niej zeszło.
@@ -187,11 +243,14 @@ func rope() -> void:
 	if _world.in_danger(4.0):
 		await _ui.say(Story.LINES["too_close"])
 		return
-	await _main.fade(0.0, 0.4)
-	for i in 4:
-		Sfx.play("heave", -8.0, randf_range(0.95, 1.1))
-		Sfx.play_any("step_stone", 3, -8.0)
-		await _ui.wait(0.45)
+	if _world.eyes.active:
+		await _up_the_rope()
+	else:
+		await _main.fade(0.0, 0.4)
+		for i in 4:
+			Sfx.play("heave", -8.0, randf_range(0.95, 1.1))
+			Sfx.play_any("step_stone", 3, -8.0)
+			await _ui.wait(0.45)
 	_world.move_player(World.px(BY_POOL), -PI / 2.0)
 	await _main._thaw()
 	await _main.fade(1.0, 0.5)
@@ -210,11 +269,17 @@ func doctor() -> void:
 	var bars := _begin()
 	_place(REACHES, 0.0, CAVE)
 	_hero.reset_physics_interpolation()
-	_shot(CLOSE)
+	var eyes := _world.eyes
+	if eyes.active:
+		eyes.pitch = -0.62
+	else:
+		_shot(CLOSE)
 	Sfx.music("")
 	await _main._thaw()
 	await _main.fade(1.0, 0.5)
 	_hero.play("crouch", 1.0, 0.2, true)
+	if eyes.active:
+		_main.create_tween().tween_property(eyes, "pitch", -0.50, 1.2)
 	await _ui.wait(1.5)
 	_hero.play("crouch_idle", 1.0, 0.2)
 	Sfx.play("squelch", -12.0, 1.3)
@@ -226,8 +291,14 @@ func doctor() -> void:
 	_hero.play("hurt", 1.0, 0.05, true)
 	Sfx.play("zombie_scream", -2.0, 0.85)
 	_move("position", spot(RECOILS, CAVE), 0.7, Tween.EASE_OUT)
-	await _ui.wait(1.7)
-	_hero.yaw = PI / 2.0
+	if eyes.active:  # cofa się, nie spuszczając go z oczu
+		_main.create_tween().tween_property(eyes, "pitch", -0.16, 0.35)
+		var to := spot(BODY, CAVE) - spot(RECOILS, CAVE)
+		_move("yaw", atan2(to.x, to.z), 0.7, Tween.EASE_OUT)
+		await _ui.wait(1.5)
+	else:
+		await _ui.wait(1.7)
+		_hero.yaw = PI / 2.0
 	_finish(bars)
 	_world._choose_camera()
 	_hero.hold(Game.weapon)

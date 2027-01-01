@@ -1,5 +1,5 @@
-﻿REKT, etap 5: droga do willi (wersja 3.7.1)
-===========================================
+﻿REKT, etap 5: droga do willi (wersja 3.8)
+=========================================
 
 URUCHOMIENIE
 Rozpakuj cały ZIP i uruchom REKT.exe. Windows może ostrzec, że nie zna tej gry, bo plik
@@ -28,7 +28,18 @@ W Opcjach można włączyć sterowanie nowoczesne, wyłączyć filtr CRT i zmien
 Grę zapisuje się piórem w zeszycie, w pokoju na piętrze domu przy kościele (numer 14). Otwarty jest dopiero w nocy,
 więc wstęp najlepiej przejść za jednym razem.
 
-NOWE W TEJ WERSJI (3.7.1)
+NOWE W TEJ WERSJI (3.8)
+Jaskinia pod basenem doktora jest teraz widziana z oczu Marka. To próba. Wchodzi się do niej po linie, a po wyjściu
+na górę wracają zwykłe kamery. Sterowanie tylko w jaskini:
+Mysz / prawa gałka       rozglądanie się
+W, S, A, D / lewa gałka  ruch, A i D idą w bok
+Strzałki / strzałki pada   lewo i prawo obracają, więc da się grać bez myszy
+Lewy przycisk            strzał albo cios od razu, a przy rzeczy do zbadania akcja
+Prawy przycisk / R2      celowanie z bliska, strzał trafia w to, co jest pod celownikiem
+Stara wersja z kamerami z góry dalej jest w grze: polecenie "oczy" w konsoli włącza ją i wyłącza.
+Basen po spuszczeniu wody jest naprawdę suchy, także po podniesieniu kraty.
+
+Z wersji 3.7.1:
 Dom gospodyni (8) i dom doktora (4) mają kamery ustawione od nowa: widać schody, umywalkę, wejście do łazienki
 i to, co jest przed Markiem. Jaskinię pod basenem widać teraz z góry, razem z drogą powrotną. Wychodzi się z niej
 po linie, tam, gdzie się zeszło. Nowy etap w konsoli: "etap korba".

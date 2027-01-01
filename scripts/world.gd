@@ -56,6 +56,9 @@ var stains := Stains.new()  # krew na ścianach, podłodze i meblach
 var spots: Array[Dictionary] = []
 var pools: Array[Sprite3D] = []  # kałuże krwi, w które można wdepnąć
 var footprints: Footprints
+var eyes: Eyes           # widok z oczu Marka w jaskini pod basenem
+
+var _quad: MeshInstance3D
 
 var _bg: ShaderMaterial
 var _room := {}  # pokój, który pokazuje kamera, pusty na dworze
@@ -154,6 +157,8 @@ func build() -> void:
 	_build_paths(d["colliders"])
 	footprints = Footprints.new(self)
 	add_child(footprints)
+	eyes = Eyes.new(self)
+	add_child(eyes)
 
 
 ## Lampy, które świecą na postacie. Światło z okien zależy od pory, a blask kominka od stanu domu.
@@ -167,7 +172,7 @@ func relight() -> void:
 		var gone: Array = l["bez"] if l.get("bez") is Array else [l.get("bez", -1)]
 		if home and (gone.has(float(hearth)) or l.get("stan", float(hearth)) != hearth):
 			continue
-		_lights.append({"pos": vec(l["pos"]), "color": vec(l["color"]), "power": l["power"] * (3.0 if crypt else 1.0) * (l.get("day", 1.0) if Game.day() and not late else 1.0), "flicker": l["flicker"]})
+		_lights.append({"pos": vec(l["pos"]), "color": vec(l["color"]), "power": l["power"] * (3.0 if crypt else 1.0) * (Eyes.GLOOM if eyes and eyes.active and l.has("ukryte") else 1.0) * (l.get("day", 1.0) if Game.day() and not late else 1.0), "flicker": l["flicker"]})
 
 
 func _build_camera() -> void:
@@ -186,6 +191,7 @@ func _build_camera() -> void:
 	quad.position.z = -1.0
 	quad.extra_cull_margin = 16000.0
 	camera.add_child(quad)
+	_quad = quad
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color.BLACK
@@ -478,6 +484,14 @@ func camera_on(p: Vector3) -> String:
 func _choose_camera() -> void:
 	if camera_locked:
 		return
+	if eyes.wanted():
+		if not eyes.active:
+			camera_name = ""
+			dim = 1.0
+			_room = World.room_at(player.position)
+			_quad.visible = false
+			eyes.enter()
+		return
 	var wanted := camera_for(player.global_position, camera_name)
 	if wanted != camera_name and wanted != "":
 		set_camera(wanted)
@@ -486,6 +500,8 @@ func _choose_camera() -> void:
 func set_camera(cam_name: String) -> void:
 	camera_name = cam_name
 	dim = 1.0
+	eyes.leave()
+	_quad.visible = true
 	var c: Dictionary = data()["cameras"][cam_name]
 	camera.global_transform = Transform3D(Basis(vec(c["right"]), vec(c["up"]), vec(c["back"])), vec(c["pos"]))
 	camera.fov = c["fov"]
@@ -567,7 +583,7 @@ func _torchlight(delta: float) -> void:
 		_halo = _make_halo()
 	var to := camera.global_position - at
 	var glare := pow(maxf(way.dot(to.normalized()), 0.0), 3.0) * _torch
-	_halo.visible = glare > 0.02
+	_halo.visible = glare > 0.02 and not eyes.active
 	_halo.global_position = at + to.normalized() * 0.05
 	_halo.scale = Vector3.ONE * (0.10 + 0.42 * glare * sqrt(dim)) * (1.0 + 0.05 * to.length())
 	if _torch == 0.0:
@@ -606,7 +622,7 @@ func torch_on(p: Vector3) -> bool:
 
 
 func torch_power() -> float:
-	return TORCH * _torch * dim
+	return TORCH * _torch * dim * (Eyes.TORCH if eyes.active else 1.0)
 
 
 static func _gap(r: Rect2, p: Vector2) -> float:
@@ -704,7 +720,7 @@ func _physics_process(delta: float) -> void:
 		a.update_lights(delta)
 		_moonlight(a.material)
 		if a == player:  # odbite światło własnej latarki
-			a.material.set_shader_parameter("bounce", Vector3(1.0, 0.92, 0.76) * 0.034 * _torch)
+			a.material.set_shader_parameter("bounce", Vector3(1.0, 0.92, 0.76) * (0.15 if eyes.active else 0.034) * _torch)
 		if not a.grounded or not a.visible:  # bohater, którego scenka schowała, nie rzuca cienia
 			continue
 		var hips := a.bone_position("hips")
@@ -720,6 +736,8 @@ func _physics_process(delta: float) -> void:
 		stains.paint(_bg)
 	stains.grow(delta)
 	_bg.set_shader_parameter("flash", Vector4(_flash_pos.x, _flash_pos.y, _flash_pos.z, _flash))
+	if eyes.active:
+		eyes.light(_bg.get_shader_parameter("torch_at"), _bg.get_shader_parameter("torch_dir"), _bg.get_shader_parameter("flash"), _bg.get_shader_parameter("fires"))
 	var beat := fposmod(Time.get_ticks_msec() / 1000.0, 1.7)
 	for id: String in _sparks:
 		var s: Sprite3D = _sparks[id]
@@ -887,7 +905,7 @@ func _on_fired(origin: Vector3, direction: Vector3, locked: Enemy) -> void:
 	_flash = 1.0
 	_flash_pos = origin
 	var long := Game.two_handed()
-	_muzzle_flash(origin, 1.8 if long else 1.0)
+	_muzzle_flash(origin, (1.8 if long else 1.0) * (0.4 if eyes.active else 1.0))
 	if long:
 		smoke(origin, direction)
 	if Game.weapon == "shotgun":
@@ -903,7 +921,7 @@ func _on_fired(origin: Vector3, direction: Vector3, locked: Enemy) -> void:
 		to.y = 0.0
 		if to.length() < (18.0 if long else 14.0):
 			z.hear()
-		if locked or z.lying():
+		if locked or z.lying() or eyes.active:  # z oczu trafia tylko to, co pod celownikiem
 			continue
 		var off := absf(direction.signed_angle_to(to, Vector3.UP))
 		if to.length() < nearest and off < atan2(0.45, to.length()) + deg_to_rad(3.0) and sees(origin, z.global_position + Vector3.UP):

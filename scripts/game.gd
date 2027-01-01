@@ -51,6 +51,7 @@ const PAD_AXES := {
 ## Nazwy klawiszy i przycisków w tekstach: {nazwa}: [klawiatura, pad].
 const HINTS := {
 	"ok": ["Enter", "✕"], "act": ["Akcja", "✕"], "aim": ["Ctrl lub prawy przycisk myszy", "przytrzymaj R2"], "fire": ["E, Spacja lub lewy przycisk myszy", "✕"],
+	"look": ["Mysz: rozglądanie się\nLewy przycisk: strzał i cios", "Prawa gałka: rozglądanie się\nR2 i ✕: strzał i cios"],
 	"torch": ["T", "R3"], "bag": ["Tab", "Options"], "map": ["M", "△"], "skip": ["Esc", "○"],
 	"swap": ["klawiszem F albo 1, 2, 3, 4", "przyciskiem L1"], "swap_pipe": ["klawiszem F, a rura ma też klawisz 4", "przyciskiem L1"],
 	"swap_rifle": ["klawiszem F, a strzelba ma też klawisz 5", "przyciskiem L1"], "swap_axe": ["klawiszem F, a siekiera ma też klawisz 6", "przyciskiem L1"],
@@ -59,6 +60,7 @@ const HINTS := {
 signal device_changed  # gracz przesiadł się z klawiatury na pad albo z powrotem
 
 var pad := false   # ostatnio użyty był pad
+var look := Vector2.ZERO  # o ile piksel przesunęła się mysz, zbiera to i zeruje Eyes
 var dpad := false  # i to jego strzałki, które zawsze sterują po staremu
 
 # ustawienia
@@ -84,6 +86,7 @@ var drunk := 0.0          # ile sekund bohater będzie jeszcze pijany
 var poison := 0.0         # ile sekund trucizna będzie jeszcze działać
 var grime := []           # krew na ubraniu, opisuje ją Grime
 var god := false          # konsola: nic nie rani gracza
+var eyes := true          # jaskinia pod basenem z oczu Marka; false przywraca w niej zwykłe kamery (konsola: "oczy")
 var endless := false      # konsola: naboje się nie kończą
 var save_path := "user://zapis_%d.sav"
 
@@ -116,6 +119,8 @@ func _ready() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		look += (event as InputEventMouseMotion).screen_relative
 	var button := event as InputEventJoypadButton
 	var stick := event as InputEventJoypadMotion
 	if button and button.pressed:

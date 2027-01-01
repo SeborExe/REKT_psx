@@ -4,6 +4,8 @@ Survival horror w stylu Resident Evil 2 (1998) i Silent Hill (1999). Gracz przyp
 
 Gra obejmuje całe Salt Town z zewnątrz, odtworzone z mapy oryginalnego REKT z Minecrafta: 17 lokacji, plac z fontanną, park, altanka, pola, mostek i wyspa, na którą pływa się łódką. Do kilku budynków można wejść, reszta otworzy się w następnych etapach.
 
+Wersja 3.8 to próba: w jaskini pod basenem patrzy się z oczu Marka. Jaskinia jest tam prawdziwą bryłą (`tools/blender/cave_mesh.py`, `shaders/cave.gdshader`, `shaders/cave_water.gdshader`), a całym widokiem zajmuje się `scripts/eyes.gd`. Stare kamery i obrazki zostały: wraca do nich polecenie `oczy` w konsoli albo `Game.eyes = false`. Dno basenu po spuszczeniu wody jest suche.
+
 Wersja 3.7 zaczyna trzeci etap: drogę do willi. Willa jest zamknięta na klucz, a prowadzą do niego dom gospodyni (8), dom doktora (4) z ogrodem, szopa przy większej stodole (13) i jaskinia pod basenem. Wodę spuszcza się korbą, kratę podważa łomem, a na dół schodzi po linie z hakiem. Na dole czeka doktor, szybszy i wytrzymalszy od zwykłego zombie (`scripts/road.gd`, `scripts/doctor.gd`, wnętrza w `tools/blender/road.py`). Demo kończą teraz drzwi do piwnicy willi, gdy Marek ma dwa medaliony.
 
 Wersja 3.6.1 poprawia kamery: w domu księdza widać zamknięte drzwi drugiej sypialni, a w niej lekarstwo na komodzie, w podziemiach kościoła widać przejście do pokoju z beczkami. Po medalionie Marek nie mówi już, gdzie jest następny.
@@ -108,7 +110,7 @@ Wersja 0.4 poprawiła wygląd i walkę: nowe drzewa i altanka, chód i bieg z na
 
 ### Najprościej: gotowy plik, bez Godota
 
-1. Weź plik `REKT-etap-5-v3.7.1-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`. Obok leży `CZYTAJ.txt` dla testerów: sterowanie i pytania o wrażenia.
+1. Weź plik `REKT-etap-5-v3.8-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`. Obok leży `CZYTAJ.txt` dla testerów: sterowanie i pytania o wrażenia.
 2. Windows może pokazać niebieskie okno „System Windows ochronił ten komputer”, bo plik nie jest podpisany cyfrowo. Kliknij **Więcej informacji**, a potem **Uruchom mimo to**.
 
 ### Z kodu źródłowego, w Godocie
@@ -187,6 +189,7 @@ Klawisz `~` (nad Tabem) albo F1 zatrzymuje grę i otwiera konsolę. Tab dopowiad
 | `etap noc`, `etap pies` | zaczyna trzeci etap w domu przy placu zaraz po przebudzeniu albo od scenki przed domem |
 | `etap port`, `dom`, `sklep`, `burmistrz`, `ratusz`, `tablica`, `wieza`, `sztygar`, `kopalnia`, `piece`, `mechanizm`, `pietro9` | zaczyna noc od tego momentu, już po pierwszej walce, z pasującym ekwipunkiem |
 | `etap ksiadz`, `lina`, `hak`, `balkon`, `groby`, `kasetka`, `kosciol`, `podziemia` | zaczyna drogę do medalionu z kościoła: pod domem księdza, w większej stodole z liną, w małej stodole, pod balkonem z gotową liną, na cmentarzu, przy kasetce, pod kościołem z kluczem albo pod płytą |
+| `oczy` | przełącza jaskinię pod basenem między widokiem z oczu Marka a zwykłymi kamerami |
 | `etap gospodyni`, `doktor`, `szopa`, `korba`, `basen`, `studnia`, `willa` | zaczyna drogę do willi: pod domem gospodyni z dwoma medalionami, pod domem doktora, przy szopie, przy zaworze z korbą, przy pustym basenie, w jaskini pod nim albo pod willą z kluczem |
 | `scenka wieprz`, `scenka rzeznik`, `scenka scierwo`, `scenka pajak` | powtarza pierwsze spotkanie |
 | `scenka zaplecze` | rzeźnik wchodzi do sklepu |

@@ -90,6 +90,8 @@ var _manual := 0.0         # gracz sam obraca bronią, więc celowanie na chwil�
 var _queued := 0.0         # strzał wciśnięty odrobinę za wcześnie
 var _pitch := 0.0          # pochylenie broni ku leżącym i czołgającym się
 var _speed := 0.0
+var _drift := Vector3.ZERO # prędkość, gdy patrzy się z jego oczu
+var _walked := 0.0         # i droga od ostatniego kroku
 var _wedged := 0.0
 var _strike := 0.0         # za ile sekund dojdzie cios
 var _blow := ""
@@ -119,11 +121,15 @@ func _physics_process(delta: float) -> void:
 	velocity = Vector3.ZERO
 	if state != State.FREE:
 		_speed = 0.0
+	if state not in [State.FREE, State.AIM, State.RELOAD]:
+		_drift = Vector3.ZERO
 	match state:
 		State.FREE: _free(delta)
 		State.AIM: _aim(delta)
 		State.RELOAD:
 			play(_clip("reload"))
+			if world.eyes.active:
+				_wander(delta, 0.6)
 			if _timer == 0.0:
 				Game.reload()
 				state = State.AIM if Input.is_action_pressed("aim") else State.FREE
@@ -188,6 +194,8 @@ func torch_lit() -> bool:
 
 ## Szkło latarki na prawej piersi, razem z ruchem tułowia.
 func torch_point() -> Vector3:
+	if world.eyes.active:  # trochę z boku i poniżej oczu, żeby skała miała cienie
+		return world.eyes.at() + world.camera.global_basis * Vector3(-0.16, -0.24, 0.0)
 	if _lens == Vector3.ZERO:
 		var box: AABB = (_parts["torch"] as MeshInstance3D).get_aabb()
 		_lens = skeleton.get_bone_global_rest(bone_index("chest")).affine_inverse() * Vector3(box.get_center().x, box.end.y - 0.025, box.end.z)
@@ -196,6 +204,8 @@ func torch_point() -> Vector3:
 
 ## Świeci przed siebie i lekko w dół, a snop kołysze się razem z tułowiem.
 func torch_way() -> Vector3:
+	if world.eyes.active:  # świeci tam, gdzie patrzy
+		return (world.eyes.way() + Vector3.DOWN * 0.04).normalized()
 	var i := bone_index("chest")
 	var turn := (skeleton.get_bone_global_pose(i).basis * skeleton.get_bone_global_rest(i).basis.inverse()).orthonormalized()
 	var chest := (skeleton.global_basis.orthonormalized() * turn * Vector3.BACK).normalized()
@@ -301,6 +311,9 @@ func _free(delta: float) -> void:
 		var step := minf(_turn_left, delta * 9.0)
 		_turn_left -= step
 		yaw += step
+	if world.eyes.active:
+		_look_around(delta)
+		return
 	var hurt := Game.ailing()
 	var speed := 0.0
 	if not Game.tank():
@@ -323,6 +336,31 @@ func _free(delta: float) -> void:
 		play(_carry("turn_hurt" if hurt else "turn"), 1.0, 0.15)
 	else:
 		play(_carry("idle_hurt" if hurt else ("idle_tired" if _tired > 0.5 else "idle")), 1.0, 0.25)
+
+
+## Z oczu Marka: mysz i prawa gałka obracają, a ruch idzie względem wzroku. Broń cały czas jest w rękach, tylko opuszczona, patrz Eyes.
+func _look_around(delta: float) -> void:
+	if world.eyes.strikes():
+		state = State.AIM
+		_timer = 0.0
+		_queued = 0.3
+		return
+	_wander(delta, 1.0)
+	play(_clip("idle" if Game.melee() else "aim_idle") if Game.weapon != "" else "idle", 1.0, 0.15)
+
+
+func _wander(delta: float, part: float) -> void:
+	var v := Input.get_vector("left", "right", "forward", "back")
+	if world.eyes.turning():
+		yaw -= v.x * TURN * delta
+		v.x = 0.0
+	if Game.drunk > 0.0:
+		yaw += _stagger() * 0.35 * v.length() * delta
+	var pace := _pace() if part == 1.0 else WALK * part
+	var want := (facing() * -v.y * (1.0 if v.y < 0.0 else 0.7) - global_basis.x * v.x * 0.8) * pace  # +X to lewa strona bohatera
+	_drift = _drift.move_toward(want, (SPEED_UP if want.length() > _drift.length() else SLOW_DOWN) * delta)
+	_speed = _drift.length()
+	velocity = _drift
 
 
 ## Nazwa ruchu z bronią w ręku. Długa broń wymaga obu rąk także w marszu.
@@ -409,7 +447,8 @@ func _start_reload() -> bool:
 
 
 func _aim(delta: float) -> void:
-	if not Input.is_action_pressed("aim") and _cooldown == 0.0 and _charge == 0.0:
+	var eyes := world.eyes.active
+	if not Input.is_action_pressed("aim") and _cooldown == 0.0 and _charge == 0.0 and not (eyes and _queued > 0.0):
 		state = State.FREE
 		_target = null
 		_queued = 0.0
@@ -417,7 +456,9 @@ func _aim(delta: float) -> void:
 	_queued = maxf(0.0, _queued - delta)
 	if Input.is_action_just_pressed("action"):
 		_queued = 0.3
-	var turn := Input.get_axis("left", "right")
+	var turn := Input.get_axis("left", "right") if not eyes else 0.0
+	if eyes:
+		_wander(delta, 0.7)
 	_manual = 0.35 if turn != 0.0 else maxf(0.0, _manual - delta)
 	if turn != 0.0:
 		yaw -= turn * TURN * 0.6 * delta
@@ -460,7 +501,7 @@ func _aim(delta: float) -> void:
 
 ## Butelka leci do celu, a bez celu kawałek przed siebie. Po ostatniej bohater wraca do poprzedniej broni.
 func _let_go() -> void:
-	var to := global_position + facing() * LOB
+	var to := global_position + facing() * LOB * (clampf(1.0 + world.eyes.pitch * 1.4, 0.35, 1.7) if world.eyes.active else 1.0)
 	if _target:
 		to = _target.bone_position(_target.heart)
 		to += _target.velocity * maxf(0.28, wick().distance_to(to) / Firebomb.SPEED) * 0.8  # tam, gdzie zaraz będzie
@@ -599,6 +640,9 @@ func _breathe(delta: float) -> void:
 func _track(delta: float) -> bool:
 	var before := _target if is_instance_valid(_target) and _target in world.enemies else null
 	_target = null
+	if world.eyes.active and not world.eyes.guided:
+		_target = _sight()
+		return true
 	if _manual > 0.0:
 		_fallen = null
 		_turned = true
@@ -615,6 +659,21 @@ func _track(delta: float) -> bool:
 	if _target == null:
 		return true
 	return turn_towards(_target.near_point(global_position) if Game.melee() else _target.aim_point(), delta * 12.0) < 0.12
+
+
+## W kogo teraz celuje, albo null.
+func aimed_at() -> Enemy:
+	return _target if state == State.AIM and is_instance_valid(_target) else null
+
+
+## Z oczu Marka broń nie szuka celu sama: trafia to, co jest pod celownikiem, a nożem, rurą i siekierą tego, kto stoi tuż przed nim.
+func _sight() -> Enemy:
+	_fallen = null
+	if not Game.melee():
+		return world.eyes.sighted(THROW_RANGE if Game.thrown() else AIM_RANGE, 0.6 if Game.thrown() else 0.16)
+	var body := world.closest_body(global_position, facing(), BODY_RANGE, 0.5)
+	var ahead := world.closest_enemy(global_position, MELEE_RANGE, facing(), 0.6)
+	return body if ahead == null or body and world.eyes.pitch < -0.55 else ahead
 
 
 func _pick(before: Enemy) -> Enemy:
@@ -654,7 +713,7 @@ func _finishing() -> bool:
 ## Pochyla ręce i głowę ku celowi: do stojącego odrobinę, do leżącego albo czołgającego się mocno, a do pająka na ścianie unosi.
 func _tilt(delta: float) -> void:
 	var want := 0.0
-	if state == State.AIM and _target and not Game.melee() and not Game.thrown():  # nóż i rura mają osobny ruch w dół
+	if state == State.AIM and _target and not world.eyes.active and not Game.melee() and not Game.thrown():  # nóż i rura mają osobny ruch w dół
 		want = clampf(atan2(1.35 - _target.aim_height(), _target.aim_point().distance_to(global_position)), -0.5, 0.8)
 	_pitch = move_toward(_pitch, want, delta * 4.0)
 	var sway := _stagger(0.8) if state in [State.FREE, State.AIM, State.RELOAD] else 0.0  # pijany kołysze tułowiem, a broń pływa mu w rękach
@@ -667,6 +726,8 @@ func _tilt(delta: float) -> void:
 
 
 func muzzle() -> Vector3:
+	if world.eyes.active:
+		return bone_position("hand.R") + world.eyes.way() * (MUZZLE.get(Game.weapon, 0.42) as float) + Vector3(0, 0.04, 0)
 	return bone_position("hand.R") + (facing() * cos(_pitch) + Vector3.DOWN * sin(_pitch)) * (MUZZLE.get(Game.weapon, 0.42) as float) + Vector3(0, 0.04, 0)
 
 
@@ -713,6 +774,9 @@ func damage(amount: int, stagger := true, push := Vector3.ZERO) -> void:
 
 
 func _footsteps() -> void:
+	if world.eyes.active:
+		_wade()
+		return
 	if velocity.length() < 0.1 or anim.current_animation.trim_prefix("long_") not in ["walk", "run", "limp", "back", "run_hurt", "back_hurt"]:
 		_last_phase = 0.25
 		return
@@ -721,3 +785,15 @@ func _footsteps() -> void:
 		Sfx.play_any("step_" + world.ground(position), 3, -5.0 if velocity.length() > 2.0 else -10.0)
 		world.footprints.step(self)
 	_last_phase = phase
+
+
+## Z oczu Marka nogi nie mają animacji, więc krok liczy się z drogi.
+func _wade() -> void:
+	if state == State.SCRIPTED:
+		return
+	_walked += velocity.length() * get_physics_process_delta_time()
+	var fast := velocity.length() > 2.0
+	if _walked > (0.95 if fast else 0.68):
+		_walked = 0.0
+		Sfx.play_any("step_" + world.ground(position), 3, -5.0 if fast else -10.0)
+		world.eyes.ripple(position + facing() * 0.2, 1.5 if fast else 0.9)
