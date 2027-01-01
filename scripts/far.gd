@@ -223,7 +223,4 @@ func cellar() -> void:
 		Game.take("cellar_key")
 		Game.flags["open_villa_cellar"] = true
 		await _ui.say(Story.LINES["cellar_open"])
-	if await _ui.ask(Story.LINES["cellar_ask"]):
-		Sfx.play("door_open", 0.0, 0.7)
-		await _ui.wait(0.8)
-		await _main._finale()
+	await _main._enter({"id": "villa_cellar", "room": "willa", "door": Cellar.HALL, "stairs": true})

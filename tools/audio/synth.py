@@ -973,6 +973,15 @@ def pram_squeak():
     return reverb(x, .9, .28, 3000)
 
 
+def servant_bell():
+    """Mały dzwonek na stalowej taśmie: kilka szybkich uderzeń, coraz słabszych."""
+    x = np.zeros(int(1.9 * SR)); at = .01
+    for i in range(7):
+        put(x, metal_hit([(1180, 1), (1180 * 2.63, .55), (1180 * 4.9, .22)], .9, .16), at, .8 * .74 ** i)
+        put(x, click(3000, .003), at, .25 * .74 ** i); at += .085 + .012 * i
+    return reverb(x, 1.3, .3, 3600)
+
+
 def chime():
     """Zegar szafkowy bije trzy razy."""
     x = np.zeros(int(6.5 * SR))
@@ -1271,7 +1280,7 @@ def amb_drip():
 
 SOUNDS = {
     **{"step_water%d" % i: (step_water, .5) for i in (1, 2, 3)}, "splash": (splash, .85), "drain": (drain, .8), "amb_drip": (amb_drip, .5),
-    "piano": (piano, .6), "phone": (phone, .6), "giggle": (giggle, .5), "rope_creak": (rope_creak, .5), "pram_squeak": (pram_squeak, .45),
+    "piano": (piano, .6), "phone": (phone, .6), "servant_bell": (servant_bell, .55), "giggle": (giggle, .5), "rope_creak": (rope_creak, .5), "pram_squeak": (pram_squeak, .45),
     "squelch": (squelch, .8), "swallow": (swallow, .9), "heart": (heart, .9), "amb_flesh": (amb_flesh, .55), "music_chase": (music_chase, .65), "hero_scream": (hero_scream, .95),
     **{"step_flesh%d" % i: (step_flesh, .55) for i in (1, 2, 3)}, "clink": (lambda: reverb(metal_hit([(2100, 1), (3320, .6), (5150, .35)], .3, .05), .6, .2), .5),
     "film_przybycie": (film, .8),

@@ -1,16 +1,17 @@
 class_name Villa
 extends Scenes
 ## Wielka willa (17): pilnuje Niemego, który po niej krąży, i rządzi anomaliami.
+## Gdy Marek założy serce dzwonka, Niemy schodzi do piwnicy i już stamtąd nie wraca (Cellar).
 ## Flagi: met_haunt (pierwsze spotkanie), villa_kitchen_open (deski zerwane z drzwi do kuchni), omens (anomalie wylosowane), omen_NAZWA: "drawn" albo "done".
 
-const HOUSE := ["willa", "willa_gabinet", "willa_muzyczny", "willa_balowa", "willa_powozownia", "willa_kuchnia", "willa_galeria", "willa_sluzba", "willa_pietro", "willa_dziadkowie", "willa_szwalnia", "willa_goscinne", "willa_zabaw", Attic.ROOM] + Far.ROOMS
+const HOUSE := ["willa", "willa_gabinet", "willa_muzyczny", "willa_balowa", "willa_powozownia", "willa_kuchnia", "willa_galeria", "willa_sluzba", "willa_pietro", "willa_dziadkowie", "willa_szwalnia", "willa_goscinne", "willa_zabaw", Attic.ROOM] + Far.ROOMS + Cellar.ROOMS
 const SAFE := "willa_sluzba"
-const AWAY := [SAFE, Attic.ROOM] + Far.ROOMS   # tu Niemy nie wchodzi
+const AWAY := [SAFE, Attic.ROOM]   # tu Niemy nie wchodzi
 const ID := "niemy_willa"
 const CLOSE := 5.0             # tak blisko drzwi, którymi wchodzi Marek, Niemego nie ma
 const MAX_STUCK := 14.0        # tyle czeka za drzwiami, przy których Marek stoi, a potem rezygnuje
 
-## Anomalie, z których nowa gra losuje DRAWN. Nazwa: piętro. Na razie gra nie potrafi pokazać tej, która czeka w piwnicy.
+## Anomalie, z których nowa gra losuje DRAWN. Nazwa: piętro.
 const OMENS := {
 	"cien": "parter", "dziewczynka": "parter", "portret": "parter", "hustawka": "parter", "twarz": "parter", "krzesla": "parter", "pianino": "parter", "telefon": "parter", "wozek": "parter", "goscie": "parter",
 	"pilka": "pietro", "mis": "pietro", "manekin": "pietro", "stopy": "pietro", "drzwi": "pietro", "pas": "pietro", "lustro": "pietro",
@@ -36,6 +37,7 @@ const SEEN_FROM := {
 	"przescieradla": [Attic.ROOM, Vector2(-17.0, 13.3), PI, "Idź prosto wzdłuż prześcieradeł, a potem stań."],
 	"pas": [Far.HALL, Vector2(0.9, 16.2), PI / 2.0, "Idź korytarzem i patrz w jego głąb."],
 	"lustro": [Far.WARDROBE, Vector2(11.3, 2.2), 0.0, "Stań przed lustrem i się porusz."],
+	"dzwonek": [Cellar.HALL, Vector2(7.6, 10.2), -PI / 2.0, "Stań na korytarzu i patrz na dzwonek na ścianie."],
 	"kroki": [Attic.ROOM, Vector2(0.4, 13.9), -PI / 2.0, "Słuchaj, a potem spójrz na portrety przy klapie."],
 }
 const DRAWN := 10
@@ -64,6 +66,7 @@ const FACE := Vector2(2.84, 25.92)   # szyba galerii od strony ogrodu
 var _upper: Upper           # pierwsze piętro
 var _attic: Attic           # strych
 var _far: Far                # i pokoje za ścianą mięsa
+var _cellar: Cellar
 var _haunt: Haunt
 var _gone := false           # konsola usunęła wszystkich, więc nowego nie będzie aż do wczytania gry
 var _room := ""
@@ -109,6 +112,8 @@ func setup() -> void:
 	_attic.setup()
 	_far = Far.new(_main)
 	_far.setup()
+	_cellar = Cellar.new(_main)
+	_cellar.setup()
 	if Game.flags.has("omen_strych"):  # tak ta anomalia nazywała się w starszych zapisach
 		Game.flags["omen_kroki"] = Game.flags["omen_strych"]
 		Game.flags.erase("omen_strych")
@@ -174,6 +179,7 @@ func repaint() -> void:
 	_upper.stand(_altered == "manekin")
 	_upper.repaint()
 	_attic.repaint()
+	_cellar.repaint()
 
 
 ## Woła to główna pętla w każdej klatce.
@@ -186,23 +192,48 @@ func watch(delta: float) -> void:
 		_upper.crossed(room)
 		_attic.crossed(room)
 		_far.crossed(room)
+		_cellar.crossed(room)
 		_crossed(room)
 	_still_moving(delta)
 	_upper.watch(delta)
 	_attic.watch(delta)
 	_far.watch(delta)
+	_cellar.watch(delta)
 	if room not in HOUSE or Game.day():
 		return
-	if _haunt == null and not _gone and Night.begun():
+	if _haunt == null and not _gone and Night.begun() and not Game.flags.get("dead_" + ID, false):
 		_haunt = _world.add_enemy("haunt", ID, World.in_room("willa", Haunt.LOOP[8]), 0.0) as Haunt
+		_settle()
 		_haunt.return_home(_hero.position)
 	_look_around()
 	_remember()
 	if _main._busy:
 		return
-	if _haunt:
+	if _haunt and not _haunt.dead():
 		_pursue(room, delta)
 	_omens(delta)
+
+
+## Od założenia serca dzwonka czeka w izbie służby, a gdy zagadka jest już rozwiązana, można go zabić.
+func _settle() -> void:
+	if Game.flags.get("bell_heart_put", false):
+		_haunt.post = Cellar.stand()
+		if Game.flags.get("bells_done", false) and not _haunt.mortal:
+			_haunt.free_at_last()
+
+
+func summon_to_cellar() -> Haunt:
+	if _haunt == null or not is_instance_valid(_haunt):
+		_haunt = _world.add_enemy("haunt", ID, World.in_room(Cellar.SERVANTS, Cellar.STANDS[0]), 0.0) as Haunt
+		_gone = false
+	_haunt.calm_down()
+	_haunt.post = Cellar.stand()
+	return _haunt
+
+
+## Pokoje, do których Niemy nie wchodzi. Te za ścianą mięsa są wśród nich do zawalenia się barykady (garderoba zawsze, bo w lustrze widać tylko Marka), a piwnica do założenia serca dzwonka.
+func away(room: String) -> bool:
+	return room in AWAY or room in Far.ROOMS and (room == Far.WARDROBE or not Game.flags.get("barricade_fell", false)) or room in Cellar.ROOMS and not Game.flags.get("bell_heart_put", false)
 
 
 func here() -> bool:
@@ -217,10 +248,13 @@ func _crossed(room: String) -> void:
 	_entry = _hero.position
 	_comes = 0.0
 	_stuck = 0.0
-	if _haunt == null:
+	if _haunt == null or _haunt.dead():
 		return
 	var his := _haunt.where()
-	if room not in HOUSE or room in AWAY:
+	if _haunt.mortal and room == Cellar.SERVANTS and his == room:  # nie ma już po co zasłaniać twarzy
+		_haunt.hear()
+		return
+	if room not in HOUSE or away(room):
 		if _haunt.hunting and not _haunt.knocked_out():
 			_haunt.return_home(_hero.position)
 		return
@@ -244,7 +278,7 @@ func _pursue(room: String, delta: float) -> void:
 	var his := _haunt.where()
 	if _world.shots != _shots:
 		_shots = _world.shots
-		if _haunt.lying() or room in AWAY or Haunt.floor_of(his) != Haunt.floor_of(room) or not Haunt.reaches(his, room):
+		if _haunt.lying() or away(room) or Haunt.floor_of(his) != Haunt.floor_of(room) or not Haunt.reaches(his, room):
 			pass
 		elif his == room:
 			_haunt.hear()
@@ -413,6 +447,14 @@ func cellar() -> void:
 	await _far.cellar()
 
 
+func bells() -> void:
+	await _cellar.board()
+
+
+func medal_taken() -> void:
+	_cellar.medal_taken()
+
+
 func dolls() -> void:
 	await _attic.dolls()
 
@@ -559,7 +601,7 @@ func _fits(omen: String) -> bool:
 
 ## Kto pokazuje tę anomalię, jeśli nie jest z parteru.
 func _floor(omen: String) -> Scenes:
-	return _attic if omen in Attic.OMENS else _far if omen in Far.OMENS else _upper
+	return _attic if omen in Attic.OMENS else _far if omen in Far.OMENS else _cellar if omen in Cellar.OMENS else _upper
 
 
 ## Pokazuje anomalię. Ta, którą Marek dopiero zauważy, liczy się od chwili, gdy na nią spojrzy.

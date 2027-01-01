@@ -45,12 +45,12 @@
 			[6.6, 14.4, "x"], [-13.9, 18.5, "y", "villa_maids", "open_villa_maids"], [8.1, 18.5, "y", "villa_kitchen", "villa_kitchen_open"], [-17, 23.4, "x"], [8.1, 24.6, "y"], [-20, 24.6, "y"], [-20, 16, "y"], [-7.5, 25.8, "x"], [30, 17.1, "x"], [-2.4, 13, "y", "villa_cellar", "open_villa_cellar"]]},
 		{"id": "piwnica", "name": "PIWNICA", "rooms": [
 			{"kind": "stairs", "rect": [-2.4, 11.5, 2.4, 14.4]},
-			{"name": "Korytarz", "rect": [-15.7, 8.9, 16.4, 11.5]},
-			{"name": "Winiarnia", "rect": [-15.7, 11.5, -2.4, 20.1]},
-			{"name": "Kotłownia", "rect": [2.4, 11.5, 16.4, 20.1]},
-			{"name": "Pralnia", "rect": [-15.7, 0.3, -5.1, 8.9]},
-			{"name": "Spiżarnia", "rect": [-5.1, 0.3, 5.1, 8.9]},
-			{"name": "Izba\nsłużby", "rect": [5.1, 0.3, 16.4, 8.9]}
+			{"name": "Korytarz", "rect": [-15.7, 8.9, 16.4, 11.5], "in": "willa_podziemie"},
+			{"name": "Winiarnia", "rect": [-15.7, 11.5, -2.4, 20.1], "in": "willa_winiarnia"},
+			{"name": "Kotłownia", "rect": [2.4, 11.5, 16.4, 20.1], "in": "willa_kotlownia"},
+			{"name": "Pralnia", "rect": [-15.7, 0.3, -5.1, 8.9], "in": "willa_pralnia"},
+			{"name": "Spiżarnia", "rect": [-5.1, 0.3, 5.1, 8.9], "in": "willa_spizarnia"},
+			{"name": "Izba\nsłużby", "rect": [5.1, 0.3, 16.4, 8.9], "in": "willa_izba"}
 		], "doors": [[0, 11.5, "x"], [-9, 11.5, "x"], [9.4, 11.5, "x"], [-10.4, 8.9, "x"], [0, 8.9, "x"], [10.7, 8.9, "x"]]}
 	]
 }

@@ -3,6 +3,7 @@ extends Mute
 ## Niemy, który mieszka w willi. Krąży po parterze i piętrze z zasłoniętą twarzą i dopóki jest cicho, nikogo nie krzywdzi.
 ## Budzi go strzał na tym samym piętrze, bieg w pobliżu i każdy cios. Nie da się go zabić: po kilkunastu strzałach pada, leży pół minuty i zawsze wstaje.
 ## Gdy długo nie widzi i nie słyszy Marka, znów zasłania twarz.
+## Gdy Marek założy serce dzwonka w piwnicy, schodzi tam i czeka (post), a po rozwiązaniu zagadki można go zabić (mortal).
 ## Na obchodzie sam przechodzi przez DOORS z pokoju do pokoju, a czasem idzie tam, dokąd wyszedł Marek. W pościgu za drzwi prowadzi go Villa, która pilnuje też, dokąd mu nie wolno.
 
 ## Obchód: kolejne miejsca w willi, w metrach od progu (wschód, północ), z przystankami po drodze.
@@ -24,9 +25,21 @@ const DOORS := [
 	["willa_pietro", Vector2(-10.7, 17.15), "willa_szwalnia", Vector2(-10.7, 18.05), Vector2.DOWN, ""],
 	["willa_pietro", Vector2(-20.3, 15.35), "willa_goscinne", Vector2(-20.3, 14.45), Vector2.UP, ""],
 	["willa_pietro", Vector2(-10.4, 15.35), "willa_zabaw", Vector2(-10.4, 14.45), Vector2.UP, ""],
+	[Far.HALL, Vector2(3.4, 17.15), "willa_corki", Vector2(3.4, 18.05), Vector2.DOWN, "barricade_fell"],
+	[Far.HALL, Vector2(12.0, 17.15), "willa_rodzice", Vector2(12.0, 18.05), Vector2.DOWN, "barricade_fell"],
+	[Cellar.HALL, Vector2(-9.0, 11.15), "willa_winiarnia", Vector2(-9.0, 11.85), Vector2.DOWN, "bell_heart_put"],
+	[Cellar.HALL, Vector2(9.4, 11.15), "willa_kotlownia", Vector2(9.4, 11.85), Vector2.DOWN, "bell_heart_put"],
+	[Cellar.HALL, Vector2(-10.4, 9.25), "willa_pralnia", Vector2(-10.4, 8.55), Vector2.UP, "bell_heart_put"],
+	[Cellar.HALL, Vector2(0.0, 9.25), "willa_spizarnia", Vector2(0.0, 8.55), Vector2.UP, "bell_heart_put"],
+	[Cellar.HALL, Vector2(10.7, 9.25), Cellar.SERVANTS, Vector2(10.7, 8.55), Vector2.UP, "bell_heart_put"],
 ]
-## Schody dla służby: dół w galerii i góra na piętrze, obie w metrach od progu, a pośrodku miejsce, w którym zmienia pokój, gdy patrzy na niego ktoś z drugiej strony.
-const STAIRS := {"down": "willa_galeria", "up": "willa_pietro", "foot": Vector2(-23.83, 23.4), "top": Vector2(-23.83, 18.15), "below": Vector2(-23.5, 24.2), "above": Vector2(-22.55, 18.2), "high": 4.2}
+## Przejścia bez drzwi: schody dla służby, wielkie schody w holu (od zawalenia się barykady) i szczelina w mięsie. Dół i góra to pokoje, a miejsca są w metrach od progu.
+## Pośrodku jest punkt, w którym Niemy zmienia pokój, gdy patrzy na niego ktoś z drugiej strony.
+const STAIRS := [
+	{"down": "willa_galeria", "up": "willa_pietro", "foot": Vector2(-23.83, 23.4), "top": Vector2(-23.83, 18.15), "below": Vector2(-23.5, 24.2), "above": Vector2(-22.55, 18.2), "high": 4.2, "needs": ""},
+	{"down": HOME, "up": Far.HALL, "foot": Vector2(0.0, 6.15), "top": Vector2(0.0, 11.45), "below": Vector2(0.0, 4.9), "above": Vector2(0.0, 12.3), "high": 4.2, "needs": "barricade_fell"},
+	{"down": "willa_pietro", "up": Far.HALL, "foot": Vector2(-6.3, 16.2), "top": Vector2(-4.5, 16.25), "below": Vector2(-7.0, 16.2), "above": Vector2(-3.8, 16.25), "high": 0.0, "needs": "barricade_fell"},
+]
 const BEFORE := 0.55      # tyle przed progiem staje
 const BEHIND := 0.75      # a tyle za nim już go nie widać
 const ROOMY := 2.3        # kto stoi tak blisko drzwi, przy tym Niemy tylko porusza klamką i odchodzi
@@ -37,8 +50,11 @@ const RUSHES := 2.6       # tak szybko wpada do pokoju
 const LIES := 30.0        # tyle sekund leży powalony
 const FORGETS := 30.0     # po tylu sekundach bez śladu Marka się uspokaja
 const SEES := 14.0
+const LAST_LIFE := 22.0    # tyle wytrzyma, gdy już można go zabić
 
 var hunting := false
+var post := Vector3.INF   # miejsce, na którym stoi zamiast chodzić po domu
+var mortal := false
 
 var _goal := Vector3.INF  # dokąd idzie na obchodzie
 var _gate := {}           # drzwi, przez które zamierza przejść: here i there to miejsca przed progiem i za nim, in i out to punkty w samym murze
@@ -139,6 +155,14 @@ func go_home() -> void:
 
 ## Wraca na obchód w miejscu, z którego nie widać Marka.
 func return_home(from: Vector3) -> void:
+	if post != Vector3.INF:
+		_rush = []
+		global_position = post
+		reset_physics_interpolation()
+		_push = Vector3.ZERO
+		turn_towards(from, PI)
+		calm_down()
+		return
 	var far := range(LOOP.size())
 	far.sort_custom(func(a: int, b: int) -> bool: return place(a).distance_squared_to(from) > place(b).distance_squared_to(from))
 	_at = far[randi_range(0, 3)]
@@ -153,6 +177,8 @@ func return_home(from: Vector3) -> void:
 
 ## Marek wszedł tam, gdzie on właśnie jest: odsuwa się w najdalszy kąt pokoju.
 func stand_aside(from: Vector3) -> void:
+	if post != Vector3.INF:
+		return
 	var room := _room()
 	if room == HOME:
 		return_home(from)
@@ -194,7 +220,11 @@ func arrive(at: Vector3) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	_life = TOUGH
+	if not mortal:
+		_life = TOUGH
+	elif dead():
+		super(delta)
+		return
 	_shy_for = maxf(0.0, _shy_for - delta)
 	if state == State.DOWN and _out > 0.0:
 		_out -= delta
@@ -266,6 +296,8 @@ func _linger(delta: float) -> void:
 		anim.speed_scale = 0.0
 	elif _unwatched < LAG and _met:
 		pass
+	elif post != Vector3.INF:
+		_keep_post(delta)
 	elif _tail > 0.0 and here:
 		_follow(player, dist, delta)
 	elif here and _met and dist < 6.0 and _shy_for == 0.0 and randf() < 0.4 * delta:
@@ -289,6 +321,20 @@ func _linger(delta: float) -> void:
 	position.y = 0.0
 	_steps(delta)
 	animate(delta)
+
+
+## Dzwonki zawołały go na dół: wraca na swoje miejsce i stoi tam przodem do Marka.
+func _keep_post(delta: float) -> void:
+	_forget()
+	if World.room_name(post) != _room():
+		return_home(world.player.global_position)
+	elif Vector2(post.x - global_position.x, post.z - global_position.z).length() > 0.25:
+		var off := turn_towards(_way_to(post, delta), 3.0 * delta)
+		play("hush_walk", PACE / CREEP, 0.25)
+		velocity = facing() * PACE * (1.0 if off < 0.9 else 0.15)
+	else:
+		turn_towards(world.player.global_position, 1.5 * delta)
+		play("hush", 1.0, 0.3)
 
 
 func _patrol(delta: float) -> void:
@@ -339,18 +385,19 @@ static func gates(room: String) -> Array:
 	for g: Dictionary in list:
 		g["before"] = []
 		g["after"] = []
-	if room in [STAIRS["down"], STAIRS["up"]]:
-		list.append(_stairs(room == STAIRS["down"]))
+	for way: Dictionary in STAIRS:
+		if room in [way["down"], way["up"]] and (way["needs"] == "" or Game.flags.get(way["needs"], false)):
+			list.append(_stairs(room == way["down"], way))
 	return list
 
 
-## Schody dla służby. Kto patrzy z dołu, widzi, jak Niemy wchodzi na samą górę, a kto czeka na piętrze, widzi, jak się z nich wyłania.
-static func _stairs(up: bool) -> Dictionary:
-	var g := {"stairs": true, "from": STAIRS["down"] if up else STAIRS["up"], "to": STAIRS["up"] if up else STAIRS["down"]}
+## Przejście bez drzwi. Kto patrzy z dołu, widzi, jak Niemy wchodzi na samą górę, a kto czeka na piętrze, widzi, jak się z nich wyłania.
+static func _stairs(up: bool, way: Dictionary = STAIRS[0]) -> Dictionary:
+	var g := {"stairs": true, "from": way["down"] if up else way["up"], "to": way["up"] if up else way["down"]}
 	var at := func(room: String, t: float) -> Vector3:  # t: 0 na dole, 1 na górze
-		return _spot_in(room, (STAIRS["foot"] as Vector2).lerp(STAIRS["top"], t)) + Vector3(0, STAIRS["high"] * (t if room == STAIRS["down"] else t - 1.0), 0)
-	g["here"] = _spot_in(g["from"], STAIRS["below"] if up else STAIRS["above"])
-	g["there"] = _spot_in(g["to"], STAIRS["above"] if up else STAIRS["below"])
+		return _spot_in(room, (way["foot"] as Vector2).lerp(way["top"], t)) + Vector3(0, way["high"] * (t if room == way["down"] else t - 1.0), 0)
+	g["here"] = _spot_in(g["from"], way["below"] if up else way["above"])
+	g["there"] = _spot_in(g["to"], way["above"] if up else way["below"])
 	g["before"] = [at.call(g["from"], 0.0 if up else 1.0)]
 	g["in"] = at.call(g["from"], 0.95 if up else 0.33)
 	g["out"] = at.call(g["to"], 0.33 if up else 0.95)
@@ -358,10 +405,9 @@ static func _stairs(up: bool) -> Dictionary:
 	return g
 
 
-## Czy to miejsce jest przy schodach dla służby, a nie przy drzwiach.
+## Czy to miejsce jest przy takim przejściu, a nie przy drzwiach.
 static func by_stairs(p: Vector3) -> bool:
-	var g := _stairs(World.room_name(p) == STAIRS["down"])
-	return World.room_name(p) == g["from"] and p.distance_to(g["here"]) < 2.0
+	return gates(World.room_name(p)).any(func(g: Dictionary) -> bool: return g.has("stairs") and p.distance_to(g["here"]) < 2.0)
 
 
 ## Czy da się dojść jego drzwiami z jednego pokoju do drugiego.
@@ -406,7 +452,7 @@ func _choose() -> void:
 
 ## Widział Marka i ma ochotę pójść za nim.
 func tempted() -> bool:
-	return _met and not _passing and randf() < 0.6
+	return post == Vector3.INF and _met and not _passing and randf() < 0.6
 
 
 ## Marek wyszedł do pokoju obok, a on idzie za nim, tak samo powoli jak dotąd.
@@ -566,6 +612,8 @@ func _search(delta: float) -> void:
 
 ## Na którym piętrze jest ten pokój. Strzał słychać tylko na tym samym.
 static func floor_of(room: String) -> int:
+	if room in Cellar.ROOMS:
+		return -1
 	return 2 if room == Attic.ROOM else int(room in Upper.ROOMS or room in Far.ROOMS)
 
 
@@ -579,6 +627,11 @@ func hear() -> void:
 # ------------------------------------------------------------------- ciosy ---
 ## Nic go nie zabije, ale każdy cios się liczy i po kilkunastu strzałach nie ma już siły stać.
 func _suffer(worth: float, direction: Vector3, fells: float, stops: float, by_hand := false) -> void:
+	if mortal:
+		hunting = true
+		_lost = 0.0
+		super(worth, direction, fells, stops, by_hand)
+		return
 	_life = TOUGH
 	hunting = true
 	_lost = 0.0
@@ -592,7 +645,7 @@ func _suffer(worth: float, direction: Vector3, fells: float, stops: float, by_ha
 
 func _singe(worth: float) -> void:
 	super(worth)
-	if not lying():
+	if not mortal and not lying():
 		_toll += worth
 		_tire(-facing())
 
@@ -613,7 +666,9 @@ func _tire(direction: Vector3) -> void:
 
 
 func perish() -> void:
-	if not lying():
+	if mortal:
+		super()
+	elif not lying():
 		_toll = _limit
 		_tire(-facing())
 
@@ -621,6 +676,21 @@ func perish() -> void:
 ## Kto zawsze wstaje, temu niczego się nie odrąbie.
 func _loose() -> Array:
 	return []
+
+
+## Dzwonki zadzwoniły tak jak tamtej nocy. Nic go już nie trzyma na nogach poza nim samym.
+func free_at_last() -> void:
+	mortal = true
+	sleeps = 6.0
+	_life = LAST_LIFE
+	_toll = 0.0
+	_out = 0.0
+	_shots_heard()
+
+
+func _shots_heard() -> void:
+	_forget()
+	hear()
 
 
 ## Leży po tylu ciosach, że wstanie dopiero po dłuższej chwili.

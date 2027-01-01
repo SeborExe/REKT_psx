@@ -11,7 +11,7 @@ const LIFT := 14
 const SLIDE := 12       # tyle klatek przesuwa się tablica w ratuszu (tools/blender/town.py)
 const SHARDS := 10      # tyle klatek leci szkło z okna wieży
 const TURN := 8         # po tylu klatkach koła zegara i dzwon są znów na swoich miejscach
-const LAST_MEDAL := 3  # ten kończy demo. Dopóki w willi nie ma trzeciego, kończą je schody dla służby, którymi wchodzi się na piętro
+const LAST_MEDAL := 3  # ten kończy demo
 ## Zdarzenie: ujęcia, które po nim wyglądają inaczej.
 const CHANGES := {
 	"tower_window": {"wieza_tarcza": "wieza_tarcza_szklo", "wieza_warsztat": "wieza_warsztat_szklo", "wieza_okno": "wieza_okno_szklo"},  # przed mechanizmem, bo wygrywa wersja, która stoi wyżej
@@ -201,7 +201,7 @@ func _title() -> bool:
 	var harbour := Harbour.new()
 	ui.add_child(harbour)
 	ui.art(ui, "res://assets/ui/logo.png", Rect2(6, 5, 200, 90))
-	ui.label(ui, "etap 5 (3.12)", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
+	ui.label(ui, "etap 5 (3.13)", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
 	ui.label(ui, "Strzałki: wybór     {ok}: zatwierdź", Rect2(16, 224, 200, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_LEFT, 10)
 	fade(1.0, 1.5)
 	var fresh := true
@@ -1022,6 +1022,8 @@ func _close_look(spot: Dictionary) -> void:
 	world.set_camera(spot["camera"])
 	world.dim = spot.get("dim", 1.0)
 	world._torchlight(0.0)  # świat stoi, więc trzeba to przeliczyć ręcznie
+	for g in world.gibs:
+		g.lit.update(world, g.global_position + Vector3(0, 0.15, 0), 1.0)
 	await fade(1.0, 0.45)
 	await ui.say(Story.look(spot["id"]))
 	if spot["id"] == "board":
@@ -1139,6 +1141,9 @@ func _item(spot: Dictionary) -> void:
 	if id == "medal" and world.in_danger(8.0):
 		await ui.say(Story.LINES["too_close"])
 		return
+	if id == "medal_willa" and not Game.flags.get("dead_" + Villa.ID, false):
+		await ui.say(Story.LINES["medal_guarded"])
+		return
 	var gone: bool = id in ["sailor", "townsman"] and Game.flags.get("town_hall_key", false)
 	if Game.flags.get("rest_" + id, false):
 		await _spare(id)
@@ -1183,6 +1188,9 @@ func _item(spot: Dictionary) -> void:
 		world.remove_spot(id)
 		if not await _another_medal("medal_ratusz"):
 			await ui.say(Story.LINES["square"])
+	elif id == "medal_willa":
+		villa.medal_taken()
+		await _another_medal("medal_willa")
 	elif id == "backpack":
 		ui.toast("Plecak\nDwa miejsca więcej w ekwipunku")
 	elif id == "maid_suitcase":

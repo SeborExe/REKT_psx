@@ -148,13 +148,19 @@ const DOCS := {
 		"4 maja\n\nGorączka. Doktor zostawił syrop i kazał wietrzyć pokój. Mąż powiedział, że to była ostatnia wizyta.",
 		"11 czerwca\n\nZnowu gorączka. Syropu nie podałam. Mąż mówi, że dziecko ma się zahartować, i liczy krople w butelce.",
 		"20 września\n\nPiszę: spadła ze schodów. Piszę to trzeci raz. Mam bardzo równe pismo.",
-		"3 października\n\nW nocy wołała. Słyszałam ją przez dwie ściany i nie wstałam. Zadzwoniłam po gospodynię, żeby to ona poszła.\n\nPotem już nikt nie dzwonił. To było najgorsze.",
+		"3 października\n\nW nocy wołała. Słyszałam ją przez dwie ściany i nie wstałam. Zadzwoniłam po gospodynię, żeby to ona poszła.\n\nNad ranem zadzwoniłam jeszcze raz. Nie umiałam powiedzieć po co.",
 		"Pod jej łóżkiem coś rośnie. Jest ciepłe i oddycha razem z nią.\n\nNie powiedziałam nikomu. Przynajmniej coś przy niej czuwa.",
+	]},
+	"burnt_letters": {"title": "NIEDOPALONE LISTY", "pages": [
+		"Szanowny Panie Doktorze,\n\npiszę bez wiedzy męża. Proszę przyjść od strony ogrodu, po zmroku, kiedy on schodzi do piwnicy. Córka od czterech dni",
+		"Panie Doktorze,\n\nto już trzeci list. Jeśli Pan nie odpowiada, to znaczy, że one nie wychodzą z domu. Proszę gospodynię, żeby",
+		"Doktorze, ona pyta, czy Pan przyjdzie.\n\nMówię, że tak.",
 	]},
 	"servant": {"title": "ZESZYT GOSPODYNI", "pages": [
 		"3 września\n\nPani zeszła na śniadanie w szalu, choć było gorąco. Nie zapytałam.",
 		"19 września\n\nMała spadła ze schodów. Trzeci raz w tym miesiącu. Pan prosił, żeby nie wzywać doktora.",
-		"2 października\n\nW nocy słyszałam wszystko. Wszyscy słyszeliśmy. Rano nikt nie podniósł oczu znad talerza.",
+		"2 października\n\nZerwał mnie dzwonek. Mała wołała o wodę. Zaraz potem pani, jeszcze znad szycia: mam do niej biec.\n\nNie doszłam do schodów, gdy zadzwonił pan. Siedział nad papierami i nie życzył sobie chodzenia po nocy. Zostałam na dole.",
+		"Mała zadzwoniła drugi raz. Nie poszłam.\n\nStarsi państwo nie zadzwonili wcale, choć mają pokój na tym samym korytarzu.\n\nNad ranem zadzwoniła pani, już z łóżka. Długo. Nic nie mówiła.",
 		"9 października\n\nPan zapłacił mi za dwa miesiące z góry i zapytał, czy dobrze sypiam.\n\nPowiedziałam, że dobrze.",
 		"12 października\n\nKtoś chodzi nocą po parterze i zakrywa twarz. Rąk ma więcej, niż powinien.\n\nStaje, kiedy na niego patrzę. Mijam go powoli i jestem cicho. To akurat umiem. W pokoju służby zostawia mnie w spokoju.",
 	]},
@@ -679,6 +685,52 @@ const ROOMS := {
 		{"id": "war_dress", "at": Vector2(16.4, 10.2), "r": 1.3},
 		{"id": "war_rail", "at": Vector2(7.4, 8.6), "r": 1.2},
 	]},
+	"willa_podziemie": {"name": "Piwnica", "yaw": 0.0, "ambience": "amb_drip", "stone": true, "spots": [
+		{"id": "pod_stairs", "at": Vector2(0.0, 11.7), "r": 1.25, "door": "willa", "stairs": true, "enter": Vector2(-3.5, 13.0), "enter_yaw": -PI / 2.0},
+		{"id": "pod_wine", "at": Vector2(-9.0, 11.15), "r": 1.2, "door": "willa_winiarnia"},
+		{"id": "pod_boiler", "at": Vector2(9.4, 11.15), "r": 1.2, "door": "willa_kotlownia"},
+		{"id": "pod_laundry", "at": Vector2(-10.4, 9.25), "r": 1.2, "door": "willa_pralnia"},
+		{"id": "pod_larder", "at": Vector2(0.0, 9.25), "r": 1.2, "door": "willa_spizarnia"},
+		{"id": "pod_servants", "at": Vector2(10.7, 9.25), "r": 1.2, "door": "willa_izba"},
+		{"id": "pod_wires", "at": Vector2(5.0, 9.2), "r": 1.2},
+		{"id": "pod_bell", "at": Vector2(5.0, 11.2), "r": 1.2},
+	]},
+	"willa_winiarnia": {"name": "Winiarnia", "yaw": PI, "ambience": "amb_drip", "stone": true, "spots": [
+		{"id": "wine_door", "at": Vector2(-9.0, 11.85), "r": 1.2, "door": "willa_podziemie", "enter": Vector2(-9.0, 10.6), "enter_yaw": 0.0},
+		{"id": "wine_rack", "at": Vector2(-3.0, 14.9), "r": 1.3, "spark": true, "height": 1.2, "item": "bottle", "amount": 2},
+		{"id": "wine_table", "at": Vector2(-4.55, 14.3), "r": 1.3},
+		{"id": "wine_empty", "at": Vector2(-11.5, 19.9), "r": 1.3},
+	], "zombies": [
+		{"at": Vector2(-13.9, 18.4), "yaw": 140.0, "mode": "wander", "model": 2},
+	]},
+	"willa_kotlownia": {"name": "Kotłownia", "yaw": PI, "ambience": "amb_drip", "stone": true, "spots": [
+		{"id": "boil_door", "at": Vector2(9.4, 11.85), "r": 1.2, "door": "willa_podziemie", "enter": Vector2(9.4, 10.6), "enter_yaw": 0.0},
+		{"id": "boil_ash", "at": Vector2(7.1, 15.8), "r": 1.4, "spark": true, "height": 0.16, "doc": "burnt_letters"},
+		{"id": "boil_cabinet", "at": Vector2(16.0, 12.7), "r": 1.35, "spark": true, "height": 0.98, "item": "ammo", "amount": 6},
+		{"id": "boil_coal", "at": Vector2(13.2, 17.6), "r": 1.4},
+		{"id": "boil_bench", "at": Vector2(2.8, 14.2), "r": 1.3},
+	]},
+	"willa_pralnia": {"name": "Pralnia", "yaw": 0.0, "ambience": "amb_drip", "stone": true, "spots": [
+		{"id": "wash_door", "at": Vector2(-10.4, 8.55), "r": 1.2, "door": "willa_podziemie", "enter": Vector2(-10.4, 9.8), "enter_yaw": PI},
+		{"id": "wash_table", "at": Vector2(-5.5, 2.9), "r": 1.35, "spark": true, "height": 0.9, "item": "bandage"},
+		{"id": "wash_tubs", "at": Vector2(-14.6, 4.3), "r": 1.35},
+		{"id": "wash_sheets", "at": Vector2(-10.4, 3.0), "r": 1.3},
+	]},
+	"willa_spizarnia": {"name": "Spiżarnia", "yaw": 0.0, "ambience": "amb_drip", "stone": true, "spots": [
+		{"id": "lard_door", "at": Vector2(0.0, 8.55), "r": 1.2, "door": "willa_podziemie", "enter": Vector2(0.0, 9.8), "enter_yaw": PI},
+		{"id": "lard_shelf", "at": Vector2(4.9, 4.7), "r": 1.35, "spark": true, "height": 1.35, "item": "medicine"},
+		{"id": "lard_bed", "at": Vector2(4.1, 7.8), "r": 1.35},
+		{"id": "lard_salt", "at": Vector2(-0.6, 1.3), "r": 1.4},
+		{"id": "lard_scratch", "at": Vector2(1.3, 8.7), "r": 0.95},
+	]},
+	"willa_izba": {"name": "Izba służby", "yaw": 0.0, "ambience": "amb_drip", "stone": true, "spots": [
+		{"id": "izb_door", "at": Vector2(10.7, 8.55), "r": 1.2, "door": "willa_podziemie", "enter": Vector2(10.7, 9.8), "enter_yaw": PI},
+		{"id": "izb_board", "at": Vector2(10.7, 0.6), "r": 1.35, "villa": "bells"},
+		{"id": "medal_willa", "after": "bells_done", "at": Vector2(14.0, 0.5), "r": 1.2, "spark": true, "height": 1.3, "item": "medal", "camera": "wizb_medal", "dim": 0.1},
+		{"id": "izb_table", "at": Vector2(7.1, 4.6), "r": 1.4},
+		{"id": "izb_bed", "at": Vector2(15.6, 3.0), "r": 1.35},
+		{"id": "izb_aprons", "at": Vector2(7.6, 8.7), "r": 1.25},
+	]},
 	"willa_szwalnia": {"name": "Szwalnia", "yaw": PI, "spots": [
 		{"id": "sew_door", "at": Vector2(-10.7, 18.05), "r": 1.2, "door": "willa_pietro", "enter": Vector2(-10.7, 16.6), "enter_yaw": 0.0},
 		{"id": "sew_machine", "at": Vector2(-10.7, 33.0), "r": 1.5, "spark": true, "height": 0.86, "item": "study_key", "camera": "wszw_maszyna"},
@@ -865,6 +917,8 @@ const ROOMS := {
 ## Naboje, które leżą razem z bronią: miejsce: [co, ile].
 ## Lalki i pokoje domku tak, jak widzi je Marek: po znakach i po meblach.
 const DOLLS := {"ojciec": "Lalka z pasem", "matka": "Lalka z nożyczkami", "corka": "Lalka z misiem", "dziadek": "Lalka z laską", "babcia": "Lalka w chuście", "gospodyni": "Lalka z kluczami"}
+## Podpisy pod dzwonkami w piwnicy, w dwóch rzędach po cztery.
+const BELLS := ["Córka", "Sypialnia", "Szycie", "Starsi", "Gabinet", "Książki", "Jadalnia", "Salonik"]
 const DOLL_ROOMS := {"dziadkowie": "Dwa łóżka", "szwalnia": "Maszyna do szycia", "lazienka": "Wanna", "corka": "Małe łóżko", "rodzice": "Szerokie łóżko", "sluzba": "Dzwonki na ścianie", "jadalnia": "Długi stół", "kuchnia": "Piec"}
 const SPARE := {"sailor": ["ammo", 6], "shotgun": ["shells", 2], "rifle": ["slugs", 1]}
 
@@ -956,7 +1010,9 @@ const LINES := {
 	"meat_ask": "Przecisnąć się na drugą stronę?",
 	"barricade_falls": ["Barykada puściła. Ktoś rozbierał ją od dołu, deska po desce.", "Do holu można teraz zejść wielkimi schodami."],
 	"cellar_open": ["Klucz pasuje. Łańcuch zsuwa się na podłogę, a z dołu ciągnie zimnem."],
-	"cellar_ask": "Zejść do piwnicy?\nNa tym kończy się ta wersja gry.",
+	"bell_heart": ["Dzwonek córki nie ma serca. To, które znalazłem w gabinecie, pasuje.", "Zakładam je na miejsce."],
+	"bells_guest": ["Przyszedł na dzwonek i stoi za mną. Nie rusza się.", "Lepiej się nie pomylić."],
+	"medal_guarded": ["Nie odwrócę się do niego plecami. Nie drugi raz."],
 	"case_locked": ["Zamknięte. Zamek jest mały i mocny, potrzebuję do niego kluczyka."],
 	"doll_sixth": ["Na ławeczce jest jedno puste miejsce. Stawiam na nim lalkę z gabinetu."],
 	"dolls_lie": ["Lalki leżą na ławeczce, wszystkie na plecach. Ktoś ułożył je równo.", "Stawiam je z powrotem."],
@@ -1163,6 +1219,38 @@ const LOOK := {
 	"servant_empty": ["Słuchawka zdjęta z widełek. Ktoś zaczął dzwonić po pomoc i się rozmyślił."],
 	"villa_stairs": ["Szafa, stoły, worki z solą. Schody zastawiono i zabito deskami. Od dołu.", "Tędy na górę nie wejdę."],
 	"wsc_stairs": ["Wielkie schody. Na dole piętrzy się barykada z mebli i worków soli.", "Zbudowano ją od tamtej strony. Ktoś nie chciał, żeby stąd zeszli."],
+	"pod_wires": ["Osiem drutów pod sufitem. Z każdym pokojem przybywa jeden, a wszystkie idą na wschód."],
+	"pod_bell": ["Dzwonek z podpisem „Córka”. Ktoś powiesił go tutaj, z dala od ludzi.", "Jest pusty w środku. Nie ma prawa dzwonić."],
+	"wine_rack": ["Jeden regał jest pełny i wytarty z kurzu. Ktoś wciąż tu dokłada."],
+	"wine_rack_take": ["Dwie butelki whisky stoją z brzegu, pod ręką."],
+	"wine_rack_empty": ["Wina są starsze ode mnie. Zostawiam je."],
+	"wine_table": ["Jeden kieliszek i jedno krzesło. Pił sam, twarzą do ściany."],
+	"wine_empty": ["Puste regały. Na półkach zostały ślady po butelkach."],
+	"boil_ash": ["Przed paleniskiem leży popiół, a w nim koperty.", "Wszystkie są zaadresowane do doktora. Żadna nie ma znaczka."],
+	"boil_ash_empty": ["Popiół jest zimny od dawna."],
+	"boil_cabinet": ["Szafka palacza. W środku szmaty i puszka po smarze."],
+	"boil_cabinet_take": ["W puszce jest sześć nabojów do rewolweru."],
+	"boil_cabinet_empty": ["Szafka palacza. Zostały w niej tylko szmaty."],
+	"boil_coal": ["Węgiel na całą zimę. Ostatnia dostawa z kopalni."],
+	"boil_bench": ["Warsztat palacza. Klucz leży tam, gdzie go odłożył."],
+	"wash_table": ["Poskładane prześcieradła. Pod spodem jest jeszcze coś."],
+	"wash_table_take": ["Czysty bandaż. Jedyna czysta rzecz w tej pralni."],
+	"wash_table_empty": ["Poskładane prześcieradła. Nikt ich już nie zaniesie na górę."],
+	"wash_tubs": ["Woda w balii jest brunatna. Prali w niej to samo, co dzień."],
+	"wash_sheets": ["Małe prześcieradła, z dziecięcego łóżka. Plamy są zawsze w tym samym miejscu."],
+	"lard_shelf": ["Słoje z owocami i mięsem. Między nimi stoi pudełko z apteki."],
+	"lard_shelf_take": ["Duża apteczka. Schowała ją tu gospodyni albo matka."],
+	"lard_shelf_empty": ["Słoje stoją w równych rzędach. Żadnego nie ruszono od jesieni."],
+	"lard_bed": ["Posłanie, kubek i talerz. Na ścianie ktoś odliczał dni, dwadzieścia trzy kreski.", "Są narysowane bardzo nisko."],
+	"lard_salt": ["Worki z solą. Jeden pękł i nikt go nie pozamiatał."],
+	"lard_scratch": ["Zadrapania na drzwiach, na wysokości mojego pasa. Zasuwa jest po drugiej stronie."],
+	"izb_board": ["Tablica z dzwonkami. Każdy ma podpis, a druty idą w górę, przez cały dom.", "Ktoś siedział tu po nocach i słuchał, kto woła."],
+	"izb_board_done": ["Dzwonki wiszą nieruchomo. Wszystkich już wysłuchano."],
+	"izb_table": ["Nakryte dla pięciu osób. Nikt nie zdążył usiąść."],
+	"izb_bed": ["Łóżko tak blisko dzwonków, żeby nie dało się udawać, że się śpi."],
+	"izb_aprons": ["Trzy fartuchy. Jeden jest uprany tak wiele razy, że stracił kolor."],
+	"medal_willa": ["Za cegłą był schowek. Na czerwonej poduszce leży medalion z brązu."],
+	"medal_willa_take": ["Dom milknie. Nawet ściany przestały trzeszczeć."],
 	"wsc_jammed": ["Te drzwi prowadzą na korytarz. Po drugiej stronie stoi szafa."],
 	"wsc_dresser": ["Lampa się pali, a kwiaty obok niej są suche od dawna."],
 	"wsc_bust": ["Popiersie pana domu. Ktoś spiłował mu twarz na gładko."],
@@ -1635,7 +1723,7 @@ const SCENES := {
 	"hello": "„Halo, przepraszam, halo! Słyszysz mnie?”",
 	"dog": "„Co jest, kurwa...”",
 }
-const THE_END := "Dwa medaliony z trzech. Ciąg dalszy nastąpi."
+const THE_END := "Trzy medaliony z trzech. Ciąg dalszy nastąpi."
 
 ## Co bohater mówi sobie przy kolejnych butelkach. Dalej powtarza ostatnie.
 const EXCUSES := ["Na rozgrzewkę.", "Ostatnia.", "Tym razem naprawdę ostatnia."]

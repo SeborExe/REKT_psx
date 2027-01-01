@@ -33,6 +33,7 @@ const AFTER_CAVE := AFTER_POOL + ["cave_down", "pool_rope", "cave_crate", "cave_
 const IN_VILLA := AFTER_CAVE + ["dead_medal_ratusz_4", "open_villa", "met_haunt"]
 const IN_ATTIC := IN_VILLA + ["villa_plan", "open_villa_maids", "sew_machine", "hatch_pole", "open_villa_study", "gab_desk", "gab_drawer", "gab_drawing", "open_up_hatch"]
 const BEHIND_MEAT := IN_ATTIC + ["father_doll_put", "att_house", "dolls_done"]
+const IN_CELLAR := BEHIND_MEAT + ["par_night", "barricade_fell", "open_villa_cellar"]
 const LATER_ITEMS := {"revolver": 1, "ammo": 10, "crowbar": 1, "bandage": 2, "shotgun": 1, "shells": 4, "axe": 1, "backpack": 1}
 const STAGES := {
 	"start": {"room": "", "at": Story.START, "yaw": PI / 2.0, "flags": ["day"], "items": {}},
@@ -88,6 +89,9 @@ const STAGES := {
 	"garderoba": {"room": "willa_garderoba", "at": Vector2(10.8, 13.8), "yaw": 0.0, "flags": BEHIND_MEAT, "items": LATER_ITEMS, "gives": {"medal": 2, "bell_heart": 1}},
 	"barykada": {"room": "willa_wschod", "at": Vector2(6.6, 16.3), "yaw": -PI / 2.0, "flags": BEHIND_MEAT + ["par_night"], "items": LATER_ITEMS, "gives": {"medal": 2, "bell_heart": 1, "cellar_key": 1}},
 	"piwnica": {"room": "willa", "at": Vector2(0.0, 4.7), "yaw": 0.0, "flags": BEHIND_MEAT + ["par_night", "barricade_fell"], "items": LATER_ITEMS, "gives": {"medal": 2, "bell_heart": 1, "cellar_key": 1}},
+	"dzwonki": {"room": "willa_izba", "at": Vector2(10.7, 3.4), "yaw": 0.0, "flags": IN_CELLAR, "items": LATER_ITEMS, "gives": {"medal": 2, "bell_heart": 1}},
+	"walka": {"room": "willa_izba", "at": Vector2(10.75, 1.6), "yaw": PI, "flags": IN_CELLAR + ["izb_board", "bell_heart_put", "bells_done"], "items": LATER_ITEMS, "gives": {"medal": 2}},
+	"medalion": {"room": "willa_izba", "at": Vector2(13.4, 2.6), "yaw": 0.0, "flags": IN_CELLAR + ["izb_board", "bell_heart_put", "bells_done", "dead_niemy_willa"], "items": LATER_ITEMS, "gives": {"medal": 2}},
 }
 
 ## Pierwsze spotkania: like to etap, z którego bierze się reszta, plus: co jeszcze już się stało, gives: co jeszcze jest w kieszeniach.

@@ -194,6 +194,16 @@ def swing():
     return {"wood": (wd.name, (104, 82, 58)), "rope": (rp.name, (128, 112, 84))}
 
 
+def servant_bell():
+    """Dzwonek dla służby: klosz z sercem, zawieszony w (0, 0, 0)."""
+    import kit
+    br, dk = kit.flat((0.24, 0.165, 0.055), .35), kit.flat((0.05, 0.045, 0.04), .6)
+    kit.rod((0, 0, 0), (0, 0, -.022), .007, dk, 6)
+    kit.lathe((0, 0, -.112), [(.056, 0), (.052, .010), (.043, .030), (.038, .055), (.028, .078), (.008, .092)], br, 14)
+    kit.rod((0, 0, -.06), (0, 0, -.118), .004, dk, 5); kit.lathe((0, 0, -.132), [(.0, 0), (.011, .006), (.011, .014), (0, .020)], dk, 8)
+    return {"brass": (br.name, (168, 126, 58)), "dark": (dk.name, (40, 36, 32))}
+
+
 def ball():
     """Gumowa piłka w dwóch kolorach. Środek jest w (0, 0, 0)."""
     import kit
@@ -347,10 +357,10 @@ DOLLS = {"lalka_" + n: n for n in ("ojciec", "matka", "corka", "dziadek", "babci
 
 
 if __name__ == "__main__":
-    want = sys.argv[1:] or ["girl", "pram", "swing", "ball", "teddy", "arm", "hatch_pole", "ladder"]
+    want = sys.argv[1:] or ["girl", "pram", "swing", "ball", "teddy", "arm", "hatch_pole", "ladder", "servant_bell"]
     if "girl" in want:
         girl()
-    for n in ("pram", "swing", "ball", "teddy", "arm", "hatch_pole", "ladder"):
+    for n in ("pram", "swing", "ball", "teddy", "arm", "hatch_pole", "ladder", "servant_bell"):
         if n in want:
             exported(n, globals()[n])
     for n, who in DOLLS.items():
