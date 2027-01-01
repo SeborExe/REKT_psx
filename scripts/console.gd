@@ -65,7 +65,8 @@ const STAGES := {
 	"gospodyni": {"room": "", "at": Vector2(640, 597.5), "yaw": 0.0, "flags": AFTER_CHURCH, "items": LATER_ITEMS, "gives": {"medal": 2, "rope_hook": 1}},
 	"doktor": {"room": "", "at": Vector2(587, 836), "yaw": PI, "flags": AFTER_MAID, "items": LATER_ITEMS, "gives": {"medal": 2, "rope_hook": 1, "maid_key": 1}},
 	"szopa": {"room": "", "at": Vector2(634, 366), "yaw": PI / 2.0, "flags": AFTER_SURGERY, "items": LATER_ITEMS, "gives": {"medal": 2, "rope_hook": 1, "maid_key": 1}},
-	"basen": {"room": "", "at": Vector2(530, 921), "yaw": PI / 2.0, "flags": AFTER_SURGERY + ["crank"], "items": LATER_ITEMS, "gives": {"medal": 2, "rope_hook": 1, "maid_key": 1, "crank": 1}},
+	"korba": {"room": "", "at": Vector2(530, 921), "yaw": PI / 2.0, "flags": AFTER_SURGERY + ["crank"], "items": LATER_ITEMS, "gives": {"medal": 2, "rope_hook": 1, "maid_key": 1, "crank": 1}},
+	"basen": {"room": "", "at": Vector2(530, 921), "yaw": PI / 2.0, "flags": AFTER_SURGERY + ["crank", "mark_pool", "pool_dry"], "items": LATER_ITEMS, "gives": {"medal": 2, "rope_hook": 1, "maid_key": 1}},
 	"studnia": {"room": "jaskinia_basen", "flags": AFTER_POOL + ["pool_rope"], "items": LATER_ITEMS, "gives": {"medal": 2, "maid_key": 1}},
 	"willa": {"room": "", "at": Vector2(1107, 360), "yaw": 0.0, "flags": AFTER_CAVE + ["dead_medal_ratusz_4"], "items": LATER_ITEMS, "gives": {"medal": 2, "maid_key": 1, "villa_key": 1}},
 }

@@ -52,8 +52,8 @@ def mortar(g):
 
 
 @material
-def cave_rock(g, dark=1.0):
-    """Lita skała nad złożem: warstwy, pęknięcia, mokre zacieki i białe żyły soli."""
+def cave_rock(g, dark=1.0, cut=False):
+    """Lita skała nad złożem: warstwy, pęknięcia, mokre zacieki i białe żyły soli. cut: kamera stojąca za ścianą widzi przez nią wnętrze, a światło i tak zatrzymuje się na skale."""
     pos = g.pos()
     big, fine = g.noise(pos, .8, 8.0, .7), g.noise(pos, 6.5, 7.0, .7)
     band = g.noise(g.scaled(pos, (.45, .45, 2.6)), 1.5, 6.0, .65)
@@ -67,6 +67,12 @@ def cave_rock(g, dark=1.0):
     v = g.step(edge, .42, .57, .30, 1.55)
     col = g.mix(1.0, col, g.n("CombineColor", {0: v, 1: v, 2: v}).outputs[0], "MULTIPLY")
     g.out(col, g.step(band, .40, .60, .42, .90), g.bump(g.math("ADD", big, g.math("MULTIPLY", fine, .70)), 1.0, .075))
+    if cut:
+        end = next(q for q in g.t.nodes if q.type == "OUTPUT_MATERIAL")
+        rock = end.inputs[0].links[0].from_socket
+        behind = g.math("MULTIPLY", g.n("LightPath").outputs["Is Camera Ray"], g.n("NewGeometry").outputs["Backfacing"])
+        mix = g.n("MixShader", {0: behind, 2: g.n("BsdfTransparent").outputs[0]})
+        g.t.links.new(rock, mix.inputs[1]); g.t.links.new(mix.outputs[0], end.inputs[0])
 
 
 @material

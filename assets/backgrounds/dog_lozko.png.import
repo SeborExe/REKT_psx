@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ki5xfpf3m40r"
-path="res://.godot/imported/jb_komora_wsch_depth.png-7532ee8fb3ef43f288391720c462b4d3.ctex"
+uid="uid://b3uurkxxlrs2g"
+path="res://.godot/imported/dog_lozko.png-c0ea44fee6a699cfb99e926dd617d2d1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/backgrounds/jb_komora_wsch_depth.png"
-dest_files=["res://.godot/imported/jb_komora_wsch_depth.png-7532ee8fb3ef43f288391720c462b4d3.ctex"]
+source_file="res://assets/backgrounds/dog_lozko.png"
+dest_files=["res://.godot/imported/dog_lozko.png-c0ea44fee6a699cfb99e926dd617d2d1.ctex"]
 
 [params]
 

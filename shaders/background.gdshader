@@ -128,7 +128,10 @@ float torch_shade(vec3 wp, float grain, mat4 proj, mat4 view) {
 		}
 		float gap = -p.z - read_depth(q);
 		if (gap > 0.05 - 0.012 * p.z && gap < 0.55) {
-			hidden += 1.0;
+			vec2 side = vec2(3.0 / float(textureSize(depth_map, 0).x), 0.0); // cień liny albo pręta wychodził jako gęsta kratka, więc rzeczy węższe niż kilka pikseli nie rzucają go wcale
+			if (min(read_depth(q - side), read_depth(q + side)) < -p.z - 0.05) {
+				hidden += 1.0;
+			}
 		}
 	}
 	return shade * (1.0 - min(hidden, 1.0));

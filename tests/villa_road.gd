@@ -1,12 +1,12 @@
 extends "res://tests/church.gd"
 ## Próba drogi do klucza do willi: dom gospodyni, dom doktora, korba z szopy, basen, jaskinia pod nim i doktor.
 ##   godot --headless --path . --fixed-fps 30 res://tests/villa_road.tscn
-##   --only=poszlaki,gospodyni,doktor,szopa,basen,jaskinia,walka,koniec,przystanki,esc i --shots=KATALOG opisuje StageTest
+##   --only=poszlaki,gospodyni,doktor,szopa,basen,jaskinia,walka,powrot,kamery,koniec,przystanki,esc i --shots=KATALOG opisuje StageTest
 
 
 func _init() -> void:
 	title = "droga do willi"
-	parts = ["poszlaki", "gospodyni", "doktor", "szopa", "basen", "jaskinia", "walka", "koniec", "przystanki", "esc"]
+	parts = ["poszlaki", "gospodyni", "doktor", "szopa", "basen", "jaskinia", "walka", "powrot", "kamery", "koniec", "przystanki", "esc"]
 
 
 ## Teksty prowadzą krok po kroku, ale żaden nie mówi wprost, gdzie leży klucz.
@@ -70,7 +70,8 @@ func _szopa() -> void:
 
 
 func _basen() -> void:
-	await stage("basen")
+	await stage("korba")
+	check(Game.has("crank") and not Game.flags.get("pool_dry", false), "etap korba: korba w kieszeni, a w basenie stoi woda")
 	Game.take("crank")
 	Game.take("rope_hook")
 	Game.take("crowbar")
@@ -102,6 +103,52 @@ func _basen() -> void:
 	check(Game.flags.get("pool_rope", false) and not Game.has("rope_hook"), "lina zostaje na brzegu studni")
 	await _enters("cave_rope", "")
 	await _enters("pool", "jaskinia_basen")
+	await stage("basen")
+	check(Game.flags.get("pool_dry", false) and main.world.changed.get("ogrod4", "") == "ogrod4_sucho", "etap basen: woda jest już spuszczona")
+	await use("pool")
+	check(await until(func() -> bool: return Game.flags.get("grate_open", false), 20.0) and await finish(), "i od razu można podważyć kratę")
+
+
+## Z ostatniej komory da się wrócić do liny na własnych nogach i wyjść do ogrodu.
+func _powrot() -> void:
+	main.console.run("spotkanie doktor")
+	await until(func() -> bool: return main.world.camera_name == "jb_komora" and in_hand(), 15.0)
+	await _walks_in_frame("jaskinia_basen", [Vector2(5.3, 0.6), Vector2(3.0, 0.5), Vector2(0.0, 0.1), Vector2(-3.4, -0.1), Vector2(-7.2, -1.4)])
+	check(World.room_name(main.world.player.position) == "jaskinia_basen" and main.world.camera_name == "jb_studnia", "dochodzi do liny")
+	await _enters("cave_rope", "")
+
+
+## W obu domach kamera pokazuje Marka w każdym miejscu, do którego dochodzi.
+func _kamery() -> void:
+	await stage("gospodyni")
+	await _enters("house8", "gospodyni")
+	await _walks_in_frame("gospodyni", [Vector2(-3.6, -1.4), Vector2(-0.3, 2.3), Vector2(1.5, 1.5), Vector2(3.0, 1.6), Vector2(1.6, 1.4), Vector2(1.7, -0.4), Vector2(3.6, -1.2), Vector2(1.9, -0.7), Vector2(-0.1, -2.6)])
+	await stage("doktor")
+	await _enters("house4", "doktor")
+	await _walks_in_frame("doktor", [Vector2(2.2, 3.4), Vector2(3.9, 5.0), Vector2(2.2, 3.2), Vector2(-2.2, 1.5), Vector2(-2.2, -0.5), Vector2(1.5, -4.0), Vector2(3.7, -3.4), Vector2(1.5, -4.0), Vector2(-3.9, -4.6)])
+	await _enters("doc_stairs", "doktor_gora")
+	await _walks_in_frame("doktor_gora", [Vector2(2.6, 2.8), Vector2(2.6, -1.2), Vector2(1.0, -1.2), Vector2(-1.0, 0.4), Vector2(-3.9, 0.6), Vector2(-2.2, 2.9), Vector2(-1.2, -0.6), Vector2(1.0, -1.2), Vector2(3.6, -0.9)])
+
+
+func _walks_in_frame(room: String, stops: Array) -> void:
+	main.world.clear_enemies()
+	Game.god = true
+	var out := {}  # miejsca, w których kadr go zgubił
+	var watch := func() -> void:
+		var w: World = main.world
+		if w != null and w.player != null and World.room_name(w.player.position) == room and not w.camera.is_position_in_frustum(w.player.position + Vector3.UP * 1.45):
+			var at := Vector2(w.player.position.x, w.player.position.z) - World.in_room(room, Vector2.ZERO)
+			out["%s %s" % [w.camera_name, at.snapped(Vector2(0.5, 0.5))]] = true
+	get_tree().physics_frame.connect(watch)
+	for to: Vector2 in stops:
+		var at := World.in_room(room, to)
+		out.clear()
+		await run_to(at, 12.0)
+		await wait(0.2)
+		var left := Vector2(main.world.player.position.x, main.world.player.position.z).distance_to(at)
+		check(left < 0.8 and out.is_empty(), "%s: cały czas go widać po drodze do %s, ujęcie %s, zostało %.1f m %s" % [room, to, main.world.camera_name, left, out.keys()])
+	get_tree().physics_frame.disconnect(watch)
+	Game.god = false
 
 
 func _cave_doctor() -> Doctor:
@@ -179,7 +226,7 @@ func _koniec() -> void:
 
 
 func _przystanki() -> void:
-	for id: String in ["gospodyni", "doktor", "szopa", "basen", "studnia", "willa"]:
+	for id: String in ["gospodyni", "doktor", "szopa", "korba", "basen", "studnia", "willa"]:
 		await stage(id)
 		check(main.world.fits(main.world.player.position), "etap %s: jest gdzie stać" % id)
 		check(main.world.enemies.all(func(e: Enemy) -> bool: return e.position.distance_to(main.world.player.position) > 2.5), "etap %s: nikt nie stoi tuż obok" % id)
@@ -188,7 +235,7 @@ func _przystanki() -> void:
 
 
 func _esc() -> void:
-	await stage("basen")
+	await stage("korba")
 	await use("valve")
 	await until(func() -> bool: return main.world.camera_name == "basen", 15.0)
 	await tap("pause")

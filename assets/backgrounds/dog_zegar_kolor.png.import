@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d2v0xhnn16fp7"
-path="res://.godot/imported/jb_komora_wsch_strona.png-b444c875492c9e8196df84269bd503a4.ctex"
+uid="uid://opqkb2iv815i"
+path="res://.godot/imported/dog_zegar_kolor.png-824423f9b91da91d1eb0825a4e52b830.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/backgrounds/jb_komora_wsch_strona.png"
-dest_files=["res://.godot/imported/jb_komora_wsch_strona.png-b444c875492c9e8196df84269bd503a4.ctex"]
+source_file="res://assets/backgrounds/dog_zegar_kolor.png"
+dest_files=["res://.godot/imported/dog_zegar_kolor.png-824423f9b91da91d1eb0825a4e52b830.ctex"]
 
 [params]
 

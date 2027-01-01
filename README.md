@@ -108,7 +108,7 @@ Wersja 0.4 poprawiła wygląd i walkę: nowe drzewa i altanka, chód i bieg z na
 
 ### Najprościej: gotowy plik, bez Godota
 
-1. Weź plik `REKT-etap-5-v3.7.0-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`. Obok leży `CZYTAJ.txt` dla testerów: sterowanie i pytania o wrażenia.
+1. Weź plik `REKT-etap-5-v3.7.1-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`. Obok leży `CZYTAJ.txt` dla testerów: sterowanie i pytania o wrażenia.
 2. Windows może pokazać niebieskie okno „System Windows ochronił ten komputer”, bo plik nie jest podpisany cyfrowo. Kliknij **Więcej informacji**, a potem **Uruchom mimo to**.
 
 ### Z kodu źródłowego, w Godocie
@@ -187,7 +187,7 @@ Klawisz `~` (nad Tabem) albo F1 zatrzymuje grę i otwiera konsolę. Tab dopowiad
 | `etap noc`, `etap pies` | zaczyna trzeci etap w domu przy placu zaraz po przebudzeniu albo od scenki przed domem |
 | `etap port`, `dom`, `sklep`, `burmistrz`, `ratusz`, `tablica`, `wieza`, `sztygar`, `kopalnia`, `piece`, `mechanizm`, `pietro9` | zaczyna noc od tego momentu, już po pierwszej walce, z pasującym ekwipunkiem |
 | `etap ksiadz`, `lina`, `hak`, `balkon`, `groby`, `kasetka`, `kosciol`, `podziemia` | zaczyna drogę do medalionu z kościoła: pod domem księdza, w większej stodole z liną, w małej stodole, pod balkonem z gotową liną, na cmentarzu, przy kasetce, pod kościołem z kluczem albo pod płytą |
-| `etap gospodyni`, `doktor`, `szopa`, `basen`, `studnia`, `willa` | zaczyna drogę do willi: pod domem gospodyni z dwoma medalionami, pod domem doktora, przy szopie, przy basenie z korbą, w jaskini pod nim albo pod willą z kluczem |
+| `etap gospodyni`, `doktor`, `szopa`, `korba`, `basen`, `studnia`, `willa` | zaczyna drogę do willi: pod domem gospodyni z dwoma medalionami, pod domem doktora, przy szopie, przy zaworze z korbą, przy pustym basenie, w jaskini pod nim albo pod willą z kluczem |
 | `scenka wieprz`, `scenka rzeznik`, `scenka scierwo`, `scenka pajak` | powtarza pierwsze spotkanie |
 | `scenka zaplecze` | rzeźnik wchodzi do sklepu |
 | `tempo 0.5`, `info` | zwolnione tempo, podgląd położenia, kamery i liczby klatek |
@@ -313,7 +313,7 @@ python tools/check_cameras.py                                # czy gracz jest ws
 
 Ulice, budynki i kamery opisuje `tools/blender/world.py`, a klocki, z których powstają (ściany, okna, ławki, płoty), `kit.py`. Drzewa i krzewy: `flora.py`. Położenia podaje się w pikselach mapy. `zones.py` sam dzieli teren między kamery. Postacie i animacje: `characters.py` (nagrania ruchu pobierają się same przy pierwszym uruchomieniu). Modele z Meshy zleca i pobiera `tools/meshy/meshy.py`, a `scan.py` upraszcza je do gry. Pliki źródłowe są za duże na repozytorium, więc przed przebudową trzeba je włożyć do `tools/cache/meshy/` jako `hero.glb`, `zombie.glb` i tak dalej. Wieprza, rzeźnika i ścierwo rzeźbi od zera `monsters.py` przy pomocy `sculpt.py`, a pająka `spider.py`: tam obroty nóg wynikają z tego, gdzie mają stać stopy. Niemego upraszcza i podłącza do szkieletu `mute.py`, z pliku `tools/cache/meshy/niemy.glb` (kopia leży w wątku projektu, `modele/niemy-meshy.glb`). Po których ścianach pająk może chodzić, mówi `walls` przy każdym pokoju w `scripts/story.gd`. Ikony i obracane przedmioty: `items.py`. Mapa na pergaminie: `tools/ui/mapa.py`. Dźwięk: `tools/audio/synth.py` (wymaga `ffmpeg`), a muzyka save roomu: `tools/audio/saferoom.py` (wymaga też `fluidsynth` i próbek FluidR3 GM). Logo: `tools/ui/logo.py`.
 
-Wnętrza buduje `tools/blender/rooms.py`, każde osobno, więc zmiana pokoju trwa kilka minut. Save room jest w tym samym pliku, pozostałe pokoje w `houses.py`, `cellars.py`, `villa.py` i `cave.py`. Tarczę zegara z zagadki rysuje `clock.py`. Scenę otwierania drzwi renderuje `door.py`. Ekran tytułowy to 72 zapętlone klatki sztormu i 33 klatki w świetle piorunów, które renderuje `title.py` (około pół godziny). Niebo, deszcz, mgłę i same pioruny dodaje w grze `shaders/harbour.gdshader`, a kiedy uderzą, pilnuje `scripts/harbour.gd`.
+Wnętrza buduje `tools/blender/rooms.py`, każde osobno, więc zmiana pokoju trwa kilka minut. `rooms.py --kadry --rooms POKÓJ` nic nie renderuje, tylko sprawdza, czy w każdym miejscu, do którego da się dojść, kamera pokazuje Marka i to, co ma przed sobą (`kadry.py`). Save room jest w tym samym pliku, pozostałe pokoje w `houses.py`, `cellars.py`, `villa.py` i `cave.py`. Tarczę zegara z zagadki rysuje `clock.py`. Scenę otwierania drzwi renderuje `door.py`. Ekran tytułowy to 72 zapętlone klatki sztormu i 33 klatki w świetle piorunów, które renderuje `title.py` (około pół godziny). Niebo, deszcz, mgłę i same pioruny dodaje w grze `shaders/harbour.gdshader`, a kiedy uderzą, pilnuje `scripts/harbour.gd`.
 
 Film na początek renderuje `tools/blender/arrival.py` w tej samej scenie, z której są tła, więc molo i wyspa zgadzają się z grą. Cztery procesy naraz (`--part 0/4 --threads 1` i tak dalej) liczą go około godziny, a `--join` skleja klatki w `assets/video/przybycie.ogv` i rozjaśnia je do popołudniowej szarówki. Dźwięk układa `film()` w `synth.py`, a napisy z czasem są w `CROSSING` w `scripts/story.gd`. Kto zmieni długość ujęcia, musi poprawić wszystkie trzy miejsca.
 

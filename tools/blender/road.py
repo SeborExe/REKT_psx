@@ -105,7 +105,7 @@ def gospodyni():
     box((x0 + .23, 2.65, .80), (.26, .52, .34), timber((0.13, 0.058, 0.028), "y"), 0); Face("E", x0 + .36).box(2.44, 2.72, 0, .006, .86, 1.08, cloth((0.24, 0.19, 0.11)))
     for u in (2.78, 2.86):
         lathe((x0 + .36, u, .88), [(.020, 0), (.018, .02)], BRASS(), 10, (1, 0, 0))
-    hanging_lamp(-2.35, .85, 1.98, h, 34)
+    hanging_lamp(-2.35, 1.45, 1.98, h, 34)  # nie na linii między kamerą a drzwiami
     # --- barek między salonem a kuchnią
     wd = timber((0.115, 0.068, 0.036), "y")
     bx(xi - .02, y0 + .02, 0, xi + .34, -1.35, 1.02, planks((0.150, 0.130, 0.095), .14, "z", .5)); bx(xi - .10, y0, 1.02, xi + .44, -1.28, 1.08, wd); block(xi - .10, y0, xi + .44, -1.28)
@@ -125,7 +125,7 @@ def gospodyni():
     for i in range(4):
         plate(2.62 + .28 * i, by0 - .12, 1.55, .10)
     box((2.75, by0 - .25, .90), (.30, .20, .02), timber(OAK, "x"), 8); lathe((3.35, by0 - .24, .90), [(.10, 0), (.13, .12), (.12, .16), (.05, .17), (.02, .20)], flat((0.10, 0.13, 0.15), .3), 18)
-    hanging_lamp(2.95, -1.45, 1.98, h, 30)
+    hanging_lamp(3.45, -.62, 1.98, h, 30)
     garment(3.0, -2.55, 60, (0.30, 0.285, 0.25), 3, .8)
     # --- łazienka: wanna, umywalka, fartuch na kołku
     for f, a, b in ((s.N, bx0 + .12, x1), (s.E, by0 + .12, y1), (Face("E", bx0 + .12), by0 + .12, 1.0), (Face("E", bx0 + .12), 2.1, y1), (Face("N", by0 + .12), bx0 + .12, x1)):
@@ -142,10 +142,11 @@ def gospodyni():
     drawer_spill(-3.3, -1.9, 4, 5)
     return dict(offset=(420, -220, 0), map=(640, 558), ambient=(0.023, 0.021, 0.018), fire=False, solid=list(houses.SOLID), start=(-.08, -2.55), occluders=[
         (bx0, by0, bx0 + .12, 1.05), (bx0, 2.05, bx0 + .12, y1), (bx0 + .12, by0, x1, by0 + .12)], cameras={
-        "gosp_salon": cam((-4.45, 2.35, 2.40), (-.85, -2.25, .45), 62, (x0, y0, xi, -.35)),
-        "gosp_kanapa": cam((1.70, -.95, 2.42), (-2.65, 2.10, .55), 60, (x0, -.35, bx0 + .06, y1)),
-        "gosp_kuchnia": cam((1.05, -.10, 2.42), (3.65, -2.05, .65), 64, (xi, y0, x1, by0)),
-        "gosp_lazienka": cam((2.42, 3.10, 2.38), (3.75, 1.10, .55), 66, (bx0 + .06, by0 + .06, x1, y1))})
+        # każde ujęcie patrzy z przeciwnego końca: widać Marka, to, co ma przed sobą, i wszystkie wyjścia. Pilnuje tego rooms.py --kadry
+        "gosp_salon": cam((-4.50, 2.00, 2.42), (-.90, -2.05, .40), 66, (x0, y0, xi, -.35)),
+        "gosp_kanapa": cam((-4.50, -3.10, 2.42), (-.55, 1.60, .55), 60, (x0, -.35, bx0 + .06, y1)),
+        "gosp_kuchnia": dict(cam((4.50, -3.15, 2.44), (1.95, -.80, .50), 64, (xi, y0, x1, -.35), (bx0 + .06, -.35, x1, by0)), przez=("rura",)),
+        "gosp_lazienka": cam((4.60, 3.20, 2.42), (3.05, 1.50, .45), 66, (bx0 + .06, by0 + .06, x1, y1))})
 
 
 # --------------------------------------------------------------------- 4 ---
@@ -232,10 +233,10 @@ def doktor():
     lathe((.28, 4.45, .77), [(.045, 0), (.05, .01), (.035, .04), (.006, .055)], BRASS(), 16)  # dzwonek
     rooms.chair(.95, 5.22, 4); block(.70, 4.98, 1.20, 5.48)
     s.N.box(-.95, -.05, 0, .04, 1.62, 1.72, timber(OAK, "x")); curtain(s.N, -.88, -.52, .60, 1.66, cloth((0.050, 0.055, 0.045)), 4, .13); lathe((-.22, y1 - .14, 1.70), [(.15, 0), (.13, .012), (.125, .05), (.09, .11), (.03, .14)], flat((0.030, 0.026, 0.024), .8), 16)
-    rug(-1.35, 3.05, 1.5, 2.6, (0.055, 0.040, 0.030)); hanging_lamp(-1.05, 3.25, 2.08, h, 44)
+    rug(-1.35, 3.05, 1.5, 2.6, (0.055, 0.040, 0.030)); hanging_lamp(-1.05, 4.15, 2.08, h, 44)  # obok linii między kamerami a schodami
     frame(s.W, 1.65, 1.45, .42, .56, flat((0.20, 0.19, 0.14), .6, .3, .8)); frame(Face("N", yi + .12), -.65, 1.50, .52, .40, flat((0.24, 0.19, 0.13), .6, .3, .8)); frame(Face("N", yi + .12), .25, 1.45, .32, .42, flat((0.26, 0.21, 0.14), .6, .3, .8))
     boards(s.W, 3.55, 1.05, .95, 1.10, 5); lamp((x0 + .34, 3.55, 1.6), COLD, 6, .3)
-    placed(2.72, y1, 0, cabinet, .95, .92, .44, None, 2); block(2.20, y1 - .5, 3.24, y1); tall = lathe((2.72, y1 - .22, .92), [(.07, 0), (.10, .10), (.08, .22), (.05, .26), (.07, .30)], flat((0.10, 0.13, 0.15), .3), 16); tall.name = "wazon"
+    placed(2.72, y1, 0, cabinet, .95, .92, .44, None, 2); block(2.20, y1 - .5, 3.24, y1); tall = lathe((2.72, y1 - .22, .92), [(.07, 0), (.10, .10), (.08, .22), (.05, .26), (.07, .30)], flat((0.10, 0.13, 0.15), .3), 16); tall.name = "wazon"; oil_lamp(3.06, y1 - .24, .92, 26)  # oświetla pierwszy stopień schodów
     # --- gabinet: biurko z kartoteką, leżanka, szafa z lekami, umywalka i drzwi do ogrodu
     I = Face("S", yi)
     dx, dy = 2.55, -.95
@@ -276,13 +277,13 @@ def doktor():
     drawer_spill(1.4, -2.2, 9, 8); drawer_spill(.2, -.9, 11, 4)
     houses.shards(.35, -.25, .40, 18, kit.glass(), 8)
     warped(((-3.4, -1.0, 1.0, 8, 1.2), (.6, 2.4, 1.0, 85, 1.3)))
-    hanging_lamp(2.35, -2.75, 2.10, h, 26)
+    hanging_lamp(2.50, -1.30, 2.10, h, 26)
     return dict(offset=(420, -150, 0), map=(600, 906), ambient=(0.023, 0.022, 0.020), fire=False, solid=list(houses.SOLID), start=(-2.08, 4.95), occluders=[
         (x0, yi, -2.75, yi + .12), (-1.65, yi, x1, yi + .12)], cameras={
-        "dok_drzwi": cam((3.15, .95, 2.50), (-2.45, 4.45, .35), 64, (x0, 2.75, x1, y1)),
-        "dok_poczekalnia": cam((-4.25, 5.45, 2.50), (1.55, 1.65, .75), 62, (x0, yi + .06, x1, 2.75)),
-        "dok_gabinet": cam((-4.25, -3.30, 2.52), (2.10, -.75, .55), 62, (x0, -2.10, x1, yi + .06)),
-        "dok_lezanka": cam((4.25, -.85, 2.52), (-1.75, -4.45, .35), 60, (x0, y0, x1, -2.10))})
+        "dok_drzwi": cam((3.20, 3.30, 2.55), (-2.0, 3.15, .35), 60, (x0, yi + .06, -.2, y1)),
+        "dok_poczekalnia": cam((-4.35, 1.75, 2.55), (1.6, 3.15, .55), 62, (-.2, yi + .06, x1, y1)),
+        "dok_gabinet": cam((-4.35, -2.60, 2.55), (1.9, -2.65, .45), 60, (.2, y0, x1, yi + .06)),
+        "dok_lezanka": cam((4.10, -2.60, 2.55), (-1.9, -2.7, .35), 60, (x0, y0, .2, yi + .06))})
 
 
 def doktor_gora():
@@ -346,8 +347,10 @@ def doktor_gora():
     warped(((-3.2, 1.9, .9, 6, 1.1),))
     return dict(offset=(420, -80, 0), map=(600, 870), ambient=(0.022, 0.021, 0.022), fire=False, solid=list(houses.SOLID), start=(3.86, -.85), occluders=[
         (xi, y0, xi + .12, -1.75), (xi, -.65, xi + .12, y1)], cameras={
-        "dog_schody": cam((1.98, 3.25, 2.42), (3.35, -1.55, .20), 62, (xi + .06, y0, x1, y1)),
-        "dog_sypialnia": cam((1.20, -3.05, 2.44), (-3.30, 1.05, .60), 64, (x0, y0, xi + .06, y1))})
+        "dog_schody": cam((4.15, 3.35, 2.44), (2.65, -1.30, .25), 60, (xi + .06, y0, x1, .6)),
+        "dog_zegar": cam((3.95, -3.15, 2.44), (2.55, 1.50, .45), 60, (xi + .06, .6, x1, y1)),
+        "dog_lozko": cam((-4.15, 3.35, 2.44), (-.15, -.20, .35), 62, (-1.6, y0, xi + .06, y1), (-2.4, y0, -1.6, -1.8)),
+        "dog_sypialnia": cam((1.25, -.70, 2.44), (-2.85, .32, .30), 68, (x0, -1.8, -1.6, y1), (x0, y0, -2.4, -1.8))})
 
 
 # ----------------------------------------------------------- szopa przy 13 ---
@@ -490,17 +493,40 @@ def bag():
     box((0, -.112, .15), (.06, .012, .05), BRASS())
 
 
+def pond(z, cell=.12):
+    """Tafla tylko tam, gdzie jest jaskinia: kamery patrzą z góry przez skałę i nie mogą widzieć wody poza nią."""
+    xs, ys = np.arange(-10.8, 12.0, cell), np.arange(-8.2, 8.0, cell)
+    X, Y = np.meshgrid(xs + cell / 2, ys + cell / 2, indexing="ij")
+    wet = air(np.stack([X, Y, np.full_like(X, z)], -1).reshape(-1, 3).astype(np.float32)).reshape(X.shape) < .10
+    v, f, ids = [], [], {}
+    def at(i, j):
+        if (i, j) not in ids:
+            ids[i, j] = len(v); v.append((float(-10.8 + i * cell), float(-8.2 + j * cell), z))
+        return ids[i, j]
+    for i, j in np.argwhere(wet).tolist():
+        f.append((at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)))
+    mesh(v, f, dark_water(), "woda", True)
+
+
 def jaskinia_basen():
     """Jaskinia pod basenem doktora: studnia z liną, rozstaje, dwie ślepe odnogi i komora, w której pływa doktor. Wszędzie stoi woda."""
     houses.SOLID.clear()
     rock = cave_rock()
     v, f = sculpt.skin(lambda p: -air(p), (-10.6, -8.2, -.5), (12.0, 7.9, 6.6), .072)
-    mesh([tuple(q) for q in v.tolist()], [tuple(q) for q in f.tolist()], rock, "jaskinia", True)
-    bx(-11, -8.4, WATER - .02, 12.2, 8.2, WATER, dark_water())
+    lift = np.array((0, 0, .12), np.float32)
+    roof = ((air(v + lift, False) - air(v - lift, False)) / .24 > .38
+            ) | (np.hypot(v[:, 0] - SHAFT[0], v[:, 1] - SHAFT[1]) < 1.5) & (v[:, 2] > 1.9) | (np.hypot(v[:, 0] - PILLAR[0], v[:, 1] - PILLAR[1]) < 1.1) & (v[:, 2] > 1.25)
+    roof = roof[f].mean(1) > .5  # strop, studnia i góra filara osobno, bo kamery patrzą przez nie z góry
+    for k, name in ((roof, "strop"), (~roof, "ściany")):
+        ids, part = np.unique(f[k], return_inverse=True)
+        o = mesh([tuple(q) for q in v[ids].tolist()], [tuple(q) for q in part.reshape(-1, f.shape[1]).tolist()], cave_rock(cut=True), name, True)
+        o["przezierna"], o["sciana"] = 1, name
+    bx(-40, -40, -2, 40, 40, -1.9, glow((0, 0, 0), 0)).visible_shadow = False  # czerń zamiast nieba tam, gdzie kamera patrzy poza jaskinię
+    pond(WATER)
     # krata i noc nad studnią: jedyne światło z zewnątrz
     x, y = SHAFT
     bx(x - 1.5, y - 1.5, 6.55, x + 1.5, y + 1.5, 6.6, glow((0.10, 0.16, 0.30), .9))
-    lamp((x, y, 6.2), (0.42, 0.58, 1.0), 420, .35); lamp((x + .2, y + .1, 3.0), (0.42, 0.58, 1.0), 30, .4).visible_glossy = False
+    lamp((x, y, 6.2), (0.42, 0.58, 1.0), 420, .35); lamp((x + .2, y + .1, 3.0), (0.42, 0.58, 1.0), 110, .4).visible_glossy = False
     hemp = flat((0.20, 0.145, 0.075), .9, .8, .4)
     line = [(x + .10, y + .16, 6.5), (x + .10, y + .16, WATER + .10), (x + .16, y + .12, WATER + .01), (x + .42, y - .05, WATER + .012), (x + .60, y + .16, WATER + .008), (x + .40, y + .34, WATER + .006)]
     rod(line[0], line[1], .022, hemp, 8)
@@ -515,7 +541,7 @@ def jaskinia_basen():
         up = np.repeat(q, 60, 0); up[:, 2] = np.linspace(1.6, 4.2, 60)
         top = up[np.argmax(air(up) > 0), 2]
         L = min(rr.choice((.18, .28, .4, .65, .95)) * rr.uniform(.8, 1.2), max(.12, top - 1.95 if top > 2.6 else .22))
-        spike((float(q[0, 0]), float(q[0, 1]), float(top) + .05), L, .035 + .08 * L, done, wet); done += 1
+        spike((float(q[0, 0]), float(q[0, 1]), float(top) + .05), L, .035 + .08 * L, done, wet)["sciana"] = "strop"; done += 1
     stones = []
     def ledge(cx, cy, s, h, seed):  # głaz wystający z wody
         chunk((cx, cy, h / 2 - .1), (s, s * .8, h + .25), rock, seed, (4, -5, 37 * seed), s * .13, 6); stones.append((cx, cy, s * .42))
@@ -533,21 +559,30 @@ def jaskinia_basen():
     # świece w ostatniej komorze: ktoś tu przychodził
     houses.candles([(10.45, .20, .72), (10.62, .10, .72), (10.56, .34, .70)], 9.0, 5, 2)
     houses.candles([(8.55, -1.80, .64), (8.70, -1.92, .62)], 7.0, 6, 1)
-    for at, k, c in (((-.6, .1, 2.35), 16, COLD), ((-4.3, -.7, 2.0), 9, COLD), ((-.5, 2.9, 1.9), 8, COLD), ((-3.1, 5.3, 2.0), 15, COLD), ((-.3, -3.2, 1.9), 8, COLD), ((2.6, -5.3, 2.0), 15, COLD), ((3.0, .5, 1.95), 9, COLD), ((8.0, -.4, 3.1), 30, (0.35, 0.50, 0.75))):
+    for at, k, c in (((-.6, .1, 2.35), 62, COLD), ((-4.3, -.7, 2.0), 34, COLD), ((-.5, 2.9, 1.9), 30, COLD), ((-3.1, 5.3, 2.0), 52, COLD), ((-.6, -3.0, 1.9), 30, COLD), ((2.0, -5.1, 2.0), 52, COLD), ((3.0, .5, 1.95), 34, COLD),
+                     ((5.3, .6, 2.1), 46, COLD), ((8.6, .6, 3.1), 95, (0.35, 0.50, 0.75))):  # przedostatnia świeci w przejściu, którym się z komory wychodzi
         lamp(at, c, k, .5).visible_glossy = False  # rozproszony blask, bez odbicia lampy w wodzie
+        kit.LIGHTS[-1]["ukryte"] = True  # ani poświaty w miejscu, w którym wisi
     AX, AY = ARENA
-    return dict(offset=(0, -360, 0), map=(547, 929), ambient=(0.016, 0.018, 0.020), fire=True, solid=cave_solid(), round=stones, start=(-7.0, -1.75), cameras={
-        "jb_studnia": cam((-5.35, -1.05, 2.02), (-8.05, -1.85, 1.10), 74, (-10.4, -4.2, -5.15, 1.2)),
-        "jb_korytarz": cam((-.25, -.45, 2.25), (-4.9, -.75, .35), 58, (-5.15, -3.2, -2.05, 2.2)),
-        "jb_rozstaje": cam((-2.55, .35, 2.02), (.65, .15, .45), 78, (-2.05, -1.55, 1.15, 1.75)),
-        "jb_polnoc": cam((-.35, 1.35, 1.95), (-1.75, 5.05, .40), 70, (-5.0, 1.75, 1.15, 3.95)),
-        "jb_polnoc_koniec": cam((-1.15, 4.05, 1.95), (-3.75, 5.95, .45), 70, (-5.4, 3.95, 1.15, 7.4)),
-        "jb_poludnie": cam((-.75, -1.70, 2.02), (1.15, -5.15, .35), 66, (-2.4, -3.95, 4.4, -1.55)),
-        "jb_poludnie_koniec": cam((.35, -3.85, 1.95), (3.05, -5.95, .40), 70, (-2.4, -7.6, 4.6, -3.95)),
-        "jb_przesmyk": cam((5.10, .45, 2.05), (1.6, .45, .30), 66, (1.15, -1.55, 5.0, 2.6)),
-        "jb_komora": cam((5.55, 1.05, 2.25), (9.10, .25, .45), 76, (5.0, -2.7, AX, 4.4)),
-        "jb_doktor": dict(pos=(7.35, -1.75, 1.75), at=(8.70, -.55, .60), fov=54, zone=[], hold=[]),  # ręka w kieszeni fartucha
-        "jb_komora_wsch": cam((9.95, 1.95, 2.35), (8.05, -.60, .40), 80, (AX, -2.7, 11.6, 4.4))})
+    return dict(offset=(0, -360, 0), map=(547, 929), ambient=(0.016, 0.018, 0.020), fog=dict(color=(0, 0, 0), start=9.0, density=.05), fire=True, solid=cave_solid(), round=stones, start=(-7.0, -1.75), cameras={
+        # kamery stoją za południową ścianą i patrzą na północ, jak na mapie: widać całą odnogę i wszystkie przejścia, także to, którym się wraca
+        "jb_studnia": above((-7.35, -1.55), (-10.4, -4.2, -5.15, 1.2)),
+        "jb_korytarz": above((-3.55, -.45), (-5.15, -3.2, -2.05, 2.2)),
+        "jb_rozstaje": above((-.35, .15), (-2.05, -1.55, 1.15, 1.75)),
+        "jb_polnoc": above((-.85, 3.05), (-5.0, 1.75, 1.15, 3.95)),
+        "jb_polnoc_koniec": above((-2.55, 5.05), (-5.4, 3.95, 1.15, 7.4)),
+        "jb_poludnie": above((-.20, -2.95), (-2.4, -3.95, 4.4, -1.55)),
+        "jb_poludnie_koniec": above((1.75, -5.00), (-2.4, -7.6, 4.6, -3.95)),
+        "jb_przesmyk": above((3.05, .45), (1.15, -1.55, 5.0, 2.6)),
+        "jb_komora": above((7.75, .55), (5.0, -2.7, 11.6, 4.4), 7.6, 52),
+        "jb_doktor": dict(pos=(7.35, -1.75, 1.75), at=(8.70, -.55, .60), fov=54, zone=[], hold=[])})  # ręka w kieszeni fartucha
+
+
+def above(at, zone, far=6.1, fov=50, pitch=40):
+    """Ujęcie z góry przez strop, far metrów od miejsca at."""
+    a = math.radians(pitch)
+    c = cam((at[0], at[1] - far * math.cos(a), .75 + far * math.sin(a)), (at[0], at[1], .75), fov, zone)
+    return dict(c, przez=("strop",))
 
 
 ROOMS = {"gospodyni": gospodyni, "doktor": doktor, "doktor_gora": doktor_gora, "szopa": szopa, "jaskinia_basen": jaskinia_basen}

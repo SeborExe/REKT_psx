@@ -649,7 +649,7 @@ const ROOMS := {
 		{"id": "shed_sacks", "at": Vector2(0.0, -1.4), "r": 1.1},
 	]},
 	"jaskinia_basen": {"name": "Jaskinia pod basenem", "yaw": PI / 2.0, "stone": true, "water": true, "ambience": "amb_drip", "spots": [
-		{"id": "cave_rope", "at": Vector2(-7.5, -1.45), "r": 1.25, "road": "rope"},
+		{"id": "cave_rope", "at": Vector2(-7.5, -1.45), "r": 1.35, "spark": true, "height": 1.3, "road": "rope"},
 		{"id": "cave_crate", "at": Vector2(-3.85, 6.05), "r": 1.6, "spark": true, "height": 0.8, "item": "ammo", "amount": 6},
 		{"id": "cave_bag", "at": Vector2(3.3, -5.92), "r": 1.6, "spark": true, "height": 1.0, "item": "bandage"},
 		{"id": "doctor", "at": Vector2(8.75, -0.70), "r": 1.4, "spark": true, "height": 0.75, "road": "doctor"},
@@ -883,7 +883,7 @@ const LOOK := {
 	"cave_bag_empty": ["Torba lekarska. W środku jest zdjęcie dziewczynki, już prawie białe."],
 	"doctor": ["Mężczyzna w białym fartuchu. Unosi się na plecach, z rękami wzdłuż ciała.", "Gardło ma przecięte od ucha do ucha. W kieszeni fartucha coś błyszczy."],
 	"doctor_key": ["Doktor. Tym razem naprawdę."],
-	"doctor_key_take": ["Klucz jest tam, gdzie obiecał go nosić."],
+	"doctor_key_take": ["Klucz jest tam, gdzie obiecał go nosić.", "Teraz z powrotem do liny."],
 	"church": ["Wrota kościoła. Zamknięte na klucz, a po drugiej stronie ktoś powoli przesuwa ławki.", "Taki klucz ma zwykle ksiądz. Musi mieszkać gdzieś niedaleko."],
 	"barn11": ["Mała stodoła. Wrota są tylko przymknięte."],
 	"mine": ["Kopalnia soli. Wrota zabezpieczono łańcuchem.", "To tutaj pracował mój brat."],

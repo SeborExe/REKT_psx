@@ -1,5 +1,5 @@
-﻿REKT, etap 5: droga do willi (wersja 3.7)
-=========================================
+﻿REKT, etap 5: droga do willi (wersja 3.7.1)
+===========================================
 
 URUCHOMIENIE
 Rozpakuj cały ZIP i uruchom REKT.exe. Windows może ostrzec, że nie zna tej gry, bo plik
@@ -28,7 +28,12 @@ W Opcjach można włączyć sterowanie nowoczesne, wyłączyć filtr CRT i zmien
 Grę zapisuje się piórem w zeszycie, w pokoju na piętrze domu przy kościele (numer 14). Otwarty jest dopiero w nocy,
 więc wstęp najlepiej przejść za jednym razem.
 
-NOWE W TEJ WERSJI
+NOWE W TEJ WERSJI (3.7.1)
+Dom gospodyni (8) i dom doktora (4) mają kamery ustawione od nowa: widać schody, umywalkę, wejście do łazienki
+i to, co jest przed Markiem. Jaskinię pod basenem widać teraz z góry, razem z drogą powrotną. Wychodzi się z niej
+po linie, tam, gdzie się zeszło. Nowy etap w konsoli: "etap korba".
+
+Z wersji 3.7:
 Droga do willi (17), pierwsza część trzeciego etapu. Willa jest zamknięta na klucz, a klucz trzeba zdobyć.
 Nowe miejsca: dom gospodyni (8), dom doktora (4) z piętrem i ogrodem, szopa przy większej stodole (13)
 i to, co jest pod basenem doktora. Nowy przeciwnik jest szybszy i dużo wytrzymalszy od zwykłego zombie.
@@ -39,7 +44,8 @@ Demo nie kończy się już przy drugim medalionie. Kończą je drzwi do piwnicy 
   etap gospodyni     pod domem gospodyni, z dwoma medalionami: cała nowa droga od początku
   etap doktor        pod domem doktora
   etap szopa         przy szopie
-  etap basen         przy basenie, ze wszystkim, co potrzebne
+  etap korba         przy zaworze basenu, z korbą w kieszeni: można spuścić wodę
+  etap basen         przy basenie, woda jest już spuszczona
   etap studnia       na samym dole, pod basenem
   spotkanie doktor   tuż przed nową walką
   etap willa         pod willą, z kluczem

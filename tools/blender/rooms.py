@@ -329,9 +329,9 @@ def stove(x, y):
         q.lightgroup, q.visible_shadow = "flicker", False
     for a, b, c, d in ((-.12, .12, .36, .385), (-.12, .12, .58, .60), (-.12, -.095, .36, .60), (.095, .12, .36, .60)):
         bx(x - .275, y + a, c, x - .235, y + b, d, ir)
-    rod((x, y, .85), (x, y, 3.3), .062, ir, 14)
+    rod((x, y, .85), (x, y, 3.3), .062, ir, 14)["sciana"] = "rura"
     for z in (1.35, 2.0, 2.6):
-        lathe((x, y, z), [(.068, 0), (.072, .02), (.068, .04)], ir, 14)
+        lathe((x, y, z), [(.068, 0), (.072, .02), (.068, .04)], ir, 14)["sciana"] = "rura"
     lathe((x - .1, y - .1, .84), [(.085, 0), (.10, .03), (.09, .10), (.05, .13), (.02, .14), (.025, .165)], metal((0.10, 0.12, 0.13), .6, .35), 16)
     sweep([(x - .18, y - .1, .93), (x - .16, y - .1, 1.02), (x - .1, y - .1, 1.05), (x - .04, y - .1, 1.02), (x - .02, y - .1, .93)], .014, .014, ir, (0, 1, 0))
     lamp((x - .42, y, .50), FIRE, 26, .10, True)
@@ -603,6 +603,7 @@ def main():
     a.add_argument("--klatki", action="store_true", help="same klatki ruchu, bez zwykłych ujęć")
     a.add_argument("--okna", action="store_true", help="tylko ujęcia, w których widać jakieś okno")
     a.add_argument("--spis", action="store_true", help="niczego nie renderuje, wypisuje ujęcia, które by wyrenderował")
+    a.add_argument("--kadry", action="store_true", help="niczego nie renderuje, sprawdza, czy kamery pokazują Marka i drogę przed nim, patrz kadry.py")
     a.add_argument("--out", default=os.path.join(ROOT, "assets", "backgrounds"))
     a = a.parse_args()
     kit.DAY = a.dzien
@@ -610,6 +611,7 @@ def main():
     import cellars
     import crypt_room
     import houses
+    import kadry
     import parish
     import road
     import town
@@ -637,6 +639,9 @@ def main():
                                          fill=[dict(pos=g(p), color=list(k), power=e) for p, k, e in c["fill"]])
         if a.json_only or a.rooms and room not in a.rooms.split(",") or a.dzien and not d.get("day"):
             continue
+        if a.kadry:
+            kadry.check(room, d, [n for n in a.cams.split(",") if n])
+            continue
         s = render.setup(a.samples)
         s.cycles.max_bounces, s.cycles.diffuse_bounces = 6, 4
         s.world.node_tree.nodes["Background"].inputs[1].default_value = 0.0
@@ -653,11 +658,14 @@ def main():
             for ob in bpy.data.objects:  # to samo miejsce przed zdarzeniem i po nim: "stan" widać tylko w tym stanie, a "bez" w każdym poza nim
                 if any(tag in ob for tag in ("stan", "bez", "tylko", "poza")):  # "tylko" i "poza" zawężają to jeszcze do jednego ujęcia
                     ob.hide_render = "stan" in ob and ob["stan"] != state or render.gone(ob.get("bez"), state) or ob.get("tylko", name) != name or ob.get("poza") == name
+            for ob in bpy.data.objects:  # "przez": to, przez co patrzy to ujęcie, rzuca cień, ale go nie widać
+                if "sciana" in ob:
+                    ob.visible_camera = ob["sciana"] not in c.get("przez", ())
             if not a.klatki:
                 render.take(s, name, c, a.out, "_dzien" if a.dzien and not hour else "")
             if "klatki" in c and not a.dzien:
                 render.frames(s, name, c, a.out, *c["klatki"])
-    if not a.dzien and a.out == os.path.join(ROOT, "assets", "backgrounds"):  # próbne ujęcia nie ruszają danych gry
+    if not a.dzien and not a.kadry and a.out == os.path.join(ROOT, "assets", "backgrounds"):  # próbne ujęcia nie ruszają danych gry
         with open(os.path.join(ROOT, "data", "rooms.json"), "w") as f:
             json.dump(data, f, separators=(",", ":"))
 
