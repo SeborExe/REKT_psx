@@ -975,28 +975,31 @@ def drain_hole(px0, py0, px1, py1):
 def pool(x0, y0, x1, y1, rim):
     """Basen doktora. "basen" na obiekcie mówi, w jakim stanie go widać: woda, krata (sucho, krata leży na dnie), otwarta (krata podważona), korba (na zaworze siedzi korba)."""
     drain_hole(x0, y0, x1, y1)
-    tile, D = flat((0.115, 0.145, 0.135), .42, .5, .75), POOL_DEEP
+    D = POOL_DEEP
+    # wszystko w basenie jest matowe i brunatne: niebieskie, gładkie kafle wyglądały jak resztka wody
+    rr = random.Random(31)
+    pale, silt = [flat(c, .96, .7, .8) for c in ((0.190, 0.170, 0.130), (0.165, 0.145, 0.108), (0.135, 0.115, 0.082))], flat((0.070, 0.050, 0.030), .97, 1.0, .5)
+    tile = flat((0.125, 0.098, 0.066), .97, .9, .6)
     for a in ((x0 - .16, y0 - .16, x0, y1 + .16), (x1, y0 - .16, x1 + .16, y1 + .16), (x0, y0 - .16, x1, y0), (x0, y1, x1, y1 + .16)):
         bx(a[0], a[1], -D, a[2], a[3], .02, tile)
-    joint = flat((0.030, 0.034, 0.026), .8)
-    for k in range(1, 5):  # fugi między kaflami
-        z = -k * .27
-        for a in ((x0, y0, x1, y0 + .004), (x0, y1 - .004, x1, y1), (x0, y0, x0 + .004, y1), (x1 - .004, y0, x1, y1)):
-            bx(a[0], a[1], z - .006, a[2], a[3], z + .006, joint)
-    for k in range(1, 18):
-        for q in (x0, x1):
-            bx(q - .004, y0 + k * .27 - .006, -D, q + .004, y0 + k * .27 + .006, -.02, joint)
-        if k < 12:
-            for q in (y0, y1):
-                bx(x0 + k * .27 - .006, q - .004, -D, x0 + k * .27 + .006, q + .004, -.02, joint)
+    grime_ = [flat(c, .97, .8, .8) for c in ((0.105, 0.085, 0.056), (0.085, 0.064, 0.040))]
+    rows = 5
+    for along, lo, hi, q, side in (("x", x0, x1, y0, 1), ("x", x0, x1, y1, -1), ("y", y0, y1, x0, 1), ("y", y0, y1, x1, -1)):
+        n = round((hi - lo) / .27)
+        for i in range(n):
+            for j in range(rows):  # im niżej, tym brudniejsze, a kilku kafli brakuje
+                if j and rr.random() < .06:
+                    continue
+                u0, u1 = lo + i * (hi - lo) / n + .007, lo + (i + 1) * (hi - lo) / n - .007
+                z1, z0 = -.01 - j * (D - .01) / rows - .006, -.01 - (j + 1) * (D - .01) / rows + .006
+                m = rr.choice(grime_) if rr.random() < (.08, .15, .3, .55, .9)[j] else pale[min(2, int(rr.random() ** 1.5 * 3))]
+                c, d = sorted((q, q + side * rr.uniform(.008, .013)))
+                bx(*((u0, c, z0, u1, d, z1) if along == "x" else (c, u0, z0, d, u1, z1)), m)
     cx, cy, r = (x0 + x1) / 2 + .15, (y0 + y1) / 2 - .35, .62
-    slime = flat((0.022, 0.030, 0.012), .30, .8, .6)
     # dno z otworem na środku, a pod nim ciemna studnia
     for a in ((x0, y0, cx - r, y1), (cx + r, y0, x1, y1), (cx - r, y0, cx + r, cy - r), (cx - r, cy + r, cx + r, y1)):
         bx(a[0], a[1], -D - .2, a[2], a[3], -D - .010, flat((0.040, 0.030, 0.020), .97, .9, .6))
-    # suche dno: osobne, matowe kafle z brudnymi fugami. Gładkie i niebieskie wyglądało jak resztka wody
-    rr = random.Random(31)
-    pale, silt = [flat(c, .96, .7, .8) for c in ((0.190, 0.170, 0.130), (0.165, 0.145, 0.108), (0.135, 0.115, 0.082))], flat((0.070, 0.050, 0.030), .97, 1.0, .5)
+    # suche dno: osobne kafle z brudnymi fugami
     nx, ny = round((x1 - x0) / .27), round((y1 - y0) / .27)
     for i in range(nx):
         for j in range(ny):
@@ -1018,8 +1021,6 @@ def pool(x0, y0, x1, y1, rim):
         a, b = rr.uniform(x0 + .15, x1 - .15), rr.uniform(y0 + .15, y1 - .15)
         if max(abs(a - cx), abs(b - cy)) > r + .14:
             heap((a, b, -D), rr.uniform(.06, .22), .025, silt if i % 3 else flat((0.095, 0.055, 0.018), .9, .6, .6), i, .5)
-    for a in ((x0, y0, x1, y0 + .012), (x0, y1 - .012, x1, y1), (x0, y0, x0 + .012, y1), (x1 - .012, y0, x1, y1)):  # osad na linii wody i zielone ściany pod nią
-        bx(a[0], a[1], -.14, a[2], a[3], -.02, slime)
     ir = metal((0.085, 0.060, 0.042), .8, .45)
     for x in (-.17, .17):  # drabinka przy zachodnim brzegu
         rod((x0 + .10, y0 + 1.0 + x, -D), (x0 + .10, y0 + 1.0 + x, .62), .018, ir); rod((x0 + .10, y0 + 1.0 + x, .62), (x0 - .20, y0 + 1.0 + x, .50), .018, ir); rod((x0 - .20, y0 + 1.0 + x, .50), (x0 - .20, y0 + 1.0 + x, .22), .018, ir)
@@ -1710,10 +1711,21 @@ def break_doors():
         box((x + dx, y + dy, .012), (rr.uniform(.7, 1.5), .19, .035), wd, r)
 
 
+def adrift():
+    """Śmieci, które wypadły nad basenem, pływają po wodzie, więc bez niej znikają. Inaczej wisiałyby w powietrzu tam, gdzie była tafla."""
+    a, b, c, d = rc(*POOL)
+    for o in bpy.data.objects:
+        if o.type == "MESH" and not o.get("basen") and len(o.data.vertices) < 50:
+            vs = [o.matrix_world @ v.co for v in o.data.vertices]
+            if vs and all(a < v.x < c and b < v.y < d and -.05 < v.z < .18 for v in vs):
+                o["basen"] = "woda"
+
+
 def build():
     height = land()
     streets(); plaza(); park(); gazebo(); houses(); shelter(); fields(); island(); lights_and_clutter(); borders(); greenery(height)
     print("zatkane szpary:", seal())
+    adrift()
     if kit.DAY:
         nail_doors()
     else:

@@ -23,6 +23,8 @@ uniform int grime_count = 0;
 uniform vec4 grime_at[GRIME];
 uniform vec2 grime_more[GRIME];
 uniform bool hands = false; // z oczu bohatera widać tylko jego ręce i to, co w nich trzyma
+uniform sampler2D axe_tex : filter_linear_mipmap; // siekiera z bliska, patrz tools/blender/axe_skin.py
+uniform vec4 axe_uv = vec4(0.0); // gdzie w atlasie leży siekiera: x, y, szerokość, wysokość
 uniform vec2 snap = vec2(160.0, 120.0);
 
 varying vec3 lit;
@@ -114,6 +116,10 @@ void fragment() {
 	vec2 dx = dFdx(UV), dy = dFdy(UV);
 	float soft = hands ? 1.6 / float(textureSize(albedo_tex, 0).x) : 0.0; // z tak bliska widać byłoby pojedyncze piksele broni
 	vec4 texel = steady > 1.5 ? averaged(UV, dx + vec2(soft, 0.0), dy + vec2(0.0, soft)) : texture(albedo_tex, affine_uv.xy / affine_uv.z);
+	vec2 axe = (UV - axe_uv.xy) / max(axe_uv.zw, vec2(0.0001));
+	if (hands && steady > 1.5 && axe_uv.z > 0.0 && axe == clamp(axe, -0.01, 1.01)) {
+		texel = texture(axe_tex, axe);
+	}
 	if (texel.a < 0.5) {
 		discard; // końcówki włosów
 	}

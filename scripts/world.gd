@@ -506,6 +506,7 @@ func set_camera(cam_name: String) -> void:
 	camera.global_transform = Transform3D(Basis(vec(c["right"]), vec(c["up"]), vec(c["back"])), vec(c["pos"]))
 	camera.fov = c["fov"]
 	_room = data()["rooms"].get(c["room"], {})
+	_bg.set_shader_parameter("water_level", -0.9 if _room.is_empty() or Story.ROOMS[_room["name"]].get("water", false) else -99.0)  # w domach nisko leżą tylko schody
 	_bg.set_shader_parameter("mist", 0.0 if not _room.is_empty() else 0.22 if Game.day() else 0.35)
 	_fog(_bg)
 	var picture: String = changed.get(cam_name, cam_name)
@@ -962,15 +963,23 @@ func _buckshot(origin: Vector3, direction: Vector3, locked: Enemy) -> void:
 		z.blast(clampf(remap(d, 1.5, 9.0, 8.0, 2.0), 2.0, 8.0) / hit.size(), to.normalized() if d > 0.3 else direction, clampf(1.0 - (d - 1.6) / 3.6, 0.0, 1.0) / hit.size())
 
 
+## Gdzie dosięgnie go ostrze: z oczu Marka tam, gdzie patrzy, a z kamery w najbliższy kawałek ciała.
+func touch(target: Enemy, from: Vector3) -> Vector3:
+	return eyes.touched(target)[1] if eyes.active and not target.upright() else target.near_point(from)
+
+
 ## Cios z góry dosięga jednego leżącego, cięcie nożem najbliższego przed bohaterem, a zamach rurą dwóch.
 func _on_struck(target: Enemy, blow: String) -> void:
 	var from := player.global_position
 	if target and not target.upright():
-		var gap := target.near_point(from) - from
+		var at := touch(target, from)
+		var gap := at - from
 		gap.y = 0.0
+		if eyes.active:
+			target.hit_part = eyes.touched(target)[0]
 		if gap.length() < Player.STAB_REACH:
 			if blow == "hew":
-				target.hew(player.facing(), from + player.facing() * gap.length())
+				target.hew(player.facing(), at if eyes.active else from + player.facing() * gap.length())
 			else:
 				target.stab(player.facing(), blow == "smash")
 		return

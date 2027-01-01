@@ -461,13 +461,15 @@ func _suffer(part: String, direction: Vector3, worth: float, fells: float, stops
 
 ## Pchnięcie nożem albo cios rurą z góry. Najtańszy sposób, żeby leżący już nie wstał.
 func stab(direction: Vector3, blunt := false) -> void:
-	var at := _wound("chest")
+	var part := hit_part if hit_part not in _torn else "chest"
+	hit_part = "chest"
+	var at := _wound(part)
 	world.wound(at, 16, Vector3.UP * 0.4 - direction * 0.4)
 	if blunt:
 		Sfx.play_any("club", 3)
 	else:
 		Sfx.play("stab", 0.0, randf_range(0.85, 1.0))
-	_jolt("chest", at, Vector3.DOWN, 0.9 if blunt else 0.5)
+	_jolt(part, at, Vector3.DOWN, 0.9 if blunt else 0.5)
 	if state == State.DEAD:
 		return
 	_life -= HEAVY if blunt else CUT * 2.0
@@ -877,6 +879,14 @@ func near_point(from: Vector3) -> Vector3:
 		return global_position
 	var along := (aim_point() - global_position) * 1.3
 	return Geometry3D.get_closest_point_to_segment(Vector3(from.x, global_position.y, from.z), global_position, global_position + along)
+
+
+func limbs() -> Dictionary:
+	var out := {"head": [bone_position("neck"), _wound("head")], "chest": [bone_position("spine"), bone_position("chest").lerp(bone_position("neck"), 0.4)]}
+	for limb: String in LIMBS:
+		if limb not in _torn:
+			out[limb] = [limb, _next(limb), limb.replace("arm", "hand").replace("thigh", "foot")].map(bone_position)
+	return out
 
 
 func _singe(worth: float) -> void:

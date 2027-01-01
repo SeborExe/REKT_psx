@@ -1,12 +1,12 @@
 extends "res://tests/church.gd"
 ## Próba drogi do klucza do willi: dom gospodyni, dom doktora, korba z szopy, basen, jaskinia pod nim i doktor.
 ##   godot --headless --path . --fixed-fps 30 res://tests/villa_road.tscn
-##   --only=poszlaki,gospodyni,doktor,szopa,basen,jaskinia,walka,powrot,kamery,koniec,przystanki,esc i --shots=KATALOG opisuje StageTest
+##   --only=poszlaki,gospodyni,doktor,szopa,basen,jaskinia,walka,oczy,lezacy,powrot,kamery,koniec,przystanki,esc i --shots=KATALOG opisuje StageTest
 
 
 func _init() -> void:
 	title = "droga do willi"
-	parts = ["poszlaki", "gospodyni", "doktor", "szopa", "basen", "jaskinia", "walka", "oczy", "powrot", "kamery", "koniec", "przystanki", "esc"]
+	parts = ["poszlaki", "gospodyni", "doktor", "szopa", "basen", "jaskinia", "walka", "oczy", "lezacy", "powrot", "kamery", "koniec", "przystanki", "esc"]
 
 
 ## Teksty prowadzą krok po kroku, ale żaden nie mówi wprost, gdzie leży klucz.
@@ -261,7 +261,10 @@ func _oczy() -> void:
 	await wait(0.1)
 	check(w.eyes.sighted(13.0) == null, "a za plecami nie trafia się nikogo")
 	Game.god = false
-	await _enters("cave_rope", "")
+	await use("cave_rope")
+	check(await until(func() -> bool: return p.lift > 0.5 and w.eyes.pitch > 0.5 and not (p.get_child(0) as Node3D).visible, 4.0), "na linie widać szyb, a nie własne ręce")
+	check(await until(func() -> bool: return World.room_name(p.position) == "", 20.0), "lina prowadzi do ogrodu")
+	check((p.get_child(0) as Node3D).visible, "a na górze znów widać Marka")
 	await finish()
 	check(not w.eyes.active and w._quad.visible and w.camera_name != "" and (p.get_child(0) as Node3D).transform.is_equal_approx(Transform3D.IDENTITY), "w ogrodzie wraca zwykła kamera: " + w.camera_name)
 	await stage("studnia")
@@ -271,6 +274,64 @@ func _oczy() -> void:
 	main.console.run("oczy")
 	await wait(0.3)
 	check(main.world.eyes.active, "i włącza nową")
+
+
+func click(down: bool) -> void:
+	var e := InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.pressed = down
+	Input.parse_input_event(e)
+
+
+## Leżącego trafia się w to miejsce, na które patrzy Marek, z każdej strony ciała.
+func _lezacy() -> void:
+	await stage("studnia")
+	var w: World = main.world
+	var p: Player = w.player
+	var d := _cave_doctor()
+	Game.god = true
+	d.wake()
+	await until(func() -> bool: return d.dangerous() and d.upright(), 10.0)
+	d._fall(Vector3.LEFT)
+	await until(func() -> bool: return d.state == Zombie.State.DOWN, 6.0)
+	await wait(0.5)
+	d.process_mode = Node.PROCESS_MODE_DISABLED
+	w.eyes.guided = false
+	for id: String in ["axe", "pipe", "knife"]:
+		if not Game.has(id):
+			Game.give(id)
+		Game.weapon = id
+		await wait(0.3)
+		for place: String in ["chest", "head", "thigh.L"]:
+			var line: Array = d.limbs()[place]
+			var aim: Vector3 = (line[0] + line[1]) / 2.0
+			for way: Vector3 in [Vector3.BACK, Vector3.FORWARD, Vector3.LEFT, Vector3.RIGHT]:
+				var at := Vector3(aim.x, 0, aim.z) + way * 0.95
+				if not w.fits(at):
+					continue
+				await until(func() -> bool: return p.state == Player.State.FREE, 4.0)
+				d._life = 99.0
+				d._hacks = 99
+				d.state = Zombie.State.DOWN
+				p.position = at
+				p.yaw = atan2(aim.x - at.x, aim.z - at.z)
+				w.eyes.pitch = atan2(aim.y - Eyes.TALL, 0.95)
+				await wait(0.1)
+				var part: String = w.eyes.touched(d)[0]
+				check(part == place or part.begins_with("arm"), "celownik wskazuje: %s, a cios trafi w: %s" % [place, part])
+				click(true)
+				await tap("action")
+				click(false)
+				await wait(1.1)
+				check(d._life < 99.0, "%s trafia leżącego: %s, od strony %s" % [id, place, way])
+	Game.weapon = "axe"
+	await until(func() -> bool: return p.state == Player.State.FREE, 4.0)
+	d.state = Zombie.State.DEAD
+	d._hacks = 5
+	await tap("action")
+	await wait(1.1)
+	check(d._hacks == 4, "martwego też można rąbać")
+	Game.god = false
 
 
 func _koniec() -> void:

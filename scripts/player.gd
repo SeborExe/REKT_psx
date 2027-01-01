@@ -573,7 +573,7 @@ func _begin(blow: String, skip := 0.0) -> void:
 	_tired = minf(1.0, _tired + b["effort"] * (TIRELESS if Game.drunk > 0.0 else 1.0))
 	_step = Vector3.ZERO
 	if _target:
-		var gap := _target.near_point(global_position) - global_position
+		var gap := world.touch(_target, global_position) - global_position
 		gap.y = 0.0
 		_step = gap.normalized() * clampf(gap.length() - b["near"], 0.0, 0.35 if Game.weapon == "axe" else 0.55) / _strike
 	play(b["clip"], pace, 0.04 if Game.weapon == "knife" else 0.07, true)
@@ -658,7 +658,7 @@ func _track(delta: float) -> bool:
 	_turned = false
 	if _target == null:
 		return true
-	return turn_towards(_target.near_point(global_position) if Game.melee() else _target.aim_point(), delta * 12.0) < 0.12
+	return turn_towards(world.touch(_target, global_position) if Game.melee() else _target.aim_point(), delta * 12.0) < 0.12
 
 
 ## W kogo teraz celuje, albo null.
@@ -671,7 +671,7 @@ func _sight() -> Enemy:
 	_fallen = null
 	if not Game.melee():
 		return world.eyes.sighted(THROW_RANGE if Game.thrown() else AIM_RANGE, 0.6 if Game.thrown() else 0.16)
-	var body := world.closest_body(global_position, facing(), BODY_RANGE, 0.5)
+	var body := world.eyes.underfoot(BODY_RANGE)
 	var ahead := world.closest_enemy(global_position, MELEE_RANGE, facing(), 0.6)
 	return body if ahead == null or body and world.eyes.pitch < -0.55 else ahead
 
@@ -699,7 +699,7 @@ func _finishing() -> bool:
 		return false
 	if _beaten and _fallen.dead() and _cooldown == 0.0:
 		return false
-	var to := _fallen.near_point(global_position) - global_position
+	var to := world.touch(_fallen, global_position) - global_position
 	to.y = 0.0
 	var gap := to.length()
 	if gap > (FINISH if Game.melee() else FINISH_SHOT) or gap > 0.4 and facing().dot(to / gap) < 0.2:

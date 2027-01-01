@@ -39,10 +39,10 @@ func watch() -> void:
 		return
 	if not e.asleep():
 		Game.flags["met_doctor"] = true
+		_world.remove_spot("doctor")  # inaczej przy jego krześle przeszukiwanie zabierałoby ciosy
 	if e.dead():  # klucz jest tam, gdzie padł
 		_seen_dead = true
 		var at := e.aim_point()
-		_world.remove_spot("doctor")
 		for spot: Dictionary in Story.ROOMS[CAVE]["spots"]:
 			if spot["id"] == "doctor_key":
 				_main._add_spot(spot, Vector2(at.x, at.z), CAVE)
@@ -193,6 +193,7 @@ func _down_the_rope() -> void:
 	var bars := _begin()
 	var eyes := _world.eyes
 	_world.camera_locked = false
+	eyes.bare = true
 	_place(HANGS, PI / 2.0, CAVE)
 	_hero.lift = 2.7
 	await _main._thaw()
@@ -214,6 +215,7 @@ func _down_the_rope() -> void:
 	_move("position", Vector3(start[0], 0, start[1]), 0.9, Tween.EASE_OUT)
 	await _ui.wait(1.0)
 	eyes.still = 0.0
+	eyes.bare = false
 	_finish(bars)
 	_hero.hold(Game.weapon)
 
@@ -223,16 +225,20 @@ func _up_the_rope() -> void:
 	var bars := _begin()
 	var eyes := _world.eyes
 	eyes.still = 1.0
+	eyes.bare = true
+	await _main._thaw()
 	_move("position", spot(HANGS, CAVE), 0.6)
 	_main.create_tween().tween_property(eyes, "pitch", 1.1, 0.9).set_trans(Tween.TRANS_SINE)
 	await _ui.wait(0.7)
 	_move("lift", 2.4, 2.2, Tween.EASE_IN)
-	_main.fade(0.0, 1.9)
 	for i in 3:
+		if i == 1:
+			_main.fade(0.0, 1.1)
 		Sfx.play("heave", -8.0, randf_range(0.95, 1.1))
 		Sfx.play_any("step_stone", 3, -8.0)
 		await _ui.wait(0.65)
 	eyes.still = 0.0
+	eyes.bare = false
 	_hero.lift = 0.0
 	_finish(bars)
 	_hero.hold(Game.weapon)

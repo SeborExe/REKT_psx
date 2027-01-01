@@ -27,7 +27,8 @@ uniform int wall_count = 0;
 uniform vec4 bodies[BODIES];   // xyz: stopy tych, którzy rzucają cień w świetle latarki, w: wysokość
 uniform int body_count = 0;
 uniform float mist = 0.35;
-uniform float water_level = -0.9;
+uniform float water_level = -0.9; // niżej leży morze, pod dachem nic
+const vec4 BASIN = vec4(-17.0, 44.1, -13.88, 49.0); // basen w ogrodzie czwórki (x0, z0, x1, z1): suche dno leży niżej niż próg wody, a falować nie może
 uniform float heart = 0.0;     // uderzenie serca, od 0 do 1: mięso puchnie i ciemnieje od krwi
 uniform float rage = 0.0;      // 1, gdy jaskinia chce kogoś zatrzymać: ściany falują mocniej i szybciej
 uniform vec4 bulges[2];        // xyz: miejsce, w którym coś pcha się przez ścianę, w: jak bardzo
@@ -185,18 +186,22 @@ float stain(int i, vec3 wp, vec3 n) {
 	return out_;
 }
 
+bool is_sea(vec3 p) {
+	return p.y < water_level && !(p.x > BASIN.x && p.x < BASIN.z && p.z > BASIN.y && p.z < BASIN.w);
+}
+
 void fragment() {
 	vec2 uv = vec2(screen.x * 0.5 + 0.5, 0.5 - screen.y * 0.5);
 	float z = read_depth(uv);
 	bool sky = z > far * 0.9;
 	vec3 wp = world_at(uv, z, PROJECTION_MATRIX, INV_VIEW_MATRIX);
 
-	if (!sky && wp.y < water_level) {
+	if (!sky && is_sea(wp)) {
 		// falowanie: przesuwamy próbkę, ale tylko w obrębie wody
 		float t = floor(TIME * 12.0) / 12.0;
 		float a = sin(wp.z * 1.7 + t * 1.9) + sin(wp.x * 1.1 - t * 1.3 + wp.z * 0.6);
 		vec2 uv2 = uv + vec2(a * 1.5 / 320.0, sin(wp.x * 0.9 + t * 1.6) * 1.2 / 240.0) * clamp(14.0 / z, 0.3, 1.5);
-		if (world_at(uv2, read_depth(uv2), PROJECTION_MATRIX, INV_VIEW_MATRIX).y < water_level) {
+		if (is_sea(world_at(uv2, read_depth(uv2), PROJECTION_MATRIX, INV_VIEW_MATRIX))) {
 			uv = uv2;
 		}
 	}
@@ -257,7 +262,7 @@ void fragment() {
 		c = tonemap_srgb(light_from_srgb(c) + more * torch_at.w * vec3(1.0, 0.93, 0.78));
 	}
 
-	if (!sky && wp.y > water_level && stain_count > 0) {
+	if (!sky && !is_sea(wp) && stain_count > 0) {
 		vec3 n = surface(uv, z, wp, PROJECTION_MATRIX, INV_VIEW_MATRIX);
 		float red = 0.0, green = 0.0;
 		for (int i = 0; i < min(stain_count, STAINS); i++) {

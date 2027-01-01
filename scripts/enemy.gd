@@ -31,6 +31,7 @@ var _alight: Array = []    # kości, z których biją płomienie
 var _sear := 0.0
 var _path: PackedVector2Array = []
 var _ponder := 0.0         # za ile sekund znów sprawdzi, którędy iść
+var hit_part := "chest"  # w co trafi następny cios w leżącego
 var _torn: Array[String] = []  # oderwane ręce i nogi
 var _bleed := 0.0
 var _hacks: int = HACKS.pick_random()  # za ile uderzeń siekiery odpadnie następna
@@ -280,6 +281,11 @@ func calm() -> bool:
 ## Najbliższy kawałek ciała.
 func near_point(_from: Vector3) -> Vector3:
 	return global_position
+
+
+## Z czego składa się leżące ciało: część i łamana, wzdłuż której leży.
+func limbs() -> Dictionary:
+	return {"chest": [global_position, aim_point()]}
 
 
 func _died() -> void:

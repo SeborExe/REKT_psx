@@ -18,7 +18,7 @@ const GLOOM := 0.35            # lampy, które były tylko dla kamer z góry, na
 const CANDLES := [Vector3(10.45, 0.863, -0.2), Vector3(10.62, 0.881, -0.1), Vector3(8.55, 0.809, 1.8)]  # knoty palących się świec, względem środka jaskini
 ## O ile przesunąć ręce, żeby broń było widać: [gdy jest gotowa, gdy opuszczona]. +X to lewa strona, +Z przed siebie.
 const HOLD := {
-	"knife": [Vector3(0.02, 0.26, 0.12), Vector3(0.0, 0.20, 0.10)],
+	"knife": [Vector3(0.02, 0.26, 0.12), Vector3(-0.02, 0.24, 0.12)],
 	"pipe": [Vector3(0.06, 0.10, 0.10), Vector3(0.02, 0.08, 0.10)],
 	"axe": [Vector3(0.05, 0.20, 0.14), Vector3(0.0, 0.16, 0.14)],
 	"revolver": [Vector3(-0.02, 0.07, 0.22), Vector3(-0.08, 0.06, 0.20)],
@@ -26,6 +26,7 @@ const HOLD := {
 	"rifle": [Vector3(0.0, 0.14, 0.06), Vector3(-0.03, 0.11, 0.08)],
 	"molotov": [Vector3(0.0, 0.10, 0.10), Vector3(0.0, 0.16, 0.10)],
 }
+const GRAZE := 0.45            # o tyle można chybić wzrokiem leżącego, żeby cios i tak w niego wszedł
 const BODILY := [Player.State.GRABBED, Player.State.PUSH, Player.State.HURT, Player.State.DEAD, Player.State.SCRIPTED]  # wtedy oczy idą za głową z animacji
 
 static var arrows := false     # próby: "left" i "right" zawsze obracają
@@ -33,6 +34,7 @@ static var arrows := false     # próby: "left" i "right" zawsze obracają
 var active := false
 var pitch := 0.0
 var guided := true             # dopóki gracz nie ruszy myszą ani prawą gałką, broń sama szuka celu, tak jak poza jaskinią
+var bare := false              # w scence: nie widać własnych rąk, bo bez animacji wisiałyby w powietrzu
 var still := 0.0               # w scence: 1 zostawia oczy na wysokości TALL, zamiast iść za głową
 
 var _world: World
@@ -84,11 +86,22 @@ func leave() -> void:
 	visible = false
 	_world.relight()
 	_wear(false)
-	(_world.player.get_child(0) as Node3D).transform = Transform3D.IDENTITY
+	bare = false
+	var body: Node3D = _world.player.get_child(0)
+	body.visible = true
+	body.transform = Transform3D.IDENTITY
 
 
 ## Ręce i broń: reszta ciała znika, żeby nie zasłaniać widoku.
 func _wear(on: bool) -> void:
+	if on:
+		var axe: MeshInstance3D = _world.player._parts["axe"]
+		var uv: PackedVector2Array = axe.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV]
+		var box := Rect2(uv[0], Vector2.ZERO)
+		for p in uv:
+			box = box.expand(p)
+		_world.player.material.set_shader_parameter("axe_uv", Vector4(box.position.x, box.position.y, box.size.x, box.size.y))
+		_world.player.material.set_shader_parameter("axe_tex", preload("res://assets/models/siekiera.png"))
 	_world.player.material.set_shader_parameter("hands", on)
 	_world.player.material.set_shader_parameter("snap", Vector2(320, 240) if on else Vector2(160, 120))
 
@@ -175,6 +188,9 @@ func turning() -> bool:
 func strikes() -> bool:
 	if not Input.is_action_just_pressed("action") or Game.weapon == "":
 		return false
+	var body := underfoot(Player.BODY_RANGE) if Game.melee() else null
+	if body and (not body.dead() or _world.spot_in_reach().is_empty()):  # przy trupie ważniejsze jest to, co można z niego zabrać
+		return true
 	return _world.in_danger(7.0) or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and _world.spot_in_reach().is_empty()
 
 
@@ -243,9 +259,10 @@ func _hands(p: Player, eye: Vector3, step: float, delta: float) -> void:
 	var run := 1.0 if p.running() else 0.0
 	var hold: Array = HOLD.get(Game.weapon, [Vector3.ZERO, Vector3.ZERO]) if p.state not in BODILY else [Vector3.ZERO, Vector3.ZERO]
 	_busy = move_toward(_busy, 1.0 if p.state == Player.State.RELOAD else 0.0, delta * 4.0)
-	var hang: Vector3 = (hold[0] as Vector3).lerp(hold[1], k) + Vector3(0, 0.07 if Game.two_handed() else 0.05, 0.16) * smoothstep(0.0, 1.0, _busy) + Vector3(-_sway.x + 0.010 * sin(_bob * 0.5) * step, _sway.y * 0.6 - 0.05 * run * k - 0.012 * absf(sin(_bob * 0.5)) * step, 0.0)
-	var tilt := Basis(Vector3.RIGHT, -pitch if p.state not in [Player.State.SCRIPTED, Player.State.DEAD] else 0.0) * Basis(Vector3.RIGHT, (0.12 + 0.22 * run) * k)
+	var hang: Vector3 = (hold[0] as Vector3).lerp(hold[1], k) + Vector3(0, 0.07 if Game.two_handed() else 0.05, 0.16) * smoothstep(0.0, 1.0, _busy) + Vector3(-_sway.x + 0.010 * sin(_bob * 0.5) * step, _sway.y * 0.6 - 0.012 * run * k - 0.012 * absf(sin(_bob * 0.5)) * step, 0.0)
+	var tilt := Basis(Vector3.RIGHT, -pitch if p.state not in [Player.State.SCRIPTED, Player.State.DEAD] else 0.0) * Basis(Vector3.RIGHT, (0.12 + 0.05 * run) * k)
 	var body: Node3D = p.get_child(0)
+	body.visible = not bare
 	var lean: Vector3 = Vector3(0, TALL, 0.06) if p.state not in BODILY else _eye  # oczy względem modelu
 	body.transform = Transform3D(tilt, eye + tilt * (hang - lean))
 
@@ -297,3 +314,54 @@ func sighted(reach: float, slack := 0.16) -> Enemy:
 			best = e
 			reach = along
 	return best
+
+
+## Część leżącego ciała, na którą patrzy Marek, i miejsce na niej. A gdy patrzy obok, najbliższy kawałek tego ciała.
+func touched(e: Enemy) -> Array:
+	var feet := _world.player.global_position
+	var from := at()
+	var best := []
+	var near := []
+	var miss := GRAZE
+	var gap := INF
+	var limbs := e.limbs()
+	for part: String in limbs:
+		for i in limbs[part].size() - 1:
+			var a: Vector3 = limbs[part][i]
+			var b: Vector3 = limbs[part][i + 1]
+			var pair := Geometry3D.get_closest_points_between_segments(from, from + way() * 4.0, a, b)
+			if pair[0].distance_to(pair[1]) < miss:
+				miss = pair[0].distance_to(pair[1])
+				best = [part, pair[1]]
+			var p := Geometry3D.get_closest_point_to_segment(feet, a, b)
+			if _flat(p, feet) < gap:
+				gap = _flat(p, feet)
+				near = [part, p]
+	return best if best else near
+
+
+## Leżący w zasięgu broni białej: najpierw ten, na którego Marek patrzy, a potem ten, który leży tuż przed nim.
+func underfoot(reach: float) -> Enemy:
+	var feet := _world.player.global_position
+	var best: Enemy = null
+	var score := INF
+	for e in _world.enemies:
+		if not e.lying():
+			continue
+		var p: Vector3 = touched(e)[1]
+		var gap := _flat(p, feet)
+		if gap > reach:
+			continue
+		var miss := (p - at()).cross(way()).length() if (p - at()).dot(way()) > 0.0 else INF
+		var to := p - feet
+		to.y = 0.0
+		if miss > GRAZE and gap > 0.4 and _world.player.facing().dot(to.normalized()) < 0.5:
+			continue
+		if minf(miss, 10.0 + gap) < score:
+			score = minf(miss, 10.0 + gap)
+			best = e
+	return best
+
+
+func _flat(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
