@@ -1008,7 +1008,7 @@ def gospodarz():
     hanging_lamp(.2, -.75, 1.92, h, 0)
     return dict(offset=(240, -80, 0), map=(630, 752), ambient=(0.022, 0.021, 0.019), fire=False, solid=list(SOLID), start=(x1 - .75, -1.15), day=True, cameras={
         "gosp_szafa": cam((-2.38, -1.88, 2.16), (1.45, .35, .55), 60, (.15, y0, x1, y1)),
-        "gosp_lozko": cam((1.50, -1.98, 2.18), (-1.10, .80, .46), 62, (x0, y0, .15, y1))})
+        "gosp_lozko": cam((1.50, -1.98, 2.18), (-1.31, 0.45, 0.5), 62, (x0, y0, .15, y1))})
 
 
 def pokoj():
@@ -1305,9 +1305,9 @@ def burmistrz():
     blood(3.2, -.9, .42, 3); smear((3.2, -.9), (4.6, .25), .34, 7); blood(-2.0, -.9, .30, 6)
     placed(.4, -1.25, 0, chandelier, 2.35, 8, .62, 0); placed(3.3, 1.2, 0, chandelier, 2.45, 5, .40, 0)
     return dict(offset=(0, -210, 0), map=(500, 455), ambient=(0.026, 0.019, 0.016), fire=True, solid=list(SOLID), start=(4.25, .35), cameras={
-        "burm_drzwi": cam((1.90, -3.05, 2.80), (3.85, -.35, .60), 66, (2.20, y0, x1, y1)),
+        "burm_drzwi": cam((1.90, -3.05, 2.80), (3.8, -.55, .5), 76, (2.20, y0, x1, y1)),
         "burm_kominek": cam((3.70, -1.35, 2.75), (-.35, 1.55, .75), 56, (-2.2, -.42, 2.20, y1)),
-        "burm_zegar": cam((2.70, .30, 2.65), (-.95, -2.45, .80), 54, (-1.85, y0, 2.20, -.42)),
+        "burm_zegar": cam((2.70, .30, 2.65), (-0.15, -2.55, 0.5), 57, (-1.85, y0, 2.20, -.42)),
         "burm_biurko": cam((-.75, 1.55, 2.70), (-3.75, -1.95, .70), 58, (x0, y0, -1.85, -.42)),
         "burm_schody": cam((-.75, -1.95, 2.55), (-3.35, 2.35, 1.22), 60, (x0, -.42, -2.2, y1)) | dict(fill=[((-2.75, .75, 2.25), (1.0, .66, .36), 16)]),
         "burm_cyferblat": dict(pos=(-.18, -1.75, 1.78), at=(-.62, -3.05, 1.62), fov=44, zone=[], hold=[])})
@@ -1738,10 +1738,10 @@ def stodola():
     moon_window(s.N, -2.95, 1.35); moon_window(s.N, .95, 1.75, .8, .9, 26); moon_window(s.W, 2.0, 1.35, .7, .8, 9); moon_window(s.E, -2.05, 1.55, .8, .9, 22)
     hanging_lamp(-.35, .55, 2.32, h, 32); lamp((2.6, 1.9, 2.9), (0.42, 0.58, 1.0), 14, .5)
     return dict(offset=(180, -220, 0), map=(630, 312), ambient=(0.020, 0.020, 0.020), fire=False, solid=list(SOLID), start=(0, -2.6), cameras={
-        "stod_wrota": dict(cam((1.75, 2.55, 2.75), (-.35, -2.35, .75), 62, (lx + .1, y0, x1, -.75)), fill=[((.6, -.9, 2.7), (1.0, .76, .50), 9)]),
+        "stod_wrota": dict(cam((1.75, 2.55, 2.75), (0.79, -3.37, 0.5), 62, (lx + .1, y0, x1, -.75)), fill=[((.6, -.9, 2.7), (1.0, .76, .50), 9)]),
         "stod_srodek": cam((-1.05, -3.05, 2.60), (1.15, 1.75, 1.05), 64, (lx + .1, -.75, x1, y1)), "stod_srodek_po": dict(cam((-1.05, -3.05, 2.60), (1.15, 1.75, 1.05), 64), stan=1),
         "stod_pajak": dict(pos=(-1.25, .55, 1.15), at=(.45, 3.36, 1.62), fov=56, zone=[], hold=[], fill=[((-.4, .9, 2.0), LAMP, 3.5), ((1.6, 1.6, 2.4), (.55, .70, 1.0), 4.5)]),
-        "stod_warsztat": dict(cam((-2.45, -3.10, 2.12), (-3.45, .85, .72), 66, (x0, y0, lx + .1, y1)), fill=[((-2.7, -2.5, 2.2), (.9, .80, .66), 5)])})
+        "stod_warsztat": dict(cam((-2.45, -3.10, 2.12), (-3.81, -.77, .5), 78, (x0, y0, lx + .1, y1)), fill=[((-2.7, -2.5, 2.2), (.9, .80, .66), 5)])})
 
 
 ROOMS = {"chata": chata, "dom": dom, "pietro": pietro, "pokoj": pokoj, "gospodarz": gospodarz, "sklep": sklep, "burmistrz": burmistrz, "kosciol": kosciol, "stodola": stodola}

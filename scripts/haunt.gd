@@ -2,7 +2,8 @@ class_name Haunt
 extends Mute
 ## Niemy, który mieszka w willi. Krąży po parterze z zasłoniętą twarzą i dopóki jest cicho, nikogo nie krzywdzi.
 ## Budzi go strzał na tym samym piętrze, bieg w pobliżu i każdy cios. Nie da się go zabić: po kilkunastu strzałach pada, leży pół minuty i zawsze wstaje.
-## Gdy długo nie widzi i nie słyszy Marka, znów zasłania twarz. Przez drzwi przechodzi tylko za sprawą Villa, która pilnuje też, dokąd mu nie wolno.
+## Gdy długo nie widzi i nie słyszy Marka, znów zasłania twarz.
+## Na obchodzie sam przechodzi przez DOORS z pokoju do pokoju, a czasem idzie tam, dokąd wyszedł Marek. W pościgu za drzwi prowadzi go Villa, która pilnuje też, dokąd mu nie wolno.
 
 ## Obchód: kolejne miejsca w willi, w metrach od progu (wschód, północ), z przystankami po drodze.
 const LOOP := [
@@ -11,6 +12,18 @@ const LOOP := [
 	Vector2(7.6, 13.2), Vector2(8.7, 9.3), Vector2(12.9, 9.5), Vector2(10.7, 6.6), Vector2(15.6, 6.6), Vector2(7.2, 6.5),
 ]
 const HOME := "willa"
+## Drzwi, którymi chodzi: pokój, miejsce w progu, pokój po drugiej stronie, miejsce w jego progu, kierunek przejścia i flaga, bez której są zamknięte.
+const DOORS := [
+	["willa", Vector2(-15.35, 10.7), "willa_muzyczny", Vector2(-16.05, 10.7), Vector2.LEFT, ""],
+	["willa", Vector2(17.25, 6.6), "willa_balowa", Vector2(17.95, 6.6), Vector2.RIGHT, ""],
+	["willa_balowa", Vector2(30.0, 16.7), "willa_powozownia", Vector2(30.0, 17.5), Vector2.DOWN, ""],
+	["willa", Vector2(7.75, 18.5), "willa_kuchnia", Vector2(8.45, 18.5), Vector2.RIGHT, "villa_kitchen_open"],
+	["willa_kuchnia", Vector2(8.45, 24.6), "willa_galeria", Vector2(7.7, 24.6), Vector2.LEFT, ""],
+]
+const BEFORE := 0.55      # tyle przed progiem staje
+const BEHIND := 0.75      # a tyle za nim już go nie widać
+const ROOMY := 2.3        # kto stoi tak blisko drzwi, przy tym Niemy tylko porusza klamką i odchodzi
+const GIVES_UP := 40.0    # po tylu sekundach drogi do jednego miejsca wybiera inne
 const PACE := 0.85        # tak idzie na obchodzie
 const TOUGH := 100.0      # życie, którego nikt mu nie odbierze
 const LIES := 30.0        # tyle sekund leży powalony
@@ -18,8 +31,14 @@ const FORGETS := 30.0     # po tylu sekundach bez śladu Marka się uspokaja
 const SEES := 14.0
 
 var hunting := false
-var way_out := Vector3.INF  # w cudzym pokoju: drzwi, którymi wyjdzie, gdy się uspokoi
 
+var _goal := Vector3.INF  # dokąd idzie na obchodzie
+var _gate := {}           # drzwi, przez które zamierza przejść: here i there to miejsca przed progiem i za nim, in i out to punkty w samym murze
+var _came := ""           # z którego pokoju przyszedł
+var _visits := 5            # po tylu przystankach zmieni pokój
+var _long := 0.0          # od ilu sekund idzie do _goal
+var _passing := 0         # 1: wchodzi w próg, 2: wychodzi z niego po drugiej stronie
+var _hand := 0.0          # przez ile sekund trzyma jeszcze klamkę
 var _at := 0              # do którego miejsca obchodu idzie
 var _turn := 1            # i w którą stronę
 var _pause := 0.0
@@ -61,7 +80,16 @@ func _cover() -> void:
 	_out = 0.0
 	_toll = 0.0
 	_tail = 0.0
+	_forget()
 	super()
+
+
+func _forget() -> void:
+	_goal = Vector3.INF
+	_gate = {}
+	_passing = 0
+	_hand = 0.0
+	_long = 0.0
 
 
 func calm_down() -> void:
@@ -69,7 +97,14 @@ func calm_down() -> void:
 	_cover()
 
 
+func provoke() -> void:
+	_come_out()
+	super()
+
+
 func roar() -> void:
+	_come_out()
+	_forget()
 	super()
 	hunting = true
 	_lost = 0.0
@@ -92,7 +127,24 @@ func return_home(from: Vector3) -> void:
 	_at = far[randi_range(0, 3)]
 	global_position = place(_at)
 	reset_physics_interpolation()
-	way_out = Vector3.INF
+	_push = Vector3.ZERO
+	_came = ""
+	_visits = randi_range(3, 8)
+	calm_down()
+
+
+## Marek wszedł tam, gdzie on właśnie jest: odsuwa się w najdalszy kąt pokoju.
+func stand_aside(from: Vector3) -> void:
+	var room := _room()
+	if room == HOME:
+		return_home(from)
+		return
+	var best := global_position
+	for p in _places(room):
+		if p.distance_squared_to(from) > best.distance_squared_to(from):
+			best = p
+	global_position = best
+	reset_physics_interpolation()
 	_push = Vector3.ZERO
 	calm_down()
 
@@ -101,7 +153,9 @@ func return_home(from: Vector3) -> void:
 func arrive(at: Vector3) -> void:
 	global_position = at
 	reset_physics_interpolation()
-	way_out = at
+	_came = ""
+	_visits = randi_range(1, 3)
+	_forget()
 	turn_towards(world.player.global_position, PI)
 	_path = PackedVector2Array()
 	hunting = true
@@ -138,6 +192,10 @@ func _spot() -> void:
 
 # ------------------------------------------------------------------- obchód ---
 func _linger(delta: float) -> void:
+	if _passing:
+		_pass(delta)
+		animate(delta)
+		return
 	var player := world.player
 	velocity = Vector3.ZERO
 	var to := player.global_position - global_position
@@ -166,6 +224,8 @@ func _linger(delta: float) -> void:
 	elif here and _met and dist < 6.0 and _shy_for == 0.0 and randf() < 0.4 * delta:
 		_tail = randf_range(7.0, 13.0)
 		_shy_for = _tail + randf_range(25.0, 45.0)
+	elif _hand > 0.0:
+		_turn_handle(delta)
 	elif _pause > 0.0:
 		play("hush", 1.0, 0.3)
 	else:
@@ -185,18 +245,173 @@ func _linger(delta: float) -> void:
 
 
 func _patrol(delta: float) -> void:
-	var goal := way_out if way_out != Vector3.INF else place(_at)
-	if Vector2(goal.x - global_position.x, goal.z - global_position.z).length() < 0.5:
-		if way_out != Vector3.INF:  # wychodzi, a drzwi zamykają się za nim po cichu
-			Sfx.play("door_shut", -12.0, 0.9)
-			return_home(world.player.global_position)
+	_long += delta
+	if _goal == Vector3.INF or _long > GIVES_UP:
+		_choose()
+	if Vector2(_goal.x - global_position.x, _goal.z - global_position.z).length() < (0.3 if _gate else 0.5):
+		if _gate:
+			_hand = randf_range(0.7, 1.3)
 			return
-		_at = posmod(_at + _turn, LOOP.size())
+		if _room() == HOME:
+			_at = posmod(_at + _turn, LOOP.size())
+		_visits -= 1
+		_goal = Vector3.INF
 		_pause = randf_range(1.5, 5.0) if randf() < 0.4 else 0.0
 		return
-	var off := turn_towards(_way_to(goal, delta), 3.0 * delta)
+	var off := turn_towards(_way_to(_goal, delta), 3.0 * delta)
 	play("hush_walk", PACE / CREEP, 0.25)
 	velocity = facing() * PACE * (1.0 if off < 0.9 else 0.15)
+
+
+func _room() -> String:
+	return World.room_name(global_position)
+
+
+## Pokój, w którym jest, także wtedy, gdy stoi akurat w progu.
+func where() -> String:
+	return _room() if _passing == 0 else _gate["from"] if _passing == 1 else _gate["to"]
+
+
+static func _spot_in(room: String, p: Vector2) -> Vector3:
+	var at := World.in_room(room, p)
+	return Vector3(at.x, 0, at.y)
+
+
+## Drzwi, którymi może teraz wyjść z tego pokoju.
+static func gates(room: String) -> Array:
+	var list := []
+	for d: Array in DOORS:
+		if d[5] and not Game.flags.get(d[5], false):
+			continue
+		if d[0] == room:
+			list.append({"to": d[2], "from": room, "here": _spot_in(room, d[1] - d[4] * BEFORE), "in": _spot_in(room, d[1] + d[4] * BEHIND), "out": _spot_in(d[2], d[3] - d[4] * BEHIND), "there": _spot_in(d[2], d[3] + d[4] * BEFORE)})
+		elif d[2] == room:
+			list.append({"to": d[0], "from": room, "here": _spot_in(room, d[3] + d[4] * BEFORE), "in": _spot_in(room, d[3] - d[4] * BEHIND), "out": _spot_in(d[0], d[1] + d[4] * BEHIND), "there": _spot_in(d[0], d[1] - d[4] * BEFORE)})
+	return list
+
+
+## Miejsca, do których zagląda poza głównym korytarzem: wszędzie tam, gdzie Marek miałby czego szukać.
+func _places(room: String) -> Array[Vector3]:
+	var list: Array[Vector3] = []
+	for s: Dictionary in Story.ROOMS[room]["spots"]:
+		var p := world.open_spot(_spot_in(room, s["at"]))
+		if p != Vector3.INF:
+			list.append(p)
+	return list
+
+
+func _choose() -> void:
+	_long = 0.0
+	_gate = {}
+	var room := _room()
+	var ways := gates(room)
+	if _visits <= 0 and ways:
+		var onward := ways.filter(func(g: Dictionary) -> bool: return g["to"] != _came)
+		if room == HOME:  # wchodzi tam, gdzie akurat przechodzi
+			onward = onward.filter(func(g: Dictionary) -> bool: return g["here"].distance_to(global_position) < 7.0)
+			ways = onward
+		if onward and randf() < 0.75:
+			ways = onward
+		if ways:
+			_gate = ways.pick_random()
+			_goal = _gate["here"]
+			return
+	_goal = place(_at) if room == HOME else _places(room).pick_random()
+
+
+## Widział Marka i ma ochotę pójść za nim.
+func tempted() -> bool:
+	return _met and not _passing and randf() < 0.6
+
+
+## Marek wyszedł do pokoju obok, a on idzie za nim, tak samo powoli jak dotąd.
+func trail(to: String) -> bool:
+	for g in gates(_room()):
+		if g["to"] == to:
+			_forget()
+			_gate = g
+			_goal = g["here"]
+			_pause = randf_range(1.0, 3.0)
+			return true
+	return false
+
+
+## Stoi przed drzwiami z ręką na klamce. Jeśli Marek jest tuż za nimi albo zasłania próg, klamka tylko drgnie.
+func _turn_handle(delta: float) -> void:
+	turn_towards(_gate["in"], 4.0 * delta)
+	play("hush", 1.0, 0.3)
+	_hand -= delta
+	if _hand > 0.0:
+		return
+	var player := world.player.global_position
+	if player.distance_to(_gate["there"]) < ROOMY or player.distance_to(_gate["here"]) < 1.0:
+		_heard("locked", -8.0, 0.8)
+		_came = _gate["to"]
+		_visits = randi_range(1, 3)
+		_forget()
+		return
+	_heard("door_open", -4.0, 0.85)
+	_passing = 1
+	collision_mask = 0
+
+
+## Przechodzi przez próg: znika w drzwiach po jednej stronie i wychodzi z nich po drugiej.
+func _pass(delta: float) -> void:
+	var to: Vector3 = _gate["in"] if _passing == 1 else _gate["there"]
+	turn_towards(to, 5.0 * delta)
+	play("hush_walk", PACE / CREEP, 0.2)
+	global_position = global_position.move_toward(to, PACE * delta)
+	_steps(delta)
+	if global_position.distance_to(to) > 0.02:
+		return
+	if _passing == 1:
+		_came = _gate["from"]
+		_passing = 2
+		global_position = _gate["out"]
+		yaw = atan2(_gate["there"].x - _gate["out"].x, _gate["there"].z - _gate["out"].z)
+		reset_physics_interpolation()
+	else:
+		_heard("door_shut", -7.0, 0.9)
+		_arrived()
+
+
+## Coś go spłoszyło w samym progu: kończy przejście od razu.
+func _come_out() -> void:
+	if _passing:
+		global_position = _gate["here"] if _passing == 1 else _gate["there"]
+		reset_physics_interpolation()
+		_arrived()
+
+
+func _arrived() -> void:
+	var inside := _room()
+	_forget()
+	collision_mask = 1
+	_visits = randi_range(3, 8) if inside == HOME else randi_range(1, 4)
+	if inside == HOME:
+		for i in LOOP.size():
+			if place(i).distance_squared_to(global_position) < place(_at).distance_squared_to(global_position):
+				_at = i
+
+
+## Jak daleko jest dla ucha: przez zamknięte drzwi też go słychać, ale słabiej.
+func _distance_heard() -> float:
+	var player := world.player.global_position
+	var mine := where()
+	var his := World.room_name(player)
+	if mine == his:
+		return global_position.distance_to(player)
+	var far := INF
+	for g in gates(mine):
+		if g["to"] == his:
+			far = minf(far, global_position.distance_to(g["here"]) + player.distance_to(g["there"]) + 4.0)
+	return far
+
+
+func _heard(sound: String, volume_db: float, pitch: float) -> void:
+	var far := _distance_heard()
+	if far < 22.0:
+		Sfx.play(sound, volume_db - far * 0.9, pitch)
 
 
 ## Słychać go, zanim go widać.
@@ -204,12 +419,12 @@ func _steps(delta: float) -> void:
 	if state != State.WAIT:
 		super(delta)
 		return
-	if velocity.length() < 0.5:
+	if velocity.length() < 0.5 and not _passing:
 		return
 	_step -= delta * absf(anim.speed_scale)
 	if _step <= 0.0:
 		_step = length_of(anim.current_animation) / 2.0
-		var far := global_position.distance_to(world.player.global_position)
+		var far := _distance_heard()
 		if far < 20.0:
 			Sfx.play_any("mute_step", 2, -4.0 - far * 1.1)
 

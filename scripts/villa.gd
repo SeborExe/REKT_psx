@@ -6,6 +6,7 @@ extends Scenes
 const HOUSE := ["willa", "willa_gabinet", "willa_muzyczny", "willa_balowa", "willa_powozownia", "willa_kuchnia", "willa_galeria", "willa_sluzba"]
 const SAFE := "willa_sluzba"   # tu Niemy nie wchodzi
 const ID := "niemy_willa"
+const CLOSE := 5.0             # tak blisko drzwi, którymi wchodzi Marek, Niemego nie ma
 const MAX_STUCK := 14.0        # tyle czeka za drzwiami, przy których Marek stoi, a potem rezygnuje
 
 ## Anomalie, z których nowa gra losuje DRAWN. Nazwa: piętro. Na razie gra potrafi pokazać te z parteru.
@@ -161,6 +162,7 @@ func watch(delta: float) -> void:
 		_haunt = _world.add_enemy("haunt", ID, World.in_room("willa", Haunt.LOOP[8]), 0.0) as Haunt
 		_haunt.return_home(_hero.position)
 	_look_around()
+	_remember()
 	if _main._busy:
 		return
 	if _haunt:
@@ -182,22 +184,26 @@ func _crossed(room: String) -> void:
 	_stuck = 0.0
 	if _haunt == null:
 		return
-	var his := World.room_name(_haunt.position)
+	var his := _haunt.where()
 	if room not in HOUSE or room == SAFE:
-		if _haunt.hunting and not _haunt.knocked_out() or his != "willa":
+		if _haunt.hunting and not _haunt.knocked_out():
 			_haunt.return_home(_hero.position)
 		return
-	if before not in HOUSE and room == "willa" or his == room and not _haunt.hunting and not _haunt.lying() and _haunt.position.distance_to(_hero.position) < 9.0:
-		_haunt.return_home(_hero.position)  # nigdy nie czeka tuż za drzwiami
-	elif his != room and _haunt.hunting and not _haunt.lying():
-		_comes = randf_range(4.0, 7.0)
-	elif his != room and his != "willa" and not _haunt.lying():
+	if before not in HOUSE and room == "willa":
 		_haunt.return_home(_hero.position)
+	elif _haunt.lying():
+		pass
+	elif his != room and _haunt.hunting:
+		_comes = randf_range(4.0, 7.0)
+	elif his == room and not _haunt.hunting and _haunt.position.distance_to(_hero.position) < CLOSE:
+		_haunt.stand_aside(_hero.position)  # nigdy nie czeka tuż za drzwiami
+	elif his == before and not _haunt.hunting and _haunt.tempted():
+		_haunt.trail(room)
 
 
 ## Niemy przychodzi kilka sekund po Marku, tymi samymi drzwiami. Budzi go też strzał oddany za ścianą.
 func _pursue(room: String, delta: float) -> void:
-	var his := World.room_name(_haunt.position)
+	var his := _haunt.where()
 	if _world.shots != _shots:
 		_shots = _world.shots
 		if _haunt.lying() or room == SAFE:
@@ -207,7 +213,7 @@ func _pursue(room: String, delta: float) -> void:
 		elif _comes <= 0.0:
 			_comes = randf_range(6.0, 9.0)
 	if _comes <= 0.0:
-		if his != room and his != "willa" and not _haunt.lying():
+		if his != room and his != "willa" and _haunt.hunting and not _haunt.lying():
 			_haunt.return_home(_hero.position)
 		return
 	if _hero.state in [Player.State.SCRIPTED, Player.State.DEAD] or _world.unseen:
@@ -265,10 +271,62 @@ func first_sight() -> void:
 	_main._busy = false
 
 
+# ------------------------------------------------------------------- plan ---
+static var _plan := {}
+
+
+## Piętra, pokoje i drzwi z data/plan.json, w metrach od progu willi.
+static func plan() -> Dictionary:
+	if _plan.is_empty():
+		_plan = JSON.parse_string(FileAccess.get_file_as_string("res://data/plan.json"))
+	return _plan
+
+
+## Flaga, która pamięta, że Marek był w tym pokoju.
+static func been(floor_id: String, room: Dictionary) -> String:
+	return "been_%s_%d_%d" % [floor_id, roundi(room["rect"][0]), roundi(room["rect"][1])]
+
+
+## Piętro, miejsce na planie i pokój, w którym stoi Marek, albo pusty słownik, gdy jest poza willą.
+func on_plan(p: Vector3) -> Dictionary:
+	var room := World.room_name(p)
+	if room not in HOUSE:
+		return {}
+	var o: Array = World.data()["rooms"][room]["offset"]
+	var at := Vector2(p.x - o[0], o[2] - p.z)
+	for f: Dictionary in plan()["floors"]:
+		for r: Dictionary in f["rooms"]:
+			if r.get("in", "") == room and Rect2(r["rect"][0], r["rect"][1], r["rect"][2] - r["rect"][0], r["rect"][3] - r["rect"][1]).grow(0.1).has_point(at):
+				return {"floor": f["id"], "at": at, "room": r}
+	return {}
+
+
+## Zapamiętuje, gdzie Marek już był. Działa także wtedy, gdy nie ma jeszcze planu.
+func _remember() -> void:
+	var here := on_plan(_hero.position)
+	if here:
+		Game.flags[been(here["floor"], here["room"])] = true
+
+
+## Plan leży na stole w pokoju z kominkiem.
+func find_plan() -> void:
+	if Game.flags.get("villa_plan", false):
+		await _ui.say(Story.LOOK["villa_plan_empty"])
+		return
+	await _ui.say(Story.LOOK["villa_plan"])
+	Sfx.play("pickup")
+	_main._done("villa_plan")
+	_remember()
+	var here := on_plan(_hero.position)
+	await _ui.villa_plan(here["floor"], here["at"], _hero.yaw)
+	await _ui.say(Story.LOOK["villa_plan_kept"])
+
+
 # ------------------------------------------------------------------ drzwi ---
 ## Drzwi do kuchni zabito deskami od strony jadalni. Łom je zdejmie, ale hałas niesie się po całym parterze.
 func kitchen() -> void:
 	if not Game.flags.get(DOOR_OPEN, false):
+		Game.flags["tried_villa_kitchen"] = true
 		await _ui.say(Story.LOOK["villa_kitchen"])
 		if not Game.has("crowbar"):
 			return
@@ -364,7 +422,7 @@ func _over(omen: String) -> void:
 ## Ani w walce, ani w pościgu, ani w bezpiecznym pokoju, ani gdy Niemy stoi obok.
 func _quiet() -> bool:
 	return _room != SAFE and _hero.state == Player.State.FREE and not _world.camera_locked and not _world.in_danger(16.0) \
-		and not (_haunt and (_haunt.hunting or World.room_name(_haunt.position) == _room and _haunt.position.distance_to(_hero.position) < 6.0))
+		and not (_haunt and (_haunt.hunting or _haunt.where() == _room and _haunt.position.distance_to(_hero.position) < 6.0))
 
 
 func _omens(delta: float) -> void:

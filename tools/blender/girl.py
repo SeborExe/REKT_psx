@@ -1,6 +1,6 @@
 """Dziewczynka z anomalii w willi (17) oraz rzeczy, które się tam ruszają: wózek i siedzisko huśtawki.
 
-    python girl.py [girl pram swing]
+    python girl.py [girl pram swing ball teddy arm]
 
 Widać ją tylko z daleka, przez chwilę i nigdy od przodu, więc wystarcza prosta bryła: koszula nocna, bose nogi i długie ciemne włosy.
 Szkielet ma te same nazwy kości co reszta postaci (characters.py), więc chód i bieg bierze z tych samych nagrań.
@@ -194,10 +194,52 @@ def swing():
     return {"wood": (wd.name, (104, 82, 58)), "rope": (rp.name, (128, 112, 84))}
 
 
+def ball():
+    """Gumowa piłka w dwóch kolorach. Środek jest w (0, 0, 0)."""
+    import kit
+    red, cream = kit.flat((0.17, 0.045, 0.030), .5), kit.flat((0.30, 0.26, 0.18), .5)
+    R = .115
+    arc = lambda a, b, n: [(R * math.cos(t), R * math.sin(t) + R) for t in (a + (b - a) * i / n for i in range(n + 1))]
+    for a, b, m in ((-math.pi / 2, -.30, red), (-.30, .30, cream), (.30, math.pi / 2, red)):
+        kit.lathe((0, 0, -R), arc(a, b, 4), m, 16)
+    return {"red": (red.name, (128, 40, 30)), "cream": (cream.name, (170, 156, 118))}
+
+
+def teddy():
+    """Ten sam miś co na półce w pokoju zabaw."""
+    import kit
+    import villa_upper
+    c = (0.155, 0.095, 0.045)
+    villa_upper.teddy(c, 1.15)
+    fur = kit.flat(c, .95, .9, .7)
+    return {"fur": (fur.name, (104, 72, 42)), "nose": (kit.flat((0.01, 0.01, 0.01), .2).name, (16, 14, 14)), "snout": (kit.flat(tuple(q * 1.5 for q in c), .95, .8, .5).name, (136, 100, 62))}
+
+
+def arm():
+    """Chuda, za długa ręka, która wysuwa się zza rogu. Bark jest w (0, 0, 1.05), dłoń sięga podłogi półtora metra dalej na wschód (+X)."""
+    import kit
+    skin, nail = kit.flat((0.30, 0.25, 0.22), .6), kit.flat((0.06, 0.045, 0.04), .5)
+    def limb(pts, radii, sides=9):
+        for (a, b), (p, q) in zip(zip(pts, pts[1:]), zip(radii, radii[1:])):
+            d = Vector(b) - Vector(a)
+            kit.lathe(a, [(p, 0), (p * .5 + q * .5, d.length / 2), (q, d.length)], skin, sides, tuple(d))
+    def knob(at, r):
+        kit.lathe((at[0], at[1], at[2] - r), [(r * math.sin(math.pi * i / 6), r * (1 - math.cos(math.pi * i / 6))) for i in range(7)], skin, 9)
+    limb([(-.35, 0, 1.00), (.0, 0, 1.05), (.34, .01, 1.12), (.66, .0, 1.16)], [.036, .034, .038, .026]); knob((.66, 0, 1.16), .040)
+    limb([(.66, 0, 1.16), (.84, -.01, .84), (1.08, 0, .42), (1.18, 0, .25)], [.026, .034, .024, .018]); knob((1.18, 0, .25), .026)
+    limb([(1.18, 0, .25), (1.25, 0, .16), (1.31, 0, .115)], [.022, .034, .030])
+    for i, (y, k) in enumerate(((-.044, .92), (-.016, 1.1), (.014, 1.06), (.042, .90))):
+        a, b, c, e = (1.30, y, .115), (1.40 + .03 * k, y * 1.9, .135), (1.49 + .05 * k, y * 2.4, .075), (1.50 + .04 * k, y * 2.5, .012)
+        limb([a, b, c, e], [.0115, .010, .0085, .004], 6); knob(b, .0125); knob(c, .0110)
+        kit.lathe(c if False else (e[0], e[1], e[2] + .012), [(.005, 0), (.003, .012), (0, .016)], nail, 5, (.2, 0, -1))
+    limb([(1.24, -.03, .15), (1.30, -.10, .11), (1.38, -.125, .04)], [.013, .011, .005], 6); knob((1.30, -.10, .11), .0135)
+    return {"skin": (skin.name, (150, 132, 118)), "nail": (nail.name, (44, 34, 30))}
+
+
 if __name__ == "__main__":
-    want = sys.argv[1:] or ["girl", "pram", "swing"]
+    want = sys.argv[1:] or ["girl", "pram", "swing", "ball", "teddy", "arm"]
     if "girl" in want:
         girl()
-    for n in ("pram", "swing"):
+    for n in ("pram", "swing", "ball", "teddy", "arm"):
         if n in want:
             exported(n, globals()[n])

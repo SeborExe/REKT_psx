@@ -26,6 +26,7 @@ const CELL := 0.4                      # oczko siatki, po której szybcy przeciw
 const GIRTH := 0.28                    # tyle miejsca potrzebuje najgrubszy z nich
 const GIRTH_INDOORS := 0.36            # w pokojach przejścia są węższe
 const ROOM_SIZE := 20.0                 # tak daleko od środka pokoju wciąż jest się w pokoju, chyba że pokój podaje własny obszar (area w rooms.json)
+const BLIND := 0.2                     # bok oczka w data/blind.json
 const WOOD := [Rect2(478, 625, 66, 29), Rect2(534, 643, 60, 28), Rect2(511, 673, 53, 11), Rect2(741, 511, 29, 48), Rect2(729, 212, 22, 50)]
 
 signal interacted(spot: Dictionary)
@@ -37,6 +38,7 @@ static var _data := {}
 static var _areas := {}  # pokój: prostokąt, który zajmuje w świecie
 static var _walls := {}  # pokój: patrz walls_of()
 static var _smoke: Texture2D
+static var _blind := {}  # kamera: miejsca, w których nie widać z niej Marka, i kamera, która go tam pokaże
 
 var camera: Camera3D
 var camera_name := ""
@@ -461,13 +463,37 @@ func _in_zone(cam_name: String, p: Vector3, kind: String) -> bool:
 
 
 ## Kamera zostaje, dopóki gracz jest w jej szerszej strefie "hold", żeby na granicy nic nie migało.
+## Tam, gdzie Marek wyszedłby poza kadr albo schował się za czymś, pokazuje go inna kamera. Takie miejsca wylicza tools/check_cameras.py.
 func camera_for(p: Vector3, current := "") -> String:
+	var wanted := _zone_camera(p, current)
+	if not blind().has(wanted):
+		return wanted
+	var table: Dictionary = blind()[wanted]
+	var c := Vector2i(roundi(p.x / BLIND), roundi(p.z / BLIND))
+	var better: String = table.get("%d,%d" % [c.x, c.y], "")
+	if better != "":
+		return better
+	if current != wanted and _cams.has(current):  # wraca dopiero o krok dalej, żeby na granicy nic nie migało
+		for x in range(-2, 3):
+			for y in range(-2, 3):
+				if table.get("%d,%d" % [c.x + x, c.y + y], "") == current:
+					return current
+	return wanted
+
+
+func _zone_camera(p: Vector3, current: String) -> String:
 	if _cams.has(current) and _in_zone(current, p, "hold"):
 		return current
 	for cam_name: String in _cams:
 		if _in_zone(cam_name, p, "zone"):
 			return cam_name
 	return current
+
+
+static func blind() -> Dictionary:
+	if _blind.is_empty():
+		_blind = JSON.parse_string(FileAccess.get_file_as_string("res://data/blind.json"))
+	return _blind
 
 
 ## Kamera, z której najlepiej widać kogoś, kto stoi w danym miejscu. Do scenek, więc strefy mają mniejsze znaczenie niż kadr.

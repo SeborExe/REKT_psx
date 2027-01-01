@@ -1,14 +1,14 @@
 extends "res://tests/villa_road.gd"
 ## Próba parteru willi: pokoje i drzwi, Niemy, który po nim krąży, i anomalie.
 ##   godot --headless --path . --fixed-fps 30 res://tests/villa_house.tscn
-##   --only=wejscie,drzwi,miejsca,kuchnia,obchod,budzenie,powalony,przez_drzwi,azyl,losowanie,anomalie,obrazy,kamery,zapis,schody,konsola i --shots=KATALOG opisuje StageTest
+##   --only=wejscie,drzwi,miejsca,kuchnia,obchod,budzenie,powalony,przez_drzwi,pokoje,mapa,azyl,losowanie,anomalie,obrazy,kamery,zapis,schody,konsola i --shots=KATALOG opisuje StageTest
 
 const LOOP := Haunt.LOOP
 
 
 func _init() -> void:
 	title = "parter willi"
-	parts = ["wejscie", "drzwi", "miejsca", "kuchnia", "obchod", "budzenie", "powalony", "przez_drzwi", "azyl", "losowanie", "anomalie", "obrazy", "kamery", "zapis", "schody", "konsola"]
+	parts = ["wejscie", "drzwi", "miejsca", "kuchnia", "obchod", "budzenie", "powalony", "przez_drzwi", "pokoje", "mapa", "azyl", "losowanie", "anomalie", "obrazy", "kamery", "zapis", "schody", "konsola"]
 
 
 func haunt() -> Haunt:
@@ -146,11 +146,13 @@ func _obchod() -> void:
 	await _scene_in(Vector2(-3.5, 13.0), 0.0, LOOP[1])
 	var h := haunt()
 	h._at = 1
+	h._forget()
 	h._turn = 1
 	var met := {}
 	await until(func() -> bool:
 		met[h._at] = true
 		h._pause = 0.0
+		h._visits = 9
 		return met.size() == LOOP.size() and h._at == 1, 240.0)
 	check(met.size() == LOOP.size() and not h.hunting, "obszedł cały parter: %d z %d" % [met.size(), LOOP.size()])
 	await _scene_in(Vector2(-12.0, 21.6), PI / 2.0, Vector2(-6.0, 21.7))
@@ -231,13 +233,132 @@ func _przez_drzwi() -> void:
 	check(World.room_name(h.position) == "willa", "ani wtedy, gdy Marek stoi w progu")
 	main.world.player.position = at(Vector2(28.0, 8.0), "willa_balowa")
 	check(await until(func() -> bool: return World.room_name(h.position) == "willa_balowa", 12.0) and h.hunting, "przychodzi kilka sekund później i goni dalej")
-	h.calm_down()
-	main.world.player.yaw = PI / 2.0
-	check(await until(func() -> bool: return World.room_name(h.position) == "willa", 40.0) and not h.hunting, "uspokojony wychodzi tymi samymi drzwiami")
+	main.world._on_fired(main.world.player.muzzle(), main.world.player.facing(), null)
+	h.return_home(main.world.player.position)
 	main.world._on_fired(main.world.player.muzzle(), main.world.player.facing(), null)
 	check(await until(func() -> bool: return World.room_name(h.position) == "willa_balowa", 14.0), "strzał za ścianą też go sprowadza")
 	await _enters("ball_door", "willa")
-	check(h.position.distance_to(main.world.player.position) > 6.0, "po powrocie do holu nie stoi tuż za drzwiami")
+	check(h.position.distance_to(main.world.player.position) > Villa.CLOSE, "po powrocie do holu nie stoi tuż za drzwiami")
+
+
+## Na obchodzie sam zagląda do innych pokojów, przez każde drzwi i w obie strony.
+func _pokoje() -> void:
+	await _in_villa()
+	await _scene_in(Vector2(0.0, 2.0), 0.0, LOOP[3])
+	var h := haunt()
+	check(Haunt.gates("willa").size() == 2, "dopóki kuchnia jest zabita deskami, nie ma tam wstępu")
+	Game.flags[Villa.DOOR_OPEN] = true
+	main._repaint()
+	for room: String in ["willa", "willa_balowa", "willa_kuchnia", "willa_powozownia", "willa_galeria", "willa_muzyczny"]:
+		for g in Haunt.gates(room):
+			check(main.world.fits(g["here"]) and World.room_name(g["here"]) == room, "jest gdzie stanąć przed drzwiami: %s, %s" % [room, g["to"]])
+			h.return_home(main.world.player.position)
+			h.position = g["here"]
+			check(h.trail(g["to"]), "zna drogę")
+			h._pause = 0.0
+			check(await until(func() -> bool: return World.room_name(h.position) == g["to"] and not h._passing, 12.0) and h.collision_mask == 1, "przechodzi: %s, %s" % [room, g["to"]])
+	h.return_home(main.world.player.position)
+	var met := {}
+	await until(func() -> bool:
+		met[h.where()] = true
+		h._pause = 0.0
+		h._visits = mini(h._visits, 1)
+		return met.size() >= 5, 600.0)
+	check(met.size() >= 5 and not met.has(Villa.SAFE) and not met.has("") and not h.hunting, "sam odwiedza kolejne pokoje: %s" % [met.keys()])
+	# Marek stoi tuż za drzwiami: klamka drgnie, a Niemy odejdzie
+	var way: Dictionary = Haunt.gates("willa_balowa").filter(func(g: Dictionary) -> bool: return g["to"] == "willa")[0]
+	h.return_home(main.world.player.position)
+	main.world.player.position = way["here"]
+	await wait(0.2)
+	h.position = way["there"]
+	h._met = false
+	h.trail("willa_balowa")
+	h._pause = 0.0
+	await wait(3.0)
+	check(World.room_name(h.position) == "willa" and h._gate.is_empty(), "nie wchodzi komuś prosto w twarz")
+	# idzie za Markiem, kiedy go widział
+	h.return_home(main.world.player.position)
+	h.position = way["there"]
+	h.trail("willa_balowa")
+	h._pause = 0.0
+	main.world.player.position = at(Vector2(28.0, 8.0), "willa_balowa")
+	check(await until(func() -> bool: return World.room_name(h.position) == "willa_balowa" and not h._passing, 8.0) and not h.hunting, "a gdy Marek odejdzie od drzwi, wchodzi za nim i nadal jest spokojny")
+	h.trail("willa")
+	h._pause = 0.0
+	main.world.player.yaw = PI / 2.0
+	await until(func() -> bool: return h._passing == 1, 8.0)
+	h.hear()
+	check(h.hunting and h._passing == 0 and World.room_name(h.position) == "willa_balowa" and main.world.fits(h.position), "spłoszony w progu rusza od razu i nie utyka w ścianie")
+
+
+## Plan willi leży w pokoju z kominkiem. Dopiero z nim mapa pokazuje willę, a strzałki zmieniają piętra. Kufer służby to ta sama skrzynia, co w domu przy kościele.
+func _mapa() -> void:
+	await _in_villa()
+	await _scene_in(Vector2(0.0, 2.0), PI, Vector2(-11.9, 21.6))
+	var sheets := func() -> Array: return main.ui.get_children().filter(func(n: Node) -> bool: return n is TextureRect and not n.is_queued_for_deletion()).map(func(n: TextureRect) -> String: return n.texture.resource_path.get_file())
+	await tap("map")
+	await wait(0.3)
+	check("mapa.png" in sheets.call(), "bez planu mapa pokazuje miasteczko")
+	await tap("map")
+	await finish(3.0)
+	await use("villa_study")
+	await finish(8.0)
+	main.world.player.position = at(Vector2(0.0, 2.0))
+	await use("villa_plan")
+	await until(func() -> bool: return "plan_parter.png" in sheets.call(), 8.0)
+	for i in 8:
+		if "plan_parter.png" in sheets.call():
+			break
+		await tap("action")
+		await wait(0.3)
+	check("plan_parter.png" in sheets.call(), "zabrany plan od razu się otwiera")
+	await wait(0.3)
+	if shots:
+		await snap()
+	await tap("action")
+	await finish(8.0)
+	check(Game.flags.get("villa_plan", false), "i zostaje na stałe")
+	await tap("map")
+	await wait(0.3)
+	check("plan_parter.png" in sheets.call(), "w willi mapa otwiera się na parterze")
+	await tap("back")
+	await wait(0.2)
+	check("plan_piwnica.png" in sheets.call(), "strzałka w dół pokazuje piwnicę")
+	await tap("back")
+	for f: String in ["parter", "pietro", "strych"]:
+		await tap("forward")
+		await wait(0.2)
+		check("plan_%s.png" % f in sheets.call(), "strzałka w górę: " + f)
+		if shots:
+			await snap()
+	await tap("map")
+	await finish(3.0)
+	for room: String in Villa.HOUSE:
+		var start: Array = World.data()["rooms"][room]["start"]
+		check(not main.villa.on_plan(Vector3(start[0], 0, start[1])).is_empty(), "plan zna pokój: " + room)
+	Game.flags["open_villa_maids"] = true
+	main.world.player.position = at(Vector2(-12.6, 18.5))
+	await _enters("villa_maids", "willa_sluzba")
+	check(main.villa.on_plan(main.world.player.position)["room"]["in"] == "willa_sluzba", "strzałka na planie stoi w dobrym pokoju")
+	Game.box["pen"] = 2
+	await use("maids_trunk")
+	for i in 8:
+		if "skrzynia.png" in sheets.call():
+			break
+		await tap("action")
+		await wait(0.3)
+	check("skrzynia.png" in sheets.call(), "kufer w pokoju służby otwiera skrzynię")
+	if shots:
+		await snap()
+	await tap("cancel")
+	await finish(5.0)
+	main._busy = true
+	main._map.call_deferred()
+	main._busy = false
+	await wait(0.4)
+	if shots:
+		await snap()
+	await tap("map")
 
 
 func _azyl() -> void:

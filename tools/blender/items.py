@@ -515,7 +515,64 @@ def villa_key():
     old_key((0.105, 0.125, 0.115), bow, ((.42, .34), (.58, .20), (.74, .34)))
 
 
-ITEMS = {"satchel": (satchel, 24, 2.75), "crank": (crank, 16, 2.5), "maid_key": (maid_key, 16, 2.5), "villa_key": (villa_key, 16, 2.4), "rope": (rope, 14, 2.6), "hay_hook": (hay_hook, 14, 2.6), "rope_hook": (rope_hook, 14, 2.6), "guest_key": (guest_key, 16, 2.5), "medal": (medal, 16, 2.5), "antidote": (antidote, 14, 2.5), "backpack": (backpack, 24, 2.75), "medicine": (medicine, 14, 2.6), "barn_key": (barn_key, 16, 2.5), "molotov": (molotov, 14, 2.9), "bottle": (bottle, 14, 2.6), "crowbar": (crowbar, 12, 2.5), "shop_key": (shop_key, 16, 2.5), "church_key": (church_key, 16, 2.4), "clock_hand": (clock_hand, 14, 2.5), "town_hall_key": (town_hall_key, 16, 2.5), "foreman_key": (foreman_key, 16, 2.5), "mayor_key": (mayor_key, 16, 2.4), "cutters": (cutters, 14, 2.9), "gear": (gear, 24, 2.4), "axle": (axle, 24, 2.9), "clockwork": (clockwork, 14, 2.6), "revolver": (revolver, 14, 2.75), "shotgun": (shotgun, 14, 3.1), "shells": (shells, 24, 2.4), "rifle": (rifle, 14, 3.35), "slugs": (slugs, 24, 2.4), "axe": (axe, 14, 3.0), "knife": (knife, 14, 2.6), "pipe": (pipe, 14, 3.75), "ammo": (ammo, 28, 2.5), "book": (book, 22, 2.35), "pen": (pen, 10, 2.5), "bandage": (bandage, 24, 2.2)}
+def study_key():
+    """Klucz do gabinetu ojca: mosiężny, z uchwytem jak jelenie poroże, owinięty czarną nicią ze szwalni."""
+    def bow(m):
+        for s in (-1, 1):
+            sweep([(-.42, 0, .0), (-.62, 0, s * .20), (-.84, 0, s * .34), (-1.06, 0, s * .36)], .075, .060, m, (0, 1, 0))
+            for a, b in (((-.62, 0, s * .20), (-.70, 0, s * .44)), ((-.84, 0, s * .34), (-.86, 0, s * .56)), ((-.74, 0, s * .28), (-.94, 0, s * .14))):
+                rod(a, b, .030, m, 8)
+        lathe((-.46, 0, 0), [(.0, -.06), (.11, -.02), (.12, .04), (.07, .10)], m, 16, (1, 0, 0))
+    old_key((0.36, 0.235, 0.085), bow, ((.52, .30), (.68, .18), (.84, .30)))
+    th = flat((0.018, 0.016, 0.018), .9)
+    for k in range(7):
+        x = -.18 + .034 * k
+        sweep([(x + .01 * math.sin(a), .088 * math.cos(a), .088 * math.sin(a)) for a in (2 * math.pi * i / 14 for i in range(14))], .03, .03, th, (1, 0, 0), True)
+    sweep([(-.08, -.09, -.02), (-.02, -.16, -.30), (-.10, -.18, -.56), (.02, -.16, -.80)], .022, .022, th, (0, 1, 0))
+
+
+def hatch_pole():
+    """Drążek do klapy na strych: długi kij z mosiężnym hakiem na końcu."""
+    w, ir = timber((0.15, 0.085, 0.042), "x"), metal((0.30, 0.20, 0.08), .8, .35)
+    lathe((-1.45, 0, 0), [(.0, 0), (.050, .01), (.062, .05), (.055, 2.30), (.050, 2.32)], w, 14, (1, 0, 0))
+    lathe((.80, 0, 0), [(.066, 0), (.066, .22), (.040, .28), (.034, .42)], ir, 16, (1, 0, 0))
+    sweep([(1.18, 0, 0), (1.34, 0, .02), (1.44, 0, .12), (1.42, 0, .26), (1.30, 0, .32), (1.20, 0, .26)], .052, .052, ir, (0, 1, 0))
+    for x in (.86, .96):
+        rod((x, -.07, 0), (x, .07, 0), .014, flat((0.05, 0.04, 0.03)), 8)
+    for x in (-1.30, -1.24, -1.18):
+        lathe((x, 0, 0), [(.064, 0), (.064, .02)], flat((0.03, 0.025, 0.02)), 14, (1, 0, 0))
+
+
+def father_doll():
+    """Lalka ojca: drewniana, w czarnym surduciku, z prawdziwym skórzanym paskiem. Nie ma twarzy."""
+    sk, bk, tr = timber((0.27, 0.19, 0.115), "z"), flat((0.020, 0.019, 0.023), .9), flat((0.060, 0.055, 0.055), .9)
+    le, br, wh = flat((0.13, 0.055, 0.022), .5), metal((0.5, 0.33, 0.10), .9, .25), flat((0.42, 0.39, 0.32), .9)
+    lathe((0, 0, .58), [(.0, 0), (.13, .02), (.185, .12), (.195, .22), (.17, .34), (.10, .42), (0, .44)], sk, 22); rod((0, 0, .46), (0, 0, .62), .07, sk, 12)
+    lathe((0, 0, .80), [(.200, 0), (.208, .08), (.17, .19), (.09, .25), (0, .26)], flat((0.030, 0.022, 0.016), .7), 20); bx(-.20, -.215, .84, .20, -.10, .89, flat((0.030, 0.022, 0.016), .7))
+    lathe((0, 0, -.30), [(.20, 0), (.215, .10), (.19, .28), (.225, .52), (.235, .66), (.16, .78), (.07, .82)], bk, 22)
+    bx(-.055, -.245, .22, .055, -.17, .47, wh); bx(-.018, -.255, .10, .018, -.20, .44, flat((0.10, 0.02, 0.02)))
+    lathe((0, 0, -.06), [(.214, 0), (.222, .01), (.222, .08), (.214, .09)], le, 24); bx(-.055, -.245, -.075, .055, -.205, .045, br); bx(-.030, -.250, -.050, .030, -.240, .020, le)
+    sweep([(.06, -.23, -.02), (.16, -.225, -.05), (.21, -.20, -.18), (.20, -.20, -.34)], .070, .016, le, (0, 1, 0))
+    for s in (-1, 1):
+        lathe((s * .105, 0, -.98), [(.075, 0), (.082, .10), (.095, .70)], tr, 14); bx(s * .105 - .075, -.17, -1.04, s * .105 + .075, .07, -.94, flat((0.02, 0.014, 0.012), .4))
+        kit.beam((s * .24, 0, .38), (s * .34, 0, .05), .125, bk); kit.beam((s * .34, 0, .05), (s * .35, -.05, -.24), .105, bk); lathe((s * .35, -.055, -.38), [(0, 0), (.055, .03), (.060, .10), (.045, .16)], sk, 12)
+
+
+def bell_heart():
+    """Serce dzwonka dla służby: kuta gruszka na krótkim pręcie, na końcu ucho do zawieszenia. Mniejsze od dłoni."""
+    ir, br = metal((0.19, 0.17, 0.155), .8, .4), metal((0.40, 0.27, 0.10), .8, .35)
+    lathe((0, 0, -1.02), [(0, 0), (.14, .03), (.26, .14), (.31, .30), (.27, .48), (.15, .64), (.085, .76), (.075, .90)], ir, 26)
+    rod((0, 0, -.20), (0, 0, .62), .068, ir, 14)
+    lathe((0, 0, -.16), [(.095, 0), (.11, .03), (.11, .09), (.095, .12)], br, 18); lathe((0, 0, .46), [(.095, 0), (.11, .03), (.11, .09), (.095, .12)], br, 18)
+    sweep([(.16 * math.sin(a), 0, .76 - .16 * math.cos(a)) for a in (2 * math.pi * i / 22 for i in range(22))], .060, .060, ir, (0, 1, 0), True)
+    rag = flat((0.34, 0.31, 0.25), .95)      # ojciec owinął je szmatką, żeby nie brzęknęło
+    for k in range(5):
+        z = -.02 + .062 * k
+        sweep([(.090 * math.cos(a), .090 * math.sin(a), z + .02 * math.sin(a)) for a in (2 * math.pi * i / 16 for i in range(16))], .07, .035, rag, (0, 0, 1), True)
+    sweep([(.08, -.05, .22), (.20, -.10, .14), (.26, -.10, -.02), (.34, -.08, -.10)], .09, .016, rag, (0, 1, 0))
+
+
+ITEMS = {"study_key": (study_key, 16, 2.5), "hatch_pole": (hatch_pole, 14, 3.2), "father_doll": (father_doll, 20, 2.4), "bell_heart": (bell_heart, 16, 2.4), "satchel": (satchel, 24, 2.75), "crank": (crank, 16, 2.5), "maid_key": (maid_key, 16, 2.5), "villa_key": (villa_key, 16, 2.4), "rope": (rope, 14, 2.6), "hay_hook": (hay_hook, 14, 2.6), "rope_hook": (rope_hook, 14, 2.6), "guest_key": (guest_key, 16, 2.5), "medal": (medal, 16, 2.5), "antidote": (antidote, 14, 2.5), "backpack": (backpack, 24, 2.75), "medicine": (medicine, 14, 2.6), "barn_key": (barn_key, 16, 2.5), "molotov": (molotov, 14, 2.9), "bottle": (bottle, 14, 2.6), "crowbar": (crowbar, 12, 2.5), "shop_key": (shop_key, 16, 2.5), "church_key": (church_key, 16, 2.4), "clock_hand": (clock_hand, 14, 2.5), "town_hall_key": (town_hall_key, 16, 2.5), "foreman_key": (foreman_key, 16, 2.5), "mayor_key": (mayor_key, 16, 2.4), "cutters": (cutters, 14, 2.9), "gear": (gear, 24, 2.4), "axle": (axle, 24, 2.9), "clockwork": (clockwork, 14, 2.6), "revolver": (revolver, 14, 2.75), "shotgun": (shotgun, 14, 3.1), "shells": (shells, 24, 2.4), "rifle": (rifle, 14, 3.35), "slugs": (slugs, 24, 2.4), "axe": (axe, 14, 3.0), "knife": (knife, 14, 2.6), "pipe": (pipe, 14, 3.75), "ammo": (ammo, 28, 2.5), "book": (book, 22, 2.35), "pen": (pen, 10, 2.5), "bandage": (bandage, 24, 2.2)}
 TURNS, COLS = 24, 6
 ICON, ROOM = (120, 72), (110, 62)  # rozmiar ikony i miejsce, które ma w niej zająć przedmiot
 VIEW = (320, 240)

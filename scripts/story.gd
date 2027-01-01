@@ -331,7 +331,7 @@ const DOORS := ["chata", "schronienie", "dom", "sklep", "ratusz", "burmistrz", "
 const ROOMS := {
 	"schronienie": {"name": "Dom przy kościele", "back": Vector2(778, 483), "back_yaw": 0.0, "yaw": PI, "ambience": "amb_room", "music": "music_safe", "spots": [
 		{"id": "room_door", "at": Vector2(0.6, -2.6), "r": 1.3, "exit": true},
-		{"id": "trunk", "at": Vector2(-2.9, -0.62), "r": 1.7},
+		{"id": "trunk", "at": Vector2(-2.9, -0.62), "r": 1.7, "box": true},
 		{"id": "bed", "at": Vector2(-2.1, 1.9), "r": 1.7},
 		{"id": "books", "at": Vector2(2.15, 2.4), "r": 1.4},
 		{"id": "desk", "at": Vector2(0.38, 2.25), "r": 1.6, "notebook": true, "camera": "schron_zeszyt"},
@@ -525,6 +525,7 @@ const ROOMS := {
 		{"id": "villa_ball", "at": Vector2(17.25, 6.6), "r": 1.25, "door": "willa_balowa"},
 		{"id": "villa_hearth", "at": Vector2(15.4, 11.1), "r": 1.35},
 		{"id": "villa_portrait", "at": Vector2(11.0, 14.1), "r": 1.35},
+		{"id": "villa_plan", "at": Vector2(10.9, 11.4), "r": 1.75, "spark": true, "height": 0.84, "villa": "find_plan"},
 		{"id": "villa_belt", "at": Vector2(12.3, 11.35), "r": 1.0},
 		{"id": "villa_table", "at": Vector2(-6.0, 17.9), "r": 1.35, "spark": true, "height": 0.85, "item": "medicine"},
 		{"id": "villa_maids", "at": Vector2(-13.65, 18.5), "r": 1.25, "door": "willa_sluzba", "needs": "maid_key", "mark": false},
@@ -574,6 +575,7 @@ const ROOMS := {
 		{"id": "maids_bells", "at": Vector2(-14.3, 17.3), "r": 1.0},
 		{"id": "maids_beds", "at": Vector2(-19.1, 19.0), "r": 1.25},
 		{"id": "maids_stove", "at": Vector2(-14.8, 15.3), "r": 1.35},
+		{"id": "maids_trunk", "at": Vector2(-17.9, 15.0), "r": 1.35, "box": true},
 		{"id": "maids_coal", "at": Vector2(-22.5, 16.3), "r": 1.35},
 	]},
 	"willa_galeria": {"name": "Galeria dla służby", "yaw": PI, "stone": true, "planks": Rect2(-24.7, 17.6, 4.7, 8.2), "ambience": "amb_house", "spots": [
@@ -1033,6 +1035,9 @@ const LOOK := {
 	"villa_stairs": ["Szafa, stoły, worki z solą. Schody zastawiono i zabito deskami. Od dołu.", "Tędy na górę nie wejdę."],
 	"villa_cellar": ["Drzwi do piwnicy. Zamknięte, a przez środek idzie łańcuch.", "Kłódka jest wytarta do blasku. Ktoś otwierał ją co noc."],
 	"villa_pram": ["Wózek. W środku leży worek soli, starannie przykryty kocem."],
+	"villa_plan": ["Między talerzami leży złożony arkusz. Plan całego domu, od piwnicy po strych."],
+	"villa_plan_empty": ["Nakryty stół. Świece palą się, jakby ktoś zaraz miał wrócić."],
+	"villa_plan_kept": ["Plan willi mam teraz przy mapie."],
 	"villa_study": ["Gabinet. Zamknięte na klucz.", "Na progu leży dziecięcy rysunek, wsunięty pod drzwi. Nikt go nie podniósł."],
 	"villa_reading": ["Stół do czytania. Lampa jeszcze się pali."],
 	"villa_reading_take": ["Między książkami leży pudełko naboi do rewolweru."],
@@ -1078,6 +1083,7 @@ const LOOK := {
 	"maids_bells": ["Dzwonki dla służby, każdy z innego pokoju. Druty znikają w podłodze.", "Jednemu brakuje serca."],
 	"maids_beds": ["Dwa łóżka. Na jednym nikt nie spał od dawna.", "Pod drugim leżą kredki, ułożone kolorami."],
 	"maids_stove": ["Piecyk. W środku tli się jeszcze żar."],
+	"maids_trunk": ["Kufer. Taki sam stoi w domu przy kościele.", "W środku leżą moje rzeczy. Wolę nie myśleć, kto je tu przyniósł."],
 	"maids_coal": ["Skład opału. Węgiel i drewno, równo pod ścianą.", "W miale są odciski małych butów. Ktoś się tu chował."],
 	"gal_boots": ["Buty dla służby, ustawione od największych. Ostatnia para jest dziecięca."],
 	"gal_window": ["Za szybą stoi huśtawka. Trawa pod nią jest wydeptana do ziemi."],

@@ -198,7 +198,7 @@ func _title() -> bool:
 	var harbour := Harbour.new()
 	ui.add_child(harbour)
 	ui.art(ui, "res://assets/ui/logo.png", Rect2(6, 5, 200, 90))
-	ui.label(ui, "etap 5 (3.9)", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
+	ui.label(ui, "etap 5 (3.9.1)", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
 	ui.label(ui, "Strzałki: wybór     {ok}: zatwierdź", Rect2(16, 224, 200, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_LEFT, 10)
 	fade(1.0, 1.5)
 	var fresh := true
@@ -847,9 +847,18 @@ func _on_place(number: int) -> void:
 func _map() -> void:
 	_busy = true
 	_freeze()
-	await ui.town_map(World.map_px(world.player.position), world.player.yaw)
+	await _open_map()
 	await _thaw()
 	_busy = false
+
+
+## W willi, po znalezieniu jej planu, pokazuje plan, a wszędzie indziej mapę miasteczka.
+func _open_map() -> void:
+	var here := villa.on_plan(world.player.position) if Game.flags.get("villa_plan", false) else {}
+	if here.is_empty():
+		await ui.town_map(World.map_px(world.player.position), world.player.yaw)
+	else:
+		await ui.villa_plan(here["floor"], here["at"], world.player.yaw)
 
 
 func _inventory() -> void:
@@ -862,7 +871,7 @@ func _inventory() -> void:
 		if tab == "docs":
 			await ui.documents()
 		elif tab == "map":
-			await ui.town_map(World.map_px(world.player.position), world.player.yaw)
+			await _open_map()
 		else:
 			break
 	await _thaw()
@@ -936,9 +945,10 @@ func _on_interact(spot: Dictionary) -> void:
 	elif spot.has("exit"):
 		var home: Dictionary = Story.ROOMS[spot["room"]]
 		await _through_door(World.px(spot.get("back", home["back"])), spot.get("back_yaw", home["back_yaw"]), spot.get("stairs", false), _door_of(spot["room"]))
-	elif id == "trunk":
+	elif spot.has("box"):
 		if not Game.flags.get(id, false):
 			Game.flags[id] = true
+			Game.flags["trunk"] = true
 			await ui.say(Story.LOOK[id])
 		await ui.trunk()
 		world.player.hold(Game.weapon)
@@ -967,6 +977,7 @@ func _on_interact(spot: Dictionary) -> void:
 	else:
 		if spot.get("sound", false):
 			Sfx.play("locked", -4.0)
+			Game.flags["tried_" + id] = true
 		if id == "radio" and Story.look_now(id) != id:
 			Sfx.play(Story.look_now(id), -4.0)
 		await ui.say(Story.look(id))
@@ -1040,6 +1051,7 @@ func _unlocked(spot: Dictionary) -> bool:
 		return true
 	if not Game.has(spot["needs"]):
 		Sfx.play("locked", -4.0)
+		Game.flags["tried_" + id] = true
 		await ui.say(Story.LOOK[id])
 		if spot.get("mark", true):
 			_mark(id, "locked")

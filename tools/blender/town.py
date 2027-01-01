@@ -282,7 +282,7 @@ def ratusz():
         "rat_sala": cam(*views["rat_sala"], (-2.9, y0, xi + .1, 1.15)),
         "rat_tablica": cam(*views["rat_tablica"], (-2.9, 1.15, xi + .1, y1)),
         "rat_archiwum": cam((6.05, -3.10, 2.75), (3.55, -1.05, .72), 68, (xi + .1, y0, x1, 0)),
-        "rat_gabinet": cam((6.15, .45, 2.75), (3.95, 2.45, .72), 66, (xi + .1, 0, x1, y1)),
+        "rat_gabinet": cam((6.15, .45, 2.75), (4.19, 2.23, 0.5), 69, (xi + .1, 0, x1, y1)),
         **{k + "_po": dict(cam(*views[k]), stan=1) for k in ("rat_drzwi", "rat_sala", "rat_tablica")},
         "rat_przejscie": dict(pos=(.35, 1.10, 1.95), at=(-1.05, 3.9, 1.18), fov=50, zone=[], hold=[], stan=0),
         "rat_drzwi_wylom": dict(cam(*views["rat_drzwi"]), stan=2),
@@ -726,13 +726,14 @@ def sztygar():
     garment(2.55, .55, 30, (0.055, 0.060, 0.072), 4, .9)
     for i, (x, y) in enumerate(((2.05, 1.35), (3.4, -.35), (3.9, -3.4))):
         paper(x, y, .012 + .001 * i, 59 * i)
+    block(.45, .87, 1.30, 1.32)                 # kąt pod samą kamerą, w którym nie byłoby widać Marka
     return dict(offset=(180, -290, 0), map=(745, 130), ambient=(0.022, 0.019, 0.016), fire=True, solid=list(houses.SOLID), start=(-2.3, -3.40), occluders=[
         (xi, y0, xi + .12, -2.35), (xi, -1.25, xi + .12, 2.35), (xi, 3.45, xi + .12, y1), (x0, yi, -1.35, yi + .12), (-.25, yi, xi, yi + .12)], cameras={
         "szt_drzwi": cam((-3.50, .42, 2.46), (.15, -2.95, .62), 66, (x0, y0, xi + .06, -1.35)),  # widać i drzwi wejściowe, i przejście do warsztatu
         "szt_schody": cam((1.05, -3.70, 2.45), (-3.30, -.70, 1.05), 60, (x0, -1.35, xi + .06, yi + .06)),
-        "szt_kuchnia": cam((1.05, 1.10, 2.45), (-3.00, 3.15, .55), 64, (x0, yi + .06, xi + .06, y1)),
-        "szt_warsztat": cam((1.65, .95, 2.48), (4.55, -2.30, .80), 60, (xi + .06, y0, x1, .20)), "szt_warsztat_po": dict(cam((1.65, .95, 2.48), (4.55, -2.30, .80), 60), stan=1),
-        "szt_magazyn": cam((1.65, -.55, 2.45), (4.35, 3.00, .60), 60, (xi + .06, .20, x1, y1))})
+        "szt_kuchnia": cam((1.05, 1.10, 2.45), (-1.36, 3.33, 0.5), 76, (x0, yi + .06, xi + .06, y1)),
+        "szt_warsztat": cam((1.65, .95, 2.48), (4.02, -2.11, 0.5), 66, (xi + .06, y0, x1, .20)), "szt_warsztat_po": dict(cam((1.65, .95, 2.48), (4.02, -2.11, 0.5), 66), stan=1),
+        "szt_magazyn": cam((1.65, -.55, 2.45), (3.65, 2.08, 0.5), 66, (xi + .06, .20, x1, y1))})
 
 
 def sztygar_gora():
@@ -820,13 +821,14 @@ def sztygar_gora():
                 beam((x, q, .05), (x * .8, q * .6, .42), .04, wdh)
         soft((0, 0, .40), (.50, .18, .20), cloth((0.24, 0.20, 0.15), .8), 0, .07); beam((.20, 0, .50), (.34, 0, .78), .11, wdh); box((.40, 0, .74), (.24, .10, .11), wdh)
     placed(-.85, 2.95, -38, horse); block(-1.20, 2.55, -.45, y1)
+    block(-3.05, y0, -1.55, y0 + .15); block(4.50, yi + .12, x1, .56)      # tuż pod kamerami nie byłoby widać Marka
     return dict(offset=(300, -290, 0), map=(745, 130), ambient=(0.022, 0.019, 0.017), fire=False, solid=list(houses.SOLID), start=(-4.05, 1.05), occluders=[
         (xi, y0, xi + .12, -1.95), (xi, -.90, xi + .12, 1.35), (xi, 2.40, xi + .12, y1), (xi, yi, x1, yi + .12)], cameras={
-        "szg_schody": cam((-3.05, -3.30, 2.50), (-3.55, .20, .0), 64, (x0, y0, xi + .06, .95)),
+        "szg_schody": cam((-3.05, -3.30, 2.50), (-3.31, -1.47, .5), 76, (x0, y0, xi + .06, .95)),
         "szg_korytarz": cam((-1.80, -1.05, 2.42), (-3.05, 2.60, .55), 62, (x0, .95, xi + .06, y1)),
         "szg_sypialnia": cam((4.50, -.25, 2.42), (.55, -2.85, .45), 62, (xi + .06, y0, 2.0, yi + .06)),
         "szg_lozko": cam((-1.15, -3.25, 2.42), (3.75, -.75, .45), 58, (2.0, y0, x1, yi + .06)),
-        "szg_wnuczka": cam((4.50, .45, 2.42), (.55, 3.05, .60), 62, (xi + .06, yi + .06, x1, y1))})
+        "szg_wnuczka": cam((4.50, .45, 2.42), (2.29, 2.4, 0.5), 68, (xi + .06, yi + .06, x1, y1))})
 
 
 # -------------------------------------------------------------------- 14 ---
@@ -1193,7 +1195,7 @@ def kopalnia14():
         "k14_chodnik": dict(pos=(-9.35, -.74, 2.08), at=(-3.4, .18, .72), fov=50, zone=[(-7.2, -1.24, -1.65, 1.24)], hold=[(-7.5, -1.24, -1.35, 1.24)]),
         "k14_koniec": cam((-3.05, .78, 2.08), (1.6, -.15, .75), 54, (-1.65, -1.24, X1 + .15, 1.24)),
         "k14_odnoga": cam((-5.25, 4.12, 2.18), (-6.95, 2.05, .55), 68, (N1[0], 1.24, N1[2], N1[3])),
-        "k14_sklad": cam((-.42, -5.95, 2.20), (-1.75, -2.55, .62), 62, (S1[0], S1[1], S1[2], -1.24)),
+        "k14_sklad": cam((-.42, -5.95, 2.20), (-2.23, -2.46, 0.5), 62, (S1[0], S1[1], S1[2], -1.24)),
         "k14_komora": cam(*Q, (X1 + .15, C[1], 6.35, .75)), "k14_piece": cam(*K, (X1 + .15, .75, C[2], C[3])), "k14_krata": cam(*G, (6.35, C[1], C[2], .75)),
         "k14_koniec_po": dict(pos=(-3.05, .78, 2.08), at=(1.6, -.15, .75), fov=54, zone=[], hold=[], stan=1), "k14_koniec_pusta": dict(pos=(-3.05, .78, 2.08), at=(1.6, -.15, .75), fov=54, zone=[], hold=[], stan=2),
         "k14_komora_po": dict(cam(*Q), stan=1, fill=fl, migocze=True), "k14_piece_po": dict(cam(*K), stan=1, fill=fl, migocze=True), "k14_krata_po": dict(cam(*G), stan=1, fill=fl, migocze=True), "k14_krata_pusta": dict(cam(*G), stan=2, fill=fl, migocze=True),

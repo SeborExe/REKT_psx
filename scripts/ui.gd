@@ -101,6 +101,8 @@ const CASKET_CELLS := [Vector2(69, 121), Vector2(160, 121), Vector2(251, 121)]
 const RED_PENCIL := Color(0.76, 0.03, 0.09)
 const SIZE_OF_SIGNS := 10
 const WRITING := 0.05  # sekundy na jedną literę podpisu na mapie
+const PLAN_SCALE := 4.3              # piksele na metr na planie willi i miejsce jej progu, tak jak w tools/ui/plan_willi.py
+const PLAN_ZERO := Vector2(119, 199)
 const MAP_VIEW := Rect2(170, 38, 1380, 1035)  # wycinek mapy z Minecrafta widoczny na assets/ui/mapa.png
 
 var console: Console  # gdy jest otwarta, klawisze należą do niej
@@ -448,7 +450,7 @@ func offer(item: String, amount: int) -> bool:
 ## Pełny ekwipunek: mówi, czego nie da się zabrać i co z tym zrobić.
 func no_room(item: String) -> void:
 	await say(["%s. Nie mam gdzie tego schować." % ITEMS[item]["name"],
-		"Mogę coś zużyć albo zostawić w kufrze, w domu przy kościele." if Game.flags.get("trunk", false) else "Najpierw muszę coś zużyć, z czymś połączyć albo gdzieś zostawić."])
+		("Mogę coś zużyć albo zostawić w kufrze, w pokoju służby." if Game.flags.get("maids_trunk", false) else "Mogę coś zużyć albo zostawić w kufrze, w domu przy kościele.") if Game.flags.get("trunk", false) else "Najpierw muszę coś zużyć, z czymś połączyć albo gdzieś zostawić."])
 
 
 ## Gdzie leży k-te miejsce ekwipunku: osiem pierwszych w dwóch kolumnach, a dokładane po kolei w trzeciej, więc nic się wtedy nie przesuwa.
@@ -581,11 +583,7 @@ func town_map(player_at: Vector2, player_yaw: float) -> void:
 	_draw_marks(sheet, k)
 	var me := Control.new()
 	me.position = (player_at - MAP_VIEW.position) * k
-	me.draw.connect(func() -> void:
-		var f := Vector2(sin(player_yaw), cos(player_yaw))
-		var side := f.orthogonal()
-		me.draw_colored_polygon(PackedVector2Array([f * 6.0, -f * 4.0 + side * 4.0, -f * 4.0 - side * 4.0]), Color(0.08, 0.05, 0.03))
-		me.draw_colored_polygon(PackedVector2Array([f * 4.0, -f * 2.8 + side * 2.6, -f * 2.8 - side * 2.6]), Color(0.95, 0.75, 0.2)))
+	me.draw.connect(func() -> void: _arrow(me, player_yaw))
 	sheet.add_child(me)
 	var pin := Control.new()  # podkreślenie podpisu, którego opis gracz właśnie czyta na dole
 	pin.draw.connect(func() -> void: pin.draw_polyline([Vector2(-9, 0.4), Vector2(-2, -0.4), Vector2(9, 0.2)], RED_PENCIL, 1.4))
@@ -615,6 +613,82 @@ func town_map(player_at: Vector2, player_yaw: float) -> void:
 	bar.queue_free()
 	await frame()
 	modal = false
+
+
+## Plan willi znaleziony na parterze. Strzałki zmieniają piętro. Pokoje, w których Marek był, są jaśniejsze, a zamknięte drzwi skreślone na czerwono.
+## Zaczyna się na piętrze, na którym stoi Marek. at to jego miejsce w metrach od progu willi, na wschód i na północ.
+func villa_plan(floor_id: String, at: Vector2, yaw: float) -> void:
+	modal = true
+	Sfx.play("ui_ok")
+	var floors: Array = Villa.plan()["floors"]
+	var home := 0
+	for i in floors.size():
+		if floors[i]["id"] == floor_id:
+			home = i
+	var view := [home]  # które piętro widać; w tablicy, żeby rysująca funkcja widziała zmiany
+	var spot := func(x: float, y: float) -> Vector2: return PLAN_ZERO + Vector2(x, -y) * PLAN_SCALE
+	var sheet := picture(self, "res://assets/ui/plan_%s.png" % floor_id, Vector2.ZERO)
+	var page := Control.new()
+	sheet.add_child(page)
+	page.draw.connect(func() -> void:
+		var f: Dictionary = floors[view[0]]
+		for r: Dictionary in f["rooms"]:
+			if Game.flags.get(Villa.been(f["id"], r), false):
+				var a: Vector2 = spot.call(r["rect"][0], r["rect"][3])
+				var b: Vector2 = spot.call(r["rect"][2], r["rect"][1])
+				page.draw_rect(Rect2(a, b - a).grow(-1.2), Color(0.98, 0.86, 0.52, 0.34))
+		for r: Dictionary in f["rooms"]:
+			if r.has("name"):
+				var middle: Array = r.get("at", [(r["rect"][0] + r["rect"][2]) / 2.0, (r["rect"][1] + r["rect"][3]) / 2.0])
+				_handwriting(page, r["name"], spot.call(middle[0], middle[1]), 99, Color(0.08, 0.07, 0.16) if Game.flags.get(Villa.been(f["id"], r), false) else Color(0.30, 0.23, 0.18))
+		for d: Array in f["doors"]:
+			if d.size() > 3 and Game.flags.get("tried_" + d[3], false) and not Game.flags.get(d[4], false):
+				var c: Vector2 = spot.call(d[0], d[1])
+				for k: Array in [[Vector2(-3.4, -3.0), Vector2(3.2, 3.2)], [Vector2(3.4, -3.2), Vector2(-3.0, 3.0)]]:
+					page.draw_line(c + k[0], c + k[1], Color(0.78, 0.05, 0.03), 1.6)
+		for i in floors.size():  # przekrój domu z boku: które piętro widać i na którym stoi Marek
+			var level := Rect2(226, 12 + i * 8, 24 if i < 3 else 20, 7)
+			page.draw_rect(level, Color(0.95, 0.75, 0.2, 0.75) if i == view[0] else Color(0.24, 0.17, 0.12, 0.25))
+			page.draw_rect(level, Color(0.16, 0.11, 0.08), false, 1.0)
+			if i == home:
+				page.draw_circle(level.get_center(), 1.8, Color(0.62, 0.05, 0.03)))
+	var heading := title(sheet, "", Rect2(14, 10, 190, 20), 16, Color(0.16, 0.11, 0.08))
+	var me := Control.new()
+	me.position = spot.call(at.x, at.y)
+	me.draw.connect(func() -> void: _arrow(me, yaw))
+	sheet.add_child(me)
+	var bar := strip(Rect2(0, 220, 320, 20))
+	var text := label(bar, "", Rect2(6, 1, 180, 16))
+	label(bar, "Strzałki: zmiana piętra", Rect2(174, 2, 140, 16), DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
+	var t := 0.0
+	await frame()
+	while not (pressed("cancel") or pressed("map") or pressed("action") or pressed("inventory")):
+		var step := int(pressed("back") or pressed("right")) - int(pressed("forward") or pressed("left"))
+		if step != 0:
+			var next := clampi(view[0] + step, 0, floors.size() - 1)
+			if next != view[0]:
+				view[0] = next
+				Sfx.play("page", -6.0)
+				sheet.texture = load("res://assets/ui/plan_%s.png" % floors[view[0]]["id"])
+				page.queue_redraw()
+		heading.text = floors[view[0]]["name"]
+		text.text = "WIELKA WILLA" if view[0] != home else "WIELKA WILLA: jestem tutaj"
+		t += get_process_delta_time()
+		me.visible = view[0] == home and fmod(t, 0.8) < 0.55
+		await frame()
+	Sfx.play("ui_back")
+	sheet.queue_free()
+	bar.queue_free()
+	await frame()
+	modal = false
+
+
+## Strzałka w miejscu, w którym stoi Marek, zwrócona tam, gdzie on.
+func _arrow(me: Control, yaw: float) -> void:
+	var f := Vector2(sin(yaw), cos(yaw))
+	var side := f.orthogonal()
+	me.draw_colored_polygon(PackedVector2Array([f * 6.0, -f * 4.0 + side * 4.0, -f * 4.0 - side * 4.0]), Color(0.08, 0.05, 0.03))
+	me.draw_colored_polygon(PackedVector2Array([f * 4.0, -f * 2.8 + side * 2.6, -f * 2.8 - side * 2.6]), Color(0.95, 0.75, 0.2))
 
 
 ## Znaki, które bohater postawił ołówkiem. Te, których jeszcze nie widać było na mapie, rysują się na oczach gracza.
@@ -745,14 +819,14 @@ func _crayon(page: Control, line: PackedVector2Array, width: float, color: Color
 
 
 ## Podpis budynku pismem Marka, wyśrodkowany na budynku. shown to liczba liter, które już zdążył napisać.
-func _handwriting(page: Control, words: String, at: Vector2, shown: int) -> void:
+func _handwriting(page: Control, words: String, at: Vector2, shown: int, ink := Color(0.08, 0.07, 0.16)) -> void:
 	var lines := words.split("\n")
 	var y := at.y + 2.4 - (lines.size() - 1) * 3.4
 	for line in lines:
 		var from := Vector2(at.x - HAND.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, SIZE_OF_SIGNS).x / 2.0, y)
 		var part := line.left(maxi(shown, 0))
 		page.draw_string_outline(HAND, from, part, HORIZONTAL_ALIGNMENT_LEFT, -1, SIZE_OF_SIGNS, 3, Color(0.93, 0.85, 0.67, 0.85))
-		page.draw_string(HAND, from, part, HORIZONTAL_ALIGNMENT_LEFT, -1, SIZE_OF_SIGNS, Color(0.08, 0.07, 0.16))
+		page.draw_string(HAND, from, part, HORIZONTAL_ALIGNMENT_LEFT, -1, SIZE_OF_SIGNS, ink)
 		shown -= line.length()
 		y += 6.8
 

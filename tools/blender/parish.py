@@ -234,8 +234,8 @@ def ksiadz():
     for i, (x, y) in enumerate(((2.0, -.6), (3.6, .9), (2.7, 1.9), (1.6, .2))):
         paper(x, y, .016 + .001 * i, 67 * i)
     return dict(offset=(360, -220, 0), map=(746, 340), ambient=(0.024, 0.021, 0.018), fire=True, solid=list(houses.SOLID), start=(-1.15, -2.45), occluders=[(xi, y0, xi + .12, -.55), (xi, .60, xi + .12, y1)], cameras={
-        "ksp_drzwi": cam((-4.45, 1.50, 2.42), (.15, -1.75, .55), 60, (-3.35, y0, xi + .06, -.72), (-1.62, -.72, xi + .06, .95)),
-        "ksp_kuchnia": cam((.60, -2.95, 2.42), (-3.25, 1.15, .60), 62, (x0, -.72, -1.62, y1), (x0, y0, -3.35, -.72), (-1.62, .95, xi + .06, y1)),
+        "ksp_drzwi": cam((-4.45, 1.50, 2.42), (0.15, -2, 0.5), 60, (-3.35, y0, xi + .06, -.72), (-1.62, -.72, xi + .06, .95)),
+        "ksp_kuchnia": cam((.60, -2.95, 2.42), (-3.31, 1.51, 0.5), 68, (x0, -.72, -1.62, y1), (x0, y0, -3.35, -.72), (-1.62, .95, xi + .06, y1)),
         "ksp_kancelaria": cam((1.35, 2.85, 2.42), (3.55, -1.85, .60), 60, (xi + .06, y0, x1, .10)),
         "ksp_schody": cam((1.35, -2.75, 2.42), (3.75, 2.15, .75), 58, (xi + .06, .10, x1, y1))})
 
@@ -451,7 +451,7 @@ def ksiadz_gosc():
     web((x0, y1, 2.45), (x0 + 1.2, y1 - .03, 2.45), (x0 + .03, y1 - 1.0, 2.4), 7, 6, 3)
     rug(-.35, -.25, 1.7, 1.1, (0.045, 0.040, 0.060)); hanging_lamp(-.2, -.2, 2.0, h, 18)
     return dict(offset=(420, -290, 0), map=(746, 325), ambient=(0.022, 0.020, 0.020), fire=False, solid=list(houses.SOLID), start=(-.95, -1.15), cameras={
-        "ksn_pokoj": cam((x0 + .28, y1 - .28, 2.38), (.95, -1.0, .45), 68, (x0, y0, x1, y1))})
+        "ksn_pokoj": cam((x0 + .28, y1 - .28, 2.38), (0.7, -1.12, 0.5), 68, (x0, y0, x1, y1))})
 
 
 ROOMS = {"stodola11": stodola11, "ksiadz": ksiadz, "ksiadz_gora": ksiadz_gora, "ksiadz_gosc": ksiadz_gosc}

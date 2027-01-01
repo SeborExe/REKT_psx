@@ -597,11 +597,11 @@ def podziemia():
         "pod_korytarz": cam(*KOR, (-2.7, -1.4, 3.5, 1.24)),
         "pod_beczki": cam((1.62, 1.60, 2.24), (-1.45, 4.35, .62), 66, (-1.45, 1.24, B[2], B[3])),
         "pod_solanka": cam((-.75, 2.55, 2.02), (-2.70, 3.85, .80), 60, (B[0], 1.38, -1.45, B[3])),
-        "pod_znaki": cam((3.85, -2.85, 3.10), (6.85, .15, .35), 66, (3.5, -4.2, 8.0, 4.2)),
+        "pod_znaki": cam((3.85, -2.85, 3.10), (6.69, -0.01, 0.5), 75, (3.5, -4.2, 8.0, 4.2)),
         "pod_kamien": cam((6.35, 2.0, 2.40), (9.55, -.15, .95), 58, (8.0, -4.2, 11.4, 4.2)),
         "pod_kamien_po": dict(pos=(6.35, 2.0, 2.40), at=(9.55, -.15, .95), fov=58, zone=[], hold=[], stan=2),
         "pod_medalion": dict(pos=(8.50, -.38, 1.52), at=(9.55, .03, 1.04), fov=36, zone=[], hold=[]),
-        "pod_ciemno": dict(pos=(3.85, -2.85, 3.10), at=(6.85, .15, .35), fov=66, zone=[], hold=[], stan=1),
+        "pod_ciemno": dict(pos=(3.85, -2.85, 3.10), at=(6.69, -.01, .5), fov=75, zone=[], hold=[], stan=1),
         # po zabraniu medalionu świece już się nie palą
         "pod_kamien_ciemno": dict(pos=(6.35, 2.0, 2.40), at=(9.55, -.15, .95), fov=58, zone=[], hold=[], stan=1),
         "pod_korytarz_ciemno": dict(pos=KOR[0], at=KOR[1], fov=KOR[2], zone=[], hold=[], stan=1)})

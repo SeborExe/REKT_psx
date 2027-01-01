@@ -617,8 +617,9 @@ def main():
     import town
     import villa
     import villa_rooms
+    import villa_upper
     data = dict(rooms={}, cameras={}, lights=[], colliders=[], occluders=[])
-    for room, build in {**ROOMS, **houses.ROOMS, **cellars.ROOMS, **crypt_room.ROOMS, **cave.ROOMS, "willa": villa.willa, **villa_rooms.ROOMS, **town.ROOMS, **parish.ROOMS, **road.ROOMS}.items():
+    for room, build in {**ROOMS, **houses.ROOMS, **cellars.ROOMS, **crypt_room.ROOMS, **cave.ROOMS, "willa": villa.willa, **villa_rooms.ROOMS, **villa_upper.ROOMS, **town.ROOMS, **parish.ROOMS, **road.ROOMS}.items():
         if (a.kadry or a.out != os.path.join(ROOT, "assets", "backgrounds")) and a.rooms and room not in a.rooms.split(","):  # próba jednego pokoju nie czeka na resztę
             continue
         bpy.ops.wm.read_factory_settings(use_empty=True)

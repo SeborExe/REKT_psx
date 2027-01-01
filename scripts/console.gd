@@ -71,9 +71,9 @@ const STAGES := {
 	"studnia": {"room": "jaskinia_basen", "flags": AFTER_POOL + ["pool_rope"], "items": LATER_ITEMS, "gives": {"medal": 2, "maid_key": 1}},
 	"willa": {"room": "", "at": Vector2(1107, 360), "yaw": 0.0, "flags": AFTER_CAVE + ["dead_medal_ratusz_4"], "items": LATER_ITEMS, "gives": {"medal": 2, "maid_key": 1, "villa_key": 1}},
 	"parter": {"room": "willa", "flags": IN_VILLA, "items": LATER_ITEMS, "gives": {"medal": 2, "maid_key": 1}},
-	"kuchnia": {"room": "willa", "at": Vector2(6.3, 18.5), "yaw": PI / 2.0, "flags": IN_VILLA, "items": LATER_ITEMS, "gives": {"medal": 2, "maid_key": 1}},
-	"sluzba": {"room": "willa_sluzba", "flags": IN_VILLA + ["open_villa_maids"], "items": LATER_ITEMS, "gives": {"medal": 2, "pen": 1}},
-	"schody": {"room": "willa_galeria", "at": Vector2(-21.8, 24.6), "yaw": -PI / 2.0, "flags": IN_VILLA + ["open_villa_maids"], "items": LATER_ITEMS, "gives": {"medal": 2}},
+	"kuchnia": {"room": "willa", "at": Vector2(6.3, 18.5), "yaw": PI / 2.0, "flags": IN_VILLA + ["villa_plan"], "items": LATER_ITEMS, "gives": {"medal": 2, "maid_key": 1}},
+	"sluzba": {"room": "willa_sluzba", "flags": IN_VILLA + ["villa_plan", "open_villa_maids"], "items": LATER_ITEMS, "gives": {"medal": 2, "pen": 1}},
+	"schody": {"room": "willa_galeria", "at": Vector2(-21.8, 24.6), "yaw": -PI / 2.0, "flags": IN_VILLA + ["villa_plan", "open_villa_maids"], "items": LATER_ITEMS, "gives": {"medal": 2}},
 }
 
 ## Pierwsze spotkania: like to etap, z którego bierze się reszta, plus: co jeszcze już się stało, gives: co jeszcze jest w kieszeniach.

@@ -1,5 +1,5 @@
-﻿REKT, etap 5: parter willi (wersja 3.9)
-=======================================
+﻿REKT, etap 5: parter willi (wersja 3.9.1)
+=========================================
 
 URUCHOMIENIE
 Rozpakuj cały ZIP i uruchom REKT.exe. Windows może ostrzec, że nie zna tej gry, bo plik
@@ -19,7 +19,7 @@ Ctrl / R2                celowanie (przytrzymaj)
 R / R1                   przeładowanie
 F / L1                   następna broń
 T / R3                   latarka
-M / trójkąt              mapa z czerwonymi zakreśleniami Marka
+M / trójkąt              mapa z czerwonymi zakreśleniami Marka, a w willi jej plan
 Tab / Options            ekwipunek i papiery
 Esc / Create             pauza (w trakcie scenki ją pomija)
 Esc / kółko              pomija plansze, film na początku i każdą scenkę w grze
@@ -28,7 +28,17 @@ W Opcjach można włączyć sterowanie nowoczesne, wyłączyć filtr CRT i zmien
 Grę zapisuje się piórem w zeszycie, w pokoju na piętrze domu przy kościele (numer 14). Otwarty jest dopiero w nocy,
 więc wstęp najlepiej przejść za jednym razem.
 
-NOWE W TEJ WERSJI (3.9)
+NOWE W TEJ WERSJI (3.9.1)
+Nie ma już miejsc, w których kamera gubi Marka. Gdy wychodzi z kadru albo chowa się za ścianą, gra sama
+przechodzi na ujęcie, z którego go widać. Poprawione są też same ujęcia w willi, w starszych domach i na cmentarzu.
+Kufer w pokoju służby to ta sama skrzynia co w domu przy kościele: leżą w niej te same rzeczy.
+Niemy chodzi między pokojami. Sam otwiera drzwi, zagląda do kolejnych pokojów, a czasem idzie za Markiem.
+Słychać go przez ścianę. Jeśli Marek stoi tuż za drzwiami, klamka tylko się poruszy.
+W pokoju z kominkiem leży plan willi. Kto go zabierze, temu w willi klawisz M pokazuje plan domu zamiast
+miasteczka. Strzałki zmieniają piętro: strych, pierwsze piętro, parter, piwnica. Pokoje, w których Marek już był,
+są jaśniejsze, a drzwi, których nie dało się otworzyć, mają czerwony krzyżyk.
+
+Z wersji 3.9:
 Parter willi (17) zbudowany od nowa, w takiej samej wielkości, jaką dom ma z zewnątrz: hol, biblioteka, pokój
 z kominkiem, jadalnia, pokój muzyczny, sala balowa, powozownia, kuchnia, pokój służby i galeria z oranżerią.
 Po domu krąży Niemy. Dopóki jest cicho, chodzi z zasłoniętą twarzą. Budzi go strzał i bieg w pobliżu.
@@ -41,7 +51,7 @@ Gabinet i piwnica są jeszcze zamknięte. Ta wersja kończy się na schodach dla
   etap willa         pod willą, z kluczem: od pierwszego wejścia
   spotkanie niemy    pod samymi drzwiami, tuż przed pierwszym spotkaniem
   etap parter        w holu, już po tym spotkaniu
-  etap kuchnia       w jadalni, przed drzwiami zabitymi deskami
+  etap kuchnia       w jadalni, przed drzwiami zabitymi deskami, z planem willi
   etap sluzba        w pokoju służby
   etap schody        przy schodach dla służby, czyli przed końcem tej wersji
   anomalia           lista rzeczy, które mogą się zdarzyć, i to, które wylosowała ta gra
