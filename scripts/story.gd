@@ -522,7 +522,7 @@ const ROOMS := {
 		{"id": "villa_hearth", "at": Vector2(5.8, 1.45), "r": 1.35},
 		{"id": "villa_portrait", "at": Vector2(10.35, 3.9), "r": 1.25},
 		{"id": "villa_belt", "at": Vector2(9.75, 1.35), "r": 1.0},
-		{"id": "villa_table", "at": Vector2(-5.9, 7.2), "r": 1.1, "spark": true, "height": 0.85, "item": "medicine"},
+		{"id": "villa_table", "at": Vector2(-5.9, 7.2), "r": 1.35, "spark": true, "height": 0.85, "item": "medicine"},
 		{"id": "villa_maids", "at": Vector2(-9.4, 6.9), "r": 1.2, "sound": true},
 		{"id": "villa_kitchen", "at": Vector2(9.4, 5.5), "r": 1.2, "sound": true},
 		{"id": "villa_sideboard", "at": Vector2(9.15, 8.2), "r": 1.35, "spark": true, "height": 1.0, "item": "shells", "amount": 2},
