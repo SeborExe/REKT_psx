@@ -21,7 +21,7 @@ from kit import COLD, IRON, Face, beam, box, bx, flat, glow, heap, lamp, lathe, 
 from rooms import DARK, LAMP, OAK, cloth, sheet, wallpaper
 
 T = .10
-BEZ_CORKI, KRZESLA, OTWARTA, OBA = 1, 2, 3, 4   # stany tych samych ujęć: na portrecie brakuje córki, krzesła w jadalni patrzą na drzwi, deski z drzwi do kuchni zerwane, krzesła i deski naraz
+BEZ_CORKI, KRZESLA, OTWARTA, OBA, ZEJSCIE = 1, 2, 3, 4, 5   # stany tych samych ujęć: na portrecie brakuje córki, krzesła w jadalni patrzą na drzwi, deski z drzwi do kuchni zerwane, krzesła i deski naraz
 WALLS = []      # ściany zasłaniają widok, więc trafiają też do occluders
 
 
@@ -269,8 +269,8 @@ def great_stairs():
     block(-w - .24, y0 - .34, w + .24, y1); WALLS.append((-w, y0 + 1.3, w, y1))
 
 
-def landing():
-    """Podest pierwszego piętra nad północnym końcem holu, na słupach i łukach. Schody wychodzą w jego środek."""
+def landing(through=False):
+    """Podest pierwszego piętra nad północnym końcem holu, na słupach i łukach. Schody wychodzą w jego środek. through: przejście na korytarz jest prawdziwe."""
     w, _, y1, _, top = STAIRS
     st, wood = kit.stone((0.165, 0.155, 0.140), 1.4, False), planks((0.105, 0.058, 0.032), .18, "x", .5)
     hand = timber(DARK, "x")
@@ -298,7 +298,8 @@ def landing():
     N = Face("S", Y1)
     lifted(top, rooms.door, N, 2.8, 1.10, 2.10)
     rim(Face("S", Y1), -3.4, -1.6, top + 2.25, 0, hand, .14)     # przejście na korytarz pierwszego piętra, za którym jest ciemno
-    N.box(-3.4, -1.6, 0, .012, top, top + 2.25, flat((0.004, 0.004, 0.005), .95))
+    if not through:
+        N.box(-3.4, -1.6, 0, .012, top, top + 2.25, flat((0.004, 0.004, 0.005), .95))
     old = flat((0.060, 0.050, 0.038), .6, .4, .9)
     frame(N, .35, top + 1.15, 1.15, 1.45, old); frame(N, 4.35, top + 1.3, .6, .8, old)
     lamp((-2.5, Y1 - .6, top + 2.6), COLD, 16, .4); lamp((3.6, EDGE + 1.6, top + 2.7), LAMP, 20, .2)
@@ -358,6 +359,46 @@ def barricade():
     block(-w - .3, y0 - .88, w + .3, y0)
 
 
+def rubble():
+    """Barykada, która puściła: meble zjechały na dół i rozsypały się na boki, a środkiem da się przejść."""
+    w, y0, y1, n, top = STAIRS
+    d, r = (y1 - y0) / n, top / n
+    wd, new = planks((0.115, 0.064, 0.036), .16, "x", .5), planks((0.19, 0.135, 0.085), .2, "x")
+    z = lambda y: max(0, (math.floor((y - y0) / d) + 1) * r)
+
+    def thrown(make, x, y, h, turn, axis, tilt):
+        before = set(bpy.data.objects)
+        make()
+        bpy.context.view_layer.update()
+        M = Matrix.Translation((x, y, h)) @ Matrix.Rotation(math.radians(turn), 4, "Z") @ Matrix.Rotation(math.radians(tilt), 4, axis)
+        for o in set(bpy.data.objects) - before:
+            o.matrix_world = M @ o.matrix_world
+    thrown(lambda: cabinet(1.9, 1.05, .52, None, 2), -1.50, y0 - .30, .30, 78, "X", 84)
+    thrown(lambda: cabinet(1.3, .85, .46, None, 2), 1.62, y0 - .42, .25, -66, "X", 80)
+    chair = prefab(rooms.chair, 0, 0, 0)
+    for x, y, q, rot, tilt in ((-1.45, 1.10, .25, 30, ("X", 96)), (1.45, 1.35, .25, -40, ("X", 92)), (1.62, .30, .55, 70, ("Y", 96)), (-1.60, 2.35, .30, 110, ("X", 88)), (1.95, -.85, .22, 15, ("X", 94))):
+        stamp(chair, x, y0 + y, rot, z(y0 + y) + q, tilt)
+    discard(chair)
+    box((1.50, y0 + .75, z(y0 + .9)), (.70, .56, .58), planks((0.13, 0.085, 0.05), .15, "z"), 31)
+    for a, b in (((-2.05, y0 - .75, .03), (-.55, y0 - 1.0, .03)), ((.75, y0 - .80, .04), (2.1, y0 - .45, .30)), ((-1.9, y0 + .8, z(y0 + .8) + .05), (-1.0, y0 + .1, .24)), ((1.0, y0 + .15, .24), (1.9, y0 + 1.9, z(y0 + 1.9) + .05)), ((-.75, y0 + 2.6, z(y0 + 2.6) + .03), (-1.55, y0 + 3.2, z(y0 + 3.2) + .05))):
+        beam(a, b, .18, new, .035)
+    for x, y, rot in ((-1.85, -.62, 40), (-1.0, -.66, -8), (1.2, -.70, 20), (1.95, -.20, 84)):
+        kit.sack(x, y0 + y, 0, rot, .82)
+    for i in range(9):
+        heap((-1.2 + .31 * i, y0 - .75 - .12 * (i % 3), 0), .17, .05, kit.salt(), i, .8)
+
+
+def fallen_or_not():
+    """Dwa stany schodów: z barykadą i po tym, jak się zawaliła."""
+    for make, tag in ((barricade, "bez"), (rubble, "stan")):
+        before, kept = set(bpy.data.objects), len(houses.SOLID)
+        make()
+        for o in set(bpy.data.objects) - before:
+            o[tag] = [ZEJSCIE]
+        if tag == "stan":
+            del houses.SOLID[kept:]
+
+
 def hall(west, east):
     st = kit.stone((0.128, 0.120, 0.104), 1.0, False)
     rim_mat, wains = kit.stone((0.185, 0.172, 0.150), 1.2, False), planks((0.080, 0.043, 0.024), .16, "z", .5)
@@ -365,7 +406,8 @@ def hall(west, east):
     side(N, -X, X, H, st, (), wains); side(S, -X, X, H, st, (), wains)
     side(W, Y0, Y1, H, st, [west], wains, rim_mat); side(E, Y0, Y1, H, st, [east], wains, rim_mat)
     floor_and_ceiling(-X, X, Y0, Y1, H, chequer((0.215, 0.200, 0.172), (0.038, 0.036, 0.034)), planks((0.085, 0.052, 0.030), .2, "x"), (2.2, 4.6, 7.0, 9.4, 11.8), "x")
-    great_stairs(); landing(); cellar_entry(); barricade()
+    great_stairs(); landing(); cellar_entry()
+    fallen_or_not()
     runner(-1.1, Y0 + .55, 1.1, STAIRS[1] - .02, (0.095, 0.013, 0.016))
     rooms.door(S, 0, 1.50, 2.75)
     for u in (-3.4, 3.4):
@@ -623,4 +665,5 @@ def willa():
         "willa_jadalnia_e": cam((-.5, 23.1, 3.6), (5.8, 18.6, .6), 62, (2.6, 14.4, 8.0, 23.3))}
     opened = {n + "_otw" + k: dict(views[n], zone=[], hold=[], stan=state) for n in ("willa_jadalnia", "willa_jadalnia_e") for k, state in (("", OTWARTA), ("_po", OBA))}
     return dict(offset=(600, -150, 0), area=(-16, -4, 18, 24), map=(1110, 255), ambient=(0.022, 0.019, 0.019), fire=True, solid=list(houses.SOLID), start=(0, 2.0), occluders=list(WALLS), cameras={
-        **later(later(views, BEZ_CORKI, "willa_kominek", "willa_kominek_2"), KRZESLA, "willa_jadalnia_w", "willa_jadalnia", "willa_jadalnia_2", "willa_jadalnia_e"), **opened})
+        **later(later(views, BEZ_CORKI, "willa_kominek", "willa_kominek_2"), KRZESLA, "willa_jadalnia_w", "willa_jadalnia", "willa_jadalnia_2", "willa_jadalnia_e"), **opened,
+        **{n + "_zej": dict(views[n], zone=[], hold=[], stan=ZEJSCIE) for n in ("willa_hol", "willa_schody_w", "willa_schody_e")}})

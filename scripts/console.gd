@@ -7,7 +7,7 @@ const LINES := 400
 const KINDS := {"zombie": "zombie", "z": "zombie", "wieprz": "pig", "swinia": "pig", "pig": "pig", "rzeznik": "butcher", "butcher": "butcher", "scierwo": "meat", "mieso": "meat", "latajacy": "meat", "meat": "meat", "pajak": "spider", "spider": "spider", "niemy": "mute", "mute": "mute", "doktor": "doctor", "doctor": "doctor"}
 ## Nazwy rzeczy po polsku, żeby nie trzeba było znać tych z kodu.
 const THINGS := {"noz": "knife", "rura": "pipe", "siekiera": "axe", "mysliwska": "rifle", "rewolwer": "revolver", "strzelba": "shotgun", "dwururka": "shotgun", "naboje": "ammo", "srut": "shells", "kule": "slugs", "bandaz": "bandage", "lekarstwo": "medicine", "lek": "medicine", "antidotum": "antidote", "plecak": "backpack", "torba": "satchel", "butelka": "bottle", "whisky": "bottle", "alkohol": "bottle", "koktajl": "molotov", "molotow": "molotov", "pioro": "pen", "lom": "crowbar",
-	"klucz_sklep": "shop_key", "klucz_stodola": "barn_key", "wskazowka": "clock_hand", "klucz_ratusz": "town_hall_key", "klucz_16": "foreman_key", "klucz_krata": "mayor_key", "nozyce": "cutters", "kolo": "gear", "os": "axle", "kolo_na_osi": "clockwork", "klucz_kosciol": "church_key", "lina": "rope", "hak": "hay_hook", "lina_z_hakiem": "rope_hook", "klucz_krzyzyk": "guest_key", "klucz_sluzba": "maid_key", "klucz_willa": "villa_key", "korba": "crank", "klucz_gabinet": "study_key", "drazek": "hatch_pole", "lalka": "father_doll", "kluczyk": "case_key", "serce": "bell_heart", "medalion": "medal"}
+	"klucz_sklep": "shop_key", "klucz_stodola": "barn_key", "wskazowka": "clock_hand", "klucz_ratusz": "town_hall_key", "klucz_16": "foreman_key", "klucz_krata": "mayor_key", "nozyce": "cutters", "kolo": "gear", "os": "axle", "kolo_na_osi": "clockwork", "klucz_kosciol": "church_key", "lina": "rope", "hak": "hay_hook", "lina_z_hakiem": "rope_hook", "klucz_krzyzyk": "guest_key", "klucz_sluzba": "maid_key", "klucz_willa": "villa_key", "korba": "crank", "klucz_gabinet": "study_key", "drazek": "hatch_pole", "lalka": "father_doll", "kluczyk": "case_key", "klucz_piwnica": "cellar_key", "serce": "bell_heart", "medalion": "medal"}
 const AMOUNTS := {"ammo": 24, "shells": 12, "slugs": 9, "bandage": 3, "medicine": 2, "antidote": 2, "bottle": 2, "molotov": 3, "pen": 3}
 ## Etapy: miejsce startu, co już załatwione i co jest w kieszeniach. Te z flagą "day" dzieją się przed zmrokiem, "noc" i "pies" to początek pierwszej nocy, a reszta jest po walce przy psie.
 const BEFORE_HOLE := ["day", "crowbar", "hut_knife", "hut_bed", "sailor", "house5", "notes"]
@@ -32,6 +32,7 @@ const AFTER_POOL := AFTER_SURGERY + ["crank", "mark_pool", "pool_dry", "grate_op
 const AFTER_CAVE := AFTER_POOL + ["cave_down", "pool_rope", "cave_crate", "cave_bag", "met_doctor", "dead_jaskinia_basen_0", "doctor_key"]
 const IN_VILLA := AFTER_CAVE + ["dead_medal_ratusz_4", "open_villa", "met_haunt"]
 const IN_ATTIC := IN_VILLA + ["villa_plan", "open_villa_maids", "sew_machine", "hatch_pole", "open_villa_study", "gab_desk", "gab_drawer", "gab_drawing", "open_up_hatch"]
+const BEHIND_MEAT := IN_ATTIC + ["father_doll_put", "att_house", "dolls_done"]
 const LATER_ITEMS := {"revolver": 1, "ammo": 10, "crowbar": 1, "bandage": 2, "shotgun": 1, "shells": 4, "axe": 1, "backpack": 1}
 const STAGES := {
 	"start": {"room": "", "at": Story.START, "yaw": PI / 2.0, "flags": ["day"], "items": {}},
@@ -81,7 +82,12 @@ const STAGES := {
 	"strych": {"room": "willa_strych", "at": Vector2(-9.1, 15.1), "yaw": 0.0, "flags": IN_ATTIC, "items": LATER_ITEMS, "gives": {"medal": 2, "father_doll": 1, "bell_heart": 1}},
 	"domek": {"room": "willa_strych", "at": Vector2(13.2, 12.95), "yaw": PI / 2.0, "flags": IN_ATTIC, "items": LATER_ITEMS, "gives": {"medal": 2, "father_doll": 1, "bell_heart": 1}},
 	"gablota": {"room": "willa_gabinet", "at": Vector2(-18.1, 5.0), "yaw": PI, "flags": IN_ATTIC + ["att_box"], "items": LATER_ITEMS, "gives": {"medal": 2, "case_key": 1, "bell_heart": 1}},
-	"mieso": {"room": "willa_pietro", "at": Vector2(-10.6, 16.9), "yaw": PI / 2.0, "flags": IN_ATTIC + ["father_doll_put", "att_house", "dolls_done"], "items": LATER_ITEMS, "gives": {"medal": 2, "bell_heart": 1}},
+	"mieso": {"room": "willa_pietro", "at": Vector2(-10.6, 16.9), "yaw": PI / 2.0, "flags": BEHIND_MEAT, "items": LATER_ITEMS, "gives": {"medal": 2, "bell_heart": 1}},
+	"corka": {"room": "willa_corki", "at": Vector2(3.4, 18.7), "yaw": PI, "flags": BEHIND_MEAT, "items": LATER_ITEMS, "gives": {"medal": 2, "bell_heart": 1}},
+	"sypialnia": {"room": "willa_rodzice", "at": Vector2(12.0, 18.9), "yaw": PI, "flags": BEHIND_MEAT, "items": LATER_ITEMS, "gives": {"medal": 2, "bell_heart": 1}},
+	"garderoba": {"room": "willa_garderoba", "at": Vector2(10.8, 13.8), "yaw": 0.0, "flags": BEHIND_MEAT, "items": LATER_ITEMS, "gives": {"medal": 2, "bell_heart": 1}},
+	"barykada": {"room": "willa_wschod", "at": Vector2(6.6, 16.3), "yaw": -PI / 2.0, "flags": BEHIND_MEAT + ["par_night"], "items": LATER_ITEMS, "gives": {"medal": 2, "bell_heart": 1, "cellar_key": 1}},
+	"piwnica": {"room": "willa", "at": Vector2(0.0, 4.7), "yaw": 0.0, "flags": BEHIND_MEAT + ["par_night", "barricade_fell"], "items": LATER_ITEMS, "gives": {"medal": 2, "bell_heart": 1, "cellar_key": 1}},
 }
 
 ## Pierwsze spotkania: like to etap, z którego bierze się reszta, plus: co jeszcze już się stało, gives: co jeszcze jest w kieszeniach.

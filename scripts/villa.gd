@@ -3,14 +3,14 @@ extends Scenes
 ## Wielka willa (17): pilnuje Niemego, który po niej krąży, i rządzi anomaliami.
 ## Flagi: met_haunt (pierwsze spotkanie), villa_kitchen_open (deski zerwane z drzwi do kuchni), omens (anomalie wylosowane), omen_NAZWA: "drawn" albo "done".
 
-const HOUSE := ["willa", "willa_gabinet", "willa_muzyczny", "willa_balowa", "willa_powozownia", "willa_kuchnia", "willa_galeria", "willa_sluzba", "willa_pietro", "willa_dziadkowie", "willa_szwalnia", "willa_goscinne", "willa_zabaw", Attic.ROOM]
+const HOUSE := ["willa", "willa_gabinet", "willa_muzyczny", "willa_balowa", "willa_powozownia", "willa_kuchnia", "willa_galeria", "willa_sluzba", "willa_pietro", "willa_dziadkowie", "willa_szwalnia", "willa_goscinne", "willa_zabaw", Attic.ROOM] + Far.ROOMS
 const SAFE := "willa_sluzba"
-const AWAY := [SAFE, Attic.ROOM]   # tu Niemy nie wchodzi
+const AWAY := [SAFE, Attic.ROOM] + Far.ROOMS   # tu Niemy nie wchodzi
 const ID := "niemy_willa"
 const CLOSE := 5.0             # tak blisko drzwi, którymi wchodzi Marek, Niemego nie ma
 const MAX_STUCK := 14.0        # tyle czeka za drzwiami, przy których Marek stoi, a potem rezygnuje
 
-## Anomalie, z których nowa gra losuje DRAWN. Nazwa: piętro. Na razie gra nie potrafi pokazać tych, które czekają za mięsem i w piwnicy.
+## Anomalie, z których nowa gra losuje DRAWN. Nazwa: piętro. Na razie gra nie potrafi pokazać tej, która czeka w piwnicy.
 const OMENS := {
 	"cien": "parter", "dziewczynka": "parter", "portret": "parter", "hustawka": "parter", "twarz": "parter", "krzesla": "parter", "pianino": "parter", "telefon": "parter", "wozek": "parter", "goscie": "parter",
 	"pilka": "pietro", "mis": "pietro", "manekin": "pietro", "stopy": "pietro", "drzwi": "pietro", "pas": "pietro", "lustro": "pietro",
@@ -34,6 +34,8 @@ const SEEN_FROM := {
 	"stopy": ["willa_pietro", Vector2(-9.4, 16.6), PI / 2.0, "Patrz na podłogę pod drzwiami łazienki."],
 	"drzwi": ["willa_pietro", Vector2(-7.7, 16.6), PI * 0.75, "Patrz na szparę pod drzwiami łazienki."],
 	"przescieradla": [Attic.ROOM, Vector2(-17.0, 13.3), PI, "Idź prosto wzdłuż prześcieradeł, a potem stań."],
+	"pas": [Far.HALL, Vector2(0.9, 16.2), PI / 2.0, "Idź korytarzem i patrz w jego głąb."],
+	"lustro": [Far.WARDROBE, Vector2(11.3, 2.2), 0.0, "Stań przed lustrem i się porusz."],
 	"kroki": [Attic.ROOM, Vector2(0.4, 13.9), -PI / 2.0, "Słuchaj, a potem spójrz na portrety przy klapie."],
 }
 const DRAWN := 10
@@ -60,7 +62,8 @@ const ROPE := 2.0
 const FACE := Vector2(2.84, 25.92)   # szyba galerii od strony ogrodu
 
 var _upper: Upper           # pierwsze piętro
-var _attic: Attic           # i strych
+var _attic: Attic           # strych
+var _far: Far                # i pokoje za ścianą mięsa
 var _haunt: Haunt
 var _gone := false           # konsola usunęła wszystkich, więc nowego nie będzie aż do wczytania gry
 var _room := ""
@@ -104,6 +107,8 @@ func setup() -> void:
 	_upper.setup()
 	_attic = Attic.new(_main)
 	_attic.setup()
+	_far = Far.new(_main)
+	_far.setup()
 	if Game.flags.has("omen_strych"):  # tak ta anomalia nazywała się w starszych zapisach
 		Game.flags["omen_kroki"] = Game.flags["omen_strych"]
 		Game.flags.erase("omen_strych")
@@ -180,10 +185,12 @@ func watch(delta: float) -> void:
 	if room != _room:
 		_upper.crossed(room)
 		_attic.crossed(room)
+		_far.crossed(room)
 		_crossed(room)
 	_still_moving(delta)
 	_upper.watch(delta)
 	_attic.watch(delta)
+	_far.watch(delta)
 	if room not in HOUSE or Game.day():
 		return
 	if _haunt == null and not _gone and Night.begun():
@@ -398,6 +405,14 @@ func hatch() -> void:
 	await _upper.hatch()
 
 
+func great_stairs() -> void:
+	await _far.stairs(_room == "willa")
+
+
+func cellar() -> void:
+	await _far.cellar()
+
+
 func dolls() -> void:
 	await _attic.dolls()
 
@@ -539,7 +554,12 @@ func _fits(omen: String) -> bool:
 			return _room == "willa" and absf(p.x) > 6.5 and _seen.has("willa_wozek")
 		"manekin":
 			return _altered == "" and not Game.flags.get("dolls_done", false) and _room in ["willa_dziadkowie", "willa_goscinne", "willa_zabaw"] and _seen.has("wszw_rzad")
-	return _attic.fits(omen, cam, p) if omen in Attic.OMENS else _upper.fits(omen, cam, p)
+	return _floor(omen).fits(omen, cam, p)
+
+
+## Kto pokazuje tę anomalię, jeśli nie jest z parteru.
+func _floor(omen: String) -> Scenes:
+	return _attic if omen in Attic.OMENS else _far if omen in Far.OMENS else _upper
 
 
 ## Pokazuje anomalię. Ta, którą Marek dopiero zauważy, liczy się od chwili, gdy na nią spojrzy.
@@ -572,7 +592,7 @@ func show(omen: String) -> void:
 			_over(omen)
 			return
 		_:
-			if not (_attic.show(omen) if omen in Attic.OMENS else _upper.show(omen)):
+			if not _floor(omen).show(omen):
 				return
 	_over(omen)
 

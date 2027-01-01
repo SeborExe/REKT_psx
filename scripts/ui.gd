@@ -93,6 +93,8 @@ const ITEMS := {
 		"look": ["Kij prawie dwumetrowy, a na końcu hak zagięty do środka.", "Drewno wytarło się w dwóch miejscach. Ktoś wchodził na górę często."]},
 	"case_key": {"name": "Mały kluczyk", "about": "Mosiężny, na niebieskiej wstążce do włosów.",
 		"look": ["Malutki kluczyk, mniejszy od palca. Do drzwi jest za mały.", "Wstążka jest dziecięca. Ktoś zabrał go ojcu i schował tam, gdzie on nie wchodzi."]},
+	"cellar_key": {"name": "Klucz do piwnicy", "short": "Kl. piwnicy", "about": "Żelazny i ciężki. Zęby są wytarte od używania.",
+		"look": ["Żelazny klucz bez ozdób. Jest wytarty do blasku, jakby używano go co noc.", "W zębach zostały białe ziarenka. To sól."]},
 	"father_doll": {"name": "Lalka ojca", "about": "Drewniana, w czarnym surduciku, z prawdziwym paskiem.",
 		"look": ["Lalka z drewna, ubrana w czarny surducik. Pasek jest z prawdziwej skóry.", "Nie ma twarzy. Nikt jej nie starł, po prostu nigdy jej nie narysowano."]},
 	"bell_heart": {"name": "Serce dzwonka", "short": "Serce dzw.", "about": "Metalowy bijak, owinięty szmatką, żeby nie brzęknął.",

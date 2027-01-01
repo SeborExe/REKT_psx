@@ -25,7 +25,7 @@ const ROUTE := ["journal", "notice", "sailor", "hut", "ladder", "hatch", "shop",
 	"mine", "salt", "field", "house16", "bridge", "barn13", "hay", "well", "priest", "chained", "villa_note", "villa", "grave", "boat", "tomb", "cross", "boat_back", "town_hall", "church", "priest", "barn13", "barn11", "grave_klos", "grave_ryba", "grave_kielich", "balcony", "church"]
 ## Najkrótsza droga gracza, który nie zagląda wszędzie: --quick.
 const QUICK := ["notice", "sailor", "hut", "stairs", "hatch", "shop", "town_hall", "stall", "barn13", "mayor", "town_hall", "house16", "chained", "town_hall", "church", "priest", "barn13", "barn11", "grave_klos", "grave_ryba", "grave_kielich", "balcony", "church"]
-## Po obu medalionach: klucz od doktora i willa aż po zagadkę z domkiem dla lalek i szczelinę w mięsie, która kończy demo. W willi nikt Marka nie widzi, bo bot nie umie się kryć przed Niemym.
+## Po obu medalionach: klucz od doktora i willa aż po zagadkę z domkiem dla lalek i drzwi do piwnicy, które kończą demo. W willi nikt Marka nie widzi, bo bot nie umie się kryć przed Niemym.
 const VILLA := ["house8", "house4", "shed", "valve", "pool", "villa"]
 const NEEDED := ["crank", "villa_key", "rope_hook", "revolver", "ammo", "crowbar", "shop_key", "barn_key", "clock_hand", "town_hall_key", "foreman_key", "cutters", "axle", "gear", "church_key", "rope", "hay_hook", "study_key", "hatch_pole", "shotgun", "shells"]  # po te rzeczy bot wróci, gdy nie ma na nie miejsca
 const KEY_THINGS := ["crank", "villa_key", "revolver", "crowbar", "shop_key", "barn_key", "clock_hand", "town_hall_key", "foreman_key", "cutters", "axle", "gear", "church_key", "rope", "hay_hook", "study_key", "hatch_pole"]  # bez tych nie ma przejścia
@@ -66,6 +66,10 @@ const INSIDE := {
 	"willa_gabinet": ["gab_drawing", "gab_desk", "gab_drawer", "gab_case", "gab_hearth"],
 	"willa_pietro": ["up_window", "up_chair", "up_dresser", "up_hatch", "up_meat", "up_bath", "up_guests", "up_grandparents", "up_playroom", "up_sewing"],
 	"willa_strych": ["att_cradle", "att_portraits", "att_trunk", "att_mangle", "att_linen", "att_bed", "att_box", "att_house"],
+	"willa_wschod": ["wsc_dresser", "wsc_window", "wsc_bust", "wsc_jammed", "wsc_stairs", "wsc_daughter", "wsc_wardrobe", "wsc_parents", "wsc_stairs"],  # z kluczem z sypialni schodzi już do holu
+	"willa_corki": ["cor_shelf", "cor_drawings", "cor_diary", "cor_chair", "cor_medicine", "cor_bed"],
+	"willa_rodzice": ["par_floor", "par_vanity", "par_belts", "par_bed", "par_night"],
+	"willa_garderoba": ["war_rail", "war_dress", "war_bag", "war_mirror", "war_drawer"],
 	"willa_dziadkowie": ["old_dresser", "old_chairs", "old_beds"],
 	"willa_szwalnia": ["sew_shelves", "sew_dummies", "sew_table", "sew_machine", "hatch_pole"],
 	"willa_goscinne": ["guest_wash", "guest_night", "guest_coat", "guest_suitcase"],
@@ -74,7 +78,7 @@ const INSIDE := {
 }
 
 ## Pokoje, z których wychodzi się do innego pokoju, a nie na ulicę.
-const BACK := {"pokoj": "attic_door", "gospodarz": "host_door", "pietro": "landing_stairs", "wieza": "tower_stairs", "pietro9": "mayor_stairs", "sztygar_gora": "foreman_down", "ksiadz_gora": "priest_down", "ksiadz_gosc": "guest_out", "doktor_gora": "doc_down", "jaskinia_basen": "cave_rope", "willa_muzyczny": "mus_door", "willa_gabinet": "gab_door", "willa_balowa": "ball_door", "willa_powozownia": "coach_door", "willa_sluzba": "maids_door", "willa_galeria": "gal_maids", "willa_kuchnia": "kit_gallery", "willa_pietro": "up_down", "willa_dziadkowie": "old_door", "willa_szwalnia": "sew_door", "willa_goscinne": "guests_door", "willa_zabaw": "play_door", "willa_strych": "att_down"}
+const BACK := {"pokoj": "attic_door", "gospodarz": "host_door", "pietro": "landing_stairs", "wieza": "tower_stairs", "pietro9": "mayor_stairs", "sztygar_gora": "foreman_down", "ksiadz_gora": "priest_down", "ksiadz_gosc": "guest_out", "doktor_gora": "doc_down", "jaskinia_basen": "cave_rope", "willa_muzyczny": "mus_door", "willa_gabinet": "gab_door", "willa_balowa": "ball_door", "willa_powozownia": "coach_door", "willa_sluzba": "maids_door", "willa_galeria": "gal_maids", "willa_kuchnia": "kit_gallery", "willa_pietro": "up_down", "willa_dziadkowie": "old_door", "willa_szwalnia": "sew_door", "willa_goscinne": "guests_door", "willa_zabaw": "play_door", "willa_strych": "att_down", "willa_wschod": "wsc_meat", "willa_corki": "cor_door", "willa_rodzice": "par_door", "willa_garderoba": "war_door"}
 
 var main: Control
 var shots := ""
@@ -769,6 +773,11 @@ func visit(id: String) -> void:
 		await _cross()
 		await _inside("ratusz")
 		return
+	if id == "wsc_stairs" and Game.flags.get("par_night", false):  # najpierw musi się zawalić barykada
+		await _watch_scene(func() -> bool:
+			if main.ui.modal:
+				tap("action")
+			return Game.flags.get("barricade_fell", false) and not main._busy)
 	var s := spot(id)
 	if s.has("machine"):
 		Game.combine("gear", "axle")
@@ -822,8 +831,21 @@ func visit(id: String) -> void:
 		return
 	if s.has("road") and await _on_the_road(id):
 		return
-	if id == "up_meat" and Game.flags.get("dolls_done", false):  # „tak” jest zaznaczone od razu
+	if id == "villa_cellar" and (Game.has("cellar_key") or Game.flags.get("open_villa_cellar", false)):
 		await _the_end()
+		return
+	if id == "up_meat" and Game.flags.get("dolls_done", false) or id == "wsc_stairs" and Game.flags.get("barricade_fell", false):  # „tak” jest zaznaczone od razu
+		var beyond := Far.HALL if id == "up_meat" else "willa"
+		while World.room_name(main.world.player.position) != beyond:
+			if main.ui.modal:
+				await tap("action")
+			await wait(0.1)
+		if id == "up_meat":
+			await _inside(Far.HALL)
+			return
+		await _settle()
+		_build_nav("willa")
+		await visit("villa_cellar")
 		return
 	if id == "up_hatch" and (Game.has("hatch_pole") or Game.flags.get("open_up_hatch", false)):
 		while World.room_name(main.world.player.position) != Attic.ROOM:

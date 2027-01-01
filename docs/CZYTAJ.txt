@@ -1,4 +1,4 @@
-﻿REKT, etap 5: strych willi (wersja 3.11)
+﻿REKT, etap 5: pokoje za ścianą mięsa (wersja 3.12)
 ========================================
 
 URUCHOMIENIE
@@ -28,14 +28,30 @@ W Opcjach można włączyć sterowanie nowoczesne, wyłączyć filtr CRT i zmien
 Grę zapisuje się piórem w zeszycie, w pokoju na piętrze domu przy kościele (numer 14). Otwarty jest dopiero w nocy,
 więc wstęp najlepiej przejść za jednym razem.
 
-NOWE W TEJ WERSJI (3.11)
+NOWE W TEJ WERSJI (3.12)
+Przez szczelinę w zeschłym mięsie przechodzi się na drugą połowę piętra willi (17).
+Są tam: szczyt wielkich schodów, pokój córki, sypialnia rodziców i garderoba matki.
+W pokoju córki leży nowy dokument, a w sypialni klucz do piwnicy. Gdy Marek z nim wychodzi, wali się barykada
+i do holu można już chodzić wielkimi schodami.
+W garderobie jest lustro, w którym widać Marka. Niemy tam nie wchodzi, ale dochodzą dwie anomalie.
+Ta wersja kończy się w holu, przy drzwiach do piwnicy.
+
+Żeby nie grać od początku, wciśnij F1 i wpisz jedno z poleceń:
+  etap mieso         na piętrze, przed szczeliną: cała nowa część od początku
+  etap corka         w pokoju córki
+  etap sypialnia     w sypialni rodziców
+  etap garderoba     w garderobie
+  etap barykada      na korytarzu, z kluczem do piwnicy
+  etap piwnica       w holu, już po zawaleniu barykady
+  anomalia pas, anomalia lustro
+
+Z wersji 3.11:
 Otwarty jest strych willi (17). Klapę w korytarzu na piętrze otwiera drążek ze szwalni, a potem stoi tam drabina.
 Na strychu są: skład mebli, suszarnia z prześcieradłami i kąt córki z domkiem dla lalek.
 Domek to nowa zagadka. Potrzebna jest do niej lalka z gabinetu ojca, a podpowiedź Marek ma już w teczce.
 Strzałki przenoszą ramkę, akcja podnosi lalkę i stawia ją w pokoju, Esc odchodzi od domku.
 W kącie córki leży też mały kluczyk. Pasuje do gabloty w gabinecie.
 Na strychu dochodzą dwie anomalie. Niemy tam nie wchodzi, ale w suszarni ktoś stoi.
-Ta wersja kończy się na piętrze, przy szczelinie w zeschłym mięsie.
 
 Żeby nie grać od początku, wciśnij F1 i wpisz jedno z poleceń:
   etap klapa         pod klapą na strych, z drążkiem i lalką ojca: cała nowa część od początku

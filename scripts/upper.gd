@@ -312,7 +312,7 @@ func meat() -> void:
 		if await _ui.ask(Story.LINES["meat_ask"]):
 			Sfx.play("rip", -2.0, 0.8)
 			await _ui.wait(0.9)
-			await _main._finale()
+			await _main._enter({"id": "up_meat", "room": HALL, "door": Far.HALL, "stairs": true})
 		return
 	Game.flags["tried_up_meat"] = true
 	Sfx.play("squelch", -10.0, 0.7)

@@ -4,7 +4,9 @@ Survival horror w stylu Resident Evil 2 (1998) i Silent Hill (1999). Gracz przyp
 
 Gra obejmuje całe Salt Town z zewnątrz, odtworzone z mapy oryginalnego REKT z Minecrafta: 17 lokacji, plac z fontanną, park, altanka, pola, mostek i wyspa, na którą pływa się łódką. Do kilku budynków można wejść, reszta otworzy się w następnych etapach.
 
-Wersja 3.11 otwiera strych willi (`tools/blender/villa_attic.py`, `scripts/attic.gd`): skład mebli, suszarnię i kąt córki. Stoi tam domek dla lalek, kopia całego domu, w którym trzeba posadzić sześć lalek (`tools/blender/girl.py lalki`) tak, jak na rysunku córki. Kluczyk ze strychu otwiera gablotę ojca ze strzelbą myśliwską. Dochodzą dwie anomalie, `przescieradla` i `kroki`. Ta wersja kończy się na piętrze, przy szczelinie w zeschłym mięsie.
+Wersja 3.12 otwiera pierwsze piętro za ścianą mięsa (`tools/blender/villa_far.py`, `scripts/far.gd`): szczyt wielkich schodów, pokój córki, sypialnię rodziców i garderobę. W sypialni leży klucz do piwnicy, a gdy Marek z nim wychodzi, puszcza barykada i do holu schodzi się wielkimi schodami. Lustro w garderobie to na tle dziura w ścianie z odwróconym pokojem za nią, a odbicie Marka jest drugą postacią po drugiej stronie (`scripts/mirror.gd`). Dochodzą anomalie `pas` i `lustro`. Ta wersja kończy się przy drzwiach do piwnicy.
+
+Wersja 3.11 otwiera strych willi (`tools/blender/villa_attic.py`, `scripts/attic.gd`): skład mebli, suszarnię i kąt córki. Stoi tam domek dla lalek, kopia całego domu, w którym trzeba posadzić sześć lalek (`tools/blender/girl.py lalki`) tak, jak na rysunku córki. Kluczyk ze strychu otwiera gablotę ojca ze strzelbą myśliwską. Dochodzą dwie anomalie, `przescieradla` i `kroki`.
 
 Wersja 3.10 otwiera pierwsze piętro willi i gabinet ojca (`tools/blender/villa_upper.py`, `scripts/upper.gd`): korytarz ze ścianą z mięsa i klapą na strych, pokój dziadków, szwalnię, pokoje gościnne i pokój zabaw. Niemy umie wejść po schodach za Markiem, więc ucieczka na inne piętro nie zawsze pomaga. Dochodzi pięć anomalii z piętra.
 
@@ -118,7 +120,7 @@ Wersja 0.4 poprawiła wygląd i walkę: nowe drzewa i altanka, chód i bieg z na
 
 ### Najprościej: gotowy plik, bez Godota
 
-1. Weź plik `REKT-etap-5-v3.11-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`. Obok leży `CZYTAJ.txt` dla testerów: sterowanie i pytania o wrażenia.
+1. Weź plik `REKT-etap-5-v3.12-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`. Obok leży `CZYTAJ.txt` dla testerów: sterowanie i pytania o wrażenia.
 2. Windows może pokazać niebieskie okno „System Windows ochronił ten komputer”, bo plik nie jest podpisany cyfrowo. Kliknij **Więcej informacji**, a potem **Uruchom mimo to**.
 
 ### Z kodu źródłowego, w Godocie
@@ -199,7 +201,7 @@ Klawisz `~` (nad Tabem) albo F1 zatrzymuje grę i otwiera konsolę. Tab dopowiad
 | `etap ksiadz`, `lina`, `hak`, `balkon`, `groby`, `kasetka`, `kosciol`, `podziemia` | zaczyna drogę do medalionu z kościoła: pod domem księdza, w większej stodole z liną, w małej stodole, pod balkonem z gotową liną, na cmentarzu, przy kasetce, pod kościołem z kluczem albo pod płytą |
 | `oczy` | przełącza jaskinię pod basenem między widokiem z oczu Marka a zwykłymi kamerami |
 | `etap gospodyni`, `doktor`, `szopa`, `korba`, `basen`, `studnia`, `willa` | zaczyna drogę do willi: pod domem gospodyni z dwoma medalionami, pod domem doktora, przy szopie, przy zaworze z korbą, przy pustym basenie, w jaskini pod nim albo pod willą z kluczem |
-| `etap parter`, `kuchnia`, `sluzba`, `schody`, `pietro`, `gabinet`, `klapa`, `strych`, `domek`, `gablota`, `mieso` | zaczyna w willi: w holu, przed drzwiami zabitymi deskami, w pokoju służby, przy schodach, na piętrze, pod gabinetem z kluczem albo pod klapą na strych; potem na strychu, przy domku dla lalek, przy gablocie z kluczykiem albo na piętrze po zagadce |
+| `etap parter`, `kuchnia`, `sluzba`, `schody`, `pietro`, `gabinet`, `klapa`, `strych`, `domek`, `gablota`, `mieso`, `corka`, `sypialnia`, `garderoba`, `barykada`, `piwnica` | zaczyna w willi: w holu, przed drzwiami zabitymi deskami, w pokoju służby, przy schodach, na piętrze, pod gabinetem z kluczem albo pod klapą na strych; potem na strychu, przy domku dla lalek, przy gablocie z kluczykiem albo na piętrze po zagadce; na koniec za mięsem: w pokoju córki, w sypialni, w garderobie, na korytarzu z kluczem do piwnicy albo w holu po zawaleniu barykady |
 | `anomalia`, `anomalia cien` | lista anomalii wylosowanych w tej grze albo jedna z nich na życzenie |
 | `scenka wieprz`, `scenka rzeznik`, `scenka scierwo`, `scenka pajak`, `scenka niemy` | powtarza pierwsze spotkanie |
 | `scenka zaplecze` | rzeźnik wchodzi do sklepu |
