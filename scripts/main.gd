@@ -1022,8 +1022,7 @@ func _close_look(spot: Dictionary) -> void:
 	world.set_camera(spot["camera"])
 	world.dim = spot.get("dim", 1.0)
 	world._torchlight(0.0)  # świat stoi, więc trzeba to przeliczyć ręcznie
-	for g in world.gibs:
-		g.lit.update(world, g.global_position + Vector3(0, 0.15, 0), 1.0)
+	world.relight_things()
 	await fade(1.0, 0.45)
 	await ui.say(Story.look(spot["id"]))
 	if spot["id"] == "board":

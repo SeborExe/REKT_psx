@@ -411,6 +411,7 @@ func _wakes() -> void:
 			_main._add_spot(s, World.in_room(SERVANTS, s["at"]), SERVANTS)
 	_shot("wizb_medal")
 	_world._torchlight(0.0)
+	_world.relight_things()
 	await _main.fade(1.0, 0.4)
 	await _still(1.6)
 	await _main.fade(0.0, 0.2)

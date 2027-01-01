@@ -1138,8 +1138,8 @@ func _dzwonki() -> void:
 	for i in 5 if shots != "" else 0:
 		await wait(0.9)
 		await snap()
-	await until(func() -> bool: return main._fade < 0.3, 5.0 if shots == "" else 0.1)
-	await until(_ready_bells, 20.0)
+	await until(func() -> bool: return main._fade < 0.3, 5.0 if shots == "" else 0.1, false)
+	await until(_ready_bells, 20.0, false)
 	check(int(Game.flags.get("bells_missed", 0)) == 1 and haunt().global_position.distance_to(Scenes.spot(Cellar.STANDS[1], Cellar.SERVANTS)) < 0.4, "po pomyłce podszedł bliżej")
 	await tap("cancel")
 	await finish()
@@ -1153,6 +1153,7 @@ func _dzwonki() -> void:
 	for i in Cellar.NIGHT:
 		await _bell(i)
 	check(await until(func() -> bool: return Game.flags.get("bells_done", false), 8.0), "właściwa kolejność działa")
+	Game.god = shots != ""
 	for i in 16 if shots != "" else 0:
 		await wait(0.6)
 		await snap()

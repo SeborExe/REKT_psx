@@ -588,6 +588,12 @@ func set_camera(cam_name: String) -> void:
 		g.lit.refresh = 0.0
 
 
+## W scenkach i na zbliżeniach świat stoi, więc przedmioty trzeba oświetlić od nowa ręcznie.
+func relight_things() -> void:
+	for g in gibs:
+		g.lit.update(self, g.global_position + Vector3(0, 0.15, 0), 1.0)
+
+
 ## Klatka ruchu w scence: samo tło, bez głębi, bo nic przed nim wtedy nie chodzi. Klatki liczy tools/blender/render.py, frames().
 func show_frame(picture: String, k: int) -> void:
 	var image: Texture2D = load(BG_PATH % ("%s_%02d" % [picture, k]))
