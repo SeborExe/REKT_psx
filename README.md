@@ -4,9 +4,11 @@ Survival horror w stylu Resident Evil 2 (1998) i Silent Hill (1999). Gracz przyp
 
 Gra obejmuje całe Salt Town z zewnątrz, odtworzone z mapy oryginalnego REKT z Minecrafta: 17 lokacji, plac z fontanną, park, altanka, pola, mostek i wyspa, na którą pływa się łódką. Do kilku budynków można wejść, reszta otworzy się w następnych etapach.
 
+Wersja 3.9 otwiera parter willi, zbudowany w skali 1:1 z bryłą z zewnątrz: osiem pokojów w dwóch skrzydłach, sala balowa z powozownią, galeria z oranżerią i kuchnia (`tools/blender/villa.py`, `villa_rooms.py`). Po domu krąży Niemy (`scripts/haunt.gd`): chodzi z zasłoniętą twarzą, budzi go strzał albo bieg w pobliżu, nie da się go zabić, a powalony zawsze wstaje. Drzwiami, pierwszym spotkaniem i anomaliami zajmuje się `scripts/villa.gd`. Nowa gra losuje dziesięć anomalii z dwudziestu i rozkłada je w czasie, więc nikt nie zobaczy wszystkich za jednym razem. Ta wersja kończy się na schodach dla służby.
+
 Od wersji 3.8 w jaskini pod basenem patrzy się z oczu Marka. Jaskinia jest tam prawdziwą bryłą (`tools/blender/cave_mesh.py`, `shaders/cave.gdshader`, `shaders/cave_water.gdshader`), a całym widokiem zajmuje się `scripts/eyes.gd`. Stare kamery i obrazki zostały: wraca do nich polecenie `oczy` w konsoli albo `Game.eyes = false`. Dno basenu po spuszczeniu wody jest suche: shader tła faluje w miasteczku wszystko poniżej `water_level`, więc basen ma w nim wyjątek (`BASIN`), a w domach fal nie ma wcale. Dokładniejszą teksturę siekiery robi `tools/blender/axe_skin.py`.
 
-Wersja 3.7 zaczyna trzeci etap: drogę do willi. Willa jest zamknięta na klucz, a prowadzą do niego dom gospodyni (8), dom doktora (4) z ogrodem, szopa przy większej stodole (13) i jaskinia pod basenem. Wodę spuszcza się korbą, kratę podważa łomem, a na dół schodzi po linie z hakiem. Na dole czeka doktor, szybszy i wytrzymalszy od zwykłego zombie (`scripts/road.gd`, `scripts/doctor.gd`, wnętrza w `tools/blender/road.py`). Demo kończą teraz drzwi do piwnicy willi, gdy Marek ma dwa medaliony.
+Wersja 3.7 zaczyna trzeci etap: drogę do willi. Willa jest zamknięta na klucz, a prowadzą do niego dom gospodyni (8), dom doktora (4) z ogrodem, szopa przy większej stodole (13) i jaskinia pod basenem. Wodę spuszcza się korbą, kratę podważa łomem, a na dół schodzi po linie z hakiem. Na dole czeka doktor, szybszy i wytrzymalszy od zwykłego zombie (`scripts/road.gd`, `scripts/doctor.gd`, wnętrza w `tools/blender/road.py`).
 
 Wersja 3.6.1 poprawia kamery: w domu księdza widać zamknięte drzwi drugiej sypialni, a w niej lekarstwo na komodzie, w podziemiach kościoła widać przejście do pokoju z beczkami. Po medalionie Marek nie mówi już, gdzie jest następny.
 
@@ -110,7 +112,7 @@ Wersja 0.4 poprawiła wygląd i walkę: nowe drzewa i altanka, chód i bieg z na
 
 ### Najprościej: gotowy plik, bez Godota
 
-1. Weź plik `REKT-etap-5-v3.8.1-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`. Obok leży `CZYTAJ.txt` dla testerów: sterowanie i pytania o wrażenia.
+1. Weź plik `REKT-etap-5-v3.9-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`. Obok leży `CZYTAJ.txt` dla testerów: sterowanie i pytania o wrażenia.
 2. Windows może pokazać niebieskie okno „System Windows ochronił ten komputer”, bo plik nie jest podpisany cyfrowo. Kliknij **Więcej informacji**, a potem **Uruchom mimo to**.
 
 ### Z kodu źródłowego, w Godocie
@@ -191,7 +193,9 @@ Klawisz `~` (nad Tabem) albo F1 zatrzymuje grę i otwiera konsolę. Tab dopowiad
 | `etap ksiadz`, `lina`, `hak`, `balkon`, `groby`, `kasetka`, `kosciol`, `podziemia` | zaczyna drogę do medalionu z kościoła: pod domem księdza, w większej stodole z liną, w małej stodole, pod balkonem z gotową liną, na cmentarzu, przy kasetce, pod kościołem z kluczem albo pod płytą |
 | `oczy` | przełącza jaskinię pod basenem między widokiem z oczu Marka a zwykłymi kamerami |
 | `etap gospodyni`, `doktor`, `szopa`, `korba`, `basen`, `studnia`, `willa` | zaczyna drogę do willi: pod domem gospodyni z dwoma medalionami, pod domem doktora, przy szopie, przy zaworze z korbą, przy pustym basenie, w jaskini pod nim albo pod willą z kluczem |
-| `scenka wieprz`, `scenka rzeznik`, `scenka scierwo`, `scenka pajak` | powtarza pierwsze spotkanie |
+| `etap parter`, `kuchnia`, `sluzba`, `schody` | zaczyna w willi: w holu, przed drzwiami zabitymi deskami, w pokoju służby albo przy schodach, które kończą tę wersję |
+| `anomalia`, `anomalia cien` | lista anomalii wylosowanych w tej grze albo jedna z nich na życzenie |
+| `scenka wieprz`, `scenka rzeznik`, `scenka scierwo`, `scenka pajak`, `scenka niemy` | powtarza pierwsze spotkanie |
 | `scenka zaplecze` | rzeźnik wchodzi do sklepu |
 | `tempo 0.5`, `info` | zwolnione tempo, podgląd położenia, kamery i liczby klatek |
 | `flagi`, `flaga nazwa 1`, `mapa` | stan zagadek i zdarzeń, odkrycie mapy |
@@ -316,7 +320,7 @@ python tools/check_cameras.py                                # czy gracz jest ws
 
 Ulice, budynki i kamery opisuje `tools/blender/world.py`, a klocki, z których powstają (ściany, okna, ławki, płoty), `kit.py`. Drzewa i krzewy: `flora.py`. Położenia podaje się w pikselach mapy. `zones.py` sam dzieli teren między kamery. Postacie i animacje: `characters.py` (nagrania ruchu pobierają się same przy pierwszym uruchomieniu). Modele z Meshy zleca i pobiera `tools/meshy/meshy.py`, a `scan.py` upraszcza je do gry. Pliki źródłowe są za duże na repozytorium, więc przed przebudową trzeba je włożyć do `tools/cache/meshy/` jako `hero.glb`, `zombie.glb` i tak dalej. Wieprza, rzeźnika i ścierwo rzeźbi od zera `monsters.py` przy pomocy `sculpt.py`, a pająka `spider.py`: tam obroty nóg wynikają z tego, gdzie mają stać stopy. Niemego upraszcza i podłącza do szkieletu `mute.py`, z pliku `tools/cache/meshy/niemy.glb` (kopia leży w wątku projektu, `modele/niemy-meshy.glb`). Po których ścianach pająk może chodzić, mówi `walls` przy każdym pokoju w `scripts/story.gd`. Ikony i obracane przedmioty: `items.py`. Mapa na pergaminie: `tools/ui/mapa.py`. Dźwięk: `tools/audio/synth.py` (wymaga `ffmpeg`), a muzyka save roomu: `tools/audio/saferoom.py` (wymaga też `fluidsynth` i próbek FluidR3 GM). Logo: `tools/ui/logo.py`.
 
-Wnętrza buduje `tools/blender/rooms.py`, każde osobno, więc zmiana pokoju trwa kilka minut. `rooms.py --kadry --rooms POKÓJ` nic nie renderuje, tylko sprawdza, czy w każdym miejscu, do którego da się dojść, kamera pokazuje Marka i to, co ma przed sobą (`kadry.py`). Save room jest w tym samym pliku, pozostałe pokoje w `houses.py`, `cellars.py`, `villa.py` i `cave.py`. Tarczę zegara z zagadki rysuje `clock.py`. Scenę otwierania drzwi renderuje `door.py`. Ekran tytułowy to 72 zapętlone klatki sztormu i 33 klatki w świetle piorunów, które renderuje `title.py` (około pół godziny). Niebo, deszcz, mgłę i same pioruny dodaje w grze `shaders/harbour.gdshader`, a kiedy uderzą, pilnuje `scripts/harbour.gd`.
+Wnętrza buduje `tools/blender/rooms.py`, każde osobno, więc zmiana pokoju trwa kilka minut. `rooms.py --kadry --rooms POKÓJ` nic nie renderuje, tylko sprawdza, czy w każdym miejscu, do którego da się dojść, kamera pokazuje Marka i to, co ma przed sobą (`kadry.py`). Save room jest w tym samym pliku, pozostałe pokoje w `houses.py`, `cellars.py`, `villa.py`, `villa_rooms.py` i `cave.py`. Dziewczynkę, wózek i huśtawkę z willi robi `girl.py`, a cień, twarz i ślad oddechu `tools/ui/anomalie.py`. Tarczę zegara z zagadki rysuje `clock.py`. Scenę otwierania drzwi renderuje `door.py`. Ekran tytułowy to 72 zapętlone klatki sztormu i 33 klatki w świetle piorunów, które renderuje `title.py` (około pół godziny). Niebo, deszcz, mgłę i same pioruny dodaje w grze `shaders/harbour.gdshader`, a kiedy uderzą, pilnuje `scripts/harbour.gd`.
 
 Film na początek renderuje `tools/blender/arrival.py` w tej samej scenie, z której są tła, więc molo i wyspa zgadzają się z grą. Cztery procesy naraz (`--part 0/4 --threads 1` i tak dalej) liczą go około godziny, a `--join` skleja klatki w `assets/video/przybycie.ogv` i rozjaśnia je do popołudniowej szarówki. Dźwięk układa `film()` w `synth.py`, a napisy z czasem są w `CROSSING` w `scripts/story.gd`. Kto zmieni długość ujęcia, musi poprawić wszystkie trzy miejsca.
 

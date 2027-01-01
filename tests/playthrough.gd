@@ -25,7 +25,7 @@ const ROUTE := ["journal", "notice", "sailor", "hut", "ladder", "hatch", "shop",
 	"mine", "salt", "field", "house16", "bridge", "barn13", "hay", "well", "priest", "chained", "villa_note", "villa", "grave", "boat", "tomb", "cross", "boat_back", "town_hall", "church", "priest", "barn13", "barn11", "grave_klos", "grave_ryba", "grave_kielich", "balcony", "church"]
 ## Najkrótsza droga gracza, który nie zagląda wszędzie: --quick.
 const QUICK := ["notice", "sailor", "hut", "stairs", "hatch", "shop", "town_hall", "stall", "barn13", "mayor", "town_hall", "house16", "chained", "town_hall", "church", "priest", "barn13", "barn11", "grave_klos", "grave_ryba", "grave_kielich", "balcony", "church"]
-## Po obu medalionach: klucz od doktora i drzwi do piwnicy willi, które kończą demo.
+## Po obu medalionach: klucz od doktora i parter willi aż do schodów dla służby, które kończą demo. W willi nikt Marka nie widzi, bo bot nie umie się kryć przed Niemym.
 const VILLA := ["house8", "house4", "shed", "valve", "pool", "villa"]
 const NEEDED := ["crank", "villa_key", "rope_hook", "revolver", "ammo", "crowbar", "shop_key", "barn_key", "clock_hand", "town_hall_key", "foreman_key", "cutters", "axle", "gear", "church_key", "rope", "hay_hook", "shotgun", "shells"]  # po te rzeczy bot wróci, gdy nie ma na nie miejsca
 const KEY_THINGS := ["crank", "villa_key", "revolver", "crowbar", "shop_key", "barn_key", "clock_hand", "town_hall_key", "foreman_key", "cutters", "axle", "gear", "church_key", "rope", "hay_hook"]  # bez tych nie ma przejścia
@@ -57,11 +57,17 @@ const INSIDE := {
 	"doktor_gora": ["doc_night", "doc_balcony", "doc_bed", "doc_wardrobe", "doc_mirror"],
 	"szopa": ["shed_plan", "shed_sacks", "crank"],
 	"jaskinia_basen": ["cave_crate", "cave_bag", "doctor", "doctor_key"],
-	"willa": ["servant", "villa_stairs", "villa_pram", "villa_reading", "villa_shelves", "villa_study", "villa_maids", "villa_table", "villa_kitchen", "villa_sideboard", "villa_portrait", "villa_belt", "villa_hearth", "villa_shut", "villa_cellar"],
+	"willa": ["servant", "villa_stairs", "villa_pram", "villa_reading", "villa_shelves", "villa_study", "villa_cellar", "villa_music", "villa_shut", "villa_portrait", "villa_belt", "villa_hearth", "villa_ball", "villa_table", "villa_sideboard", "villa_kitchen", "villa_maids"],
+	"willa_muzyczny": ["mus_piano", "mus_chairs", "mus_cabinet", "mus_stand"],
+	"willa_balowa": ["ball_crate", "ball_chandelier", "ball_piano", "ball_guests", "ball_coach"],
+	"willa_powozownia": ["coach_car", "coach_gate", "coach_traps", "coach_carriage", "coach_bench"],
+	"willa_sluzba": ["maids_pen", "maids_cupboard", "maids_bells", "maids_beds", "maids_stove", "maids_coal", "maids_gallery"],
+	"willa_galeria": ["gal_boots", "ora_table", "ora_plants", "ora_bench", "gal_window", "gal_kitchen", "villa_up"],
+	"willa_kuchnia": ["kit_cupboard", "kit_barrel", "kit_meat", "kit_range", "kit_sink"],
 }
 
 ## Pokoje, z których wychodzi się do innego pokoju, a nie na ulicę.
-const BACK := {"pokoj": "attic_door", "gospodarz": "host_door", "pietro": "landing_stairs", "wieza": "tower_stairs", "pietro9": "mayor_stairs", "sztygar_gora": "foreman_down", "ksiadz_gora": "priest_down", "ksiadz_gosc": "guest_out", "doktor_gora": "doc_down", "jaskinia_basen": "cave_rope"}
+const BACK := {"pokoj": "attic_door", "gospodarz": "host_door", "pietro": "landing_stairs", "wieza": "tower_stairs", "pietro9": "mayor_stairs", "sztygar_gora": "foreman_down", "ksiadz_gora": "priest_down", "ksiadz_gosc": "guest_out", "doktor_gora": "doc_down", "jaskinia_basen": "cave_rope", "willa_muzyczny": "mus_door", "willa_gabinet": "gab_door", "willa_balowa": "ball_door", "willa_powozownia": "coach_door", "willa_sluzba": "maids_door", "willa_galeria": "gal_maids", "willa_kuchnia": "kit_gallery"}
 
 var main: Control
 var shots := ""
@@ -265,6 +271,9 @@ func _build_nav(room := "") -> void:
 		var start: Array = World.data()["rooms"][room]["start"]
 		starts = [Vector2(start[0], start[1])]
 		nav.region = Rect2i(Vector2i((starts[0] / CELL).round()) - Vector2i(80, 80), Vector2i(160, 160))
+		if World.data()["rooms"][room].has("area"):
+			var a: Array = World.data()["rooms"][room]["area"]
+			nav.region = Rect2i(Vector2i((Vector2(a[0], a[1]) / CELL).floor()), Vector2i((Vector2(a[2] - a[0], a[3] - a[1]) / CELL).ceil()))
 	nav.cell_size = Vector2(CELL, CELL)
 	nav.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	nav.update()
@@ -280,6 +289,10 @@ func _build_nav(room := "") -> void:
 		var from := Vector2i(ceili((r[0] - m) / CELL), ceili((r[1] - m) / CELL))
 		var to := Vector2i(floori((r[2] + m) / CELL), floori((r[3] + m) / CELL))
 		nav.fill_solid_region(Rect2i(from, to - from + Vector2i.ONE).intersection(nav.region), true)
+	if room == "willa" and main.villa._pram:  # wózek stoi raz tu, raz tam, więc nie ma go w danych
+		var at := Vector2(main.villa._pram.position.x, main.villa._pram.position.z)
+		var low := Vector2i(((at - Vector2.ONE * 0.74) / CELL).ceil())
+		nav.fill_solid_region(Rect2i(low, Vector2i(((at + Vector2.ONE * 0.74) / CELL).floor()) - low + Vector2i.ONE).intersection(nav.region), true)
 	# odcięte skrawki, na przykład za stertą siana, nie mogą być celem
 	var todo: Array[Vector2i] = []
 	for p: Vector2 in starts:
@@ -352,7 +365,7 @@ func travel(to: Vector2) -> void:
 				continue
 		if _threat():
 			await fight()
-		elif not _lost and here().distance_to(Vector2(_nearest(to)) * CELL) < 0.6:
+		elif not _lost and here().distance_to(Vector2(_nearest(to)) * CELL) < 0.45:
 			return
 	if _lost or _t >= end:
 		for z: Enemy in main.world.enemies:
@@ -795,8 +808,15 @@ func visit(id: String) -> void:
 		return
 	if s.has("road") and await _on_the_road(id):
 		return
-	if id == "villa_cellar" and Game.flags.get("medal_2", false):
+	if id == "villa_up":
 		await _the_end()
+		return
+	if id == "villa_kitchen":
+		while not Game.flags.get(Villa.DOOR_OPEN, false) or main._busy:
+			if main.ui.modal:
+				await tap("action")
+			await wait(0.1)
+		await check(true, "deski z drzwi do kuchni zerwane")
 		return
 	if s.has("puzzle") and not Game.flags.get(id, false):
 		if s["puzzle"] == "tags":
@@ -811,6 +831,10 @@ func visit(id: String) -> void:
 		return
 	var locked: bool = s.has("needs") and not Game.has(s["needs"]) and not Game.flags.get("open_" + id, false)
 	await skip_text()
+	while s.has("wash") and main._busy:  # przy myciu obraz ciemnieje, a potem jest jeszcze jeden tekst
+		if main.ui.modal:
+			await tap("action")
+		await wait(0.1)
 	while s.has("camera") and s.has("item") and main._busy:  # zbliżenie przygasza obraz, zanim zapyta, czy wziąć
 		if main.ui.modal:
 			await tap("action")
@@ -873,7 +897,17 @@ func _inside(room: String) -> void:
 		await shot("wierni")
 		await wait(2.6)
 		await shot("wierni_wstaja")
+	while room == "willa" and (main._busy or main._fade < 0.99):  # za łukiem przechodzi Niemy
+		if main.ui.modal:
+			await tap("action")
+		await wait(0.1)
 	await _settle()
+	if room in Villa.HOUSE:
+		main.world.unseen = true
+		for z: Enemy in main.world.enemies.duplicate():
+			if World.room_name(z.position) == room and not z is Haunt:
+				main.world.enemies.erase(z)
+				z.queue_free()
 	_build_nav(room)
 	await shot("wnetrze_" + room)
 	var things: Array = INSIDE_DAY[room] if Game.day() and INSIDE_DAY.has(room) else INSIDE[room]
@@ -889,7 +923,7 @@ func _inside(room: String) -> void:
 	if room == "kosciol":
 		await _bottom()
 		return
-	if main.world == null:  # drzwi do piwnicy willi skończyły demo
+	if main.world == null:  # schody w willi skończyły demo
 		return
 	if room == "dom" and Game.day():
 		await _hearth()
@@ -1414,7 +1448,7 @@ func _script() -> void:
 		print("OK, cały wstęp zajął %.0f s" % Game.played)
 		get_tree().quit(0)
 		return
-	for id: String in VILLA if from_stage != "" else (QUICK if quick else ROUTE) + VILLA:
+	for id: String in ["villa"] if from_stage == "willa" else VILLA if from_stage != "" else (QUICK if quick else ROUTE) + VILLA:
 		await visit(id)
 		if id == "cart":
 			await tap("map")

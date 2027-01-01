@@ -11,7 +11,7 @@ const LIFT := 14
 const SLIDE := 12       # tyle klatek przesuwa się tablica w ratuszu (tools/blender/town.py)
 const SHARDS := 10      # tyle klatek leci szkło z okna wieży
 const TURN := 8         # po tylu klatkach koła zegara i dzwon są znów na swoich miejscach
-const LAST_MEDAL := 3  # ten kończy demo. Dopóki w willi nie ma trzeciego, kończą je z dwoma medalionami drzwi do piwnicy willi
+const LAST_MEDAL := 3  # ten kończy demo. Dopóki w willi nie ma trzeciego, kończą je schody dla służby, którymi wchodzi się na piętro
 ## Zdarzenie: ujęcia, które po nim wyglądają inaczej.
 const CHANGES := {
 	"tower_window": {"wieza_tarcza": "wieza_tarcza_szklo", "wieza_warsztat": "wieza_warsztat_szklo", "wieza_okno": "wieza_okno_szklo"},  # przed mechanizmem, bo wygrywa wersja, która stoi wyżej
@@ -46,6 +46,7 @@ var hole: Hole  # drugi etap
 var night: Night  # i trzeci
 var parish: Parish    # dom księdza i to, co prowadzi do kościoła
 var road: Road        # i to, co prowadzi do willi
+var villa: Villa      # a to, co w niej mieszka
 var gateway: Gateway  # próg ratusza, gdy nie ma już drzwi
 
 var _view: SubViewport
@@ -95,6 +96,7 @@ func _ready() -> void:
 	gateway = Gateway.new(self)
 	parish = Parish.new(self)
 	road = Road.new(self)
+	villa = Villa.new(self)
 	console = Console.new(self)
 	add_child(console)
 	ui.console = console
@@ -196,7 +198,7 @@ func _title() -> bool:
 	var harbour := Harbour.new()
 	ui.add_child(harbour)
 	ui.art(ui, "res://assets/ui/logo.png", Rect2(6, 5, 200, 90))
-	ui.label(ui, "etap 5 (3.8.1)", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
+	ui.label(ui, "etap 5 (3.9)", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
 	ui.label(ui, "Strzałki: wybór     {ok}: zatwierdź", Rect2(16, 224, 200, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_LEFT, 10)
 	fade(1.0, 1.5)
 	var fresh := true
@@ -324,6 +326,7 @@ func _play() -> void:
 		for spot: Dictionary in Story.ROOMS[room]["spots"]:
 			_add_spot(spot, World.in_room(room, spot["at"]), room)
 	road.setup()
+	villa.setup()
 	if not Game.flags.get("clock_runs", false):
 		world.add_prop("hub_medal", "medal", _on_hub())
 	if not Game.flags.get("town_hall_key", false):  # potem wstają i idą do kościoła
@@ -358,6 +361,7 @@ func _play() -> void:
 			gateway.watch(get_process_delta_time())
 			await parish.watch()
 			road.watch()
+			villa.watch(get_process_delta_time())
 		if _leave != "":
 			break
 		if not _busy and not Game.day():
@@ -442,6 +446,7 @@ func _repaint() -> void:
 			endings = ["_dziura", "_zgasl", "_dzien"]
 			world.hearth = World.HOLE
 		_paint(endings)
+	villa.repaint()
 	world.relight()
 	if world.camera_name != "":  # to, co się zmieniło na oczach gracza, widać od razu, a nie dopiero po zmianie ujęcia
 		var dimmed := world.dim
@@ -911,6 +916,10 @@ func _on_interact(spot: Dictionary) -> void:
 		await parish.call(spot["parish"])
 	elif spot.has("road"):
 		await road.call(spot["road"])
+	elif spot.has("villa"):
+		await villa.call(spot["villa"])
+		if _leave != "":
+			return
 	elif spot.has("sign"):
 		await parish.grave(spot)
 	elif spot.has("machine"):
@@ -955,14 +964,6 @@ func _on_interact(spot: Dictionary) -> void:
 		await _boards(id)
 	elif id == "shop_back" and Game.flags.get("backroom", false):
 		await ui.say(Story.LOOK["shop_back_open"])
-	elif id == "villa_maids" and Game.has("maid_key"):  # do czasu, aż powstanie galeria dla służby
-		Sfx.play("locked", -4.0)
-		await ui.say(Story.LINES["maids_bolt"])
-	elif id == "villa_cellar" and Game.flags.get("medal_2", false):
-		Sfx.play("locked", -4.0)
-		await ui.say(Story.LINES["cellar_end"])
-		await _finale()
-		return
 	else:
 		if spot.get("sound", false):
 			Sfx.play("locked", -4.0)
@@ -1069,6 +1070,8 @@ func _enter(spot: Dictionary) -> void:
 		await ui.say(Story.LINES["rot"])
 	if room == "kosciol" and not Game.flags.get("congregation", false):
 		await _congregation()
+	if room == "willa" and not Game.flags.get("met_haunt", false) and not Game.day():
+		await villa.first_sight()
 
 
 func _document(spot: Dictionary) -> void:

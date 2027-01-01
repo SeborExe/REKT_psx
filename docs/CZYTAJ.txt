@@ -1,5 +1,5 @@
-﻿REKT, etap 5: droga do willi (wersja 3.8.1)
-===========================================
+﻿REKT, etap 5: parter willi (wersja 3.9)
+=======================================
 
 URUCHOMIENIE
 Rozpakuj cały ZIP i uruchom REKT.exe. Windows może ostrzec, że nie zna tej gry, bo plik
@@ -28,7 +28,27 @@ W Opcjach można włączyć sterowanie nowoczesne, wyłączyć filtr CRT i zmien
 Grę zapisuje się piórem w zeszycie, w pokoju na piętrze domu przy kościele (numer 14). Otwarty jest dopiero w nocy,
 więc wstęp najlepiej przejść za jednym razem.
 
-NOWE W TEJ WERSJI (3.8.1)
+NOWE W TEJ WERSJI (3.9)
+Parter willi (17) zbudowany od nowa, w takiej samej wielkości, jaką dom ma z zewnątrz: hol, biblioteka, pokój
+z kominkiem, jadalnia, pokój muzyczny, sala balowa, powozownia, kuchnia, pokój służby i galeria z oranżerią.
+Po domu krąży Niemy. Dopóki jest cicho, chodzi z zasłoniętą twarzą. Budzi go strzał i bieg w pobliżu.
+Nie da się go zabić. Można go powalić, poleży pół minuty i wstanie. Do pokoju służby nie wchodzi, tam też
+leży zeszyt do zapisu gry. W domu dzieją się rzeczy, których nie widać za każdym razem: gra losuje je na początku.
+W domu 16 obraz przy drzwiach nie migocze już starym kadrem.
+Gabinet i piwnica są jeszcze zamknięte. Ta wersja kończy się na schodach dla służby.
+
+Żeby nie grać od początku, wciśnij F1 i wpisz jedno z poleceń:
+  etap willa         pod willą, z kluczem: od pierwszego wejścia
+  spotkanie niemy    pod samymi drzwiami, tuż przed pierwszym spotkaniem
+  etap parter        w holu, już po tym spotkaniu
+  etap kuchnia       w jadalni, przed drzwiami zabitymi deskami
+  etap sluzba        w pokoju służby
+  etap schody        przy schodach dla służby, czyli przed końcem tej wersji
+  anomalia           lista rzeczy, które mogą się zdarzyć, i to, które wylosowała ta gra
+  anomalia cien      pokazuje jedną z nich od razu; inne nazwy: dziewczynka, hustawka, twarz, pianino,
+                     telefon, portret, krzesla, goscie, wozek
+
+Z wersji 3.8.1:
 Po spuszczeniu wody basen jest suchy i nic się w nim nie rusza. Kafle na ścianach są brudne i matowe.
 W czasie biegu w jaskini widać ręce i broń. Siekiera, rura i nóż trafiają leżącego tam, gdzie patrzy Marek,
 także w pierś i w głowę. Przy wspinaniu się po linie wzrok idzie w górę szybu i nie ma już wiszących rąk.
@@ -54,7 +74,7 @@ Droga do willi (17), pierwsza część trzeciego etapu. Willa jest zamknięta na
 Nowe miejsca: dom gospodyni (8), dom doktora (4) z piętrem i ogrodem, szopa przy większej stodole (13)
 i to, co jest pod basenem doktora. Nowy przeciwnik jest szybszy i dużo wytrzymalszy od zwykłego zombie.
 W domu gospodyni leży torba: dwa dodatkowe miejsca w kieszeniach.
-Demo nie kończy się już przy drugim medalionie. Kończą je drzwi do piwnicy willi, gdy Marek ma oba medaliony.
+Demo nie kończy się już przy drugim medalionie.
 
 Żeby nie grać od początku, wciśnij F1 i wpisz jedno z poleceń:
   etap gospodyni     pod domem gospodyni, z dwoma medalionami: cała nowa droga od początku

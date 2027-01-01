@@ -37,6 +37,8 @@ var charges := true        # umie szarżować
 var combo := 0.4           # szansa na następny cios od razu po pierwszym
 var breather := Vector2(0.7, 1.3)  # od ilu do ilu sekund odpoczywa po ciosie
 var voice := 1.0           # niższy głos to mniejsza liczba
+var loses := LOSE          # z takiej odległości gubi Marka
+var sleeps := World.AWAKE_RANGE  # a z takiej stoi w miejscu
 var hunts := false         # wyszedł ze ściany jaskini: nie zgubi śladu, nie zginie i biegnie tak, żeby był tuż za plecami
 
 var state := State.WANDER
@@ -121,7 +123,7 @@ func _physics_process(delta: float) -> void:
 	var to_player := player.global_position - global_position
 	to_player.y = 0.0
 	var dist := to_player.length()
-	if minf(dist, global_position.distance_to(world.camera.global_position)) > World.AWAKE_RANGE:
+	if minf(dist, global_position.distance_to(world.camera.global_position)) > sleeps:
 		return
 	_timer = maxf(0.0, _timer - delta)
 	_grit = maxf(0.0, _grit - delta)
@@ -153,7 +155,7 @@ func _physics_process(delta: float) -> void:
 				state = State.CHASE
 		State.CHASE:
 			_grunts(delta)
-			if (dist > LOSE and not hunts) or _blocked > 5.0 or world.unseen:
+			if (dist > loses and not hunts) or _blocked > 5.0 or world.unseen:
 				state = State.WANDER
 				home = global_position
 				_target = home

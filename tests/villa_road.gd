@@ -1,12 +1,12 @@
 extends "res://tests/church.gd"
 ## Próba drogi do klucza do willi: dom gospodyni, dom doktora, korba z szopy, basen, jaskinia pod nim i doktor.
 ##   godot --headless --path . --fixed-fps 30 res://tests/villa_road.tscn
-##   --only=poszlaki,gospodyni,doktor,szopa,basen,jaskinia,walka,oczy,lezacy,powrot,kamery,koniec,przystanki,esc i --shots=KATALOG opisuje StageTest
+##   --only=poszlaki,gospodyni,doktor,szopa,basen,jaskinia,walka,oczy,lezacy,powrot,kamery,przystanki,esc i --shots=KATALOG opisuje StageTest
 
 
 func _init() -> void:
 	title = "droga do willi"
-	parts = ["poszlaki", "gospodyni", "doktor", "szopa", "basen", "jaskinia", "walka", "oczy", "lezacy", "powrot", "kamery", "koniec", "przystanki", "esc"]
+	parts = ["poszlaki", "gospodyni", "doktor", "szopa", "basen", "jaskinia", "walka", "oczy", "lezacy", "powrot", "kamery", "przystanki", "esc"]
 
 
 ## Teksty prowadzą krok po kroku, ale żaden nie mówi wprost, gdzie leży klucz.
@@ -332,23 +332,6 @@ func _lezacy() -> void:
 	await wait(1.1)
 	check(d._hacks == 4, "martwego też można rąbać")
 	Game.god = false
-
-
-func _koniec() -> void:
-	await stage("willa")
-	Game.take("villa_key")
-	await use("villa")
-	await finish()
-	check(World.room_name(main.world.player.position) == "", "bez klucza willa jest zamknięta")
-	Game.give("villa_key")
-	await _enters("villa", "willa")
-	await finish()
-	check(not Game.has("villa_key") or Game.flags.get("open_villa", false), "klucz otwiera willę")
-	await use("villa_maids")
-	await finish()
-	check(_said.has(Story.LINES["maids_bolt"][0]), "klucz gospodyni pasuje, ale drzwi trzyma zasuwa")
-	await use("villa_cellar")
-	check(await until(func() -> bool: return main._leave == "end", 60.0), "drzwi do piwnicy kończą demo")
 
 
 func _przystanki() -> void:

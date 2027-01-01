@@ -616,8 +616,11 @@ def main():
     import road
     import town
     import villa
+    import villa_rooms
     data = dict(rooms={}, cameras={}, lights=[], colliders=[], occluders=[])
-    for room, build in {**ROOMS, **houses.ROOMS, **cellars.ROOMS, **crypt_room.ROOMS, **cave.ROOMS, "willa": villa.willa, **town.ROOMS, **parish.ROOMS, **road.ROOMS}.items():
+    for room, build in {**ROOMS, **houses.ROOMS, **cellars.ROOMS, **crypt_room.ROOMS, **cave.ROOMS, "willa": villa.willa, **villa_rooms.ROOMS, **town.ROOMS, **parish.ROOMS, **road.ROOMS}.items():
+        if (a.kadry or a.out != os.path.join(ROOT, "assets", "backgrounds")) and a.rooms and room not in a.rooms.split(","):  # próba jednego pokoju nie czeka na resztę
+            continue
         bpy.ops.wm.read_factory_settings(use_empty=True)
         kit._mats.clear(); kit.FONT.clear(); kit.LIGHTS.clear()
         houses.rooms.ROOM[0] = ROOM[0] = room  # uruchomiony plik i ten zaimportowany przez houses.py to dwa osobne moduły
@@ -626,7 +629,7 @@ def main():
         o = Vector(d["offset"])
         g = lambda p: render.g3(Vector(p) + o)
         rect = lambda r: render.rects([(r[0] + o.x, r[1] + o.y, r[2] + o.x, r[3] + o.y)])[0]
-        data["rooms"][room] = dict(offset=render.g3(o), map=d["map"], ambient=d["ambient"], fire=d["fire"], **({"pulse": True, "fog": d["fog"]} if d.get("pulse") else {}), start=[round(d["start"][0] + o.x, 3), round(-d["start"][1] - o.y, 3)])
+        data["rooms"][room] = dict(offset=render.g3(o), map=d["map"], ambient=d["ambient"], fire=d["fire"], **({"pulse": True, "fog": d["fog"]} if d.get("pulse") else {}), **({"area": rect(d["area"])} if "area" in d else {}), start=[round(d["start"][0] + o.x, 3), round(-d["start"][1] - o.y, 3)])
         data["lights"] += [dict(l, pos=g(l["pos"])) for l in kit.LIGHTS]
         data["colliders"] += [["r", *rect(r)] for r in d["solid"]]
         data["colliders"] += [["c", round(x + o.x, 3), round(-y - o.y, 3), r] for x, y, r in d.get("round", [])]
@@ -657,7 +660,7 @@ def main():
                 continue
             for ob in bpy.data.objects:  # to samo miejsce przed zdarzeniem i po nim: "stan" widać tylko w tym stanie, a "bez" w każdym poza nim
                 if any(tag in ob for tag in ("stan", "bez", "tylko", "poza")):  # "tylko" i "poza" zawężają to jeszcze do jednego ujęcia
-                    ob.hide_render = "stan" in ob and ob["stan"] != state or render.gone(ob.get("bez"), state) or ob.get("tylko", name) != name or ob.get("poza") == name
+                    ob.hide_render = "stan" in ob and not render.gone(ob["stan"], state) or render.gone(ob.get("bez"), state) or ob.get("tylko", name) != name or ob.get("poza") == name
             for ob in bpy.data.objects:  # "przez": to, przez co patrzy to ujęcie, rzuca cień, ale go nie widać
                 if "sciana" in ob:
                     ob.visible_camera = ob["sciana"] not in c.get("przez", ())

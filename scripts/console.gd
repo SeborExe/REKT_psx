@@ -30,6 +30,7 @@ const AFTER_MAID := AFTER_CHURCH + ["maid_letter", "maid_suitcase", "satchel", "
 const AFTER_SURGERY := AFTER_MAID + ["patient", "doc_case", "doc_drawer", "doc_night"]
 const AFTER_POOL := AFTER_SURGERY + ["crank", "mark_pool", "pool_dry", "grate_open"]
 const AFTER_CAVE := AFTER_POOL + ["cave_down", "pool_rope", "cave_crate", "cave_bag", "met_doctor", "dead_jaskinia_basen_0", "doctor_key"]
+const IN_VILLA := AFTER_CAVE + ["dead_medal_ratusz_4", "open_villa", "met_haunt"]
 const LATER_ITEMS := {"revolver": 1, "ammo": 10, "crowbar": 1, "bandage": 2, "shotgun": 1, "shells": 4, "axe": 1, "backpack": 1}
 const STAGES := {
 	"start": {"room": "", "at": Story.START, "yaw": PI / 2.0, "flags": ["day"], "items": {}},
@@ -69,6 +70,10 @@ const STAGES := {
 	"basen": {"room": "", "at": Vector2(530, 921), "yaw": PI / 2.0, "flags": AFTER_SURGERY + ["crank", "mark_pool", "pool_dry"], "items": LATER_ITEMS, "gives": {"medal": 2, "rope_hook": 1, "maid_key": 1}},
 	"studnia": {"room": "jaskinia_basen", "flags": AFTER_POOL + ["pool_rope"], "items": LATER_ITEMS, "gives": {"medal": 2, "maid_key": 1}},
 	"willa": {"room": "", "at": Vector2(1107, 360), "yaw": 0.0, "flags": AFTER_CAVE + ["dead_medal_ratusz_4"], "items": LATER_ITEMS, "gives": {"medal": 2, "maid_key": 1, "villa_key": 1}},
+	"parter": {"room": "willa", "flags": IN_VILLA, "items": LATER_ITEMS, "gives": {"medal": 2, "maid_key": 1}},
+	"kuchnia": {"room": "willa", "at": Vector2(6.3, 18.5), "yaw": PI / 2.0, "flags": IN_VILLA, "items": LATER_ITEMS, "gives": {"medal": 2, "maid_key": 1}},
+	"sluzba": {"room": "willa_sluzba", "flags": IN_VILLA + ["open_villa_maids"], "items": LATER_ITEMS, "gives": {"medal": 2, "pen": 1}},
+	"schody": {"room": "willa_galeria", "at": Vector2(-21.8, 24.6), "yaw": -PI / 2.0, "flags": IN_VILLA + ["open_villa_maids"], "items": LATER_ITEMS, "gives": {"medal": 2}},
 }
 
 ## Pierwsze spotkania: like to etap, z którego bierze się reszta, plus: co jeszcze już się stało, gives: co jeszcze jest w kieszeniach.
@@ -78,12 +83,12 @@ const MEETINGS := {
 	"butcher": {"like": "sklep", "room": "sklep", "at": Vector2(-1.4, -0.2), "yaw": -PI / 2.0, "plus": ["shotgun", "hand"], "gives": {"shotgun": 1, "shells": 4, "clock_hand": 1}},
 	"meat": {"like": "mechanizm"},  # wlatuje przez okno, gdy zegar ruszy
 	"pig": {"like": "ksiadz", "at": Vector2(700, 552), "yaw": PI / 2.0, "plus": ["medal_2"]},
-	"mute": {"like": "willa", "room": "willa"},
+	"mute": {"like": "willa", "at": Vector2(1107, 353.5), "yaw": 0.0},  # przechodzi za łukiem, gdy Marek wejdzie do willi
 	"doctor": {"like": "studnia", "at": Vector2(5.9, 0.7), "yaw": PI / 2.0},
 }
 const ENEMIES := "zombie|wieprz|rzeznik|scierwo|pajak|niemy|doktor"
 ## Inne nazwy pokojów, pod którymi można ich szukać w poleceniu „pokoj”.
-const ROOM_NAMES := {"brat": "pokoj", "pokoj_brata": "pokoj", "bezpieczny": "schronienie", "zapis": "schronienie", "krypta": "podziemia", "nora": "pod_wieza", "villa": "willa", "studnia": "jaskinia_basen", "port": "chata"}
+const ROOM_NAMES := {"brat": "pokoj", "pokoj_brata": "pokoj", "bezpieczny": "schronienie", "zapis": "schronienie", "krypta": "podziemia", "nora": "pod_wieza", "villa": "willa", "parter": "willa", "hol": "willa", "kuchnia": "willa_kuchnia", "jadalnia": "willa", "gabinet": "willa_gabinet", "muzyczny": "willa_muzyczny", "balowa": "willa_balowa", "powozownia": "willa_powozownia", "sluzba": "willa_sluzba", "galeria": "willa_galeria", "oranzeria": "willa_galeria", "studnia": "jaskinia_basen", "port": "chata"}
 
 var is_open := false
 var overlay := false       # podgląd położenia, kamery i liczby klatek
@@ -358,7 +363,8 @@ func _register() -> void:
 		"pokoj": [["room", "teleport"], "<nazwa>", "przenosi do dowolnego pokoju; bez nazwy pokazuje listę", _room, func() -> Array: return Story.ROOMS.keys()],
 		"spotkanie": [["meet"], "<%s>" % ENEMIES, "zaczyna w miejscu, w którym gracz pierwszy raz spotyka tego przeciwnika", _first, func() -> Array: return Array(ENEMIES.split("|"))],
 		"etap": [["stage"], "<%s>" % "|".join(STAGES.keys()), "zaczyna grę od wybranego momentu", _stage, func() -> Array: return STAGES.keys()],
-		"scenka": [["scene"], "<wieprz|rzeznik|scierwo|pajak|zaplecze>", "powtarza pierwsze spotkanie z potworem albo wejście rzeźnika do sklepu", _meeting, func() -> Array: return ["wieprz", "rzeznik", "scierwo", "pajak", "zaplecze"]],
+		"scenka": [["scene"], "<wieprz|rzeznik|scierwo|pajak|niemy|zaplecze>", "powtarza pierwsze spotkanie z potworem albo wejście rzeźnika do sklepu", _meeting, func() -> Array: return ["wieprz", "rzeznik", "scierwo", "pajak", "niemy", "zaplecze"]],
+		"anomalia": [["omen"], "<%s>" % "|".join(Villa.SEEN_FROM.keys()), "pokazuje wybraną anomalię w willi; bez nazwy mówi, które wylosowała ta gra", _omen, func() -> Array: return Villa.SEEN_FROM.keys()],
 		"flagi": [["flags"], "[fragment nazwy]", "pokazuje, co gra już zapamiętała", _flags, none],
 		"flaga": [["flag"], "<nazwa> [0|1]", "przełącza flagę; część zmian widać dopiero po: restart", _flag, func() -> Array: return Game.flags.keys()],
 		"mapa": [["map"], "", "odkrywa wszystkie miejsca na mapie", _map, none],
@@ -729,8 +735,11 @@ func _meeting(args: Array) -> void:
 		_backroom(w)
 		return
 	var kind: String = KINDS.get(args[0] if args else "", "")
-	if w == null or kind in ["", "zombie", "mute", "doctor"]:
-		bad("Do wyboru: wieprz, rzeznik, scierwo, pajak, zaplecze")
+	if w == null or kind in ["", "zombie", "doctor"]:
+		bad("Do wyboru: wieprz, rzeznik, scierwo, pajak, niemy, zaplecze")
+		return
+	if kind == "mute":
+		_first(["niemy"])
 		return
 	Game.flags.erase("met_" + kind)
 	if kind == "spider":  # schodzi ze ściany, więc w większej stodole, zamiast tego, który tam siedzi
@@ -754,6 +763,27 @@ func _meeting(args: Array) -> void:
 	w.add_enemy(kind, "konsola_%d" % Time.get_ticks_usec(), Vector2(at.x, at.z), rad_to_deg(w.player.yaw) + 60.0, "feed").wakes = 0.0
 	if _panel.visible:
 		toggle()
+
+
+## Anomalie w willi: lista wylosowanych albo jedna z nich na życzenie.
+func _omen(args: Array) -> void:
+	var w := _world()
+	if w == null:
+		return
+	if args.is_empty():
+		for n: String in Villa.SEEN_FROM:
+			say("%s: %s" % [n, {"drawn": "wylosowana, jeszcze się nie zdarzyła", "done": "już była"}.get(str(Game.flags.get("omen_" + n, "")), "w tej grze jej nie będzie")])
+		return
+	if not Villa.SEEN_FROM.has(args[0]):
+		bad("Do wyboru: " + ", ".join(Villa.SEEN_FROM.keys()))
+	elif Game.day():
+		bad("To działa dopiero w nocy.")
+	elif _main._busy:
+		bad("Najpierw zamknij okno albo poczekaj na koniec scenki.")
+	else:
+		say(_main.villa.conjure(args[0]))
+		if _panel.visible:
+			toggle()
 
 
 ## Sklep w chwili, gdy bohater ma już wskazówkę zegara i rusza do drzwi.

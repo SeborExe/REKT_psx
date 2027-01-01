@@ -2,12 +2,13 @@ extends Node
 ## Zasada całej gry: naboi zawsze jest mniej, niż potrzeba, żeby zabić wszystkich. Liczy to wprost z tego, co leży w Story.
 ##   godot --headless --path . --fixed-fps 30 res://tests/ammo.tscn
 ## Liczone jest tak, jak byłoby najlepiej dla gracza: nic nie chybia, każdy strzał ma pełną siłę, a przeciwnicy trafili się najsłabsi z możliwych i nie wstają.
+## Niemego z willi tu nie ma, bo na niego nie starczy żadna liczba naboi.
 
 const MOST := 0.80                    # i nawet wtedy wystarczyłoby najwyżej na tyle z nich
 const LIFE := {"zombie": 5.0, "pig": 12.0, "butcher": 18.0, "meat": 2.0, "spider": 6.0, "mute": 17.0, "doctor": 14.0}
 const WORTH := {"ammo": 1.15, "slugs": World.RIFLE, "shells": 4.0}  # rewolwer co siódmy raz trafia podwójnie, a dwa naboje dwururki z bliska to 8 strzałów
 const NEEDS := {"ammo": "revolver", "slugs": "rifle", "shells": "shotgun"}
-const LOCKED := {"sklep": "shop_key", "stodola": "barn_key", "ratusz": "town_hall_key", "wieza": "town_hall_key", "pietro9": "mayor_key", "sztygar": "foreman_key", "sztygar_gora": "foreman_key", "kopalnia14": "cutters", "ksiadz_gora": "rope_hook", "kosciol": "church_key", "podziemia": "church_key", "ksiadz_gosc": "guest_key", "jaskinia_basen": "rope_hook", "willa": "villa_key"}
+const LOCKED := {"sklep": "shop_key", "stodola": "barn_key", "ratusz": "town_hall_key", "wieza": "town_hall_key", "pietro9": "mayor_key", "sztygar": "foreman_key", "sztygar_gora": "foreman_key", "kopalnia14": "cutters", "ksiadz_gora": "rope_hook", "kosciol": "church_key", "podziemia": "church_key", "ksiadz_gosc": "guest_key", "jaskinia_basen": "rope_hook", "willa": "villa_key", "willa_muzyczny": "villa_key", "willa_balowa": "villa_key", "willa_powozownia": "villa_key", "willa_kuchnia": "villa_key", "willa_sluzba": "villa_key", "willa_galeria": "villa_key"}
 ## Chwile w grze: co jest już otwarte i jakie zdarzenia są za graczem.
 const MOMENTS := [
 	["po pierwszym spotkaniu", [], []],

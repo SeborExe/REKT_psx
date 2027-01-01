@@ -140,18 +140,14 @@ func _first_meetings() -> void:
 		var real: String = Console.KINDS[kind]
 		var where := World.room_name(w.player.position)
 		var near := w.enemies.filter(func(e: Enemy) -> bool: return e.kind == real and e.position.distance_to(w.player.position) < (17.0 if kind == "zombie" else 13.0))
-		check(real in ["butcher", "meat", "spider"] or near.size() > 0, "spotkanie %s: przeciwnik jest na miejscu, pokój „%s”" % [kind, where])
+		check(real in ["butcher", "meat", "spider", "mute"] or near.size() > 0, "spotkanie %s: przeciwnik jest na miejscu, pokój „%s”" % [kind, where])
 		var t := 0.0
 		while not main._busy and t < 1.5:
 			await wait(0.1)
 			t += 0.1
 		await snap("spotkanie_" + kind)
 		if kind == "niemy":
-			check(where == "willa" and not main._busy, "Niemy w willi, bez scenki")
-			w.move_player(World.in_room("willa", Vector2(-5.9, -2.4)), 0.0)
-			await wait(2.0)
-			await snap("niemy")
-			check(not main._busy and near[0].state_name() == "WAIT", "i w bibliotece też bez scenki (%s)" % near[0].state_name())
+			check(where == "" and not main._busy, "zaczyna się pod drzwiami willi, bo Niemy pokazuje się po wejściu")
 		elif kind == "rzeznik":
 			check(where == "sklep" and main._busy, "rzeźnik wchodzi do sklepu")
 		while main._busy:

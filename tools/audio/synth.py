@@ -932,6 +932,47 @@ def glass():
 def tick(): return reverb(np.concatenate([filt(click(2700, .006), 900, 5200) + .5 * filt(click(700, .02), 200, 1500), np.zeros(int(.2 * SR))]), .5, .2)
 
 
+def piano():
+    """Zza ściany, jednym palcem: kołysanka, która urywa się w pół taktu. Fortepian jest lekko rozstrojony."""
+    x = np.zeros(int(9.0 * SR))
+    for at, f in ((0, 392.0), (.62, 329.6), (1.24, 329.6), (2.48, 349.2), (3.10, 293.7), (3.72, 293.7), (4.96, 261.6), (5.58, 293.7), (6.20, 329.6)):
+        t, f = T(2.6), f * rng.uniform(.993, 1.007)
+        put(x, sum(g * np.sin(2 * np.pi * f * k * (1 + .0006 * k * k) * t) * np.exp(-t / (1.1 / k ** .7)) for k, g in ((1, 1), (2, .5), (3, .28), (4, .12), (5, .07))) * np.minimum(1, t / .003), at + rng.uniform(0, .05), rng.uniform(.6, .85))
+        put(x, filt(noise(.05), 150, 900) * env(int(.05 * SR), .001, .01), at, .5)
+    return behind_door(x, 1500, 1.4, .4)
+
+
+def phone():
+    """Jeden sygnał starego telefonu z dwoma dzwonkami. Kabel jest wyrwany ze ściany."""
+    x = np.zeros(int(2.6 * SR))
+    for i in range(34):
+        put(x, metal_hit([((1480, 1710)[i % 2], 1), ((1480, 1710)[i % 2] * 2.41, .5), ((1480, 1710)[i % 2] * 4.1, .2)], .5, .09), .02 + i * .046 + rng.uniform(0, .004), .45)
+        put(x, click(2400, .004), .02 + i * .046, .3)
+    return reverb(x, 1.4, .3, 3600)
+
+
+def giggle():
+    """Dziecko śmieje się gdzieś w głębi domu, krótko i z ręką przy ustach."""
+    x = np.zeros(int(1.9 * SR)); at = .05
+    for i, top in enumerate((430, 500, 465, 410)):
+        d = (.16, .13, .13, .22)[i]; put(x, voice(d, [top, top * 1.16, top * .9], [E_, A_, E_], .9, .12), at, .9 - .12 * i); at += d + .07
+    return behind_door(x, 1700, 2.0, .6)
+
+
+def rope_creak(): return reverb(np.concatenate([creak(.75, 22, 46), np.zeros(int(.35 * SR)), .8 * creak(.85, 40, 18)]), 1.0, .25, 2600)
+
+
+def pram_squeak():
+    """Resory wózka: trzy coraz słabsze piśnięcia."""
+    x = np.zeros(int(3.0 * SR))
+    for i in range(3):
+        for k, (a, b) in enumerate(((880, 1120), (1010, 760))):
+            d = .34; f = np.linspace(a, b, int(d * SR)) * (1 + .01 * (slow(d, 30) - .5)); ph = 2 * np.pi * np.cumsum(f) / SR
+            put(x, (np.sin(ph) + .4 * np.sin(2 * ph) + .2 * np.sin(3 * ph)) * np.sin(np.pi * np.linspace(0, 1, len(f))) ** 1.5, .05 + i * .95 + k * .45, .5 * .6 ** i)
+        put(x, creak(.5, 30, 50), .1 + i * .95, .25 * .6 ** i)
+    return reverb(x, .9, .28, 3000)
+
+
 def chime():
     """Zegar szafkowy bije trzy razy."""
     x = np.zeros(int(6.5 * SR))
@@ -1230,6 +1271,7 @@ def amb_drip():
 
 SOUNDS = {
     **{"step_water%d" % i: (step_water, .5) for i in (1, 2, 3)}, "splash": (splash, .85), "drain": (drain, .8), "amb_drip": (amb_drip, .5),
+    "piano": (piano, .6), "phone": (phone, .6), "giggle": (giggle, .5), "rope_creak": (rope_creak, .5), "pram_squeak": (pram_squeak, .45),
     "squelch": (squelch, .8), "swallow": (swallow, .9), "heart": (heart, .9), "amb_flesh": (amb_flesh, .55), "music_chase": (music_chase, .65), "hero_scream": (hero_scream, .95),
     **{"step_flesh%d" % i: (step_flesh, .55) for i in (1, 2, 3)}, "clink": (lambda: reverb(metal_hit([(2100, 1), (3320, .6), (5150, .35)], .3, .05), .6, .2), .5),
     "film_przybycie": (film, .8),

@@ -1315,10 +1315,43 @@ def warning(x, y, r):
         blot(ground(x + .3 + 1.9 * t + rr.uniform(-.12, .12), y - .5 + 1.9 * t * t + rr.uniform(-.10, .10)), rr.uniform(.025, .075), 20 + i, dry if i % 3 else red)
 
 
+def behind_villa(d, y0, west, back, east, north):
+    """Skrzydło z salą balową, szklana galeria i oranżeria od ogrodu. Okna wypadają tam, gdzie w środku (villa.py i villa_rooms.py), d i y0 to próg drzwi."""
+    _, e_s, e_n, _, e_e = east
+    _, _, n_n, n_w, n_e = north
+    for u in (20.3, 24.4, 28.5, 32.7, 36.8, 40.9):
+        e_s.window(d + u, .8, 1.5, 4.9)
+    for u in (7.2, 10.35, 13.5):
+        e_e.window(y0 + u, .8, 1.5, 4.9)
+    for s in (-1, 1):         # brama powozowni
+        e_n.box(d + 26.6 + s * .02, d + 26.6 + s * 1.75, 0, .09, .02, 3.1, planks((0.125, 0.082, 0.050), .24, "z", .8))
+    for u in (34.0, 40.3):
+        e_n.window(d + u, 1.5, 1.1, 1.3, boarded=True)
+    for u in (.6, 10.7, 21.5):
+        west.window(y0 + u, 1.4, 1.2, 2.1); west.window(y0 + u, 5.0, 1.2, 2.1)
+    for u in (10.6, 13.9):
+        back.window(d + u, 1.15, 1.2, 1.5)
+    ir, sill = metal((0.050, 0.060, 0.054), .6, .5), stone((0.30, 0.28, 0.25), 1.1, False)
+    for f, a, b, h in ((back, d - 19.6, d - 13.9, 3.4), (back, d - 1.1, d + 8.0, 3.4), (n_n, d - 13.7, d - 1.3, 3.9), (n_w, y0 + 25.9, y0 + 33.7, 3.9), (n_e, y0 + 25.9, y0 + 33.7, 3.9)):
+        f.box(a, b, 0, .10, 0, .55, sill); f.box(a, b, 0, .02, .55, h, kit.glass()); f.box(a, b, 0, .10, h - .1, h, ir)
+        k = round((b - a) / 1.03)
+        for i in range(k + 1):
+            u = a + (b - a) * i / k
+            f.box(u - .03, u + .03, 0, .07, .55, h, ir)
+        for z in (1.5, 2.5):
+            f.box(a, b, 0, .05, z - .02, z + .02, ir)
+    wd = timber((0.14, 0.11, 0.08), "z")       # huśtawka
+    for s in (-1, 1):
+        for k in (-1, 1):
+            beam((d + 3.5 + s * 1.15, y0 + 32.5, 2.55), (d + 3.5 + s * 1.35, y0 + 32.5 + k * .95, 0), .10, wd)
+        rod((d + 3.5 + s * .25, y0 + 32.5, .6), (d + 3.5 + s * .25, y0 + 32.5, 2.6), .012, ir)
+    beam((d + 2.15, y0 + 32.5, 2.60), (d + 4.85, y0 + 32.5, 2.60), .11, timber((0.14, 0.11, 0.08), "x")); box((d + 3.5, y0 + 32.5, .58), (.6, .22, .03), wd)
+
+
 def villa():
     """Wielka willa na wschodzie. Fasada od południa, reszta tylko jako bryła."""
     w, r = plaster((0.36, 0.33, 0.28), wear=.68), lambda a: tiles((0.105, 0.062, 0.042), a)
-    q, s, n, wf, e = cottage("17", 8.6, w, r("x"), "x", 6.0); cottage("17e", 8.0, w, r("x"), "x", 5.0); cottage("17n", 9.5, w, r("y"), "y", 5.0)
+    q, s, n, wf, e = cottage("17", 8.6, w, r("x"), "x", 6.0); east = cottage("17e", 8.0, w, r("x"), "x", 5.0); north = cottage("17n", 9.5, w, r("y"), "y", 5.0)
     tr = stone((0.34, 0.32, 0.29), 1.1, False)
     d = X(1107)
     for a, b, h in ((q[0] - .1, q[0] + 9, 10.2), (q[2] - 8, q[2] + 1, 10.2)):  # ryzality z własnymi szczytami
@@ -1330,6 +1363,7 @@ def villa():
         f.cornice(a, b, 4.1, .2, tr); f.cornice(a, b, 7.6, .2, tr)
     for u in (d - 9, d - 6, d - 3.4, d + 3.4, d + 6, d + 9):
         s.window(u, 1.4, 1.2, 2.1, boarded=u == d - 6); s.window(u, 5.0, 1.2, 2.1)
+    changed(behind_villa, d, q[1], wf, n, east, north)
     s.door(d, 1.9, 3.0, DOOR((0.07, 0.035, 0.025))); s.window(d, 5.0, 1.6, 2.4); s.cornice(q[0], q[2], 4.1, .2, tr)
     for u in (d - 2.2, d + 2.2):
         for o in (.3, 2.0):

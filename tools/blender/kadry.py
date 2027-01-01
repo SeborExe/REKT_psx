@@ -6,13 +6,14 @@ Uruchamia to rooms.py --kadry. Dla każdego ujęcia liczy miejsca w jego strefie
 Mapa: . dobrze, o ślepo, X ukryty, # przeszkoda. Północ jest u góry.
 """
 import math
+import os
 
 import bpy
 from mathutils import Vector
 
 import render
 
-STEP, BODY, MARGIN = .25, .22, .94
+STEP, BODY, MARGIN = float(os.environ.get("KROK", .25)), .22, .94     # KROK=.5 sprawdza cztery razy szybciej
 
 
 def reachable(solid, round_, start):
@@ -22,7 +23,7 @@ def reachable(solid, round_, start):
     while todo:
         i, j = todo.pop()
         for q in ((i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)):
-            if q not in seen and max(map(abs, q)) < 120 and free(*at(q)):
+            if q not in seen and max(map(abs, q)) < 160 and free(*at(q)):
                 seen.add(q); todo.append(q)
     return {q: at(q) for q in seen}
 
@@ -44,7 +45,7 @@ def check(room, d, want=None):
                 return False
             way = Vector(p) - eye
             far, way = way.length, way.normalized()
-            at = eye + way * c.get("near", .05)
+            at = eye + way * (c.get("near", .05) / max(.05, -(inv.to_3x3() @ way).z))
             for _ in range(40):
                 hit, loc, side, _i, ob, _m = sc.ray_cast(dg, at, way)
                 if not hit or (loc - eye).length > far - slack:

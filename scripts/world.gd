@@ -25,7 +25,7 @@ const SPREAD := 0.24                   # pół kąta, w którym rozchodzi się �
 const CELL := 0.4                      # oczko siatki, po której szybcy przeciwnicy szukają drogi
 const GIRTH := 0.28                    # tyle miejsca potrzebuje najgrubszy z nich
 const GIRTH_INDOORS := 0.36            # w pokojach przejścia są węższe
-const ROOM_SIZE := 20.0                 # tak daleko od środka pokoju wciąż jest się w pokoju
+const ROOM_SIZE := 20.0                 # tak daleko od środka pokoju wciąż jest się w pokoju, chyba że pokój podaje własny obszar (area w rooms.json)
 const WOOD := [Rect2(478, 625, 66, 29), Rect2(534, 643, 60, 28), Rect2(511, 673, 53, 11), Rect2(741, 511, 29, 48), Rect2(729, 212, 22, 50)]
 
 signal interacted(spot: Dictionary)
@@ -34,6 +34,7 @@ signal player_poisoned(now: bool)
 signal place_found(number: int)
 
 static var _data := {}
+static var _areas := {}  # pokój: prostokąt, który zajmuje w świecie
 static var _walls := {}  # pokój: patrz walls_of()
 static var _smoke: Texture2D
 
@@ -56,6 +57,7 @@ var stains := Stains.new()  # krew na ścianach, podłodze i meblach
 var spots: Array[Dictionary] = []
 var pools: Array[Sprite3D] = []  # kałuże krwi, w które można wdepnąć
 var footprints: Footprints
+var shots := 0           # ile razy padł strzał: w willi słychać go na całym piętrze
 var eyes: Eyes           # widok z oczu Marka w jaskini pod basenem
 
 var _quad: MeshInstance3D
@@ -88,6 +90,9 @@ static func data() -> Dictionary:
 		_data["rooms"] = inside["rooms"]
 		for room: String in _data["rooms"]:
 			_data["rooms"][room]["name"] = room
+			if _data["rooms"][room].has("area"):
+				var a: Array = _data["rooms"][room]["area"]
+				_areas[room] = Rect2(a[0], a[1], a[2] - a[0], a[3] - a[1]).abs()
 		_data["cameras"].merge(inside["cameras"])
 		for list: String in ["lights", "colliders", "occluders"]:
 			_data[list].append_array(inside[list])
@@ -97,7 +102,10 @@ static func data() -> Dictionary:
 ## Pokój, w którym leży punkt, albo pusty słownik.
 static func room_at(p: Vector3) -> Dictionary:
 	for room: Dictionary in data()["rooms"].values():
-		if vec(room["offset"]).distance_to(p) < ROOM_SIZE:
+		if _areas.has(room["name"]):
+			if (_areas[room["name"]] as Rect2).has_point(Vector2(p.x, p.z)):
+				return room
+		elif vec(room["offset"]).distance_to(p) < ROOM_SIZE:
 			return room
 	return {}
 
@@ -223,7 +231,7 @@ func _build_paths(list: Array) -> void:
 	_paths[""] = _grid(Rect2(-130, -130, 260, 260), CELL, GIRTH, list)
 	for room: Dictionary in data()["rooms"].values():
 		var o := vec(room["offset"])
-		_paths[room["name"]] = _grid(Rect2(o.x - 12.0, o.z - 12.0, 24, 24), CELL / 2.0, GIRTH_INDOORS, list)
+		_paths[room["name"]] = _grid(_areas.get(room["name"], Rect2(o.x - 12.0, o.z - 12.0, 24, 24)), CELL / 2.0, GIRTH_INDOORS, list)
 		_wall_off(_paths[room["name"]], Vector2(room["start"][0], room["start"][1]))
 
 
@@ -354,9 +362,9 @@ func add_player(at: Vector3, yaw: float) -> void:
 
 ## kind: "zombie", "pig", "butcher", "meat", "spider", "mute" albo "doctor", mode: patrz Enemy.begin, model: który z zombie.
 func add_enemy(kind: String, id: String, at: Vector2, yaw_deg: float, mode := "wander", model := 0) -> Enemy:
-	var e: Enemy = {"zombie": Zombie, "pig": Pig, "butcher": Butcher, "meat": Meat, "spider": Spider, "mute": Mute, "doctor": Doctor}[kind].new()
+	var e: Enemy = {"zombie": Zombie, "pig": Pig, "butcher": Butcher, "meat": Meat, "spider": Spider, "mute": Mute, "haunt": Haunt, "doctor": Doctor}[kind].new()
 	add_child(e)
-	e.setup(Zombie.MODELS[model % Zombie.MODELS.size()] if kind == "zombie" else kind, self)
+	e.setup(Zombie.MODELS[model % Zombie.MODELS.size()] if kind == "zombie" else "mute" if kind == "haunt" else kind, self)
 	e.kind = kind
 	e.id = id
 	e.position = Vector3(at.x, 0, at.y)
@@ -804,7 +812,8 @@ func on_wood(p: Vector3) -> bool:
 	if not _room.is_empty():
 		var room: Dictionary = Story.ROOMS[_room["name"]]
 		var o := vec(_room["offset"])
-		return not room.get("stone", false) and not (room.get("tiles", Rect2()) as Rect2).has_point(Vector2(p.x - o.x, o.z - p.z))
+		var at := Vector2(p.x - o.x, o.z - p.z)
+		return not room.get("stone", false) and not (room.get("tiles", Rect2()) as Rect2).has_point(at) or (room.get("planks", Rect2()) as Rect2).has_point(at)
 	var m := map_px(p)
 	return WOOD.any(func(r: Rect2) -> bool: return r.has_point(m))
 
@@ -905,6 +914,7 @@ func in_danger(reach := 12.0) -> bool:
 func _on_fired(origin: Vector3, direction: Vector3, locked: Enemy) -> void:
 	_flash = 1.0
 	_flash_pos = origin
+	shots += 1
 	var long := Game.two_handed()
 	_muzzle_flash(origin, (1.8 if long else 1.0) * (0.4 if eyes.active else 1.0))
 	if long:
