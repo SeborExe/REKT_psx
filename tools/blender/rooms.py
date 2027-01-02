@@ -650,7 +650,7 @@ def main():
             m = render.cam_matrix(c)
             data["cameras"][name] = dict(room=room, pos=g(m.translation), right=render.g3(m.col[0]), up=render.g3(m.col[1]), back=render.g3(m.col[2]), fov=c["fov"],
                                          flicker=render.has_flicker(c), zone=[rect(r) for r in c["zone"]], hold=[rect(r) for r in c["hold"]],
-                                         fill=[dict(pos=g(p), color=list(k), power=e) for p, k, e in c["fill"]])
+                                         fill=[dict(pos=g(p), color=list(k), power=e) for p, k, e in c["fill"]], **({"near": c["near"]} if "near" in c else {}))
         if a.json_only or a.rooms and room not in a.rooms.split(",") or a.dzien and not d.get("day"):
             continue
         if a.kadry:

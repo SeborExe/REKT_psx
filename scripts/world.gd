@@ -861,13 +861,19 @@ func _physics_process(delta: float) -> void:
 			s.remove_meta("lit")
 			Game.flags[id + "_lit"] = true
 		var k := maxf(0.0, 1.0 - absf(beat - 0.2) / 0.2)
-		s.visible = k > 0.05
+		s.visible = k > 0.05 and not _cut_off(s.global_position)
 		s.pixel_size = 0.0034 * camera.global_position.distance_to(s.global_position) * k
 	_find_places()
 	if player.state == Player.State.FREE and Input.is_action_just_pressed("action"):
 		var spot := spot_in_reach()
 		if not spot.is_empty():
 			interacted.emit(spot)
+
+
+## Ta kamera stoi za ścianą, a wszystko, co jest zaraz za nią, na obrazie wycięto. Błysk świeciłby tam nad pustą podłogą.
+func _cut_off(p: Vector3) -> bool:
+	var near: float = data()["cameras"].get(camera_name, {}).get("near", 0.0)
+	return near > 0.0 and not eyes.active and (camera.global_position - p).dot(camera.global_basis.z) < near
 
 
 ## Ustawia i oświetla kogoś, kto pojawił się, gdy gra stoi.

@@ -4,7 +4,8 @@ extends Mute
 ## Budzi go strzał na tym samym piętrze, bieg w pobliżu i każdy cios. Nie da się go zabić: po kilkunastu strzałach pada, leży pół minuty i zawsze wstaje.
 ## Gdy długo nie widzi i nie słyszy Marka, znów zasłania twarz.
 ## Gdy Marek założy serce dzwonka w piwnicy, schodzi tam i czeka (post), a po rozwiązaniu zagadki można go zabić (mortal).
-## Na obchodzie sam przechodzi przez DOORS z pokoju do pokoju, a czasem idzie tam, dokąd wyszedł Marek. W pościgu za drzwi prowadzi go Villa, która pilnuje też, dokąd mu nie wolno.
+## Kogo raz spotka, za tym idzie (_stalks): trzyma się z tyłu, staje pod jego wzrokiem i przechodzi za nim z pokoju do pokoju. Gubi go dopiero wtedy, gdy Marek długo siedzi tam, dokąd Niemy nie wchodzi.
+## Zanim kogoś spotka, krąży po domu i sam przechodzi przez DOORS z pokoju do pokoju. W pościgu za drzwi prowadzi go Villa, która pilnuje też, dokąd mu nie wolno.
 
 ## Obchód: kolejne miejsca w willi, w metrach od progu (wschód, północ), z przystankami po drodze.
 const LOOP := [
@@ -47,6 +48,9 @@ const BURSTS := 0.16      # a tyle w pościgu
 const ROOMY := 2.3        # kto stoi tak blisko drzwi, przy tym Niemy tylko porusza klamką i odchodzi
 const GIVES_UP := 40.0    # po tylu sekundach drogi do jednego miejsca wybiera inne
 const PACE := 0.85        # tak idzie na obchodzie
+const LOSES := 20.0       # po tylu sekundach bez drogi do Marka przestaje go śledzić
+const HASTE := 1.35       # a tyle razy szybciej idzie, gdy został daleko w tyle
+const RATTLES := 7.0      # co tyle sekund porusza klamką, gdy Marek stoi tuż za drzwiami
 const TOUGH := 100.0      # życie, którego nikt mu nie odbierze
 const RUSHES := 2.6       # tak szybko wpada do pokoju
 const LIES := 30.0        # tyle sekund leży powalony
@@ -72,8 +76,11 @@ var _rush: Array[Vector3] = []    # tędy wbiega do pokoju w pościgu, zanim zac
 var _at := 0              # do którego miejsca obchodu idzie
 var _turn := 1            # i w którą stronę
 var _pause := 0.0
-var _tail := 0.0          # przez ile sekund jeszcze skrada się za Markiem
-var _shy_for := 0.0       # i za ile może zacząć znowu
+var _stalks := false      # idzie za Markiem, bo już go spotkał
+var _after := ""          # pokój Marka, do którego prowadzą wybrane drzwi
+var _no_way := false      # Marek jest tam, dokąd Niemy nie wchodzi
+var _astray := 0.0        # i od ilu sekund
+var _quiet_for := 0.0     # za ile sekund znowu poruszy klamką
 var _toll := 0.0          # ile strzałów już przyjął
 var _limit := 18.0        # po tylu pada
 var _out := 0.0           # ile sekund jeszcze poleży
@@ -109,7 +116,7 @@ func _cover() -> void:
 	_lost = 0.0
 	_out = 0.0
 	_toll = 0.0
-	_tail = 0.0
+	_stalks = false
 	_forget()
 	super()
 
@@ -187,8 +194,11 @@ func stand_aside(from: Vector3) -> void:
 	if post != Vector3.INF:
 		return
 	var room := _room()
+	var stalks := _stalks   # zniknie mu z oczu, ale nie zrezygnuje
 	if room == HOME:
 		return_home(from)
+		_stalks = stalks
+		_met = stalks
 		return
 	var best := global_position
 	for p in _places(room):
@@ -199,6 +209,8 @@ func stand_aside(from: Vector3) -> void:
 	reset_physics_interpolation()
 	_push = Vector3.ZERO
 	calm_down()
+	_stalks = stalks
+	_met = stalks
 
 
 ## Wchodzi za Markiem do innego pokoju i goni go dalej. Wybiega z drzwi, którymi wszedł Marek, a na piętrze i w galerii ze schodów.
@@ -242,7 +254,11 @@ func _physics_process(delta: float) -> void:
 	elif dead():
 		super(delta)
 		return
-	_shy_for = maxf(0.0, _shy_for - delta)
+	_quiet_for = maxf(0.0, _quiet_for - delta)
+	_astray = _astray + delta if _stalks and _no_way else 0.0
+	if _astray > LOSES:
+		_stalks = false
+		_no_way = false
 	if state == State.DOWN and _out > 0.0:
 		_out -= delta
 		_timer = maxf(_timer, 0.05)
@@ -312,10 +328,10 @@ func _linger(delta: float) -> void:
 		return
 	var seen := here and dist < SEES and watched(player)
 	_unwatched = 0.0 if seen else _unwatched + delta
-	if here and seen:
+	if here and (seen or dist < 3.0):
 		_met = true
+		_stalks = post == Vector3.INF
 	_pause = maxf(0.0, _pause - delta)
-	_tail = maxf(0.0, _tail - delta)
 	if here and dist < 0.6:  # ustępuje, kiedy Marek na niego wchodzi
 		velocity = -to.normalized() * 1.2 if dist > 0.05 else facing() * -1.2
 		play("hush_walk", 1.0, 0.1)
@@ -325,13 +341,16 @@ func _linger(delta: float) -> void:
 		pass
 	elif post != Vector3.INF:
 		_keep_post(delta)
-	elif _tail > 0.0 and here:
+	elif _stalks and here:
+		_no_way = false
+		_gate = {}
+		_goal = Vector3.INF
+		_hand = 0.0
 		_follow(player, dist, delta)
-	elif here and _met and dist < 6.0 and _shy_for == 0.0 and randf() < 0.4 * delta:
-		_tail = randf_range(7.0, 13.0)
-		_shy_for = _tail + randf_range(25.0, 45.0)
 	elif _hand > 0.0:
 		_turn_handle(delta)
+	elif _stalks and not world.unseen and (_gate.is_empty() and not _no_way or _after != World.room_name(player.global_position)) and _goes_after():
+		pass
 	elif _pause > 0.0:
 		play("hush", 1.0, 0.3)
 	else:
@@ -370,7 +389,7 @@ func _patrol(delta: float) -> void:
 		_choose()
 	if Vector2(_goal.x - global_position.x, _goal.z - global_position.z).length() < (0.3 if _gate else 0.5):
 		if _gate:
-			_hand = randf_range(0.7, 1.3)
+			_hand = randf_range(0.5, 0.9) if _stalks else randf_range(0.7, 1.3)
 			return
 		if _room() == HOME:
 			_at = posmod(_at + _turn, LOOP.size())
@@ -379,8 +398,9 @@ func _patrol(delta: float) -> void:
 		_pause = randf_range(1.5, 5.0) if randf() < 0.4 else 0.0
 		return
 	var off := turn_towards(_way_to(_goal, delta), 3.0 * delta)
-	play("hush_walk", PACE / CREEP, 0.25)
-	velocity = facing() * PACE * (1.0 if off < 0.9 else 0.15)
+	var pace := CREEP * HASTE if _stalks else PACE
+	play("hush_walk", pace / CREEP, 0.25)
+	velocity = facing() * pace * (1.0 if off < 0.9 else 0.15)
 
 
 func _room() -> String:
@@ -477,19 +497,46 @@ func _choose() -> void:
 	_goal = place(_at) if room == HOME else _places(room).pick_random()
 
 
-## Widział Marka i ma ochotę pójść za nim.
-func tempted() -> bool:
-	return post == Vector3.INF and _met and not _passing and randf() < 0.6
+## Zostaje kilka kroków z tyłu, ale nie daje się zgubić na długim korytarzu.
+func _follow(player: Player, dist: float, delta: float) -> void:
+	super(player, dist, delta)
+	if _walks and dist > KEEP + 1.5:
+		velocity *= HASTE
+		anim.speed_scale = HASTE
 
 
-## Marek wyszedł do pokoju obok, a on idzie za nim, tak samo powoli jak dotąd.
-func trail(to: String) -> bool:
+## Marek jest w innym pokoju: wybiera drzwi, które do niego prowadzą. Zwraca false, gdy na razie nie ma takiej drogi.
+func _goes_after() -> bool:
+	_after = World.room_name(world.player.global_position)
+	var g := towards(_room(), _after)
+	if g.is_empty():
+		_no_way = true
+		return false
+	_no_way = false
+	return trail(g["to"], randf_range(0.3, 1.0))
+
+
+## Pierwsze drzwi na najkrótszej drodze z jednego pokoju do drugiego albo pusty słownik.
+static func towards(from: String, to: String) -> Dictionary:
+	var first := {from: {}}
+	var line := [from]
+	while line and to not in first:
+		var room: String = line.pop_front()
+		for g: Dictionary in gates(room):
+			if g["to"] not in first:
+				first[g["to"]] = first[room] if room != from else g
+				line.append(g["to"])
+	return first.get(to, {})
+
+
+## Wybiera te drzwi i po chwili rusza w ich stronę.
+func trail(to: String, wait := 1.0) -> bool:
 	for g in gates(_room()):
 		if g["to"] == to:
 			_forget()
 			_gate = g
 			_goal = g["here"]
-			_pause = randf_range(1.0, 3.0)
+			_pause = wait
 			return true
 	return false
 
@@ -502,6 +549,12 @@ func _turn_handle(delta: float) -> void:
 	if _hand > 0.0:
 		return
 	var player := world.player.global_position
+	if _stalks and player.distance_to(_gate["there"]) < ROOMY:  # czeka, aż Marek odejdzie od drzwi
+		_hand = 0.5
+		if _quiet_for == 0.0 and not _gate.has("stairs"):
+			_quiet_for = RATTLES
+			_heard("locked", -9.0, 0.8)
+		return
 	if player.distance_to(_gate["there"]) < ROOMY or player.distance_to(_gate["here"]) < 1.0:
 		if not _gate.has("stairs"):
 			_heard("locked", -8.0, 0.8)

@@ -123,6 +123,10 @@ func board() -> void:
 		await _ui.say(Story.LOOK["izb_board"])
 		Game.flags["izb_board"] = true
 		await _main._thaw()
+	if "servant" not in Game.docs:  # bez zeszytu gospodyni kolejności nie da się odgadnąć
+		_main._freeze()
+		await _ui.say(Story.LINES["bells_unread"])
+		await _main._thaw()
 	if not Game.flags.get("bell_heart_put", false) and Game.has("bell_heart"):
 		_main._freeze()
 		await _ui.say(Story.LINES["bell_heart"])

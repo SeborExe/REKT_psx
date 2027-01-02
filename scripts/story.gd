@@ -1015,6 +1015,7 @@ const LINES := {
 	"barricade_falls": ["Barykada puściła. Ktoś rozbierał ją od dołu, deska po desce.", "Do holu można teraz zejść wielkimi schodami."],
 	"cellar_open": ["Klucz pasuje. Łańcuch zsuwa się na podłogę, a z dołu ciągnie zimnem."],
 	"bell_heart": ["Dzwonek córki nie ma serca. To, które znalazłem w gabinecie, pasuje.", "Zakładam je na miejsce."],
+	"bells_unread": ["Gospodyni spała tuż pod nimi. Ona by wiedziała, kto wołał tamtej nocy i w jakiej kolejności."],
 	"bells_guest": ["Przyszedł na dzwonek i stoi za mną. Nie rusza się.", "Lepiej się nie pomylić."],
 	"medal_guarded": ["Nie odwrócę się do niego plecami. Nie drugi raz."],
 	"case_locked": ["Zamknięte. Zamek jest mały i mocny, potrzebuję do niego kluczyka."],

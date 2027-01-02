@@ -140,8 +140,13 @@ def wschod():
     dry_wall(-5.15, y0, y1, 1, 8); block(x0, y0, -4.55, y1)
     vein = flat((0.050, 0.026, 0.020), .8, .3, .3)
     veins(N, 6.0, -4.3, .6, 3.2, 22, 3, vein, -1); veins(S, 5.0, -4.3, .6, 3.2, 20, 4, vein, -1); veins(N, 2.0, 4.9, 1.0, 3.2, 14, 9, vein)
-    growth([(3.4 + 1.0 * math.cos(a) * (1 + .15 * math.sin(5 * a)), y1 - .02, 1.15 + 1.25 * math.sin(a), .12 + .05 * math.sin(3 * a)) for a in [math.pi * (-.12 + 1.24 * i / 40) for i in range(41)]], .05, mat=dried())     # wyszło stąd, spod drzwi pokoju córki
+    growth([(3.4 + 1.05 * math.cos(a) * (1 + .12 * math.sin(5 * a)), y1 + .01, 1.15 + 1.30 * math.sin(a), .085 + .035 * math.sin(3 * a)) for a in [math.pi * (-.12 + 1.24 * i / 40) for i in range(41)]], .05, mat=dried())     # wyszło stąd, spod drzwi pokoju córki
     heap((3.4, y1 - .22, 0), .55, .05, flat((0.06, 0.03, 0.022), .9), 5, .5)
+    # jej rysunek przybity do drzwi: dom, słońce i jedna postać
+    N.box(3.04, 3.34, .032, .036, 1.28, 1.66, flat((0.62, 0.57, 0.46), .9, .1, .3))
+    for a, b, c, d in ((3.09, 3.21, 1.34, 1.45), (3.115, 3.185, 1.45, 1.49), (3.27, 3.285, 1.34, 1.43), (3.255, 3.30, 1.43, 1.475)):
+        N.box(a, b, .036, .038, c, d, flat((0.05, 0.05, 0.10), .8))
+    N.box(3.25, 3.31, .036, .038, 1.55, 1.61, flat((0.45, 0.06, 0.04), .8))
     # ------------- meble
     placed(7.4, y1, 0, cabinet, 1.3, .92, .40, None, 2); block(6.7, y1 - .44, 8.1, y1); oil_lamp(7.1, y1 - .2, .92, 40)
     lathe((7.75, y1 - .2, .92), [(.05, 0), (.075, .05), (.06, .14), (.035, .19), (.05, .23)], flat((0.13, 0.15, 0.17), .3, .2, .4), 16)
@@ -151,7 +156,7 @@ def wschod():
     placed(6.3, y0, 180, cabinet, 1.1, 1.9, .42, None, 2); block(5.7, y0, 6.9, y0 + .46)
     old = flat((0.075, 0.06, 0.045), .6, .4, .9)
     frame(N, 9.6, 1.55, .7, .9, old); frame(S, 8.5, 1.5, .55, .7, old); frame(S, 13.0, 1.5, .6, .8, old); frame(N, 14.6, 1.5, .5, .65, old); frame(S, 2.2, 1.5, .8, 1.0, old)
-    sconce(N, 1.2, 1.9, 24, False); sconce(S, 4.3, 1.9, 0, False); sconce(S, 9.5, 1.9, 24, False); sconce(N, 13.6, 1.9, 22, False); sconce(N, -2.4, 1.9, 20, False)
+    sconce(N, 2.15, 1.9, 26, False); sconce(S, 4.3, 1.9, 0, False); sconce(S, 9.5, 1.9, 24, False); sconce(N, 13.6, 1.9, 22, False); sconce(N, -2.4, 1.9, 20, False)
     smear((4.6, 16.3), (9.5, 16.6), .24, 21); blood(10.1, 16.5, .34, 14)
     # ------------- przejście na podest
     st, hall_wall = kit.stone((0.185, 0.172, 0.150), 1.2, False), kit.stone((0.128, 0.120, 0.104), 1.0, False)
@@ -168,11 +173,11 @@ def wschod():
     runner(-3.05, 12.15, 3.0, 13.75, (0.095, 0.013, 0.016), .001)
     lathe((X - .34, 10.2, 0), [(.16, 0), (.16, .03), (.04, .06), (.03, .80), (.20, .84), (.20, .87), (0, .87)], timber(DARK, "z"), 16); block(X - .55, 9.95, X, 10.45)
     lathe((X - .34, 10.2, .87), [(.09, 0), (.12, .05), (.07, .16), (.10, .26), (.05, .36), (0, .38)], flat((0.24, 0.22, 0.19), .5, .2, .4), 14)     # popiersie bez twarzy
-    lamp((-3.0, 11.0, 3.2), COLD, 30, .4); lamp((3.4, 12.9, 2.9), LAMP, 36, .2)
+    lamp((-3.0, 11.0, 3.2), COLD, 30, .4); lamp((3.4, 12.9, 2.9), LAMP, 36, .2); lamp((3.7, 16.1, 2.95), LAMP, 30, .3)
     views = {
         "wsch_mieso": cam((2.9, 16.05, 3.15), (-4.2, 16.35, .3), 58, (-4.6, 14.66, .2, y1)),
-        "wsch_srodek": cam((-3.9, 17.2, 3.05), (4.6, 15.9, .4), 54, (.2, y0, 6.2, y1)),
-        "wsch_okno": cam((2.6, 15.25, 3.05), (11.0, 16.5, .4), 50, (6.2, y0, 11.0, y1)),
+        "wsch_srodek": cam((6.0, 15.2, 3.05), (2.6, 16.95, .8), 62, (.2, y0, 4.7, y1)),
+        "wsch_okno": cam((2.6, 16.1, 3.05), (11.0, 16.2, .4), 50, (4.7, y0, 11.0, y1)),
         "wsch_koniec": cam((7.0, 15.3, 3.05), (14.2, 16.5, .4), 56, (11.0, y0, x1, y1)),
         "wsch_podest": cam((4.6, 9.6, 3.3), (-2.2, 13.4, .2), 64, (-X, EDGE, .3, 14.66)),
         "wsch_podest_e": cam((-4.6, 9.6, 3.3), (2.6, 13.2, .2), 64, (.3, EDGE, X, 14.66)),
@@ -228,7 +233,7 @@ def corki():
     rooms.chair(2.55, 24.55, 118); block(2.30, 24.30, 2.80, 24.80)
     soft((2.53, 24.55, .47), (.36, .36, .04), cloth((0.10, 0.045, 0.045)), 118, .02)
     # ------------- biurko z dziennikiem choroby
-    placed(x1, 21.9, -90, table_set, 1.35, .66, .74); block(x1 - .72, 21.15, x1, 22.65); rooms.chair(6.32, 21.9, 92); block(6.05, 21.65, 6.6, 22.15)
+    placed(x1 - .36, 21.9, -90, table_set, 1.35, .66, .74); block(x1 - .72, 21.15, x1, 22.65); rooms.chair(6.32, 21.9, 92); block(6.05, 21.65, 6.6, 22.15)
     for s in (-1, 1):                  # otwarty zeszyt
         box((x1 - .36, 21.9 + s * .085, .755), (.24, .165, .014), flat((0.50, 0.46, 0.36), .9, .15, .3), 0)
         for i in range(9):             # pismo matki, na prawej stronie urwane w połowie
@@ -330,7 +335,7 @@ def rodzice():
         shoes(x0 + .24, 22.15 + i * .30, 90, (0.018, 0.012, 0.010))
     block(x0, 21.95, x0 + .42, 23.3)
     # ------------- jej toaletka: lustro zasłonięte chustą
-    placed(x1, 21.9, -90, table_set, 1.25, .52, .76); block(x1 - .58, 21.2, x1, 22.6); rooms.chair(15.35, 21.9, 92); block(15.1, 21.65, 15.6, 22.15)
+    placed(x1 - .28, 21.9, -90, table_set, 1.25, .52, .76); block(x1 - .58, 21.2, x1, 22.6); rooms.chair(15.35, 21.9, 92); block(15.1, 21.65, 15.6, 22.15)
     E.box(21.5, 22.3, .03, .08, .80, 1.75, timber(DARK, "y"))
     soft((x1 - .10, 21.9, 1.32), (.07, .92, .98), cloth((0.16, 0.145, 0.12)), 0, .03)
     for i, r in enumerate((.022, .03, .018, .026)):

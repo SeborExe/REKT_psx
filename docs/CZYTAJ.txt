@@ -1,4 +1,4 @@
-﻿REKT, etap 5: piwnica i trzeci medalion (wersja 3.13.1)
+﻿REKT, etap 5: piwnica i trzeci medalion (wersja 3.13.2)
 ========================================
 
 URUCHOMIENIE
@@ -28,8 +28,17 @@ W Opcjach można włączyć sterowanie nowoczesne, wyłączyć filtr CRT i zmien
 Grę zapisuje się piórem w zeszycie, w pokoju na piętrze domu przy kościele (numer 14). Otwarty jest dopiero w nocy,
 więc wstęp najlepiej przejść za jednym razem.
 
-NOWE W TEJ WERSJI (3.13.1)
-Poprawki po testach willi (17):
+NOWE W TEJ WERSJI (3.13.2)
+Druga dawka poprawek willi (17):
+- Kogo Niemy raz spotka, za tym idzie: trzyma się kilka kroków z tyłu, staje pod spojrzeniem i przechodzi za nim przez drzwi i po schodach.
+  Dopóki idzie z tyłu, nie wolno biegać. Gubi Marka, gdy ten przesiedzi chwilę w pokoju służby albo na strychu.
+- Drzwi do pokoju córki widać z korytarza, wisi na nich jej rysunek.
+- W holu nie błyska już nic nad pustą podłogą. To był zeszyt gospodyni, który leży na stoliku przy drzwiach wejściowych.
+- Kto podejdzie do dzwonków bez tego zeszytu, usłyszy od Marka, czyich słów mu brakuje.
+- Długie opisy przedmiotów mieszczą się w polu.
+- Stoły w kotłowni, pralni i w dwóch sypialniach nie są już wbite w ściany.
+
+Z WERSJI 3.13.1:
 - Niemego nie budzą już strzały oddane w miasteczku. W samej willi budzi go tylko strzał, bieg w pobliżu i cios.
 - Niemy otwiera drzwi, wychodzi zza nich z ciemności i zamyka je za sobą. W pościgu też.
 - Mapa przy schodach dla służby pokazuje plan willi, a nie miasteczko.

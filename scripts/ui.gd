@@ -157,6 +157,16 @@ func label(parent: Node, text: String, rect: Rect2, color := CREAM, align := HOR
 	return l
 
 
+## Długi opis zmniejsza się tak, żeby cały zmieścił się w polu.
+func fit(l: Label, room: Vector2, height := 12) -> void:
+	for size in range(height, 7, -1):
+		l.add_theme_font_size_override("font_size", size)
+		l.size = Vector2(room.x, 0)
+		if l.get_line_count() * (l.get_line_height() - 2) <= room.y:
+			break
+	l.size = room
+
+
 func title(parent: Node, text: String, rect: Rect2, height := 14, color := CREAM, align := HORIZONTAL_ALIGNMENT_LEFT) -> Label:
 	return _write(parent, text, rect, HEAD, height, color, align)
 
@@ -920,7 +930,7 @@ func inventory() -> String:
 	var ammo := title(root, "", Rect2(14, 166, 91, 16), 11, GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
 	var heading := title(root, "", Rect2(16, 192, 220, 18), 14, GOLD)
 	var hint := label(root, "", Rect2(150, 194, 155, 14), DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
-	var text := label(root, "", Rect2(16, 207, 290, 28))
+	var text := label(root, "", Rect2(16, 206, 290, 25))
 	var grid := Control.new()
 	root.add_child(grid)
 	var selected := 0
@@ -972,6 +982,7 @@ func inventory() -> String:
 				text.text = "Powstanie: " + ITEMS[made]["name"] + ("" if match_ok else ", ale nie ma miejsca.")
 		_shrink(heading, 14, 286.0 if hint.text == "" else 200.0)
 		text.add_theme_color_override("font_color", Color(0.55, 0.78, 1.0) if match_ok else CREAM)
+		fit(text, Vector2(290, 25))
 		_aim(marker, tab.call(-1 - selected) if selected < 0 else spot.call(cell_of(selected)), color)
 		if joining != "":
 			hint.text = Game.keys("{act}: połącz") if match_ok else ""
@@ -1154,7 +1165,7 @@ func trunk() -> void:
 	var full := title(root, "", Rect2(84, 5, 64, 16), 11, DIM, HORIZONTAL_ALIGNMENT_RIGHT)
 	var heading := title(root, "", Rect2(16, 192, 200, 18), 14, GOLD)
 	var hint := label(root, "", Rect2(150, 194, 155, 14), DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
-	var text := label(root, "", Rect2(16, 207, 290, 28))
+	var text := label(root, "", Rect2(16, 206, 290, 25))
 	var grid := Control.new()
 	root.add_child(grid)
 	var up := _tip(root, Vector2(302, 14), Vector2.UP)
@@ -1192,6 +1203,7 @@ func trunk() -> void:
 		heading.text = ITEMS[current]["name"] if current != "" else ""
 		hint.text = Game.keys("{act}: zabierz" if inside else "{act}: schowaj") if current != "" else ""
 		text.text = note if note != "" else (ITEMS[current]["about"] if current != "" else "")
+		fit(text, Vector2(290, 25))
 		await frame()
 		var move := Vector2i(int(pressed("right")) - int(pressed("left")), int(pressed("back")) - int(pressed("forward")))
 		if pressed("cancel") or pressed("inventory"):

@@ -35,7 +35,7 @@ const SEEN_FROM := {
 	"stopy": ["willa_pietro", Vector2(-9.4, 16.6), PI / 2.0, "Patrz na podłogę pod drzwiami łazienki."],
 	"drzwi": ["willa_pietro", Vector2(-7.7, 16.6), PI * 0.75, "Patrz na szparę pod drzwiami łazienki."],
 	"przescieradla": [Attic.ROOM, Vector2(-17.0, 13.3), PI, "Idź prosto wzdłuż prześcieradeł, a potem stań."],
-	"pas": [Far.HALL, Vector2(0.9, 16.2), PI / 2.0, "Idź korytarzem i patrz w jego głąb."],
+	"pas": [Far.HALL, Vector2(5.6, 16.2), PI / 2.0, "Idź korytarzem i patrz w jego głąb."],
 	"lustro": [Far.WARDROBE, Vector2(11.3, 2.2), 0.0, "Stań przed lustrem i się porusz."],
 	"dzwonek": [Cellar.HALL, Vector2(7.6, 10.2), -PI / 2.0, "Stań na korytarzu i patrz na dzwonek na ścianie."],
 	"kroki": [Attic.ROOM, Vector2(0.4, 13.9), -PI / 2.0, "Słuchaj, a potem spójrz na portrety przy klapie."],
@@ -273,8 +273,6 @@ func _crossed(room: String) -> void:
 			_haunt.return_home(_hero.position)
 	elif his == room and not _haunt.hunting and _haunt.position.distance_to(_hero.position) < CLOSE:
 		_haunt.stand_aside(_hero.position)  # nigdy nie czeka tuż za drzwiami
-	elif his == before and not _haunt.hunting and _haunt.tempted():
-		_haunt.trail(room)
 
 
 ## Niemy przychodzi kilka sekund po Marku, tymi samymi drzwiami. Budzi go też strzał oddany za ścianą.
@@ -563,10 +561,10 @@ func _over(omen: String) -> void:
 		Game.flags["omen_" + omen] = "done"
 
 
-## Ani w walce, ani w pościgu, ani w bezpiecznym pokoju, ani gdy Niemy stoi obok.
+## Ani w walce, ani w pościgu, ani w bezpiecznym pokoju, ani gdy Niemy stoi tuż obok. Gdy idzie z tyłu za Markiem, mogą się zdarzyć.
 func _quiet() -> bool:
 	return _room != SAFE and _hero.state == Player.State.FREE and not _world.camera_locked and not _world.in_danger(16.0) \
-		and not (_haunt and (_haunt.hunting or _haunt.where() == _room and _haunt.position.distance_to(_hero.position) < 6.0))
+		and not (_haunt and (_haunt.hunting or _haunt.where() == _room and _haunt.position.distance_to(_hero.position) < 2.4))
 
 
 func _omens(delta: float) -> void:

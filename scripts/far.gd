@@ -60,7 +60,7 @@ func watch(delta: float) -> void:
 func fits(omen: String, cam: String, p: Vector2) -> bool:
 	match omen:
 		"pas":
-			return _room == HALL and cam == "wsch_srodek" and p.x < 4.6 and _man == null
+			return _room == HALL and cam == "wsch_okno" and p.x < 8.0 and _man == null
 		"lustro":
 			return _room == WARDROBE and cam == "wgar_lustro" and _mirror != null and p.x > GLASS[0] - 0.4 and p.x < GLASS[1] + 0.4 and p.y < 3.4 and _hero.facing().z > 0.5
 	return false

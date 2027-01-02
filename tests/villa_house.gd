@@ -1,14 +1,14 @@
 extends "res://tests/villa_road.gd"
 ## Próba parteru i piętra willi: pokoje i drzwi, Niemy, który po nim krąży, i anomalie.
 ##   godot --headless --path . --fixed-fps 30 res://tests/villa_house.tscn
-##   --only=wejscie,drzwi,miejsca,kuchnia,obchod,budzenie,cisza,powalony,przez_drzwi,pokoje,drzwi_niemego,mapa,azyl,losowanie,anomalie,obrazy,kamery,zapis,schody,pietro,zjawy,na_pietrze,strych,domek,gablota,poddasze,za_miesem,barykada,lustro,piwnica,dzwonki,pomylki,koniec,konsola i --shots=KATALOG opisuje StageTest
+##   --only=wejscie,drzwi,miejsca,kuchnia,obchod,budzenie,cisza,sledzi,powalony,przez_drzwi,pokoje,drzwi_niemego,mapa,azyl,losowanie,anomalie,obrazy,kamery,zapis,schody,pietro,zjawy,na_pietrze,strych,domek,gablota,poddasze,za_miesem,barykada,lustro,teksty,piwnica,dzwonki,pomylki,koniec,konsola i --shots=KATALOG opisuje StageTest
 
 const LOOP := Haunt.LOOP
 
 
 func _init() -> void:
 	title = "parter willi"
-	parts = ["wejscie", "drzwi", "miejsca", "kuchnia", "obchod", "budzenie", "cisza", "powalony", "przez_drzwi", "pokoje", "drzwi_niemego", "mapa", "azyl", "losowanie", "anomalie", "obrazy", "kamery", "zapis", "schody", "pietro", "zjawy", "na_pietrze", "strych", "domek", "gablota", "poddasze", "za_miesem", "barykada", "wielkie_schody", "lustro", "piwnica", "dzwonek", "dzwonki", "pomylki", "koniec", "konsola"]
+	parts = ["wejscie", "drzwi", "miejsca", "kuchnia", "obchod", "budzenie", "cisza", "sledzi", "powalony", "przez_drzwi", "pokoje", "drzwi_niemego", "mapa", "azyl", "losowanie", "anomalie", "obrazy", "kamery", "zapis", "schody", "pietro", "zjawy", "na_pietrze", "strych", "domek", "gablota", "poddasze", "za_miesem", "barykada", "wielkie_schody", "lustro", "teksty", "piwnica", "dzwonek", "dzwonki", "pomylki", "koniec", "konsola"]
 
 
 func haunt() -> Haunt:
@@ -54,7 +54,7 @@ func _scene_in(p: Vector2, yaw: float, his := Vector2.INF, room := "willa") -> v
 		haunt().return_home(w.player.position)
 		haunt()._met = false
 		haunt().position = at(his)
-		haunt()._shy_for = 99.0
+		haunt()._stalks = false
 	await wait(0.1)
 
 
@@ -207,7 +207,6 @@ func _cisza() -> void:
 	check(main.villa.here() and not h.hunting and main.villa._comes == 0.0, "strzałów z miasteczka nie słychać w willi")
 	Game.god = true
 	h.position = at(Vector2(-8.5, 21.7))
-	h._shy_for = 99.0
 	var z: Enemy = main.world.add_enemy("zombie", "", World.in_room("willa", Vector2(-6.5, 21.0)), 90.0, "wander")
 	var woke := false
 	var close := 99.0
@@ -294,6 +293,80 @@ func _through_door(room: String, marek: Vector2, from: String, far: Array) -> vo
 		check(h.hunting == chase, "drzwi nie zmieniają tego, czy jest spokojny")
 
 
+## Kogo spotkał, za tym idzie: z tyłu, nie za blisko, przez drzwi i do kolejnych pokojów.
+func _sledzi() -> void:
+	await _in_villa()
+	Game.flags[Villa.DOOR_OPEN] = true
+	main._repaint()
+	var p: Player = main.world.player
+	await _scene_in(Vector2(-3.0, 21.7), PI / 2.0, Vector2(-9.0, 21.7))
+	var h := haunt()
+	h._at = 7
+	await wait(1.0)
+	check(not h._stalks, "nie wie o kimś, kto na niego nie spojrzał")
+	p.yaw = -PI / 2.0
+	await wait(0.5)
+	check(h._stalks and not h.hunting, "spotkanie: od tej chwili idzie za Markiem")
+	p.yaw = PI / 2.0
+	press("forward", true)
+	var far := 0.0
+	var close := 99.0
+	for i in 30:
+		await wait(0.2)
+		if i > 24:
+			far = maxf(far, h.position.distance_to(p.position))
+		close = minf(close, h.position.distance_to(p.position))
+	release()
+	await wait(4.0)
+	await snap()
+	check(h._stalks and not h.hunting and close > 1.9 and h.position.distance_to(p.position) < 4.0, "trzyma się z tyłu (najbliżej %.1f m, na koniec %.1f m)" % [close, h.position.distance_to(p.position)])
+	var was := h.position
+	p.yaw = atan2(h.position.x - p.position.x, h.position.z - p.position.z)
+	await wait(1.5)
+	check(h.position.distance_to(was) < 0.1, "pod wzrokiem Marka staje")
+	for way: Array in [["willa_balowa", Vector2(28.0, 8.0), 60.0], ["willa_galeria", Vector2(-10.0, 24.6), 150.0], ["willa_zabaw", Vector2(-8.5, 9.0), 120.0]]:
+		p.position = at(way[1], way[0])
+		p.yaw = 0.0
+		check(await until(func() -> bool:
+			if h.watched(p) and h.where() == way[0]:
+				p.yaw += PI
+			return h.where() == way[0] and h._passing == 0 and h.position.distance_to(p.position) < 4.5, way[2]) and not h.hunting, "przychodzi za nim: %s" % way[0])
+		await wait(2.0)
+		check(h.position.distance_to(p.position) > 1.9, "i nie podchodzi za blisko: %.1f m" % h.position.distance_to(p.position))
+	p.position = at(Vector2(0.0, 13.0), Attic.ROOM)
+	await wait(Haunt.LOSES + 3.0)
+	check(not h._stalks and h.where() not in Villa.AWAY, "gubi go, gdy Marek przesiedzi chwilę tam, dokąd Niemy nie wchodzi")
+
+
+## Każdy opis mieści się w swoim polu, w ekwipunku i w skrzyni.
+func _teksty() -> void:
+	await stage("willa")
+	var small := 99
+	for id: String in Ui.ITEMS:
+		var l: Label = main.ui.label(main.ui, Ui.ITEMS[id]["about"], Rect2(16, 206, 290, 25))
+		main.ui.fit(l, Vector2(290, 25))
+		var size := l.get_theme_font_size("font_size")
+		small = mini(small, size)
+		check(l.get_line_count() * (l.get_line_height() - 2) <= 25 and size >= 9, "opis się mieści: %s (%d)" % [id, size])
+		l.queue_free()
+	# zeszyt gospodyni błyska tylko w tej kamerze, w której widać stolik
+	for way: Array in [[Vector2(0.0, 2.2), true], [Vector2(0.0, 4.9), false]]:
+		main.world.move_player(World.in_room("willa", way[0]), 0.0)
+		var shone := false
+		await wait(0.1)
+		var end := Time.get_ticks_msec() + (1900 if shots == "" else 8000)  # błyska według zegara, a nie czasu gry
+		while Time.get_ticks_msec() < end:
+			await get_tree().process_frame
+			shone = shone or main.world._sparks["servant"].visible
+		await snap()
+		check(shone == way[1], "błysk zeszytu w ujęciu %s: %s" % [main.world.camera_name, shone])
+	Game.items.assign(["father_doll", "axe"])
+	await tap("inventory")
+	await wait(0.6)
+	await snap()
+	await tap("inventory")
+
+
 func _powalony() -> void:
 	await _in_villa()
 	await _scene_in(Vector2(-3.5, 21.7), PI / 2.0, Vector2(-1.0, 21.7))
@@ -359,6 +432,8 @@ func _pokoje() -> void:
 			check(h.trail(g["to"]), "zna drogę")
 			h._pause = 0.0
 			check(await until(func() -> bool: return World.room_name(h.position) == g["to"] and not h._passing, 30.0 if g.get("stairs", false) else 12.0) and h.collision_mask == 1, "przechodzi: %s, %s" % [room, g["to"]])
+	main.world.player.position = at(Vector2(0.0, 13.0), Attic.ROOM)  # obchód widać wtedy, gdy Niemy nie ma za kim iść
+	await wait(0.2)
 	h.return_home(main.world.player.position)
 	var met := {}
 	await until(func() -> bool:
@@ -384,7 +459,7 @@ func _pokoje() -> void:
 	h.trail("willa_balowa")
 	h._pause = 0.0
 	main.world.player.position = at(Vector2(28.0, 8.0), "willa_balowa")
-	check(await until(func() -> bool: return World.room_name(h.position) == "willa_balowa" and not h._passing, 8.0) and not h.hunting, "a gdy Marek odejdzie od drzwi, wchodzi za nim i nadal jest spokojny")
+	check(await until(func() -> bool: return World.room_name(h.position) == "willa_balowa" and not h._passing, 12.0) and not h.hunting, "a gdy Marek odejdzie od drzwi, wchodzi za nim i nadal jest spokojny")
 	h.trail("willa")
 	h._pause = 0.0
 	main.world.player.yaw = PI / 2.0
@@ -954,7 +1029,7 @@ func _lustro() -> void:
 	await _enters("war_door", Far.HALL)
 	check(f._mirror == null, "poza garderobą odbicia nie ma")
 	Game.flags["omen_pas"] = "drawn"
-	main.world.move_player(World.in_room(Far.HALL, Vector2(1.4, 16.2)), PI / 2.0)
+	main.world.move_player(World.in_room(Far.HALL, Vector2(5.6, 16.2)), PI / 2.0)
 	v._next = 0.0
 	check(await until(func() -> bool: return f._man != null, 3.0), "w głębi korytarza stoi człowiek z pasem")
 	for i in 9:
@@ -1114,7 +1189,6 @@ func _na_pietrze() -> void:
 	await _scene_in(Vector2(-8.0, 24.6), -PI / 2.0, Vector2(0.0, 4.9), "willa_galeria")
 	var h := haunt()
 	check(not Haunt.reaches("willa", "willa_pietro"), "dopóki kuchnia jest zabita deskami, piętro ma Marek dla siebie")
-	h._shy_for = 0.0
 	main.world._on_fired(main.world.player.muzzle(), main.world.player.facing(), null)
 	await wait(11.0)
 	check(World.room_name(h.position) == "willa", "nawet strzał w galerii go tam nie sprowadzi")
