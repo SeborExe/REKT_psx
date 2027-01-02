@@ -17,6 +17,7 @@ from rooms import DARK, LAMP, OAK, cloth, soft, wallpaper
 from villa import T, WALLS, discard, floor_and_ceiling, later, prefab, rim, runner, sconce, shrouded, side, stamp, tall_window
 from villa_rooms import CEIL, FLOOR, OFF, WAINS, begin, box_room, iron_bed, room
 
+NISKO = ((-14.95, 15.95, 1.75), (-9.0, 16.3, 1.80))   # kamera pod ścianą mięsa: nisko, żeby było widać klapę w suficie
 MANEKIN = 1     # stan szwalni i korytarza, w którym jeden manekin stoi pod drzwiami
 ZGASZONE = 2    # stan korytarza, w którym pod drzwiami łazienki nie widać już światła
 OBA = 3
@@ -230,9 +231,23 @@ def pietro():
     # ------------- klapa na strych
     kx, ky = -9.1, 16.25
     bx(kx - .50, ky - .42, h - .035, kx + .50, ky + .42, h + .02, planks((0.075, 0.045, 0.028), .16, "x", .5))
-    for a, b, c, d in ((-.56, -.48, -.50, .48), (-.56, .42, -.50, .50), (-.56, -.48, .50, -.42), (.50, -.48, .56, .48)):
-        bx(kx + min(a, c), ky + min(b, d) - .01, h - .07, kx + max(a, c), ky + max(b, d) + .01, h, timber(DARK, "x"))
-    sweep([(kx - .30, ky, h - .04), (kx - .30, ky, h - .11), (kx - .26, ky, h - .14), (kx - .22, ky, h - .11), (kx - .22, ky, h - .04)], .014, .014, IRON())
+    pale, moon = timber((0.30, 0.235, 0.155), "x"), glow((0.55, 0.74, 1.0), 9.0)     # jasna skrzynia wokół klapy, wyraźnie poniżej sufitu
+    for s in (-1, 1):
+        bx(kx - .62, ky + s * .48 - .06, h - .24, kx + .62, ky + s * .48 + .06, h, pale); bx(kx + s * .56 - .06, ky - .42, h - .24, kx + s * .56 + .06, ky + .42, h, pale)
+        bx(kx - .48, ky + s * .395 - .016, h - .042, kx + .48, ky + s * .395 + .016, h - .036, moon); bx(kx + s * .475 - .016, ky - .38, h - .042, kx + s * .475 + .016, ky + .38, h - .036, moon)
+    for y in (-.13, .14):                             # przez szpary między deskami świeci księżyc ze strychu
+        bx(kx - .48, ky + y - .012, h - .042, kx + .48, ky + y + .012, h - .036, moon)
+    for s in (-1, 1):
+        bx(kx + s * .30 - .05, ky - .36, h - .065, kx + s * .30 + .05, ky + .36, h - .043, IRON())
+    lamp((kx, ky, h - .20), (0.55, 0.74, 1.0), 62, .22)
+    sweep([(kx - .30, ky, h - .04), (kx - .30, ky, h - .13), (kx - .26, ky, h - .17), (kx - .22, ky, h - .13), (kx - .22, ky, h - .04)], .022, .022, IRON())
+    for k in range(13):                               # z ucha zwisa łańcuch z kółkiem, ale ręka do niego nie sięgnie
+        z, r = h - .19 - k * .062, .026
+        sweep([(kx - .26 + (r * math.cos(a) if k % 2 else 0), ky + (0 if k % 2 else r * math.cos(a)), z + .042 * math.sin(a)) for a in [2 * math.pi * i / 10 for i in range(10)]], .013, .013, IRON(), (0, 1, 0) if k % 2 else (1, 0, 0), closed=True)
+    sweep([(kx - .26, ky + .10 * math.cos(a), h - 1.10 + .10 * math.sin(a)) for a in [2 * math.pi * i / 18 for i in range(18)]], .026, .026, metal((0.42, 0.40, 0.37), .7, .35), (1, 0, 0), closed=True)
+    worn = flat((0.235, 0.185, 0.130), .9)            # w podłodze wytarte ślady: tu zawsze stawała drabina
+    for s in (-1, 1):
+        bx(kx + .36, ky + s * .21 - .06, .001, kx + .74, ky + s * .21 + .06, .005, worn)
     # ------------- meble
     placed(-13.9, y1, 0, cabinet, 1.3, .92, .40, None, 2); block(-14.6, y1 - .44, -13.2, y1); oil_lamp(-14.2, y1 - .2, .92, 36)
     lathe((-13.55, y1 - .2, .92), [(.05, 0), (.075, .05), (.06, .14), (.035, .19), (.05, .23)], flat((0.13, 0.15, 0.17), .3, .2, .4), 16)
@@ -280,15 +295,15 @@ def pietro():
     return room("willa_pietro", (-22.2, 18.5), (-25, 14.5, 1.0, 26.1), later({
         "wpie_zachod": cam((-13.4, 15.25, 3.05), (-21.6, 16.7, .4), 58, (-24.6, 15.0, -17.4, 17.6)),
         "wpie_srodek": cam((-24.2, 17.1, 3.05), (-15.0, 15.9, .4), 54, (-17.4, 15.0, -12.2, 17.5)),
-        "wpie_mieso": cam((-16.9, 15.25, 3.05), (-9.2, 16.5, .5), 56, (-12.2, 15.0, -5.8, 17.5)),
+        "wpie_mieso": cam(NISKO[0], NISKO[1], 60, (-12.2, 15.0, -5.8, 17.5)),
         "wpie_schody": cam((-20.25, 25.4, 3.1), (-22.1, 19.6, .5), 66, (-24.6, 17.6, -20.0, 21.8)),
         "wpie_schody_2": cam((-20.3, 18.05, 3.05), (-22.2, 23.6, .5), 62, (-24.6, 21.8, -20.0, 25.7)),
         "wpie_klapa": dict(pos=(-11.0, 15.5, 1.5), at=(-9.1, 16.25, 3.45), fov=52, zone=[], hold=[]),
-    }, MANEKIN, "wpie_srodek", "wpie_mieso") | {"wpie_mieso_ciemno": dict(pos=(-16.9, 15.25, 3.05), at=(-9.2, 16.5, .5), fov=56, zone=[], hold=[], stan=ZGASZONE),
-        "wpie_mieso_ciemno_po": dict(pos=(-16.9, 15.25, 3.05), at=(-9.2, 16.5, .5), fov=56, zone=[], hold=[], stan=OBA),
+    }, MANEKIN, "wpie_srodek", "wpie_mieso") | {"wpie_mieso_ciemno": dict(pos=NISKO[0], at=NISKO[1], fov=60, zone=[], hold=[], stan=ZGASZONE),
+        "wpie_mieso_ciemno_po": dict(pos=NISKO[0], at=NISKO[1], fov=60, zone=[], hold=[], stan=OBA),
         "wpie_srodek_uch": dict(pos=(-24.2, 17.1, 3.05), at=(-15.0, 15.9, .4), fov=54, zone=[], hold=[], stan=UCHYLONE),
         "wpie_srodek_suche": dict(pos=(-24.2, 17.1, 3.05), at=(-15.0, 15.9, .4), fov=54, zone=[], hold=[], stan=SUCHE),
-        "wpie_mieso_suche": dict(pos=(-16.9, 15.25, 3.05), at=(-9.2, 16.5, .5), fov=56, zone=[], hold=[], stan=SUCHE)}, (0.021, 0.016, 0.016))
+        "wpie_mieso_suche": dict(pos=NISKO[0], at=NISKO[1], fov=60, zone=[], hold=[], stan=SUCHE)}, (0.021, 0.016, 0.016))
 
 
 # --------------------------------------------------------- pokój dziadków ---

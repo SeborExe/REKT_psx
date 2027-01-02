@@ -1,4 +1,4 @@
-﻿REKT, etap 5: piwnica i trzeci medalion (wersja 3.13)
+﻿REKT, etap 5: piwnica i trzeci medalion (wersja 3.13.1)
 ========================================
 
 URUCHOMIENIE
@@ -28,7 +28,25 @@ W Opcjach można włączyć sterowanie nowoczesne, wyłączyć filtr CRT i zmien
 Grę zapisuje się piórem w zeszycie, w pokoju na piętrze domu przy kościele (numer 14). Otwarty jest dopiero w nocy,
 więc wstęp najlepiej przejść za jednym razem.
 
-NOWE W TEJ WERSJI (3.13)
+NOWE W TEJ WERSJI (3.13.1)
+Poprawki po testach willi (17):
+- Niemego nie budzą już strzały oddane w miasteczku. W samej willi budzi go tylko strzał, bieg w pobliżu i cios.
+- Niemy otwiera drzwi, wychodzi zza nich z ciemności i zamyka je za sobą. W pościgu też.
+- Mapa przy schodach dla służby pokazuje plan willi, a nie miasteczko.
+- Plan willi wisi w ramie nad kominkiem.
+- Klapę na strych widać z daleka: jasna skrzynia w suficie, światło przez szpary i łańcuch.
+- Na strychu jest dużo więcej pajęczyn i mieszka tam pająk.
+- W powozowni koła są oparte o rozebrany powóz.
+- Na głazie w jaskini pod basenem widać pudełko z nabojami.
+
+Żeby nie grać od początku, wciśnij F1 i wpisz jedno z poleceń:
+  etap parter        w holu willi
+  etap schody        przy schodach dla służby, z planem willi
+  etap klapa         pod klapą na strych, z drążkiem i lalką ojca
+  etap strych        na strychu
+  etap studnia       w jaskini pod basenem
+
+Z wersji 3.13:
 Otwarta jest piwnica willi (17). Kłódkę w holu otwiera klucz z sypialni rodziców. Na dole są: korytarz, winiarnia,
 kotłownia, pralnia, spiżarnia i izba służby.
 W izbie wisi tablica z dzwonkami. To nowa zagadka: potrzebne jest serce dzwonka z gabinetu ojca, a kolejność
@@ -105,7 +123,7 @@ przechodzi na ujęcie, z którego go widać. Poprawione są też same ujęcia w 
 Kufer w pokoju służby to ta sama skrzynia co w domu przy kościele: leżą w niej te same rzeczy.
 Niemy chodzi między pokojami. Sam otwiera drzwi, zagląda do kolejnych pokojów, a czasem idzie za Markiem.
 Słychać go przez ścianę. Jeśli Marek stoi tuż za drzwiami, klamka tylko się poruszy.
-W pokoju z kominkiem leży plan willi. Kto go zabierze, temu w willi klawisz M pokazuje plan domu zamiast
+W pokoju z kominkiem jest plan willi. Kto go zabierze, temu w willi klawisz M pokazuje plan domu zamiast
 miasteczka. Strzałki zmieniają piętro: strych, pierwsze piętro, parter, piwnica. Pokoje, w których Marek już był,
 są jaśniejsze, a drzwi, których nie dało się otworzyć, mają czerwony krzyżyk.
 

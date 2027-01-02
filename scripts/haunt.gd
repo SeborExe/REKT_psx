@@ -41,7 +41,9 @@ const STAIRS := [
 	{"down": "willa_pietro", "up": Far.HALL, "foot": Vector2(-6.3, 16.2), "top": Vector2(-4.5, 16.25), "below": Vector2(-7.0, 16.2), "above": Vector2(-3.8, 16.25), "high": 0.0, "needs": "barricade_fell"},
 ]
 const BEFORE := 0.55      # tyle przed progiem staje
-const BEHIND := 0.75      # a tyle za nim już go nie widać
+const BEHIND := 1.65      # a tyle za nim jest już w ciemności, poza skrzydłem drzwi
+const OPENS := 0.55       # tyle trwa otwarcie drzwi na obchodzie
+const BURSTS := 0.16      # a tyle w pościgu
 const ROOMY := 2.3        # kto stoi tak blisko drzwi, przy tym Niemy tylko porusza klamką i odchodzi
 const GIVES_UP := 40.0    # po tylu sekundach drogi do jednego miejsca wybiera inne
 const PACE := 0.85        # tak idzie na obchodzie
@@ -63,6 +65,8 @@ var _visits := 5            # po tylu przystankach zmieni pokój
 var _long := 0.0          # od ilu sekund idzie do _goal
 var _passing := 0         # 1: wchodzi w próg, 2: wychodzi z niego po drugiej stronie
 var _hand := 0.0          # przez ile sekund trzyma jeszcze klamkę
+var _still_for := 0.0     # przez ile sekund czeka w progu, aż drzwi się otworzą albo zamkną
+var _through := false     # czy wypada zza drzwi, które trzeba potem zamknąć
 var _points: Array[Vector3] = []     # punkty, które zostały mu w progu albo na schodach
 var _rush: Array[Vector3] = []    # tędy wbiega do pokoju w pościgu, zanim zacznie patrzeć, gdzie jest Marek
 var _at := 0              # do którego miejsca obchodu idzie
@@ -119,6 +123,9 @@ func _forget() -> void:
 	_goal = Vector3.INF
 	_gate = {}
 	_passing = 0
+	_still_for = 0.0
+	_through = false
+	world.shut_door()
 	_hand = 0.0
 	_long = 0.0
 
@@ -198,9 +205,18 @@ func stand_aside(from: Vector3) -> void:
 func arrive(at: Vector3) -> void:
 	var inside := World.room_name(at)
 	var from := {}
+	var nearest := 3.0
 	for g in gates(where()):
-		if g["to"] == inside and g["there"].distance_to(at) < 3.0:
+		if g["to"] == inside and g["there"].distance_to(at) < nearest:
+			nearest = g["there"].distance_to(at)
 			from = g
+	if from.is_empty():  # był dalej niż za ścianą, ale i tak wejdzie drzwiami, a nie przez mur
+		for g in gates(inside):
+			if g["here"].distance_to(at) < nearest:
+				nearest = g["here"].distance_to(at)
+				for back in gates(g["to"]):
+					if back["to"] == inside and back["there"].distance_to(g["here"]) < 0.1:
+						from = back
 	_came = ""
 	_visits = randi_range(1, 3)
 	_forget()
@@ -208,6 +224,7 @@ func arrive(at: Vector3) -> void:
 	reset_physics_interpolation()
 	if from:
 		_rush.assign(from["after"] + [from["there"]])
+		_bursts(inside, from)
 	turn_towards(_rush[0] if _rush else world.player.global_position, PI)
 	_path = PackedVector2Array()
 	hunting = true
@@ -243,6 +260,12 @@ func _physics_process(delta: float) -> void:
 	super(delta)
 
 
+## Drzwi odskakują przed nim i zamykają się, gdy wybiegnie na środek.
+func _bursts(room: String, gate: Dictionary) -> void:
+	if not gate.has("stairs"):
+		_through = world.open_door(room, _rush[-1], BURSTS)
+
+
 ## Wypada zza drzwi albo ze schodów. Ściany go wtedy nie zatrzymują, bo idzie przez próg.
 func _run_in(delta: float) -> void:
 	turn_towards(_rush[0], 9.0 * delta)
@@ -252,6 +275,10 @@ func _run_in(delta: float) -> void:
 	_steps(delta)
 	if global_position.distance_to(_rush[0]) < 0.05:
 		global_position = _rush.pop_front()
+		if _rush.is_empty() and _through:
+			_through = false
+			world.shut_door()
+			_heard("door_shut", -3.0, 0.95)
 	animate(delta)
 
 
@@ -484,6 +511,8 @@ func _turn_handle(delta: float) -> void:
 		return
 	if not _gate.has("stairs"):
 		_heard("door_open", -4.0, 0.85)
+		world.open_door(_gate["from"], _gate["here"], OPENS)
+		_still_for = OPENS
 	_passing = 1
 	_points.assign(_gate["before"] + [_gate["in"]])
 	if _gate.has("stairs") and _gate["to"] == World.room_name(player):  # po tej stronie nikt go nie widzi, więc od razu jest w połowie drogi
@@ -491,8 +520,14 @@ func _turn_handle(delta: float) -> void:
 	collision_mask = 0
 
 
-## Przechodzi przez próg: znika w drzwiach po jednej stronie i wychodzi z nich po drugiej.
+## Przechodzi przez próg: znika w ciemności za drzwiami, drzwi się za nim zamykają, a po drugiej stronie otwierają się następne.
 func _pass(delta: float) -> void:
+	if _still_for > 0.0:
+		_still_for -= delta
+		play("hush", 1.0, 0.25)
+		if _still_for <= 0.0 and not _points:
+			_cross()
+		return
 	var to := _points[0]
 	turn_towards(to, 5.0 * delta)
 	play("hush_walk", PACE / CREEP, 0.2)
@@ -504,17 +539,36 @@ func _pass(delta: float) -> void:
 	_points.pop_front()
 	if _points:
 		return
-	if _passing == 1:
-		_came = _gate["from"]
-		_passing = 2
-		global_position = _gate["out"]
-		_points.assign(_gate["after"] + [_gate["there"]])
-		yaw = atan2(_points[0].x - global_position.x, _points[0].z - global_position.z)
-		reset_physics_interpolation()
-	else:
+	if _passing == 2:
 		if not _gate.has("stairs"):
 			_heard("door_shut", -7.0, 0.9)
 		_arrived()
+	elif _gate.has("stairs"):
+		_cross()
+	else:
+		world.shut_door(OPENS)
+		_still_for = OPENS + 0.15
+		if _gate["from"] == World.room_name(world.player.global_position):
+			_heard("door_shut", -7.0, 0.9)
+
+
+## Jest już w drugim pokoju, jeszcze za jego drzwiami.
+func _cross() -> void:
+	if not _gate.has("stairs") and world.player.global_position.distance_to(_gate["there"]) < 1.6:  # ktoś stanął tuż za drzwiami: porusza klamką i czeka w ciemności
+		_heard("locked", -8.0, 0.8)
+		_still_for = randf_range(1.5, 3.0)
+		return
+	_came = _gate["from"]
+	_passing = 2
+	global_position = _gate["out"]
+	_points.assign(_gate["after"] + [_gate["there"]])
+	yaw = atan2(_points[0].x - global_position.x, _points[0].z - global_position.z)
+	reset_physics_interpolation()
+	if not _gate.has("stairs"):
+		world.open_door(_gate["to"], _gate["there"], OPENS)
+		_still_for = OPENS
+		if _gate["to"] == World.room_name(world.player.global_position):
+			_heard("door_open", -4.0, 0.85)
 
 
 ## Coś go spłoszyło w samym progu: kończy przejście od razu.
@@ -526,9 +580,12 @@ func _come_out() -> void:
 		_arrived()
 		_rush = rest
 	elif _passing:
-		global_position = _gate["here"] if _passing == 1 else _gate["there"]
-		reset_physics_interpolation()
+		var gate := _gate
+		var out: Vector3 = gate["here"] if _passing == 1 else gate["there"]
+		var room: String = gate["from"] if _passing == 1 else gate["to"]
 		_arrived()
+		_rush = [out]
+		_bursts(room, gate)
 
 
 func _arrived() -> void:

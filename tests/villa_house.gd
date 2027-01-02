@@ -1,14 +1,14 @@
 extends "res://tests/villa_road.gd"
 ## Próba parteru i piętra willi: pokoje i drzwi, Niemy, który po nim krąży, i anomalie.
 ##   godot --headless --path . --fixed-fps 30 res://tests/villa_house.tscn
-##   --only=wejscie,drzwi,miejsca,kuchnia,obchod,budzenie,powalony,przez_drzwi,pokoje,mapa,azyl,losowanie,anomalie,obrazy,kamery,zapis,schody,pietro,zjawy,na_pietrze,strych,domek,gablota,poddasze,za_miesem,barykada,lustro,piwnica,dzwonki,pomylki,koniec,konsola i --shots=KATALOG opisuje StageTest
+##   --only=wejscie,drzwi,miejsca,kuchnia,obchod,budzenie,cisza,powalony,przez_drzwi,pokoje,drzwi_niemego,mapa,azyl,losowanie,anomalie,obrazy,kamery,zapis,schody,pietro,zjawy,na_pietrze,strych,domek,gablota,poddasze,za_miesem,barykada,lustro,piwnica,dzwonki,pomylki,koniec,konsola i --shots=KATALOG opisuje StageTest
 
 const LOOP := Haunt.LOOP
 
 
 func _init() -> void:
 	title = "parter willi"
-	parts = ["wejscie", "drzwi", "miejsca", "kuchnia", "obchod", "budzenie", "powalony", "przez_drzwi", "pokoje", "mapa", "azyl", "losowanie", "anomalie", "obrazy", "kamery", "zapis", "schody", "pietro", "zjawy", "na_pietrze", "strych", "domek", "gablota", "poddasze", "za_miesem", "barykada", "wielkie_schody", "lustro", "piwnica", "dzwonek", "dzwonki", "pomylki", "koniec", "konsola"]
+	parts = ["wejscie", "drzwi", "miejsca", "kuchnia", "obchod", "budzenie", "cisza", "powalony", "przez_drzwi", "pokoje", "drzwi_niemego", "mapa", "azyl", "losowanie", "anomalie", "obrazy", "kamery", "zapis", "schody", "pietro", "zjawy", "na_pietrze", "strych", "domek", "gablota", "poddasze", "za_miesem", "barykada", "wielkie_schody", "lustro", "piwnica", "dzwonek", "dzwonki", "pomylki", "koniec", "konsola"]
 
 
 func haunt() -> Haunt:
@@ -192,6 +192,108 @@ func _budzenie() -> void:
 	check(await until(func() -> bool: return not h.hunting, 45.0) and h.state == Pig.State.WAIT, "po pół minuty bez śladu zasłania twarz")
 
 
+## Nie budzą go strzały oddane w miasteczku ani zombie, które idzie na stojącego Marka.
+func _cisza() -> void:
+	await _in_villa()
+	await _scene_in(Vector2(-3.5, 21.7), -PI / 2.0, Vector2(-8.5, 21.7))
+	var h := haunt()
+	var inside: Vector3 = main.world.player.position
+	main.world.player.position = Vector3(World.px(Vector2(700, 500)).x, 0, World.px(Vector2(700, 500)).y)
+	await wait(0.3)
+	main.world.shots += 4
+	await wait(0.3)
+	main.world.player.position = inside
+	await wait(0.3)
+	check(main.villa.here() and not h.hunting and main.villa._comes == 0.0, "strzałów z miasteczka nie słychać w willi")
+	Game.god = true
+	h.position = at(Vector2(-8.5, 21.7))
+	h._shy_for = 99.0
+	var z: Enemy = main.world.add_enemy("zombie", "", World.in_room("willa", Vector2(-6.5, 21.0)), 90.0, "wander")
+	var woke := false
+	var close := 99.0
+	for i in 120:
+		await wait(0.1)
+		woke = woke or h.hunting or main.villa._comes > 0.0
+		close = minf(close, z.position.distance_to(main.world.player.position))
+		if h.where() != "willa" or h.position.distance_to(main.world.player.position) > 9.0:
+			h.position = at(Vector2(-8.5, 21.7))
+	check(close < 1.3 and not woke, "zombie dopada stojącego Marka (%.1f m), a Niemy nadal ma zasłoniętą twarz" % close)
+	Game.god = false
+
+
+## Otwiera drzwi, wychodzi zza nich i drzwi się za nim zamykają. Nigdy nie widać, jak przechodzi przez zamknięte.
+func _drzwi_niemego() -> void:
+	await _in_villa()
+	Game.flags[Villa.DOOR_OPEN] = true
+	Game.flags["open_villa_study"] = true
+	for room: String in ["willa", "willa_balowa", "willa_kuchnia", "willa_powozownia", "willa_pietro", Far.HALL, Cellar.HALL]:
+		for d: Array in Haunt.DOORS:
+			if room in [d[0], d[2]]:
+				for k in [0, 2]:
+					var p := Haunt._spot_in(d[k], d[k + 1])
+					check(main.world.open_door(d[k], p), "w obrazku są drzwi: %s, %s" % [d[k], d[k + 1]])
+					var real := World.vec(main.world._door["is"]["at"])
+					check(Vector2(real.x - p.x, real.z - p.z).length() < 0.6, "i to w tym miejscu, %.2f m dalej" % Vector2(real.x - p.x, real.z - p.z).length())
+	main.world.shut_door(0.01)
+	await wait(0.2)
+	for way: Array in [["willa", Vector2(11.8, 6.6), "willa_balowa", ["willa_powozownia", Vector2(30.0, 24.0)]], ["willa_kuchnia", Vector2(14.2, 22.6), "willa", ["willa_balowa", Vector2(30.0, 9.0)]], ["willa_pietro", Vector2(-13.2, 16.3), "willa_szwalnia", ["willa_goscinne", Vector2(-20.3, 8.0)]]]:
+		await _through_door(way[0], way[1], way[2], way[3])
+
+
+	# Marek staje pod drzwiami, gdy Niemy jest już w murze
+	await _scene_in(Vector2(11.8, 6.6), PI / 2.0, LOOP[3])
+	var h := haunt()
+	var out: Dictionary = Haunt.gates("willa_balowa").filter(func(g: Dictionary) -> bool: return g["to"] == "willa")[0]
+	main.villa._comes = 0.0
+	h.return_home(main.world.player.position)
+	h.position = out["here"]
+	h.trail("willa")
+	h._pause = 0.0
+	await until(func() -> bool: return h._passing == 1, 8.0)
+	main.world.player.position = out["there"]
+	await wait(5.0)
+	check(h._passing == 1 and main.world.door_open() == 0.0, "nie otwiera drzwi komuś, kto stoi tuż za nimi")
+	main.world.player.position = at(Vector2(9.0, 6.6))
+	check(await until(func() -> bool: return h._passing == 0 and h.where() == "willa", 12.0), "a gdy Marek się odsunie, wychodzi")
+
+
+func _through_door(room: String, marek: Vector2, from: String, far: Array) -> void:
+	await _scene_in(marek, PI / 2.0, LOOP[3], room)
+	var h := haunt()
+	var out: Dictionary = Haunt.gates(from).filter(func(g: Dictionary) -> bool: return g["to"] == room)[0]
+	main.world.open_door(room, out["there"])
+	var door: Dictionary = main.world._door["is"]
+	main.world.shut_door(0.01)
+	await wait(0.2)
+	for chase in [false, true]:
+		h.return_home(main.world.player.position)
+		main.villa._comes = 0.0  # po poprzednim pościgu Villa chciałaby przysłać go jeszcze raz
+		if chase:  # z pokoju, który nie leży za tą ścianą
+			h.position = at(far[1], far[0])
+			h.hunting = true
+			h.arrive(out["there"])
+		else:
+			h.position = out["here"]
+			h.trail(room)
+			h._pause = 0.0
+		var through := 1.0
+		var seen := false
+		var t := _t
+		var n := 0
+		while _t - t < 16.0 and not (seen and h._passing == 0 and h._rush.is_empty() and main.world.door_open() == 0.0):
+			await get_tree().process_frame
+			if (h._passing == 2 or chase and h._rush) and absf((h.position - World.vec(door["at"])).dot(World.vec(door["out"]))) < 0.3:
+				seen = true
+				through = minf(through, main.world.door_open())
+			if shots and (h._passing == 2 or chase):
+				n += 1
+				if n % (6 if chase else 14) == 1:
+					await snap()
+		check(seen and through > 0.8, "w progu stoi dopiero wtedy, gdy drzwi są otwarte: %.2f, %s, %s" % [through, room, "pościg" if chase else "obchód"])
+		check(World.room_name(h.position) == room and h._passing == 0 and main.world.door_open() == 0.0, "a potem się za nim zamykają")
+		check(h.hunting == chase, "drzwi nie zmieniają tego, czy jest spokojny")
+
+
 func _powalony() -> void:
 	await _in_villa()
 	await _scene_in(Vector2(-3.5, 21.7), PI / 2.0, Vector2(-1.0, 21.7))
@@ -304,7 +406,14 @@ func _mapa() -> void:
 	await use("villa_study")
 	await finish(8.0)
 	main.world.player.position = at(Vector2(0.0, 2.0))
+	check(main.world._props.has("villa_plan"), "plan wisi w ramie nad kominkiem")
+	if shots:
+		main.world.player.position = at(Vector2(13.6, 11.2))
+		main.world.player.yaw = PI / 2.0
+		await wait(0.5)
+		await snap()
 	await use("villa_plan")
+	check(main.world.camera_name.begins_with("willa_kominek"), "i widać go stamtąd, skąd się go zdejmuje")
 	await until(func() -> bool: return "plan_parter.png" in sheets.call(), 8.0)
 	for i in 8:
 		if "plan_parter.png" in sheets.call():
@@ -318,9 +427,24 @@ func _mapa() -> void:
 	await tap("action")
 	await finish(8.0)
 	check(Game.flags.get("villa_plan", false), "i zostaje na stałe")
+	check(not main.world._props.has("villa_plan"), "rama jest pusta")
+	_said.clear()
+	await use("villa_hearth")
+	await finish()
+	check(_said.has(Story.LOOK["villa_hearth"][0]), "a przy kominku można już obejrzeć ogień")
 	await tap("map")
 	await wait(0.3)
 	check("plan_parter.png" in sheets.call(), "w willi mapa otwiera się na parterze")
+	for room: String in Villa.HOUSE:
+		var misses := 0
+		for c: Array in World.data()["rooms"][room]["doors"].map(func(d: Dictionary) -> Array: return d["at"]):
+			misses += int(World.room_name(World.vec(c)) == room and main.villa.on_plan(World.vec(c)).is_empty())
+		for x in 60:
+			for y in 60:
+				var p := at(Vector2(-25.0 + x * 1.2, -4.0 + y * 0.7), room)
+				if World.room_name(p) == room and main.world.fits(p):
+					misses += int(main.villa.on_plan(p).is_empty())
+		check(misses == 0, "plan zna każde miejsce w pokoju " + room)
 	await tap("back")
 	await wait(0.2)
 	check("plan_piwnica.png" in sheets.call(), "strzałka w dół pokazuje piwnicę")
@@ -590,8 +714,25 @@ func _strych() -> void:
 	await _in_attic()
 	check(haunt() == null or World.room_name(haunt().position) != Attic.ROOM, "Niemego tu nie ma")
 	var here: Array = main.world.enemies.filter(func(e: Enemy) -> bool: return World.room_name(e.position) == Attic.ROOM)
-	check(here.size() == 1 and main.world.fits(here[0].position), "w suszarni stoi jeden zombie")
-	here[0].position.y = -50.0
+	check(here.size() == 2 and here.all(func(e: Enemy) -> bool: return main.world.fits(e.position)) and here.filter(func(e: Enemy) -> bool: return e is Spider).size() == 1, "w suszarni stoi jeden zombie, a nad posłaniem córki siedzi pająk")
+	var spider: Spider = here.filter(func(e: Enemy) -> bool: return e is Spider)[0]
+	check(spider.state == Spider.State.WAIT and spider._spot.y > 1.1, "pająk czeka na ścianie, %.1f m nad podłogą" % spider._spot.y)
+	main.world.player.position = at(Vector2(12.9, 12.2), Attic.ROOM)
+	main.world.player.yaw = PI * 0.8
+	await wait(0.4)
+	check(spider.state == Spider.State.WAIT, "przy domku dla lalek jeszcze go nie rusza")
+	await snap()
+	Game.god = true
+	main.world.player.position = at(Vector2(14.0, 15.4), Attic.ROOM)
+	check(await until(func() -> bool: return spider.state != Spider.State.WAIT, 4.0), "z bliska się budzi")
+	for i in 4:
+		await wait(0.9)
+		await snap()
+	Game.god = false
+	for e: Enemy in here:
+		main.world.enemies.erase(e)
+		e.queue_free()
+	await until(in_hand, 8.0)
 	for s: Dictionary in Story.ROOMS[Attic.ROOM]["spots"]:
 		var near := false
 		for k in 200:
@@ -606,7 +747,7 @@ func _strych() -> void:
 		await snap()
 		await use(take[0])
 		check(await finish() and Game.flags.get(take[0], false) and Game.has(take[1]), "%s: jest %s" % take)
-	for look: String in ["att_portraits", "att_cradle", "att_bed", "att_mangle"]:
+	for look: String in ["att_portraits", "att_cradle", "att_bed", "att_mangle", "att_cocoon"]:
 		_said.clear()
 		await use(look)
 		await finish()
@@ -658,6 +799,7 @@ func _ready_dolls() -> bool:
 func _domek() -> void:
 	await stage("domek")
 	Game.god = true
+	main.world.clear_enemies()  # przy pająku z tej samej izby domku się nie rusza
 	Game.take("father_doll")
 	await use("att_house")
 	check(await until(_ready_dolls, 20.0), "domek dla lalek z bliska")

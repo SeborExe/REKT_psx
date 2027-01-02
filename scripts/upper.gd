@@ -292,6 +292,7 @@ func _someone() -> void:
 func _lower_ladder() -> void:
 	if not Game.flags.get("open_up_hatch", false):
 		return
+	_main._done("up_hatch")  # błysk ma tylko zwrócić uwagę na klapę
 	_world.add_prop("ladder", "ladder", Transform3D(Basis.IDENTITY, spot(LADDER, HALL)))
 	var body := _world._body(ONLY_PLAYER)
 	var shape := CollisionShape3D.new()

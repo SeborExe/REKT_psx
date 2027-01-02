@@ -55,6 +55,7 @@ const PICTURES := {
 const DOOR_OPEN := "villa_kitchen_open"
 const BOARDED := ["willa_jadalnia", "willa_jadalnia_e"]  # stąd widać drzwi do kuchni
 
+const PLAN_AT := Vector3(15.805, 11.1, 2.27)   # środek ramy nad kominkiem, PLAN_AT w tools/blender/villa.py, o trzy centymetry bliżej
 const PHONE := Vector2(1.64, 0.5)
 const PRAM := [Vector2(3.6, 13.2), Vector2(3.3, 9.0)]   # gdzie stoi wózek i gdzie Marek go potem znajduje
 const PRAM_YAW := [205.0, 160.0]
@@ -114,6 +115,7 @@ func setup() -> void:
 	_far.setup()
 	_cellar = Cellar.new(_main)
 	_cellar.setup()
+	_hang_plan()
 	if Game.flags.has("omen_strych"):  # tak ta anomalia nazywała się w starszych zapisach
 		Game.flags["omen_kroki"] = Game.flags["omen_strych"]
 		Game.flags.erase("omen_strych")
@@ -200,8 +202,10 @@ func watch(delta: float) -> void:
 	_far.watch(delta)
 	_cellar.watch(delta)
 	if room not in HOUSE or Game.day():
+		_shots = _world.shots  # to, co padło w miasteczku, w willi już nikogo nie obudzi
 		return
 	if _haunt == null and not _gone and Night.begun() and not Game.flags.get("dead_" + ID, false):
+		_shots = _world.shots
 		_haunt = _world.add_enemy("haunt", ID, World.in_room("willa", Haunt.LOOP[8]), 0.0) as Haunt
 		_settle()
 		_haunt.return_home(_hero.position)
@@ -367,11 +371,18 @@ func on_plan(p: Vector3) -> Dictionary:
 		return {}
 	var o: Array = World.data()["rooms"][room]["offset"]
 	var at := Vector2(p.x - o[0], o[2] - p.z)
+	var best := {}
+	var nearest := INF
 	for f: Dictionary in plan()["floors"]:
 		for r: Dictionary in f["rooms"]:
-			if r.get("in", "") == room and Rect2(r["rect"][0], r["rect"][1], r["rect"][2] - r["rect"][0], r["rect"][3] - r["rect"][1]).grow(0.1).has_point(at):
-				return {"floor": f["id"], "at": at, "room": r}
-	return {}
+			if r.get("in", "") != room:
+				continue
+			var box := Rect2(r["rect"][0], r["rect"][1], r["rect"][2] - r["rect"][0], r["rect"][3] - r["rect"][1])
+			var gap := at.distance_to(at.clamp(box.position, box.end))  # schody i wnęki nie mają na planie swojego prostokąta, więc liczy się najbliższy
+			if gap < nearest:
+				nearest = gap
+				best = {"floor": f["id"], "at": at, "room": r}
+	return best
 
 
 ## Zapamiętuje, gdzie Marek już był. Działa także wtedy, gdy nie ma jeszcze planu.
@@ -381,14 +392,20 @@ func _remember() -> void:
 		Game.flags[been(here["floor"], here["room"])] = true
 
 
-## Plan leży na stole w pokoju z kominkiem.
-func find_plan() -> void:
+## Plan wisi w ramie nad kominkiem. Gdy Marek go weźmie, zostaje pusta rama, a w tym miejscu można już tylko obejrzeć ogień.
+func _hang_plan() -> void:
 	if Game.flags.get("villa_plan", false):
-		await _ui.say(Story.LOOK["villa_plan_empty"])
+		_world.remove_spot("villa_plan")
 		return
+	var at := spot(Vector2(PLAN_AT.x, PLAN_AT.y), "willa")
+	_world.add_prop("villa_plan", "villa_plan", Transform3D(Basis.from_euler(Vector3(-0.07, -PI / 2.0, 0.0), EULER_ORDER_YXZ), at + Vector3(0, PLAN_AT.z, 0)))
+
+
+func find_plan() -> void:
 	await _ui.say(Story.LOOK["villa_plan"])
 	Sfx.play("pickup")
 	_main._done("villa_plan")
+	_world.remove_spot("villa_plan")
 	_remember()
 	var here := on_plan(_hero.position)
 	await _ui.villa_plan(here["floor"], here["at"], _hero.yaw)

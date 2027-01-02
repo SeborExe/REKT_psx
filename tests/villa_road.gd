@@ -176,7 +176,17 @@ func _jaskinia() -> void:
 	check(w.player.position.distance_to(Vector3(World.in_room("jaskinia_basen", Vector2(7.2, 0.6)).x, 0, World.in_room("jaskinia_basen", Vector2(7.2, 0.6)).y)) < 0.8, "Marek dobiega do ostatniej komory")
 	check(doctor.asleep(), "samo podejście go nie budzi")
 	await stage("studnia")
+	check(main.world._props.has("cave_crate"), "na głazie leży pudełko z nabojami")
+	if shots:
+		var on := World.in_room("jaskinia_basen", Vector2(-3.55, 4.65))
+		main.world.player.position = Vector3(on.x, 0, on.y)
+		main.world.player.yaw = PI
+		main.world.eyes.guided = false
+		main.world.eyes.pitch = -0.6
+		await wait(0.6)
+		await snap()
 	await _look(["cave_crate", "cave_bag"])
+	check(not main.world._props.has("cave_crate"), "a potem już go nie ma")
 
 
 ## Doktor wstaje, dopiero gdy Marek sięgnie mu do kieszeni, i nie da się go zabić szczęśliwym strzałem.

@@ -83,6 +83,7 @@ var _halo: MeshInstance3D  # blask szkła, gdy latarka patrzy w kamerę
 var _sparks := {}
 var _paths := {}  # którędy da się przejść: siatka miasteczka pod "", siatki pokoi pod ich nazwami
 var _props := {}
+var _door := {}            # drzwi, które ktoś właśnie otwiera: patrz open_door()
 
 
 static func data() -> Dictionary:
@@ -558,6 +559,50 @@ func _choose_camera() -> void:
 		set_camera(wanted)
 
 
+const WIDE_OPEN := 1.45       # o tyle radianów odchyla się skrzydło
+
+## Otwiera drzwi w obrazku: te z pokoju room, które są najbliżej miejsca near. Skrzydło odchyla się w głąb muru, więc z każdej strony wygląda to tak samo dobrze.
+func open_door(room: String, near: Vector3, time := 0.55) -> bool:
+	var best := {}
+	for d: Dictionary in data()["rooms"].get(room, {}).get("doors", []):
+		if vec(d["at"]).distance_to(near) < (vec(best["at"]).distance_to(near) if best else 2.5):
+			best = d
+	if best.is_empty():
+		return false
+	if _door.get("is", {}) != best:
+		_door = {"is": best, "open": 0.0}
+	_door["goal"] = 1.0
+	_door["pace"] = 1.0 / maxf(time, 0.01)
+	return true
+
+
+func shut_door(time := 0.5) -> void:
+	if _door:
+		_door["goal"] = 0.0
+		_door["pace"] = 1.0 / maxf(time, 0.01)
+
+
+## Jak szeroko otwarte są drzwi, które ktoś ostatnio ruszył, od 0 do 1.
+func door_open() -> float:
+	return _door.get("open", 0.0)
+
+
+func move_door(delta: float) -> void:
+	if _door.is_empty():
+		return
+	_door["open"] = move_toward(_door["open"], _door["goal"], _door["pace"] * delta)
+	var d: Dictionary = _door["is"]
+	var at := vec(d["at"])
+	_bg.set_shader_parameter("door_at", Vector4(at.x, at.y, at.z, WIDE_OPEN * smoothstep(0.0, 1.0, _door["open"])))
+	var out := vec(d["out"])
+	_bg.set_shader_parameter("door_out", Vector4(out.x, out.y, out.z, d["wide"] / 2.0))
+	var side := vec(d["side"])
+	_bg.set_shader_parameter("door_side", Vector4(side.x, side.y, side.z, d["high"]))
+	_bg.set_shader_parameter("door_double", d["wide"] > 1.4)
+	if _door["open"] == 0.0 and _door["goal"] == 0.0:
+		_door = {}
+
+
 func set_camera(cam_name: String) -> void:
 	camera_name = cam_name
 	dim = 1.0
@@ -772,6 +817,7 @@ func _physics_process(delta: float) -> void:
 	if player == null:
 		return
 	_choose_camera()
+	move_door(delta)
 	_firelight(delta)
 	_torchlight(delta)
 	var shadows: Array[Vector4] = []

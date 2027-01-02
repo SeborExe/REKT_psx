@@ -57,7 +57,7 @@ const INSIDE := {
 	"doktor_gora": ["doc_night", "doc_balcony", "doc_bed", "doc_wardrobe", "doc_mirror"],
 	"szopa": ["shed_plan", "shed_sacks", "crank"],
 	"jaskinia_basen": ["cave_crate", "cave_bag", "doctor", "doctor_key"],
-	"willa": ["servant", "villa_stairs", "villa_pram", "villa_reading", "villa_shelves", "villa_study", "villa_cellar", "villa_music", "villa_shut", "villa_portrait", "villa_belt", "villa_hearth", "villa_ball", "villa_table", "villa_sideboard", "villa_kitchen", "villa_maids", "villa_study", "villa_maids"],  # z piętra wraca z kluczem do gabinetu, a potem znowu na górę, na strych
+	"willa": ["servant", "villa_stairs", "villa_pram", "villa_reading", "villa_shelves", "villa_study", "villa_cellar", "villa_music", "villa_shut", "villa_portrait", "villa_belt", "villa_set", "villa_hearth", "villa_ball", "villa_table", "villa_sideboard", "villa_kitchen", "villa_maids", "villa_study", "villa_maids"],  # z piętra wraca z kluczem do gabinetu, a potem znowu na górę, na strych
 	"willa_muzyczny": ["mus_piano", "mus_chairs", "mus_cabinet", "mus_stand"],
 	"willa_balowa": ["ball_crate", "ball_chandelier", "ball_piano", "ball_guests", "ball_coach"],
 	"willa_powozownia": ["coach_car", "coach_gate", "coach_traps", "coach_carriage", "coach_bench"],
@@ -65,7 +65,7 @@ const INSIDE := {
 	"willa_galeria": ["gal_boots", "ora_table", "ora_plants", "ora_bench", "gal_window", "gal_kitchen", "villa_up"],
 	"willa_gabinet": ["gab_drawing", "gab_desk", "gab_drawer", "gab_case", "gab_hearth"],
 	"willa_pietro": ["up_window", "up_chair", "up_dresser", "up_hatch", "up_meat", "up_bath", "up_guests", "up_grandparents", "up_playroom", "up_sewing"],
-	"willa_strych": ["att_cradle", "att_portraits", "att_trunk", "att_mangle", "att_linen", "att_bed", "att_box", "att_house"],
+	"willa_strych": ["att_cradle", "att_portraits", "att_trunk", "att_mangle", "att_cocoon", "att_linen", "att_bed", "att_box", "att_house"],
 	"willa_wschod": ["wsc_dresser", "wsc_window", "wsc_bust", "wsc_jammed", "wsc_stairs", "wsc_daughter", "wsc_wardrobe", "wsc_parents", "wsc_stairs"],  # z kluczem z sypialni schodzi już do holu
 	"willa_corki": ["cor_shelf", "cor_drawings", "cor_diary", "cor_chair", "cor_medicine", "cor_bed"],
 	"willa_rodzice": ["par_floor", "par_vanity", "par_belts", "par_bed", "par_night"],

@@ -1,6 +1,6 @@
 """Dziewczynka z anomalii w willi (17) oraz rzeczy, które się tam ruszają: wózek i siedzisko huśtawki.
 
-    python girl.py [girl pram swing ball teddy arm hatch_pole ladder lalki]
+    python girl.py [girl pram swing ball teddy arm hatch_pole ladder villa_plan lalki]
 
 Widać ją tylko z daleka, przez chwilę i nigdy od przodu, więc wystarcza prosta bryła: koszula nocna, bose nogi i długie ciemne włosy.
 Szkielet ma te same nazwy kości co reszta postaci (characters.py), więc chód i bieg bierze z tych samych nagrań.
@@ -353,13 +353,30 @@ def ladder():
     return {"wood": (wd.name, (104, 70, 44)), "dark": (dk.name, (3, 3, 4))}
 
 
+def villa_plan():
+    """Plan willi w ramce nad kominkiem. Siatka jest gęsta, bo światło liczy się w wierzchołkach. Środek w (0, 0, 0), przodem na południe."""
+    sheet = Image.open(os.path.join(os.path.dirname(os.path.dirname(OUT)), "assets", "ui", "plan_parter.png")).convert("RGB").resize((256, 192), Image.LANCZOS)
+    props.texture("villa_plan", np.asarray(sheet, np.float32))
+    nx, nz, w, h = 10, 8, .86, .62
+    v = [((i / nx - .5) * w, 0, (j / nz - .5) * h) for j in range(nz + 1) for i in range(nx + 1)]
+    f, uv = [], []
+    for j in range(nz):
+        for i in range(nx):
+            q = ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))
+            f.append([b * (nx + 1) + a for a, b in q]); uv.append([(a / nx, b / nz) for a, b in q])
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    props.save("villa_plan", v, f, uv)
+
+
 DOLLS = {"lalka_" + n: n for n in ("ojciec", "matka", "corka", "dziadek", "babcia", "gospodyni")}
 
 
 if __name__ == "__main__":
-    want = sys.argv[1:] or ["girl", "pram", "swing", "ball", "teddy", "arm", "hatch_pole", "ladder", "servant_bell"]
+    want = sys.argv[1:] or ["girl", "pram", "swing", "ball", "teddy", "arm", "hatch_pole", "ladder", "servant_bell", "villa_plan"]
     if "girl" in want:
         girl()
+    if "villa_plan" in want:
+        villa_plan()
     for n in ("pram", "swing", "ball", "teddy", "arm", "hatch_pole", "ladder", "servant_bell"):
         if n in want:
             exported(n, globals()[n])

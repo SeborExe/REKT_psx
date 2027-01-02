@@ -200,7 +200,12 @@ def window(f, u, z, w=.9, h=1.15, color=(0.16, 0.055, 0.045)):
     curtain(f, u + w / 2 - .10, u + w / 2 + .28, z - .42, z + h + .16, c)
 
 
+DOORS = []  # drzwi budowanego pokoju: środek progu, kierunek do pokoju, kierunek od zawiasów do klamki, szerokość i wysokość
+
+
 def door(f, u, w=.98, h=2.08):
+    a, b, c = Vector(f.p(u, 0, 0)), Vector(f.p(u, 1, 0)), Vector(f.p(u + 1, 0, 0))
+    DOORS.append((a, b - a, c - a, w, h))
     fr = timber(DARK, "z")
     f.box(u - w / 2, u + w / 2, 0, .03, 0, h, planks((0.15, 0.09, 0.048), .16, "z", .6))
     for s in (-1, 1):
@@ -626,7 +631,7 @@ def main():
         if (a.kadry or a.out != os.path.join(ROOT, "assets", "backgrounds")) and a.rooms and room not in a.rooms.split(","):  # próba jednego pokoju nie czeka na resztę
             continue
         bpy.ops.wm.read_factory_settings(use_empty=True)
-        kit._mats.clear(); kit.FONT.clear(); kit.LIGHTS.clear()
+        kit._mats.clear(); kit.FONT.clear(); kit.LIGHTS.clear(); houses.rooms.DOORS.clear()
         houses.rooms.ROOM[0] = ROOM[0] = room  # uruchomiony plik i ten zaimportowany przez houses.py to dwa osobne moduły
         d = build()
         bpy.context.view_layer.update()
@@ -634,6 +639,8 @@ def main():
         g = lambda p: render.g3(Vector(p) + o)
         rect = lambda r: render.rects([(r[0] + o.x, r[1] + o.y, r[2] + o.x, r[3] + o.y)])[0]
         data["rooms"][room] = dict(offset=render.g3(o), map=d["map"], ambient=d["ambient"], fire=d["fire"], **({"pulse": True, "fog": d["fog"]} if d.get("pulse") else {}), **({"area": rect(d["area"])} if "area" in d else {}), start=[round(d["start"][0] + o.x, 3), round(-d["start"][1] - o.y, 3)])
+        if room.startswith("willa"):  # te drzwi gra potrafi otworzyć w samym obrazku, patrz World.open_door
+            data["rooms"][room]["doors"] = [dict(at=g(p), out=render.g3(n), side=render.g3(s), wide=w, high=h) for p, n, s, w, h in houses.rooms.DOORS]
         data["lights"] += [dict(l, pos=g(l["pos"])) for l in kit.LIGHTS]
         data["colliders"] += [["r", *rect(r)] for r in d["solid"]]
         data["colliders"] += [["c", round(x + o.x, 3), round(-y - o.y, 3), r] for x, y, r in d.get("round", [])]

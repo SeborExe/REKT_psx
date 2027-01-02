@@ -165,6 +165,8 @@ func _beat() -> float:
 	var delta := _ui.get_process_delta_time()
 	if _main.world:
 		_swing(delta)
+		if not _world.can_process():
+			_world.move_door(delta)
 	return delta
 
 
@@ -299,13 +301,18 @@ func _comes_down() -> void:
 	for i in 4:
 		Sfx.play_any("mute_step", 2, -20.0 + 3.0 * i)
 		await _ui.wait(0.62)
-	Sfx.play("door_open", -4.0, 0.8)
 	await _main.fade(0.0, 0.25)
-	var him := _posed(Vector2(10.7, 8.75))
+	var him := _posed(Vector2(10.7, 10.3))
 	_hero.visible = false
 	_shot("wizb_drzwi")
 	_world._torchlight(0.0)
 	await _main.fade(1.0, 0.3)
+	Sfx.play("door_open", -4.0, 0.8)
+	_world.open_door(SERVANTS, him.position, 0.8)
+	await _holds(him, 0.8)
+	await _creep(him, spot(Vector2(10.6, 8.15), SERVANTS), 0.9)
+	_world.shut_door(0.8)
+	Sfx.play("door_shut", -7.0, 0.85)
 	await _creep(him, spot(STANDS[0], SERVANTS), 0.9)
 	Sfx.play("mute_breath", 0.0, 0.9)
 	await _holds(him, 1.5)

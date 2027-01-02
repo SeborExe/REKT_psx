@@ -519,6 +519,9 @@ def corridor(gaps):
         lathe(S.p(11.0 + rr.uniform(-.38, .38), .034, 1.25 + rr.uniform(-.30, .42)), [(0, .002), (rr.uniform(.025, .05), .002), (.06, .0)], marks, 9, (0, 1, 0))
 
 
+PLAN_AT = (15.835, 11.1, 2.27)   # środek ramy na okapie kominka
+
+
 def fire_room(gaps):
     x0, x1, y0, y1, h = 5.2, 16.3, 7.9, 14.3, 3.7
     brown, wains = wallpaper((0.120, 0.088, 0.058), (0.150, 0.112, 0.074)), planks((0.085, 0.046, 0.026), .16, "z", .5)
@@ -528,6 +531,20 @@ def fire_room(gaps):
     floor_and_ceiling(x0, x1, y0, y1, h, planks((0.115, 0.064, 0.036), .17, "y", .45), planks((0.085, 0.052, 0.030), .2, "x"), (9.4, 11.1, 12.8), "x")
     placed(x1, 11.1, -90, houses.fireplace, 2.0, 1.35, True, (0.10, 0.09, 0.085), h); block(x1 - 1.05, 9.6, x1, 12.6)
     rooms.candle(x1 - .32, 10.1, 1.72, .14, 0); rooms.candle(x1 - .32, 12.1, 1.72, .10, 9)
+    # rama nad kominkiem: sam plan willi wisi w niej w grze, dopóki Marek go nie zabierze (scripts/villa.gd, hang_plan)
+    before = set(bpy.data.objects)
+    gilt = timber((0.26, 0.17, 0.05), "x")
+    bx(-.49, -.018, -.37, .49, 0, .37, flat((0.050, 0.040, 0.030), .9))
+    for s in (-1, 1):
+        bx(-.56, -.060, s * .36 - .05, .56, .01, s * .36 + .05, gilt); bx(s * .49 - .06, -.066, -.41, s * .49 + .06, .01, .41, gilt)
+        bx(-.44, -.040, s * .305 - .008, .44, -.01, s * .305 + .008, BRASS())
+    lathe((0, -.01, .56), [(.022, 0), (.03, .01), (.012, .03)], BRASS(), 10, (0, -1, 0))
+    for s in (-1, 1):
+        rod((0, -.03, .56), (s * .40, -.02, .40), .006, IRON(), 6)
+    bpy.context.view_layer.update()
+    for o in set(bpy.data.objects) - before:
+        o.matrix_world = Matrix.Translation(PLAN_AT) @ Matrix.Rotation(math.radians(-90), 4, "Z") @ Matrix.Rotation(-.07, 4, "X") @ o.matrix_world
+    lamp((15.05, 11.1, 2.75), LAMP, 11, .15)           # blask świec z gzymsu pada na ramę
     cx, cy = 10.9, 11.4
     houses.rug(cx, cy, 4.0, 3.0, (0.10, 0.022, 0.026))
     placed(cx, cy, 0, table_set, 2.2, 1.15, .78); block(cx - 1.45, cy - 1.05, cx + 1.45, cy + 1.05)

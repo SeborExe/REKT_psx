@@ -16,6 +16,7 @@ import views
 from houses import BRASS, blood, block, bottle, cabinet, cam, candles, frame, jar, oil_lamp, paper, placed, plate, smear, table_set, tin
 from kit import COLD, IRON, Face, beam, box, bx, flat, glow, heap, lamp, lathe, material, mesh, metal, planks, rod, sweep, timber
 from rooms import DARK, LAMP, OAK, cloth, sheet, soft, wallpaper
+from town import shifted
 from villa import T, WALLS, chequer, discard, floor_and_ceiling, later, prefab, rim, sconce, shrouded, side, stamp, tall_window, wheel
 
 GOSCIE = 1      # stan sali balowej, w którym pod prześcieradłami ktoś siedzi
@@ -484,6 +485,24 @@ def balowa():
 
 
 # -------------------------------------------------------------- powozownia ---
+def cartwheel(r=.5, n=12):
+    """Drewniane koło powozu z żelazną obręczą. Leży na boku, środkiem w (0, 0, 0)."""
+    wd, ir = timber((0.13, 0.045, 0.030), "x"), IRON()
+    ring = lambda q, w, h, m: sweep([(q * math.cos(2 * math.pi * i / 28), q * math.sin(2 * math.pi * i / 28), 0) for i in range(28)], w, h, m, (0, 0, 1), closed=True)
+    ring(r - .012, .07, .024, ir); ring(r - .052, .065, .062, wd)
+    for i in range(n):
+        a = 2 * math.pi * i / n
+        rod((.07 * math.cos(a), .07 * math.sin(a), 0), ((r - .07) * math.cos(a), (r - .07) * math.sin(a), 0), .019, wd, 8)
+    lathe((0, 0, -.10), [(.05, 0), (.085, .03), (.095, .10), (.085, .17), (.05, .20), (.035, .20), (.035, .24), (0, .25)], wd, 16)
+    lathe((0, 0, .09), [(.062, 0), (.062, .03), (.045, .04)], ir, 16)
+
+
+def leaning(x, y, rot, r, tilt):
+    """Koło oparte górą o coś, co stoi po jego północnej stronie, gdy rot to 0. Dół stoi na podłodze w (x, y)."""
+    a = math.radians(90 - tilt)
+    return Matrix.Translation((x, y, 0)) @ Matrix.Rotation(math.radians(rot), 4, "Z") @ Matrix.Rotation(a, 4, "X") @ Matrix.Translation((0, r, .035))
+
+
 def powozownia():
     """Samochód ojca, skóry i wnyki na ścianach, zaryglowana brama."""
     begin()
@@ -554,10 +573,16 @@ def powozownia():
         lathe((x, y, z), [(.22, .0), (.34, .02), (.36, .10), (.34, .18), (.22, .20)], ty, 22)
     block(22.8, 17.9, 23.6, 18.7)
     kit.sack(17.4, 18.0, 0, 10); kit.sack(17.5, 18.7, 0, -20); kit.sack(17.45, 18.3, .24, 30); block(x0, 17.3, 18.0, 19.1)
-    bx(34.9, 19.3, .28, 37.1, 20.8, .34, top)      # rozebrany powóz bez kół
+    bx(34.9, 19.3, .28, 37.1, 20.8, .34, top)      # rozebrany powóz bez kół, na klockach
+    for x in (35.15, 36.85):
+        bx(x - .10, 19.25, .14, x + .10, 20.85, .28, timber(OAK, "y"))
+        for y in (19.45, 20.65):
+            bx(x - .17, y - .14, 0, x + .17, y + .14, .14, timber(DARK, "x"))
     for s in (19.35, 20.75):
         bx(34.9, s - .03, .34, 37.1, s + .03, .78, planks((0.10, 0.030, 0.022), .2, "x"))
-    wheel(37.35, 21.35, .52, .52, (.3, 1, 0)); wheel(34.6, 21.2, .50, .50, (-.2, 1, 0)); block(34.1, 19.0, 37.9, 21.6)
+    shifted(leaning(36.45, 21.20, 180, .50, 24), cartwheel); shifted(leaning(35.45, 21.17, 184, .50, 23), cartwheel)   # dwa koła oparte o burtę
+    shifted(Matrix.Translation((37.72, 20.15, .035)), cartwheel); shifted(Matrix.Translation((37.62, 20.05, .135)) @ Matrix.Rotation(math.radians(5), 4, "Y"), cartwheel, .46)   # a dwa leżą jedno na drugim
+    block(34.6, 19.0, 38.3, 21.45)
     placed(24.3, 24.6, 0, houses.hanging_lamp, 0, 0, 3.0, h, 210); placed(33.6, 23.6, 0, houses.hanging_lamp, 0, 0, 3.0, h, 60); placed(39.3, 21.6, 0, houses.hanging_lamp, 0, 0, 3.0, h, 150); placed(29.6, 20.0, 0, houses.hanging_lamp, 0, 0, 3.0, h, 130); lamp((18.6, 21.0, 3.2), LAMP, 70, .3)
     return room("willa_powozownia", (30.0, 18.2), (16.3, 16.8, 43.9, 27.7), {
         "wpow_drzwi": cam((34.6, 26.9, 3.8), (29.68, 22.12, .5), 70, (27.6, 17.2, 33.8, 27.3)),

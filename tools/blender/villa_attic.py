@@ -113,6 +113,88 @@ def shell():
         houses.web((x, y - s * .09, 3.72), (x, y - s * .75, 3.70), (x, y - s * .10, 3.0), 6, 5, i)
 
 
+def spin(webs):
+    """Wiele pajęczyn naraz, w jednej siatce. Każda to (c, a, b, ile promieni, ile łuków, ziarno): c to róg, a i b końce skrajnych nici."""
+    v, f = [], []
+
+    def thread(p, q, r):
+        d = (q - p).normalized()
+        s = d.cross(Vector((0, 0, 1)) if abs(d.z) < .9 else Vector((1, 0, 0))).normalized()
+        t, n = d.cross(s), len(v)
+        v.extend(e + (s * math.cos(a) + t * math.sin(a)) * r for e in (p, q) for a in (0, 2.094, 4.189))
+        f.extend((n + k, n + (k + 1) % 3, n + 3 + (k + 1) % 3, n + 3 + k) for k in range(3))
+    for c, a, b, n, rings, seed in webs:
+        rr, c, a, b = random.Random(seed), Vector(c), Vector(a), Vector(b)
+        size = ((a - c).length + (b - c).length) / 2
+        k = .0032 + .0013 * min(size, 2.5)
+        ends = [c + (a.lerp(b, i / (n - 1)) - c) * (rr.uniform(.84, 1.02) if 0 < i < n - 1 else 1.0) for i in range(n)]
+        for e in ends:
+            thread(c, e, k * 1.2)
+        for j in range(1, rings + 1):
+            for p, q in zip(ends, ends[1:]):
+                if rr.random() < .10:
+                    continue
+                t = j / (rings + .4)
+                u, w = c.lerp(p, t * rr.uniform(.97, 1.03)), c.lerp(q, t * rr.uniform(.97, 1.03))
+                m = u.lerp(w, .5).lerp(c, .09)
+                thread(u, m, k); thread(m, w, k)
+        for e in (ends[0], ends[-1], ends[n // 2]):      # dłuższe nici, na których wisi całość
+            thread(e, e + (e - c) * .28, k)
+        for i in range(4):                  # zerwane nici zwisają
+            p = c.lerp(rr.choice(ends), rr.uniform(.4, .95))
+            thread(p, p + Vector((rr.uniform(-.05, .05), rr.uniform(-.05, .05), -rr.uniform(.12, .5))), k * .8)
+    mesh([tuple(p) for p in v], f, flat((0.50, 0.50, 0.46), .8, .6, .7), "pajeczyna")
+
+
+def orb(c, u, w, r, n=13, rings=9, seed=0):
+    """Okrągła sieć rozpięta w płaszczyźnie u, w: kilka wycinków wokół środka."""
+    c, u, w = Vector(c), Vector(u).normalized(), Vector(w).normalized()
+    p = lambda k: tuple(c + (u * math.cos(2 * math.pi * k / 4) + w * math.sin(2 * math.pi * k / 4)) * r)
+    return [(tuple(c), p(k), p(k + 1), n // 3 + 1, rings, seed + k) for k in range(4)]
+
+
+def cobwebs():
+    """Pajęczyny: w kątach za słupami, między jętkami, na przepierzeniach i nad posłaniem córki, gdzie siedzi pająk."""
+    out, rr = [], random.Random(9)
+    low = roof(YM + 4.3) - .36
+    for i, x in enumerate((-22.2, -18.9, -15.6, -10.9, -6.6, 3.2, 8.2, 11.9)):
+        for s in (-1, 1):
+            y, q = YM + s * 4.3, 1 if (i + (s > 0)) % 2 else -1
+            out.append(((x, y - s * .09, low), (x, y - s * rr.uniform(1.3, 2.0), low - .02), (x, y - s * .10, rr.uniform(1.3, 2.0)), 7, 7, i))                      # pod jętką
+            out.append(((x + q * .09, y, low), (x + q * rr.uniform(1.0, 1.6), y, low - .02), (x + q * .10, y, rr.uniform(1.5, 2.2)), 7, 6, i + 20))                  # pod płatwią
+            if rr.random() < .8:
+                out.append(((x + q * .05, y + s * .1, 3.25), (x + q * 1.2, y + s * 1.5, roof(y + 1.5 * s) - .2), (x + q * .05, y + s * 2.9, roof(y + 2.9 * s) - .15), 8, 8, i + 40))       # od słupa pod skos
+    for x, q in ((WEST + .03, 1), (WEST - .03, -1), (EAST - .03, -1), (EAST + .03, 1)):        # w przejściach i na przepierzeniach
+        out.append(((x, GATE[0], 2.12), (x, GATE[0] + .85, 2.12), (x, GATE[0] + .02, 1.25), 6, 6, int(x * 3)))
+        out.append(((x, GATE[1] + .1, 2.9), (x + q * .05, GATE[1] + 1.9, 3.1), (x + q * .04, GATE[1] + .25, 1.0), 8, 8, int(x * 5)))
+        for s in (-1, 1):
+            y = Y0 if s < 0 else Y1
+            out.append(((x, y, 1.9), (x + q * 1.7, y - s * .05, 1.9), (x + q * .04, y - s * 1.9, 2.5), 8, 7, int(x * 7) + s))
+            out.append(((x, y, 1.1), (x + q * 1.2, y - s * .1, .25), (x + q * .04, y - s * 1.2, .2), 7, 6, int(x * 9) + s))
+    for i in range(24):                    # pod połaciami i od połaci do podłogi
+        x, s, q = X0 + .8 + i * 1.72 + rr.uniform(-.3, .3), 1 if i % 2 else -1, rr.choice((-1, 1))
+        for x in (x, x + .7):
+            y, e = YM + s * rr.uniform(6.6, 7.6), YM + s * 8.45
+            if x > x // 1 + .5:
+                out.append(((x, y, roof(y) - .16), (x + q * rr.uniform(1.1, 1.9), y + s * .2, roof(y + s * .2) - .17), (x + q * .1, y - s * rr.uniform(1.4, 2.2), roof(y - s * 1.8) - .2), 7, 7, i + 100))
+            else:
+                out.append(((x, e, roof(e) - .2), (x + q * rr.uniform(1.0, 1.7), e - s * .1, .05), (x + q * .1, e - s * rr.uniform(1.2, 1.9), roof(e - s * 1.5) - .25), 8, 7, i + 130))
+    for a, b, q, r in ((-1.85, 13.42, 1, 1), (-3.35, 12.48, -1, -1), (-1.85, 12.48, 1, -1), (2.32, 7.02, 1, 1), (1.48, 7.02, -1, 1), (9.48, 17.78, -1, -1), (10.32, 17.78, 1, -1)):       # od kominów
+        out.append(((a, b, .03), (a + q * .8, b + r * .1, .04), (a, b + r * .03, 1.5), 8, 7, int(a * 10)))
+    for x, q in ((X0, 1), (X1, -1)):       # kąty przy szczytach
+        for s in (-1, 1):
+            y = Y0 if s < 0 else Y1
+            out.append(((x + q * .03, y - s * .1, 2.0), (x + q * 2.2, y - s * .12, 1.9), (x + q * .04, y - s * 2.6, 3.0), 9, 9, int(x) + s)); out.append(((x + q * .03, y - s * .1, 1.2), (x + q * 1.5, y - s * .15, .1), (x + q * .04, y - s * 1.6, .1), 8, 7, int(x) + 2 * s))
+    out += orb((X1 - .22, 16.7, 2.25), (0, 1, 0), (.10, 0, 1), 1.25, 15, 10, 60)     # wielka sieć, w której mieszka pająk
+    out.append(((X1 - .05, 15.1, 3.5), (X1 - 1.9, 15.3, 3.9), (X1 - .05, 13.9, 2.5), 9, 9, 71)); out.append(((X1 - .05, 18.0, 3.2), (X1 - 2.1, 17.9, 3.3), (X1 - .06, 19.6, 2.2), 9, 9, 72))
+    out.append(((14.6, 20.6, 1.5), (13.1, 19.9, .3), (X1 - .2, 19.2, .3), 9, 8, 73)); out.append(((X1 - .04, 9.2, 2.6), (X1 - 1.4, 8.9, 2.3), (X1 - .05, 10.9, 2.2), 8, 8, 74))
+    out += sum((orb((x, YM + s * 5.35, 2.55), (0, 1, 0), (0, 0, 1), .78, 13, 8, 80 + i * 4) for i, (x, s) in enumerate(((-10.9, 1), (3.2, 1), (-6.6, -1), (8.2, -1), (11.9, 1), (-15.6, -1), (-22.2, 1)))), [])
+    spin(out)
+    houses.cocoon(11.9, 16.35, low + .05, 1.45, 5); block(11.68, 16.15, 12.12, 16.55)
+    for x, y, z, r in ((16.05, 15.9, 1.25, .11), (16.1, 16.15, 1.10, .09), (16.08, 17.3, 1.35, .12), (16.1, 17.55, 1.2, .08), (4.8, 19.9, 1.5, .10), (-13.0, 19.6, 1.6, .11)):      # kokony z jajami
+        lathe((x, y, z - r), [(0, 0), (r * .7, r * .25), (r, r), (r * .75, r * 1.7), (0, r * 2.1)], houses.silk(), 12)
+
+
 def skylight(x, s, w=.75, power=60):
     """Okienko w połaci, przez które wpada księżyc."""
     a, b = YM + s * 5.3, YM + s * 6.5
@@ -416,7 +498,8 @@ def strych():
     lay(9.9, 19.9, 0, 1.0, 1.7, .95, 17); lay(8.3, 20.5, 180, 1.2, .9, .75, 19); block(7.1, 18.75, 11.15, Y1)
     moved(at(12.2, 21.0, 0), travel_trunk, (0.060, 0.045, 0.050)); block(11.5, 20.5, 13.1, Y1); kit.crate(14.5, 20.7, 0, .6, 25); block(13.95, 20.1, X1, Y1)
     skylight(8.9, -1, power=80); skylight(13.0, -1, power=50); skylight(7.4, 1, power=60)
-    lamp((8.0, 15.5, 2.9), COLD, 16, .5)
+    lamp((8.0, 15.5, 2.9), COLD, 16, .5); lamp((14.3, 15.6, 2.7), COLD, 34, .5)
+    cobwebs()
     m = YM
     return room("willa_strych", (-9.1, 15.1), (X0 - .4, Y0 - .5, X1 + .4, Y1 + .5), {
         "wstr_klapa": cam((-4.3, 10.2, 3.5), (-9.6, 16.7, .1), 64, (WEST, 12.2, -4.0, Y1)),

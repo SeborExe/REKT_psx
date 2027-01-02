@@ -4,6 +4,8 @@ Survival horror w stylu Resident Evil 2 (1998) i Silent Hill (1999). Gracz przyp
 
 Gra obejmuje całe Salt Town z zewnątrz, odtworzone z mapy oryginalnego REKT z Minecrafta: 17 lokacji, plac z fontanną, park, altanka, pola, mostek i wyspa, na którą pływa się łódką. Do kilku budynków można wejść, reszta otworzy się w następnych etapach.
 
+Wersja 3.13.1 poprawia willę po testach. Niemy otwiera drzwi, wychodzi zza nich i zamyka je za sobą: skrzydło obraca się w samym obrazku tła, w shaderze (`World.open_door`, `door_at` w `shaders/background.gdshader`), a miejsca i wymiary drzwi zapisuje `rooms.py` w `data/rooms.json`. Strzały z miasteczka nikogo w willi nie budzą. Plan domu wisi w ramie nad kominkiem, klapę na strych widać z daleka, a na strychu jest więcej pajęczyn i pająk.
+
 Wersja 3.13 otwiera piwnicę willi (`tools/blender/villa_cellar.py`, `scripts/cellar.gd`): korytarz, winiarnię, kotłownię, pralnię, spiżarnię i izbę służby z tablicą dzwonków. Gdy Marek założy serce dzwonka, do izby schodzi Niemy, po każdej pomyłce podchodzi bliżej, a czwarta pomyłka zabija. Rozwiązanie otwiera schowek z trzecim medalionem i kończy nieśmiertelność Niemego (`scripts/haunt.gd`, `mortal`). Po zawaleniu barykady Niemy chodzi też wielkimi schodami i przez szczelinę w mięsie. Dochodzi anomalia `dzwonek`. Demo kończy się na trzecim medalionie.
 
 Wersja 3.12 otwiera pierwsze piętro za ścianą mięsa (`tools/blender/villa_far.py`, `scripts/far.gd`): szczyt wielkich schodów, pokój córki, sypialnię rodziców i garderobę. W sypialni leży klucz do piwnicy, a gdy Marek z nim wychodzi, puszcza barykada i do holu schodzi się wielkimi schodami. Lustro w garderobie to na tle dziura w ścianie z odwróconym pokojem za nią, a odbicie Marka jest drugą postacią po drugiej stronie (`scripts/mirror.gd`). Dochodzą anomalie `pas` i `lustro`.
@@ -122,7 +124,7 @@ Wersja 0.4 poprawiła wygląd i walkę: nowe drzewa i altanka, chód i bieg z na
 
 ### Najprościej: gotowy plik, bez Godota
 
-1. Weź plik `REKT-etap-5-v3.13-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`. Obok leży `CZYTAJ.txt` dla testerów: sterowanie i pytania o wrażenia.
+1. Weź plik `REKT-etap-5-v3.13.1-windows.zip` z wątku projektu (nie ma go w repozytorium), rozpakuj i uruchom `REKT.exe`. Obok leży `CZYTAJ.txt` dla testerów: sterowanie i pytania o wrażenia.
 2. Windows może pokazać niebieskie okno „System Windows ochronił ten komputer”, bo plik nie jest podpisany cyfrowo. Kliknij **Więcej informacji**, a potem **Uruchom mimo to**.
 
 ### Z kodu źródłowego, w Godocie

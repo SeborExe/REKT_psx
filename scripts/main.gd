@@ -201,7 +201,7 @@ func _title() -> bool:
 	var harbour := Harbour.new()
 	ui.add_child(harbour)
 	ui.art(ui, "res://assets/ui/logo.png", Rect2(6, 5, 200, 90))
-	ui.label(ui, "etap 5 (3.13)", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
+	ui.label(ui, "etap 5 (3.13.1)", Rect2(200, 224, 112, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 10)
 	ui.label(ui, "Strzałki: wybór     {ok}: zatwierdź", Rect2(16, 224, 200, 14), Ui.DIM, HORIZONTAL_ALIGNMENT_LEFT, 10)
 	fade(1.0, 1.5)
 	var fresh := true
@@ -428,7 +428,7 @@ func _add_spot(spot: Dictionary, at: Vector2, room := "") -> void:
 	if s.has("prop") and not Game.flags.get(s["id"], false):
 		var p: Array = s["prop"]  # wysokość, obrót w poziomie i pochylenie
 		var on := at if not s.has("on") else World.in_room(room, s["on"])
-		world.add_prop(s["id"], s["item"], Transform3D(Basis.from_euler(Vector3(deg_to_rad(p[2]), deg_to_rad(p[1]), deg_to_rad(p[3]))), Vector3(on.x, p[0], on.y)))
+		world.add_prop(s["id"], s["item"], Transform3D(Basis.from_euler(Vector3(deg_to_rad(p[2]), deg_to_rad(p[1]), deg_to_rad(p[3]))) * s.get("big", 1.0), Vector3(on.x, p[0], on.y)))  # big: w jaskini widać tylko to, na co pada latarka, więc pudełko jest większe
 
 
 ## Tła miejsc, w których coś się już zmieniło.
