@@ -430,6 +430,33 @@ def rod(a, b, r, mat, seg=8):
     return lathe(a, [(r, 0), (r, (b - a).length)], mat, seg, b - a)
 
 
+def cog(c, r, teeth, w, mat, axis=(0, 1, 0), spokes=5, turn=0.0, hub=True):
+    """Koło zębate o promieniu r i grubości w, ze szprychami i piastą. turn w stopniach."""
+    before = set(bpy.data.objects)
+    rim, hole = r * .86, r * .70 if spokes else r * .16
+    out = []
+    for i in range(teeth):
+        for t, q in ((-.30, rim), (-.17, r), (.17, r), (.30, rim)):
+            out.append((2 * math.pi * (i + t) / teeth, q))
+    n, v, f = len(out), [], []
+    for z in (-w / 2, w / 2):
+        v += [(q * math.cos(a), q * math.sin(a), z) for a, q in out] + [(hole * math.cos(a), hole * math.sin(a), z) for a, _ in out]
+    for i in range(n):
+        k = (i + 1) % n
+        f += [(i, n + i, n + k, k), (2 * n + i, 2 * n + k, 3 * n + k, 3 * n + i), (i, k, 2 * n + k, 2 * n + i), (n + i, 3 * n + i, 3 * n + k, n + k)]
+    mesh(v, f, mat, "zebatka")
+    for i in range(spokes):
+        a = 2 * math.pi * i / spokes
+        d = Vector((math.cos(a), math.sin(a), 0))
+        beam(d * r * .08, d * r * .75, r * .11, mat, w * .7)
+    if hub:
+        lathe((0, 0, -w * .9), [(r * .17, 0), (r * .20, w * .15), (r * .20, w * 1.65), (r * .17, w * 1.8)], mat, 18)
+    M = Matrix.Translation(c) @ Vector(axis).to_track_quat("Z", "Y").to_matrix().to_4x4() @ Matrix.Rotation(math.radians(turn), 4, "Z")
+    bpy.context.view_layer.update()
+    for o in set(bpy.data.objects) - before:
+        o.matrix_world = M @ o.matrix_world
+
+
 def quill(at, to, up, size, bend=.10):
     """Gęsie pióro do pisania: stalówka w at, chorągiewka w stronę to, wierzch zwrócony ku up. Zwraca bryły."""
     x = Vector(to).normalized(); y = Vector(up).cross(x).normalized(); z = x.cross(y)
@@ -1077,3 +1104,15 @@ def arch(f, u, w, z, o, mat):
                 a, b = f.p(prev[0], o / 2, prev[1]), f.p(p[0], o / 2, p[1])
                 beam(a, b, .2, mat, o) if f.side in "EW" else beam(a, b, .2, mat, o)
             prev = p
+
+
+def hook_iron(at, k=1.0, turn=0.0, M=None, st=None):
+    """Hak do bel: zagięty kolec na trzonku z poprzecznym uchwytem. at to środek uchwytu. M: całe położenie zamiast at i turn."""
+    st = st or metal((0.17, 0.165, 0.16), .72, .34)
+    M = M or Matrix.Translation(at) @ Matrix.Rotation(turn, 4, "Y") @ Matrix.Scale(k, 4)
+    g = lambda *p: tuple(M @ Vector(p))
+    line = [(0, 0, 0), (.30, 0, 0), (.62, 0, .01), (.92, 0, 0), (1.18, 0, -.10), (1.34, 0, -.30), (1.34, 0, -.54), (1.18, 0, -.73), (.95, 0, -.80), (.76, 0, -.74)]
+    for i, (a, b) in enumerate(zip(line, line[1:])):
+        rod(g(*a), g(*b), (.052 if i < 7 else .040 if i == 7 else .024) * k, st, 12)
+        lathe(g(*b), [(0, -.048 * k), (.050 * k, 0), (0, .048 * k)] if i < 6 else [(0, -.03 * k), (.036 * k, 0), (0, .03 * k)] if i < 8 else [(0, -.01), (.01, 0), (0, .01)], st, 10)
+    lathe(g(0, 0, -.36), [(.055 * k, 0), (.085 * k, .05 * k), (.075 * k, .24 * k), (.092 * k, .36 * k), (.075 * k, .48 * k), (.085 * k, .67 * k), (.055 * k, .72 * k)], timber((0.24, 0.135, 0.065), "z"), 16, Vector(g(0, 0, 1)) - Vector(g(0, 0, 0)))

@@ -373,20 +373,20 @@ def jaskinia():
         return tuple(p + left * side * (section(s_)[0] - .55) + Vector((0, 0, z)))
     look = lambda s0, s1, zone, fov=60, side=0.0, to=0.0, z=.62, h=1.96: cam(eye(s0, side, h), eye(s1, to, z), fov, zone, grow=.35)
     special = lambda pos, at, fov, **k: dict(pos=pos, at=at, fov=fov, zone=[], hold=[], **k)
-    chamber = (eye(LONG - 5.75, .35, 2.02), (9.35, -4.35, .80), 68)
+    chamber = (eye(LONG - 5.75, .35, 2.02), (10.26, -4.60, .5), 76)
     wall, bottle = (eye(4.3, -.2, 1.40), (-9.3, 7.52, .86), 58), ((7.35, -5.75, 1.42), (9.7, -3.75, 1.12), 50)
     glow = [((-6.4, 6.7, 2.1), (1.0, .55, .45), 16)]  # żeby było widać, kto wypada z dziury
     near = [((7.6, -4.6, 2.1), (1.0, .66, .52), 15), ((10.6, -5.3, 2.3), (1.0, .28, .20), 16)]
     return dict(offset=(0, -290, 0), map=(638, 742), ambient=(0.030, 0.011, 0.010), fire=False, pulse=True, solid=[], round=round_, start=(-8.35, 7.5), day=False,
                 fog=dict(color=(0.050, 0.010, 0.008), start=5.0, density=.050), occluders=[(-7.5, 3.35, 5.6, 5.55), (-4.9, -2.55, 6.6, -.45), (6.2, 3.9, 7.4, 5.1), (-6.9, -2.1, -5.7, -.9), (-12, 9.3, 12, 11), (10.9, -1, 12, 9.3), (-12, -11, 6, -6.6), (-12, -6, -10.6, 6)], cameras={
-        "jaskinia_wejscie": look(1.3, 6.5, (-11, 5.4, -2.6, 9.8), 62, -.6),
+        "jaskinia_wejscie": cam((-1.0, 7.4, 1.96), (-5.99, 7.5, .5), 62, (-11, 5.4, -2.6, 9.8), grow=.35),
         "jaskinia_prosta": look(6.4, 13.0, (-2.6, 5.4, 4.6, 9.8), 58, .5),
         "jaskinia_luk": look(14.6, 20.0, (4.6, 4.6, 11, 9.8), 64, .8, -.3),
         "jaskinia_gardlo": look(20.6, 25.8, (5.4, -.8, 11, 4.6), 64, .8, -.3),
         "jaskinia_srodek": look(24.9, 32.0, (-.4, -.6, 5.4, 3.6), 58, .4),
         "jaskinia_dlugi": look(30.6, 37.5, (-5.6, -.6, -.4, 3.6), 58, -.5),
         "jaskinia_skret": look(36.6, 42.2, (-11, -1.6, -5.6, 3.6), 64, -.8, .3),
-        "jaskinia_dol": look(42.4, 48.0, (-11, -7, -5.0, -1.6), 64, -.8, .3),
+        "jaskinia_dol": cam(eye(42.4, -.8, 1.96), (-7.25, -3.82, .5), 66, (-11, -7, -5.0, -1.6), grow=.35),
         "jaskinia_niska": look(47.2, 54.0, (-5.0, -6.6, .4, -2.4), 58, .5),
         "jaskinia_prog": look(52.6, 59.5, (.4, -8.4, 7.1, -1.4), 58, -.4),
         "jaskinia_komora": cam(*chamber, (7.1, -9, 12, -.5), grow=.35),

@@ -31,6 +31,7 @@ var _alight: Array = []    # kości, z których biją płomienie
 var _sear := 0.0
 var _path: PackedVector2Array = []
 var _ponder := 0.0         # za ile sekund znów sprawdzi, którędy iść
+var hit_part := "chest"  # w co trafi następny cios w leżącego
 var _torn: Array[String] = []  # oderwane ręce i nogi
 var _bleed := 0.0
 var _hacks: int = HACKS.pick_random()  # za ile uderzeń siekiery odpadnie następna
@@ -282,6 +283,11 @@ func near_point(_from: Vector3) -> Vector3:
 	return global_position
 
 
+## Z czego składa się leżące ciało: część i łamana, wzdłuż której leży.
+func limbs() -> Dictionary:
+	return {"chest": [global_position, aim_point()]}
+
+
 func _died() -> void:
 	if not id.begins_with("konsola_"):  # ci z konsoli nie liczą się do wyniku
 		Game.flags["dead_" + id] = true
@@ -315,6 +321,13 @@ func _way_to(goal: Vector3, delta: float) -> Vector3:
 	while _path.size() > 1 and Vector2(global_position.x, global_position.z).distance_to(_path[0]) < 0.55:
 		_path.remove_at(0)
 	return Vector3(_path[0].x, 0, _path[0].y) if _path.size() > 1 else goal
+
+
+## Przeszedł za graczem przez wyłamane drzwi ratusza i goni go dalej.
+func follow() -> void:
+	_path = PackedVector2Array()
+	_ponder = 0.0
+	provoke()
 
 
 func _clear_way(dist: float) -> bool:

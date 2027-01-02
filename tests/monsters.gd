@@ -94,7 +94,8 @@ func _toughness(kind: String) -> void:
 	var means := {}
 	for how: String in ["shot", "cut", "club", "heavy", "chop", "hew", "blast", "slug"]:
 		var total := 0
-		for i in 10:
+		var tries := 30 if how in ["club", "chop"] else 10  # te dwie porównuje się ze sobą, więc przypadek nie może ich zamienić miejscami
+		for i in tries:
 			await _clean("revolver")
 			var e := _add(kind, 5.0)
 			var n := 0
@@ -115,7 +116,7 @@ func _toughness(kind: String) -> void:
 				n += 1
 				await wait(0.1)
 			total += n
-		means[how] = total / 10.0
+		means[how] = total / float(tries)
 	print(kind, " ciosów do śmierci: ", means)
 	var want: Array = {"meat": [2.0, 4.0], "pig": [11.0, 15.0], "butcher": [16.0, 21.0], "spider": [4.0, 8.0], "mute": [15.0, 20.0]}[kind]
 	check(means["shot"] >= want[0] and means["shot"] <= want[1], "%s ginie po %.1f strzałach z rewolweru" % [kind, means["shot"]])
@@ -130,12 +131,12 @@ func _duel(kind: String) -> void:
 	var hp := 0
 	var used := 0
 	var time := 0.0
-	for i in 8:
+	for i in 16:
 		await _clean("revolver")
 		var e := _add(kind, 7.0)
 		var before := Game.rounds() + int(Game.counts["ammo"])
 		Input.action_press("aim")
-		while not e.dead() and Game.hp > 0 and time < 900.0:
+		while not e.dead() and Game.hp > 0 and time < 1800.0:
 			Input.action_press("action")
 			await get_tree().physics_frame
 			await get_tree().physics_frame
@@ -149,11 +150,11 @@ func _duel(kind: String) -> void:
 		used += before - Game.rounds() - int(Game.counts.get("ammo", 0))
 		if Game.hp == 0:
 			world.player.state = Player.State.FREE
-	print("%s, pojedynek z rewolwerem: wygrane %d/8, średnio HP %.0f, naboje %.1f, %.1f s" % [kind, won, hp / 8.0, used / 8.0, time / 8.0])
+	print("%s, pojedynek z rewolwerem: wygrane %d/16, średnio HP %.0f, naboje %.1f, %.1f s" % [kind, won, hp / 16.0, used / 16.0, time / 16.0])
 	if kind == "meat":
-		check(won == 8, "jedno ścierwo da się zestrzelić, stojąc w miejscu")
+		check(won == 16, "jedno ścierwo da się zestrzelić, stojąc w miejscu")
 	else:  # z wieprzem trzeba się ruszać albo mieć mocniejszą broń
-		check(hp / 8.0 < 70.0, "%s: kto stoi w miejscu, ten przegrywa" % kind)
+		check(hp / 16.0 < 70.0, "%s: kto stoi w miejscu, ten przegrywa" % kind)
 
 
 ## Gracz nic nie robi: przeciwnik musi do niego dojść i go zranić, ale nie zabić w mgnieniu oka.

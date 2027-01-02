@@ -45,6 +45,14 @@ func play(sound: String, volume_db := 0.0, pitch := 1.0) -> void:
 	p.play()
 
 
+## Cisza na czas pomijania scenki. Po niej nic z jej dźwięków nie dogrywa.
+func hush(on: bool) -> void:
+	AudioServer.set_bus_mute(0, on or Game.volume == 0)
+	if not on:
+		for p in _pool:
+			p.stop()
+
+
 ## Ścieżka dźwiękowa filmu. Pusty tekst ją wycisza.
 func film(sound: String, volume_db := 0.0) -> void:
 	if sound != "":

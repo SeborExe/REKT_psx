@@ -11,7 +11,7 @@ func _ready() -> void:
 	world = World.new()
 	add_child(world)
 	world.build()
-	var at := World.in_room("willa", Vector2(0.0, -6.0))
+	var at := World.in_room("willa", Vector2(3.4, 7.0))
 	world.add_player(Vector3(at.x, 0, at.y), PI)
 	await wait(0.5)
 	_maps()
@@ -28,11 +28,11 @@ func _ready() -> void:
 	await tap("torch")
 	await wait(0.4)
 	check(world.torch_power() == World.TORCH, "i zapala")
-	var z := world.add_enemy("zombie", "proba", World.in_room("willa", Vector2(0.6, -3.9)), 0.0, "still", 0)
+	var z := world.add_enemy("zombie", "proba", World.in_room("willa", Vector2(3.9, 9.1)), 0.0, "still", 0)
 	await wait(0.6)
 	check((z.material.get_shader_parameter("torch_at") as Vector4).w > 1.0, "oświetla tego, kto stoi z przodu")
 	check(p.material.get_shader_parameter("torch_at") == null, "ale nie samego bohatera")
-	var far := World.in_room("willa", Vector2(-8.0, 2.6))
+	var far := World.in_room("willa", Vector2(-9.0, 13.0))
 	z.position = Vector3(far.x, 0, far.y)
 	await wait(0.6)
 	check((z.material.get_shader_parameter("torch_at") as Vector4).w < 0.01, "a przez ścianę już nie")
@@ -47,6 +47,8 @@ func _maps() -> void:
 		pictures.append_array(changes[event].values())
 	var missing := pictures.filter(func(n: String) -> bool: return ["", "_depth", "_kolor", "_strona"].any(func(end: String) -> bool: return not ResourceLoader.exists(World.BG_PATH % (n + end))))
 	check(missing.is_empty(), "wszystkie %d ujęcia mają komplet map (brakuje: %s)" % [pictures.size(), missing])
+	var stale: Array = World.data()["cameras"].keys().filter(func(n: String) -> bool: return not World.data()["cameras"][n].get("flicker", false) and ResourceLoader.exists(World.BG_PATH % (n + "_off")))
+	check(stale.is_empty(), "żadne ujęcie nie migocze starym obrazem (%s)" % [stale])
 
 
 func tap(action: String) -> void:

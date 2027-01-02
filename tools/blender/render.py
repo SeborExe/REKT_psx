@@ -83,6 +83,8 @@ def gone(tag, state):
 
 
 def has_flicker(c):
+    if "migocze" in c:
+        return c["migocze"]
     p, d = Vector(c["pos"]), (Vector(c["at"]) - Vector(c["pos"])).normalized()
     for l in kit.LIGHTS:
         v = Vector(l["pos"]) - p
@@ -191,12 +193,14 @@ def develop(rgb, z, c, flick):
     cl2 = np.asarray(Image.fromarray((rng.random((22, 36)) * 255).astype(np.uint8)).resize((ww, hh), Image.BICUBIC), np.float32) / 255
     sk = col * (0.55 + 0.55 * cl + 0.25 * cl2)[..., None]
     fc = np.where(sky[..., None], sk, fc)
-    out = rgb * (1 - f) + fc * f
+    out = (rgb * (1 - f) + fc * f) * c.get("naswietlenie", 1.0)
     m = cam_matrix(c).inverted()
     k = 0.5 * hh / math.tan(math.radians(c["fov"]) / 2)
     X, Y = np.meshgrid(np.arange(ww), np.arange(hh))
     for l in kit.LIGHTS:
         if l.get("ukryte") or l["flicker"] and not flick or gone(l.get("bez"), c.get("stan", 0)) or l.get("stan", c.get("stan", 0)) != c.get("stan", 0):
+            continue
+        if "room" in c and tuple(l["color"]) == tuple(kit.COLD):  # blask z okna nie ma źródła w pokoju, więc nie dostaje poświaty, która wyglądała jak księżyc za szybą
             continue
         p = m @ Vector(l["pos"])
         d = -p.z
@@ -270,6 +274,22 @@ def take(s, name, c, out, ending="", only_skin=False):
     print("%s %.1fs" % (name, time.time() - t), flush=True)
 
 
+def frames(s, name, c, out, count, pose, rest=0):
+    """Klatki ruchu w scence: NAZWA_00.png i dalej. pose(k) ustawia rzeczy przed k-tą klatką. rest: klatka, w której mają potem zostać. Głębię i kolor powierzchni gra bierze ze zwykłego ujęcia."""
+    aim(s, c)
+    fills = [kit.lamp(p, k, e, 1.2, export=False) for p, k, e in c["fill"]]
+    for k in range(count):
+        t = time.time()
+        pose(k)
+        rgb, z, _ = shoot(s, "/tmp/%s_%d.exr" % (name, os.getpid()))
+        rgb, z = rgb.reshape(H, SS, W, SS, 3).mean((1, 3)), z.reshape(H, SS, W, SS).min((1, 3))
+        develop(rgb, z, c, True).save(os.path.join(out, "%s_%02d.png" % (name, k)))
+        print("%s klatka %d %.1fs" % (name, k, time.time() - t), flush=True)
+    pose(rest)
+    for o in fills:
+        bpy.data.objects.remove(o)
+
+
 def skin_only(s):
     s.cycles.samples, s.cycles.use_denoising, s.cycles.use_adaptive_sampling = 6, False, False
     s.cycles.max_bounces = 0
@@ -296,6 +316,27 @@ def witnesses(s, o):
     return out
 
 
+def noticed(s, things):
+    """Ujęcia, w których rzeczy z listy zmieniają choć trochę obrazu."""
+    pts = [o.matrix_world @ Vector(p) for o in things for p in (o.bound_box[0], o.bound_box[6])]
+    out, samples = [], s.cycles.samples
+    s.cycles.samples = 1
+    for name, c in world.CAMERAS.items():
+        m, half = cam_matrix(c).inverted(), math.tan(math.radians(c["fov"]) / 2)
+        if not any(-70 < q.z < -.3 and abs(q.x / q.z) < half * W / H and abs(q.y / q.z) < half for q in (m @ p for p in pts)):
+            continue
+        aim(s, c)
+        z = []
+        for hidden in (True, False):
+            for o in things:
+                o.hide_render = hidden
+            z.append(shoot(s, "/tmp/%s_%d_probka.exr" % (name, os.getpid()))[1])
+        if ((np.abs(z[0] - z[1]) > .05) & (np.minimum(z[0], z[1]) < 45)).mean() > .0008:
+            out.append(name)
+    s.cycles.samples = samples
+    return out
+
+
 def main():
     a = argparse.ArgumentParser()
     a.add_argument("--cams", default="")
@@ -305,6 +346,12 @@ def main():
     a.add_argument("--skin", action="store_true")
     a.add_argument("--dzien", action="store_true")
     a.add_argument("--cross", default="", help="zdarzenie z world.CROSSES: renderuje ujęcia, w których widać wyrosły po nim krzyż")
+    a.add_argument("--lancuch", action="store_true", help="ujęcia, w których widać dolne drzwi czternastki, już po przecięciu łańcuchów")
+    a.add_argument("--wylom", action="store_true", help="ujęcia, w których widać drzwi ratusza, już po ich wyłamaniu (z krzyżami, które wyrosły wcześniej)")
+    a.add_argument("--zmiana", action="store_true", help="tylko ujęcia, w których widać to, co world.changed() dołożył do gotowego miasteczka")
+    a.add_argument("--lina", action="store_true", help="ujęcia z liną wiszącą na balkonie domu księdza")
+    a.add_argument("--basen", default="", help="ujęcia basenu po spuszczeniu wody: krata (_sucho), otwarta (_krata) albo ubywa (klatki ujęcia basen)")
+    a.add_argument("--spis", action="store_true", help="razem z --zmiana: tylko wypisuje te ujęcia")
     a.add_argument("--out", default=os.path.join(ROOT, "assets", "backgrounds"))
     a = a.parse_args()
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -327,6 +374,73 @@ def main():
         print("krzyż widać w:", seen, flush=True)
         for name in seen:
             take(s, name, world.CAMERAS[name], a.out, "_krzyz", a.skin)
+        return
+    if a.zmiana:
+        new = [o for o in bpy.data.objects if o.get("zmiana")]
+        seen = noticed(s, new)
+        print("zmiany widać w:", ",".join(seen), flush=True)
+        for name in [] if a.spis else seen:
+            take(s, name, world.CAMERAS[name], a.out, "_dzien" if a.dzien else "", a.skin)
+        return
+    if a.basen:
+        for o in bpy.data.objects:
+            if o.get("basen"):
+                o.hide_render = a.basen not in o["basen"].split()
+        if a.basen == "ubywa":
+            sheet = bpy.data.objects["tafla"]
+            glow = [(o.data, o.data.energy) for o in bpy.data.objects if o.type == "LIGHT" and o.get("basen")]
+            def level(k):
+                sheet.location.z = world.POOL_LEVELS[k]
+                for li, power in glow:  # nad pełnym basenem światło robiłoby plamy na wodzie
+                    li.energy = power * max(0.0, (k - 4) / 3)
+                for o in bpy.data.objects:
+                    if o.get("basen") == "krata":  # krata wyłania się spod wody
+                        o.hide_render = False
+            frames(s, "basen", world.CAMERAS["basen"], a.out, len(world.POOL_LEVELS), level)
+            return
+        for name in a.cams.split(","):
+            take(s, name, world.CAMERAS[name], a.out, {"krata": "_sucho", "otwarta": "_krata"}[a.basen], a.skin)
+        return
+    if a.lina:
+        for o in bpy.data.objects:
+            if o.get("lina"):
+                o.hide_render = False
+        for name in a.cams.split(","):
+            take(s, name, world.CAMERAS[name], a.out, "_lina", a.skin)
+        return
+    if a.lancuch:
+        parts = {k: [o for o in bpy.data.objects if o.get("lancuch") == k] for k in ("caly", "przeciety")}
+        for o in parts["caly"] + parts["przeciety"]:
+            o.hide_render = o["lancuch"] == "caly"
+        for name in a.cams.split(","):
+            take(s, name, world.CAMERAS[name], a.out, "_otwarte", a.skin)
+        return
+    if a.wylom:
+        for event in ("letter", "hand"):
+            world.rotten_cross(event)
+        bpy.context.view_layer.update()
+        whole, broken = ([o for o in bpy.data.objects if o.get("ratusz") == k] for k in ("cale", "wylamane"))
+        def swap(done):
+            for o in whole + broken:
+                o.hide_render = (o in whole) == done
+        s.cycles.samples, seen = 1, []
+        for name in (a.cams.split(",") if a.cams else list(world.CAMERAS)):
+            c = world.CAMERAS[name]
+            q = cam_matrix(c).inverted() @ (sum((o.matrix_world @ Vector(o.bound_box[0]) for o in whole), Vector()) / len(whole))
+            if not -60 < q.z < -.3 or abs(q.x / q.z) > 1.1:
+                continue
+            aim(s, c)
+            shots = []
+            for done in (False, True):
+                swap(done)
+                shots.append(shoot(s, "/tmp/%s_%d_probka.exr" % (name, os.getpid()))[2][0])
+            if (np.abs(shots[0] - shots[1]).max(-1) > .02).mean() > .0012:
+                seen.append(name)
+        print("drzwi ratusza widać w:", seen, flush=True)
+        s.cycles.samples = a.samples
+        swap(True)
+        for name in seen:
+            take(s, name, world.CAMERAS[name], a.out, "_wylom", a.skin)
         return
     for name in (a.cams.split(",") if a.cams else list(world.CAMERAS)):
         if name in world.CAMERAS:

@@ -50,5 +50,5 @@ func update(world: World, here: Vector3, delta: float) -> void:
 	if look:
 		_reached = world.sees(torch, here)
 	_beam = move_toward(_beam, 1.0 if _reached else 0.0, delta * 8.0)
-	material.set_shader_parameter("torch_at", Vector4(torch.x, torch.y, torch.z, world.torch_power() * _beam))
+	material.set_shader_parameter("torch_at", Vector4(torch.x, torch.y, torch.z, world.torch_power() * _beam * (clampf(torch.distance_to(here) / 5.0, 0.10, 0.5) if world.eyes.active else 1.0)))  # z oczu Marka ktoś tuż przed nim byłby cały biały
 	material.set_shader_parameter("torch_dir", world.player.torch_way())

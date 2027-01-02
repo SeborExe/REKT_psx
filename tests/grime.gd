@@ -66,10 +66,27 @@ func _errand() -> void:
 	main.console.run("czysto")
 	var spots: Array = world.spots
 	var by := func(id: String) -> Dictionary: return spots.filter(func(s: Dictionary) -> bool: return s["id"] == id)[0]
-	check(Story.GOALS.map(func(g: Array) -> Array: return g.slice(0, 2)).slice(0, 3) == [["met_zombie", 5], ["letter", 5], ["suitcases", 14]], "pierwsze cele nocy: wyjść na dwór, list brata, dom przy zboczu")
+	var pinned: Dictionary = Game.flags.duplicate()
+	Game.flags = {}
+	check(Story.circles() == {5: true, 8: true}, "na początku na mapie są zakreślone oba domy przy ratuszu")
+	check(Story.sign_of(5) != "Dom\nbrata", "Marek nie wie jeszcze, w którym mieszkał brat")
+	Game.flags = {"notes": true}
+	check(Story.circles() == {5: true, 8: false, 14: true, 3: true} and Story.sign_of(5) == "Dom\nbrata", "notatki brata mówią, który to dom, i zakreślają dom przy kościele i wieżę rybacką")
+	Game.flags = {"notes": true, "hole": true, "suitcases": true}
+	check(Story.circles() == {5: false, 8: false, 14: false, 3: true}, "po walizce sklep się nie zakreśla")
+	Game.flags["notebook"] = true
+	check(Story.circles() == {5: false, 8: false, 14: false, 3: false, 9: true, 7: true, 10: true, 17: true}, "notatnik zakreśla dom burmistrza, ratusz, kościół i willę, a wieża blednie")
+	Game.flags["mayor_letter"] = true
+	check(not Story.circles().has(6), "papiery burmistrza nie zakreślają sklepu, dopóki Marek nie wie, gdzie on stoi")
+	Game.flags["place_6"] = true
+	check(Story.circles().get(6, false), "a gdy go podpisze, sklep jest zakreślony")
+	check(Story.signed(10) and Story.signed(7) and not Story.signed(9), "kościół i ratusz są podpisane od początku")
+	Game.flags.merge({"hand": true, "moot_6": true})
+	check(not Story.circles().has(6), "kto wskazówkę ma już wcześniej, temu sklep się nie zakreśla")
+	Game.flags = pinned
 	check(not by.call("letter").has("gives") and by.call("suitcases")["gives"] == "shop_key", "klucz do sklepu leży w walizce")
 	check(by.call("shop_meat")["item"] == by.call("barn13")["needs"], "klucz ze sklepu otwiera stodołę")
-	check(World.room_name(Vector3(by.call("pipe")["at"].x, 0, by.call("pipe")["at"].y)) == "schronienie", "rura jest w bezpiecznym pokoju")
+	check(by.call("pipe")["at"].distance_to(World.px(Night.KNEELS)) < 5.0, "rura stoi pod zadaszeniem, przy pierwszym zombie")
 	for id: String in ["axe", "barn_medicine"]:
 		check(World.room_name(Vector3(by.call(id)["at"].x, 0, by.call(id)["at"].y)) == "stodola", "w stodole: " + id)
 	check(Story.ROOMS["stodola"]["zombies"][0]["kind"] == "spider", "w stodole czeka pająk")

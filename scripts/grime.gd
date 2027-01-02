@@ -32,8 +32,15 @@ func _init(actor: Actor) -> void:
 			_skin = a[Mesh.ARRAY_VERTEX]
 			_normals = a[Mesh.ARRAY_NORMAL]
 			_find_skin(m.skin, a)
-		m.mesh = _fit(m.mesh, 2.0 if m.name.get_slice("_", 0) in Game.WEAPONS else 0.0)
+		m.mesh = _fit(m.mesh, 2.0 if m.name.get_slice("_", 0) in Game.WEAPONS else 0.0 if m.name in ["body", "torch", "backpack"] else 1.0, _arms(m.skin) if m.name == "body" else [])
 	paint()
+
+
+func _arms(skin: Skin) -> Array:
+	return range(skin.get_bind_count()).filter(func(b: int) -> bool:
+		var i := skin.get_bind_bone(b)
+		var bone := String(skin.get_bind_name(b)) if i < 0 else _actor.skeleton.get_bone_name(i)
+		return bone.left(3) in ["arm", "for", "han"])
 
 
 ## Twarz i dłonie poznaje po kościach, które nimi ruszają.
@@ -64,8 +71,8 @@ func _find_skin(skin: Skin, a: Array) -> void:
 
 
 ## Dokłada do siatki położenie spoczynkowe każdego wierzchołka, bo inaczej plamy ślizgałyby się po ruszającym się ciele.
-## steady: 2 dla broni, której tekstura ma się trzymać kształtu.
-static func _fit(mesh: Mesh, steady: float) -> Mesh:
+## steady: 2 dla broni, której tekstura ma się trzymać kształtu, 1 dla reszty tego, co widać z oczu Marka: rąk (arms: numery ich kości) i butelek.
+static func _fit(mesh: Mesh, steady: float, arms := []) -> Mesh:
 	if _fitted.values().has(mesh):
 		return mesh
 	if not _fitted.has(mesh):
@@ -73,8 +80,15 @@ static func _fit(mesh: Mesh, steady: float) -> Mesh:
 		for i in mesh.get_surface_count():
 			var a := mesh.surface_get_arrays(i)
 			var rest := PackedFloat32Array()
-			for v: Vector3 in a[Mesh.ARRAY_VERTEX]:
-				rest.append_array([v.x, v.y, v.z, steady])
+			var points: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			var bones: PackedInt32Array = a[Mesh.ARRAY_BONES]
+			var weights: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+			var per := bones.size() / points.size()
+			for k in points.size():
+				var on_arm := 0.0
+				for q in per if arms else 0:
+					on_arm += weights[k * per + q] if bones[k * per + q] in arms else 0.0
+				rest.append_array([points[k].x, points[k].y, points[k].z, 1.0 if on_arm > 0.5 else steady])
 			a[Mesh.ARRAY_CUSTOM0] = rest
 			var flags: int = Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
 			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, flags | (mesh.surface_get_format(i) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS))

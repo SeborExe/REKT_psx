@@ -3,10 +3,11 @@
   nagłówki i menu   Alegreya SC 700     -> rekt_naglowek.ttf
   zwykły tekst      Crimson Text 600    -> rekt_tekst.ttf
   dokumenty         Courier Prime 400   -> rekt_maszyna.ttf
+  podpisy na mapie  Caveat 700          -> rekt_odreczne.ttf
 
-  npm pack @fontsource/alegreya-sc @fontsource/crimson-text @fontsource/courier-prime
+  npm pack @fontsource/alegreya-sc @fontsource/crimson-text @fontsource/courier-prime @fontsource/caveat
   (każdą paczkę rozpakować do osobnego katalogu o nazwie kroju)
-  python font.py KATALOG             (wymaga fonttools i brotli)
+  python font.py KATALOG [nazwa...]  (wymaga fonttools i brotli)
   python font.py --znaki             (tylko dorysowuje znaki przycisków pada do gotowych czcionek)
 """
 import math
@@ -60,7 +61,9 @@ if sys.argv[1] == "--znaki":
         font.save(os.path.join(OUT, "rekt_%s.ttf" % name))
     sys.exit()
 
-for name, face, weight, title in (("naglowek", "alegreya-sc", 700, "Naglowek"), ("tekst", "crimson-text", 600, "Tekst"), ("maszyna", "courier-prime", 400, "Maszyna")):
+for name, face, weight, title in (("naglowek", "alegreya-sc", 700, "Naglowek"), ("tekst", "crimson-text", 600, "Tekst"), ("maszyna", "courier-prime", 400, "Maszyna"), ("odreczne", "caveat", 700, "Odreczne")):
+    if sys.argv[2:] and name not in sys.argv[2:]:
+        continue
     parts = []
     for k in ("latin", "latin-ext"):
         f = TTFont(os.path.join(sys.argv[1], face, "package", "files", "%s-%s-%d-normal.woff2" % (face, k, weight)))
@@ -81,7 +84,7 @@ for name, face, weight, title in (("naglowek", "alegreya-sc", 700, "Naglowek"), 
     for r in m["name"].names:
         if r.nameID in (1, 3, 4, 6, 16):
             r.string = "REKT-" + title if r.nameID == 6 else "REKT " + title
-    if name != "maszyna":
+    if name in ("naglowek", "tekst"):
         buttons(m)
     m.save(os.path.join(OUT, "rekt_%s.ttf" % name))
     print(name, "brakujące znaki:", [c for c in "ąćęłńóśźżĄĆĘŁŃÓŚŹŻ„”…·" if ord(c) not in m.getBestCmap()])

@@ -1009,6 +1009,8 @@ CHARS = {
     "zombie3": dict(anims=lambda A: zombie_anims(A, "waddle"), limbs=True, height=1.76, curl={".L": (.5, .7, .9), ".R": (.5, .9, .5)}, look=dead_look(33, [(.01, -.14, 1.40, .09)])),
     "zombie4": dict(scan="townsman", anims=lambda A: zombie_anims(A, "reach"), limbs=True, height=1.77, curl={".L": (.5, .9, .6), ".R": (.6, .7, 1.0)}, look=dead_look(6, [(.02, -.10, 1.44, .08)])),
     "zombie5": dict(scan="dockworker", anims=lambda A: zombie_anims(A, "waddle"), limbs=True, height=1.80, curl={".L": (.6, .6, .9), ".R": (.4, 1.0, .6)}, look=dead_look(5, [(.0, -.12, 1.46, .10)])),
+    # doktor z jaskini pod basenem: utopiony, z podciętym gardłem
+    "doctor": dict(anims=lambda A: zombie_anims(A, "reach"), limbs=True, height=1.80, curl={".L": (.4, .6, .5), ".R": (.7, .4, .8)}, look=dead_look(14, [(0, -.10, 1.50, .035)])),
     "brother": dict(anims=brother_anims, height=1.81, curl={".L": (.7, .9, .8), ".R": (.5, .8, .9)}, look=dead_look(12)),
     "dockworker": dict(anims=corpse_anims, height=1.80, curl={".L": (.6, .8, .8), ".R": (.5, .6, .7)}, look=dead_look(5)),
     "townsman": dict(anims=corpse_anims, height=1.77, curl={".L": (.6, .8, .8), ".R": (.5, .6, .7)}, look=dead_look(6)),

@@ -28,6 +28,8 @@ const CHOP := 1.2     # siekiera
 const HEW := 2.7      # siekiera znad głowy
 
 var state := State.FEEDING
+var haste := 1.0       # ile razy jest szybszy od zwykłego zombie
+var tough := false     # nie ginie od śrutu tylko dlatego, że właśnie wstawał
 
 var _falls := 0
 var _pace := randf_range(0.85, 1.25)
@@ -88,6 +90,13 @@ func provoke() -> void:
 		state = State.CHASE
 		_mood = randf_range(0.8, 2.0)
 		Sfx.play_any("zombie_idle", 2)
+
+
+func follow() -> void:
+	super()
+	if state == State.WANDER:
+		state = State.CHASE
+	_blocked = 0.0
 
 
 func _physics_process(delta: float) -> void:
@@ -224,7 +233,7 @@ func _chase(player: Player, dist: float, delta: float) -> void:
 	var goal := _way_to(player.global_position, delta) if _called > 0.0 else player.global_position
 	if _detour > 0.0:
 		goal = global_position + (goal - global_position).rotated(Vector3.UP, 1.2 * _way)
-	var off := turn_towards(goal, TURN * (1.8 if _rush > 0.0 else 1.0) * delta)
+	var off := turn_towards(goal, TURN * haste * (1.8 if _rush > 0.0 else 1.0) * delta)
 	if _mood <= 0.0:
 		_mood = randf_range(0.6, 1.2)
 		_decide(player, dist, off)
@@ -233,11 +242,11 @@ func _chase(player: Player, dist: float, delta: float) -> void:
 	if _halt > 0.0:
 		play("idle", 1.0, 0.25)
 	elif _rush > 0.0:
-		play("rush", 1.0, 0.15)
-		velocity = facing() * RUSH * (1.0 if off < 1.0 else 0.4)
+		play("rush", haste, 0.15)
+		velocity = facing() * RUSH * haste * (1.0 if off < 1.0 else 0.4)
 	else:
-		play("walk", _pace, 0.3)
-		velocity = facing() * SPEED * _pace * _gait() * (1.0 if off < 1.2 else 0.3)
+		play("walk", _pace * haste, 0.3)
+		velocity = facing() * SPEED * _pace * haste * _gait() * (1.0 if off < 1.2 else 0.3)
 	if dist < 1.25 and off < 0.5 and _detour == 0.0 and player.grace == 0.0 and player.state not in [Player.State.GRABBED, Player.State.PUSH]:
 		state = State.LUNGE
 		_halt = 0.0
@@ -452,13 +461,15 @@ func _suffer(part: String, direction: Vector3, worth: float, fells: float, stops
 
 ## Pchnięcie nożem albo cios rurą z góry. Najtańszy sposób, żeby leżący już nie wstał.
 func stab(direction: Vector3, blunt := false) -> void:
-	var at := _wound("chest")
+	var part := hit_part if hit_part not in _torn else "chest"
+	hit_part = "chest"
+	var at := _wound(part)
 	world.wound(at, 16, Vector3.UP * 0.4 - direction * 0.4)
 	if blunt:
 		Sfx.play_any("club", 3)
 	else:
 		Sfx.play("stab", 0.0, randf_range(0.85, 1.0))
-	_jolt("chest", at, Vector3.DOWN, 0.9 if blunt else 0.5)
+	_jolt(part, at, Vector3.DOWN, 0.9 if blunt else 0.5)
 	if state == State.DEAD:
 		return
 	_life -= HEAVY if blunt else CUT * 2.0
@@ -502,7 +513,7 @@ func blast(damage: float, direction: Vector3, force: float) -> void:
 			_die()
 	elif _half_risen():
 		_push = direction * (1.0 + 2.0 * force)
-		if randf() < 0.4 + 0.5 * force:
+		if not tough and randf() < 0.4 + 0.5 * force:
 			_life = 0.0
 		_drop_back()
 	elif crawling():
@@ -643,6 +654,15 @@ func _start_crawl() -> void:
 	Sfx.play_any("zombie_idle", 2)
 
 
+## Wypełza z pieca: zwęglony i bez nogi.
+func crawl_out() -> void:
+	_tear("thigh.L", facing() * -0.6)
+	_charred = 0.75
+	material.set_shader_parameter("charred", _charred)
+	_life = 3.0
+	_start_crawl()
+
+
 func _crawl(player: Player, dist: float, delta: float) -> void:
 	_moans(delta)
 	_claw = maxf(0.0, _claw - delta)
@@ -657,13 +677,16 @@ func _crawl(player: Player, dist: float, delta: float) -> void:
 	if dist > LOSE or world.unseen or player.state == Player.State.DEAD:
 		play("crawl_idle", 1.0, 0.3)
 		return
-	var off := turn_towards(player.global_position, 0.8 * delta)
-	if dist < 1.2 and off < 0.6 and _claw == 0.0:
+	# do kogoś za ławką albo ladą czołga się dookoła, po trasie, a nie prosto w przeszkodę
+	var goal := _way_to(player.global_position, delta)
+	var direct := goal == player.global_position
+	var off := turn_towards(goal, 0.8 * delta)
+	if dist < 1.2 and direct and off < 0.6 and _claw == 0.0:
 		_timer = length_of("crawl_bite")
 		_strike = 0.36
 		_claw = _timer + randf_range(0.5, 1.4)
 		play("crawl_bite", 1.0, 0.1, true)
-	elif dist < 0.8:
+	elif dist < 0.8 and direct:
 		play("crawl_idle", 1.0, 0.25)
 	else:
 		# rusza się tylko wtedy, gdy ręka akurat ciągnie
@@ -856,6 +879,14 @@ func near_point(from: Vector3) -> Vector3:
 		return global_position
 	var along := (aim_point() - global_position) * 1.3
 	return Geometry3D.get_closest_point_to_segment(Vector3(from.x, global_position.y, from.z), global_position, global_position + along)
+
+
+func limbs() -> Dictionary:
+	var out := {"head": [bone_position("neck"), _wound("head")], "chest": [bone_position("spine"), bone_position("chest").lerp(bone_position("neck"), 0.4)]}
+	for limb: String in LIMBS:
+		if limb not in _torn:
+			out[limb] = [limb, _next(limb), limb.replace("arm", "hand").replace("thigh", "foot")].map(bone_position)
+	return out
 
 
 func _singe(worth: float) -> void:

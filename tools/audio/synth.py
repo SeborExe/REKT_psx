@@ -932,6 +932,56 @@ def glass():
 def tick(): return reverb(np.concatenate([filt(click(2700, .006), 900, 5200) + .5 * filt(click(700, .02), 200, 1500), np.zeros(int(.2 * SR))]), .5, .2)
 
 
+def piano():
+    """Zza ściany, jednym palcem: kołysanka, która urywa się w pół taktu. Fortepian jest lekko rozstrojony."""
+    x = np.zeros(int(9.0 * SR))
+    for at, f in ((0, 392.0), (.62, 329.6), (1.24, 329.6), (2.48, 349.2), (3.10, 293.7), (3.72, 293.7), (4.96, 261.6), (5.58, 293.7), (6.20, 329.6)):
+        t, f = T(2.6), f * rng.uniform(.993, 1.007)
+        put(x, sum(g * np.sin(2 * np.pi * f * k * (1 + .0006 * k * k) * t) * np.exp(-t / (1.1 / k ** .7)) for k, g in ((1, 1), (2, .5), (3, .28), (4, .12), (5, .07))) * np.minimum(1, t / .003), at + rng.uniform(0, .05), rng.uniform(.6, .85))
+        put(x, filt(noise(.05), 150, 900) * env(int(.05 * SR), .001, .01), at, .5)
+    return behind_door(x, 1500, 1.4, .4)
+
+
+def phone():
+    """Jeden sygnał starego telefonu z dwoma dzwonkami. Kabel jest wyrwany ze ściany."""
+    x = np.zeros(int(2.6 * SR))
+    for i in range(34):
+        put(x, metal_hit([((1480, 1710)[i % 2], 1), ((1480, 1710)[i % 2] * 2.41, .5), ((1480, 1710)[i % 2] * 4.1, .2)], .5, .09), .02 + i * .046 + rng.uniform(0, .004), .45)
+        put(x, click(2400, .004), .02 + i * .046, .3)
+    return reverb(x, 1.4, .3, 3600)
+
+
+def giggle():
+    """Dziecko śmieje się gdzieś w głębi domu, krótko i z ręką przy ustach."""
+    x = np.zeros(int(1.9 * SR)); at = .05
+    for i, top in enumerate((430, 500, 465, 410)):
+        d = (.16, .13, .13, .22)[i]; put(x, voice(d, [top, top * 1.16, top * .9], [E_, A_, E_], .9, .12), at, .9 - .12 * i); at += d + .07
+    return behind_door(x, 1700, 2.0, .6)
+
+
+def rope_creak(): return reverb(np.concatenate([creak(.75, 22, 46), np.zeros(int(.35 * SR)), .8 * creak(.85, 40, 18)]), 1.0, .25, 2600)
+
+
+def pram_squeak():
+    """Resory wózka: trzy coraz słabsze piśnięcia."""
+    x = np.zeros(int(3.0 * SR))
+    for i in range(3):
+        for k, (a, b) in enumerate(((880, 1120), (1010, 760))):
+            d = .34; f = np.linspace(a, b, int(d * SR)) * (1 + .01 * (slow(d, 30) - .5)); ph = 2 * np.pi * np.cumsum(f) / SR
+            put(x, (np.sin(ph) + .4 * np.sin(2 * ph) + .2 * np.sin(3 * ph)) * np.sin(np.pi * np.linspace(0, 1, len(f))) ** 1.5, .05 + i * .95 + k * .45, .5 * .6 ** i)
+        put(x, creak(.5, 30, 50), .1 + i * .95, .25 * .6 ** i)
+    return reverb(x, .9, .28, 3000)
+
+
+def servant_bell():
+    """Mały dzwonek na stalowej taśmie: kilka szybkich uderzeń, coraz słabszych."""
+    x = np.zeros(int(1.9 * SR)); at = .01
+    for i in range(7):
+        put(x, metal_hit([(1180, 1), (1180 * 2.63, .55), (1180 * 4.9, .22)], .9, .16), at, .8 * .74 ** i)
+        put(x, click(3000, .003), at, .25 * .74 ** i); at += .085 + .012 * i
+    return reverb(x, 1.3, .3, 3600)
+
+
 def chime():
     """Zegar szafkowy bije trzy razy."""
     x = np.zeros(int(6.5 * SR))
@@ -1176,12 +1226,66 @@ def step_flesh():
     return reverb(x, .4, .15, 1500)
 
 
+def bubbles(x, n, lo, hi, a, b, g):
+    for _ in range(n):
+        f, q = rng.uniform(lo, hi), T(.06)
+        put(x, np.sin(2 * np.pi * (f * q + 4600 * q ** 2)) * env(len(q), .002, .012), rng.uniform(a, b), rng.uniform(.25, 1) * g)
+
+
+def step_water():
+    """Krok po kolana w wodzie: noga rozgarnia taflę, a potem coś z niej kapie."""
+    x, v = np.zeros(int(.62 * SR)), rng.uniform(.85, 1.15)
+    n = int(.40 * SR)
+    put(x, filt(noise(.40), 260 * v, 1900) * np.sin(np.pi * np.linspace(0, 1, n) ** .6) ** 2, 0, .8)
+    put(x, filt(noise(.22), 900, 5200) * env(int(.22 * SR), .02, .045), .10, .30)
+    bubbles(x, 7, 300, 900, .08, .42, .22)
+    return reverb(x, .9, .28, 2200)
+
+
+def splash():
+    """Ktoś ciężki wstaje z wody."""
+    x = np.zeros(int(1.9 * SR)); n = int(1.1 * SR)
+    put(x, filt(noise(1.1), 180, 2600) * np.minimum(1, np.arange(n) / (.12 * SR)) * np.exp(-np.arange(n) / (.30 * SR)), 0, 1.0)
+    put(x, filt(noise(.9), 1200, 7000) * env(int(.9 * SR), .08, .22), .10, .45)
+    q = T(.4); put(x, np.sin(2 * np.pi * 58 * q) * np.exp(-q / .09), .03, .8)
+    bubbles(x, 40, 350, 1700, .3, 1.6, .20)
+    return reverb(x, 1.6, .35, 2600)
+
+
+def drain():
+    """Zawór puszcza i basen się opróżnia: szum, coraz głębsze bulgotanie, a na końcu odpływ łapie powietrze."""
+    d = 7.0
+    x, k = np.zeros(int((d + .6) * SR)), T(d)
+    put(x, filt(noise(d), 90, 900) * np.minimum(1, k / .8) * np.clip((6.2 - k) / 1.4, 0, 1) * slow(d, 5, .5, 1), 0, .9)
+    put(x, filt(noise(d), 900, 3600) * np.minimum(1, k / 1.2) * np.clip((5.6 - k) / 1.6, 0, 1) * slow(d, 9, .1, .5), 0, .5)
+    bubbles(x, 220, 130, 620, .6, 6.0, .30)
+    for i in range(9):  # siorbnięcia na dnie
+        at, q = 4.9 + i * .21 + rng.uniform(0, .05), T(.20)
+        put(x, np.sin(2 * np.pi * np.cumsum(np.linspace(95 + 9 * i, 230 + 14 * i, len(q))) / SR) * np.sin(np.pi * np.linspace(0, 1, len(q))) * (.7 + .3 * noise(.20)[:len(q)]), at, .75)
+    return reverb(x, 1.8, .3, 1800)
+
+
+def amb_drip():
+    """Zalana jaskinia: woda kapie ze stropu, a daleko coś się w niej porusza."""
+    d = 27.0
+    x = filt(wind(d + 3, .3, .9, .1), 0, 170) * .5 + filt(noise(d + 3), 250, 900) * slow(d + 3, .7, 0, .035)
+    for at in np.sort(rng.uniform(0, d + 2, 46)):
+        f, q = rng.uniform(700, 2100), T(.16)
+        put(x, np.sin(2 * np.pi * (f * q + 1500 * q ** 2)) * np.exp(-q / .022), at, rng.uniform(.04, .22))
+        put(x, np.sin(2 * np.pi * (f * .5 * q + 900 * q ** 2)) * np.exp(-q / .03), at + .05, rng.uniform(.02, .10))
+    for at in (7.5, 17.0, 23.2):
+        n = int(1.6 * SR); put(x, filt(noise(1.6), 140, 700) * np.sin(np.pi * np.linspace(0, 1, n)) ** 2, at, .22)
+    return loop(reverb(x, 3.6, .5, 2600)[:int((d + 2.5) * SR)], 2.5)
+
+
 SOUNDS = {
+    **{"step_water%d" % i: (step_water, .5) for i in (1, 2, 3)}, "splash": (splash, .85), "drain": (drain, .8), "amb_drip": (amb_drip, .5),
+    "piano": (piano, .6), "phone": (phone, .6), "servant_bell": (servant_bell, .55), "giggle": (giggle, .5), "rope_creak": (rope_creak, .5), "pram_squeak": (pram_squeak, .45),
     "squelch": (squelch, .8), "swallow": (swallow, .9), "heart": (heart, .9), "amb_flesh": (amb_flesh, .55), "music_chase": (music_chase, .65), "hero_scream": (hero_scream, .95),
     **{"step_flesh%d" % i: (step_flesh, .55) for i in (1, 2, 3)}, "clink": (lambda: reverb(metal_hit([(2100, 1), (3320, .6), (5150, .35)], .3, .05), .6, .2), .5),
     "film_przybycie": (film, .8),
     "placz1": (lambda: crying(3), .55), "placz2": (lambda: crying(11), .55), "zostaw_mnie": (leave_me, .6), "skomlenie1": (lambda: whimper(5), .5), "skomlenie2": (lambda: whimper(8), .5),
-    "klotnia": (quarrel, .9), "radio_letter": (lambda: radio("sąsiedzi nic nie słyszeli"), .5), "radio_hand": (lambda: radio("drzwi były zamknięte od środka"), .5), "radio_church_key": (lambda: radio("wciąż nie chce otworzyć"), .5), "gasna": (snuffed, .7),
+    "klotnia": (quarrel, .9), "radio_letter": (lambda: radio("sąsiedzi nic nie słyszeli"), .5), "radio_hand": (lambda: radio("drzwi były zamknięte od środka"), .5), "radio_town_hall_key": (lambda: radio("wciąż nie chce otworzyć"), .5), "gasna": (snuffed, .7),
     "mute_breath": (mute_breath, .5), "mute_call": (mute_call, .95), "mute_hurt": (mute_hurt, .75), "mute_death": (lambda: mute_hurt(2.1, .3), .8), "mute_step1": (mute_step, .45), "mute_step2": (mute_step, .45),
     "amb_house": (amb_house, .45), "amb_church": (amb_church, .5), "amb_mine": (amb_mine, .6), "unlock": (unlock, .6), "pry": (pry, .75), "slab": (slab, .8),
     "glass": (glass, .75), "tick": (tick, .5), "chime": (chime, .6), "roar": (roar, .95),

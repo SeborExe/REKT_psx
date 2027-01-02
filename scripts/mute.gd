@@ -210,9 +210,9 @@ func _swipe() -> void:
 	_strike_with("claw_left" if _left else "claw", 0.39, claw_damage, claw_range + 0.1, 1.5)
 
 
-func _suffer(worth: float, direction: Vector3, fells: float, stops: float) -> void:
+func _suffer(worth: float, direction: Vector3, fells: float, stops: float, by_hand := false) -> void:
 	var quiet := state == State.WAIT
-	super(worth, direction, fells, stops)
+	super(worth, direction, fells, stops, by_hand)
 	if not quiet or dead():
 		return
 	if state == State.CHASE:  # cios go nie zatrzymał, więc najpierw odrywa ręce od twarzy

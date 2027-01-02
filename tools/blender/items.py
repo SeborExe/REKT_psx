@@ -1,6 +1,6 @@
 """Przedmioty do ekwipunku: ikony 120x72 i arkusze obrotu do oglądania (24 klatki po 320x240, 6 w rzędzie).
 
-    python items.py [revolver ammo knife pipe axe shotgun shells rifle slugs book bandage medicine antidote backpack crowbar shop_key barn_key church_key clock_hand medal] [--ikony]
+    python items.py [revolver ammo knife pipe axe shotgun shells rifle slugs book bandage medicine antidote backpack satchel crowbar shop_key barn_key church_key clock_hand town_hall_key foreman_key mayor_key cutters gear axle clockwork medal rope hay_hook rope_hook guest_key] [--ikony]
 """
 import math
 import os
@@ -228,6 +228,23 @@ def antidote():
         ob.visible_shadow = False
 
 
+def satchel():
+    """Płócienna torba gospodyni na długim pasku."""
+    cloth_, dark = flat((0.20, 0.165, 0.105), .95, .6, .5), flat((0.075, 0.040, 0.020), .7, .5, .4)
+    def soft(x0, y0, z0, x1, y1, z1, m, r, bulge=.06):
+        ob = bx(x0, y0, z0, x1, y1, z1, m)
+        ob.modifiers.new("gęściej", "SUBSURF").subdivision_type = "SIMPLE"
+        ob.modifiers[-1].levels = ob.modifiers[-1].render_levels = 4
+        ob.modifiers.new("miękko", "CAST").factor = bulge
+        b = ob.modifiers.new("brzeg", "SMOOTH")
+        b.factor, b.iterations = .5, r
+        for f in ob.data.polygons:
+            f.use_smooth = True
+    soft(-.80, -.20, -.95, .80, .20, .20, cloth_, 9, .10); soft(-.83, -.27, -.45, .83, -.10, .24, dark, 6, .04)
+    bx(-.07, -.30, -.62, .07, -.24, -.38, metal((0.42, 0.30, 0.12), .9, .35))
+    sweep([(-.78, 0, .05), (-.74, .04, .45), (-.45, .06, .88), (0, .06, 1.02), (.45, .06, .88), (.74, .04, .45), (.78, 0, .05)], .12, .035, dark, (0, 1, 0))
+
+
 def backpack():
     """Plecak ze skórzaną klapą i zrolowanym kocem, taki sam jak na plecach bohatera."""
     cloth_, seam = flat((0.115, 0.108, 0.060), .95, .5, .5), flat((0.060, 0.056, 0.032), .95, .5, .5)
@@ -349,7 +366,232 @@ def plain_bow(m):
     sweep(pts, .11, .10, m, (0, 1, 0), True)
 
 
-ITEMS = {"medal": (medal, 16, 2.5), "antidote": (antidote, 14, 2.5), "backpack": (backpack, 24, 2.75), "medicine": (medicine, 14, 2.6), "barn_key": (barn_key, 16, 2.5), "molotov": (molotov, 14, 2.9), "bottle": (bottle, 14, 2.6), "crowbar": (crowbar, 12, 2.5), "shop_key": (shop_key, 16, 2.5), "church_key": (church_key, 16, 2.4), "clock_hand": (clock_hand, 14, 2.5), "revolver": (revolver, 14, 2.75), "shotgun": (shotgun, 14, 3.1), "shells": (shells, 24, 2.4), "rifle": (rifle, 14, 3.35), "slugs": (slugs, 24, 2.4), "axe": (axe, 14, 3.0), "knife": (knife, 14, 2.6), "pipe": (pipe, 14, 3.75), "ammo": (ammo, 28, 2.5), "book": (book, 22, 2.35), "pen": (pen, 10, 2.5), "bandage": (bandage, 24, 2.2)}
+def town_hall_key():
+    """Klucz do ratusza: uchwyt jak dwa skrzyżowane kilofy w kole."""
+    def bow(m):
+        ring_bow(m)
+        for s in (-1, 1):
+            rod((-.68 - .20, 0, -.20 * s), (-.68 + .20, 0, .20 * s), .035, m, 8)
+    old_key((0.42, 0.29, 0.10), bow, ((.50, .22), (.66, .34), (.82, .26)), "RATUSZ")
+
+
+def foreman_key():
+    old_key((0.20, 0.15, 0.10), plain_bow, ((.60, .20), (.76, .36)), "16")
+
+
+def mayor_key():
+    """Mały mosiężny klucz od kraty na schodach."""
+    def bow(m):
+        sweep([(-.66 + .30 * math.cos(2 * math.pi * i / 28) * (1 + .25 * math.cos(6 * math.pi * i / 28)), 0, .30 * math.sin(2 * math.pi * i / 28) * (1 + .25 * math.cos(6 * math.pi * i / 28))) for i in range(28)], .065, .065, m, (0, 1, 0), True)
+    old_key((0.56, 0.38, 0.12), bow, ((.66, .22), (.82, .16)))
+
+
+def cutters():
+    """Nożyce do łańcuchów, szczękami w prawo."""
+    red, ir, dk = flat((0.30, 0.035, 0.025), .5, .3, .4), metal((0.15, 0.15, 0.16), .8, .35), flat((0.03, 0.03, 0.03), .8)
+    for s in (-1, 1):
+        sweep([(-1.42, 0, .30 * s), (-.70, 0, .23 * s), (-.10, 0, .10 * s), (.20, 0, .07 * s)], .09, .09, red, (0, 1, 0)); rod((-1.50, 0, .31 * s), (-1.02, 0, .262 * s), .075, dk, 12)
+        out = [(.14, .02), (.30, .19), (.62, .22), (.94, .10), (1.10, .015), (.66, .035)]
+        n = len(out)
+        kit.mesh([(x, y, z * s) for y in (-.05, .05) for x, z in out], [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))] + [(i, i + n, (i + 1) % n + n, (i + 1) % n) for i in range(n)], ir, "szczeka")
+        lathe((.32, -.07, .11 * s), [(.045, 0), (.045, .02), (.0, .03)], metal((0.45, 0.33, 0.12), .8, .3), 12, (0, -1, 0))
+    bx(.12, -.075, -.16, .42, .075, .16, ir); lathe((.24, -.08, 0), [(.06, 0), (.05, .025), (.0, .03)], metal((0.45, 0.33, 0.12), .8, .3), 14, (0, -1, 0))
+
+
+def gear():
+    """Koło z zegara wieżowego. W piaście jest pusty otwór."""
+    br = metal((0.50, 0.34, 0.11), .72, .30)
+    kit.cog((0, 0, 0), 1.0, 28, .17, br, (0, -1, 0), 6, 4)
+    lathe((0, -.155, 0), [(.12, 0), (.12, .006), (.0, .006)], flat((0.01, 0.01, 0.01)), 20, (0, -1, 0))
+
+
+def axle():
+    """Oś z czopami i małym kołem na jednym końcu."""
+    st, br = metal((0.24, 0.235, 0.23), .85, .28), metal((0.50, 0.34, 0.11), .72, .30)
+    rod((-1.15, 0, 0), (1.15, 0, 0), .075, st, 18)
+    for a, b, r in ((-1.30, -1.15, .045), (1.15, 1.30, .045), (-.32, -.10, .13), (.30, .38, .16)):
+        rod((a, 0, 0), (b, 0, 0), r, st, 18)
+    kit.cog((.72, 0, 0), .30, 12, .22, br, (1, 0, 0), 0); bx(-.30, -.03, .10, -.12, .03, .16, br)
+
+
+def clockwork():
+    """Koło osadzone na osi: brakująca część zegara."""
+    br, st = metal((0.50, 0.34, 0.11), .72, .30), metal((0.24, 0.235, 0.23), .85, .28)
+    kit.cog((-.05, 0, 0), .92, 28, .15, br, (.55, -.83, 0), 6, 4)
+    d = Vector((.55, -.83, 0))
+    for a, b, r in ((-1.0, 1.0, .07), (-1.12, 1.12, .04), (-.24, -.08, .13)):
+        rod(Vector((-.05, 0, 0)) + d * a, Vector((-.05, 0, 0)) + d * b, r, st, 16)
+    kit.cog(Vector((-.05, 0, 0)) + d * .62, .26, 12, .18, br, tuple(d), 0)
+
+
+HEMP = lambda: flat((0.36, 0.27, 0.155), .95, .9, .5)
+
+
+def strands(pts, r, m, twist=26.0, n=3):
+    """Lina skręcona z trzech pasm wzdłuż pts."""
+    pts = [Vector(p) for p in pts]
+    long = [0.0]
+    for a, b in zip(pts, pts[1:]):
+        long.append(long[-1] + (b - a).length)
+    for k in range(n):
+        line = []
+        for i, p in enumerate(pts):
+            t = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
+            side = t.cross(Vector((0, 1, 0)) if abs(t.y) < .9 else Vector((1, 0, 0))).normalized()
+            a = twist * long[i] + 2 * math.pi * k / n
+            line.append(p + (side * math.cos(a) + t.cross(side) * math.sin(a)) * r * .62)
+        sweep(line, r * 1.05, r * 1.05, m, (0, 1, 0), cut=.45)
+
+
+def loops(turns, rx, rz, r, c=(0, 0, 0), start=0.0, seed=1):
+    """Zwoje kłębka: pts kolejnych pętli, każda trochę inna."""
+    rr = random.Random(seed)
+    out = []
+    for t in range(turns):
+        k, dy, dz = rr.uniform(.90, 1.08), rr.uniform(-.13, .13), rr.uniform(-.05, .05)
+        out += [(c[0] + rx * k * math.cos(a), c[1] + dy + .05 * math.sin(2 * a + t), c[2] + dz + rz * k * math.sin(a)) for a in (start + 2 * math.pi * i / 30 for i in range(30))]
+    return out
+
+
+def rope():
+    """Kłębek liny z chaty rybackiej, przewiązany w połowie."""
+    m = HEMP()
+    strands(loops(6, .62, .74, .05), .062, m)
+    for k in range(4):
+        x = -.62 + .02 * k
+        kit.sweep([(x + .19 * math.cos(a), .26 * math.sin(a), -.09 + .075 * k) for a in (2 * math.pi * i / 16 for i in range(16))], .06, .06, m, (0, 0, 1), True, .4)
+    strands([(.55, -.16, -.35), (.80, -.20, -.55), (1.02, -.18, -.62), (1.18, -.14, -.52)], .062, m)
+
+
+def hay_hook():
+    """Hak do bel siana z małej stodoły."""
+    kit.hook_iron((-.72, 0, .34), 1.0)
+
+
+def rope_hook():
+    """Lina przywiązana do haka."""
+    m = HEMP()
+    strands(loops(5, .50, .58, .05, (-.52, .12, -.18), 0, 4), .056, m)
+    kit.hook_iron((.10, -.10, .42), .82)
+    for k in range(5):
+        kit.sweep([(.20 + .055 * k, -.10 + .085 * math.cos(a), .42 + .085 * math.sin(a)) for a in (2 * math.pi * i / 14 for i in range(14))], .052, .052, m, (1, 0, 0), True, .4)
+    strands([(-.10, .02, .22), (.02, -.06, .34), (.12, -.10, .36), (.20, -.10, .34)], .056, m)
+
+
+def guest_key():
+    """Klucz do drugiej sypialni w domu księdza, z krzyżykiem na sznurku."""
+    old_key((0.26, 0.21, 0.14), ring_bow, ((.64, .30), (.82, .18)))
+    w = timber((0.085, 0.045, 0.022), "z")
+    rod((-.86, 0, -.18), (-.84, -.05, -.42), .012, flat((0.3, 0.26, 0.18)))
+    bx(-.88, -.09, -.98, -.79, -.03, -.42, w); bx(-1.02, -.09, -.66, -.65, -.03, -.57, w)
+
+
+def crank():
+    """Korba do zaworu w basenie: czworokątne gniazdo, ramię i drewniany uchwyt."""
+    st = metal((0.27, 0.19, 0.115), .78, .36)
+    lathe((-.86, 0, -.30), [(.17, 0), (.20, .05), (.20, .42), (.17, .47)], st, 20); bx(-.95, -.09, .15, -.77, .09, .19, flat((0.012, 0.010, 0.009), .9))
+    kit.beam((-.86, 0, -.06), (.72, 0, -.06), .20, st, .11); lathe((.72, 0, -.16), [(.13, 0), (.15, .03), (.15, .17), (.13, .20)], st, 18)
+    rod((.72, 0, .0), (.72, 0, .16), .06, st, 12); lathe((.72, 0, .12), [(.09, 0), (.125, .10), (.11, .32), (.13, .50), (.10, .62), (.03, .65)], timber((0.26, 0.145, 0.07), "z"), 18)
+
+
+def maid_key():
+    """Klucz do pokoju służby: mały, z haftowaną tasiemką."""
+    old_key((0.33, 0.29, 0.22), ring_bow, ((.70, .22), (.84, .28)))
+    red, white = flat((0.30, 0.040, 0.030), .9), flat((0.50, 0.46, 0.36), .9)
+    sweep([(-.90, 0, -.10), (-.98, -.05, -.34), (-.92, -.07, -.62), (-1.00, -.05, -.92)], .20, .02, red, (0, 1, 0)); sweep([(-.90, .02, -.10), (-.80, -.03, -.36), (-.78, -.05, -.60), (-.70, -.03, -.84)], .20, .02, red, (0, 1, 0))
+    for k in range(4):
+        bx(-1.00 + .01 * k, -.105, -.40 - .13 * k, -.90 + .01 * k, -.085, -.36 - .13 * k, white)
+
+
+def case_key():
+    """Kluczyk do gabloty: mały, mosiężny, na niebieskiej wstążce do włosów."""
+    def bow(m):
+        for s in (-1, 1):
+            sweep([(-.72 + .17 * math.cos(2 * math.pi * i / 20), 0, s * .20 + .19 * math.sin(2 * math.pi * i / 20)) for i in range(20)], .060, .060, m, (0, 1, 0), True)
+        lathe((-.48, 0, 0), [(.0, 0), (.10, .01), (.10, .07), (.06, .10)], m, 16, (1, 0, 0))
+    old_key((0.46, 0.33, 0.12), bow, ((.66, .20), (.80, .30)))
+    blue = flat((0.085, 0.13, 0.24), .8)
+    sweep([(-.72, 0, .22), (-.92, -.05, .02), (-1.02, -.08, -.26), (-.94, -.07, -.52), (-1.04, -.06, -.86)], .17, .02, blue, (0, 1, 0)); sweep([(-.72, .02, .22), (-.80, -.04, -.08), (-.74, -.08, -.40), (-.82, -.05, -.74)], .17, .02, blue, (0, 1, 0))
+
+
+def cellar_key():
+    """Klucz do piwnicy: prosty, żelazny, z solą w zębach."""
+    old_key((0.20, 0.195, 0.19), ring_bow, ((.62, .34), (.80, .24)))
+    salt = flat((0.62, 0.60, 0.56), .95)
+    for x, z in ((.60, -.10), (.66, -.34), (.78, -.06), (.85, -.24), (.93, -.10), (.72, -.02)):
+        kit.box((x, -.045, z), (.05, .03, .045), salt, 20 * x * 9, 4)
+
+
+def villa_key():
+    """Klucz do willi: długi, z czarnego żelaza, uchwyt z literą i zielonym nalotem od wody."""
+    def bow(m):
+        for r in (.33, .20):
+            sweep([(-.70 + r * math.cos(2 * math.pi * i / 28), 0, r * math.sin(2 * math.pi * i / 28)) for i in range(28)], .060, .060, m, (0, 1, 0), True)
+        for a in (0, 90, 180, 270):
+            c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
+            rod((-.70 + .20 * c, 0, .20 * s), (-.70 + .33 * c, 0, .33 * s), .034, m, 8)
+        rod((-.70, 0, -.17), (-.70, 0, .17), .036, m, 8); rod((-.80, 0, .10), (-.60, 0, .10), .030, m, 8)
+    old_key((0.105, 0.125, 0.115), bow, ((.42, .34), (.58, .20), (.74, .34)))
+
+
+def study_key():
+    """Klucz do gabinetu ojca: mosiężny, z uchwytem jak jelenie poroże, owinięty czarną nicią ze szwalni."""
+    def bow(m):
+        for s in (-1, 1):
+            sweep([(-.42, 0, .0), (-.62, 0, s * .20), (-.84, 0, s * .34), (-1.06, 0, s * .36)], .075, .060, m, (0, 1, 0))
+            for a, b in (((-.62, 0, s * .20), (-.70, 0, s * .44)), ((-.84, 0, s * .34), (-.86, 0, s * .56)), ((-.74, 0, s * .28), (-.94, 0, s * .14))):
+                rod(a, b, .030, m, 8)
+        lathe((-.46, 0, 0), [(.0, -.06), (.11, -.02), (.12, .04), (.07, .10)], m, 16, (1, 0, 0))
+    old_key((0.36, 0.235, 0.085), bow, ((.52, .30), (.68, .18), (.84, .30)))
+    th = flat((0.018, 0.016, 0.018), .9)
+    for k in range(7):
+        x = -.18 + .034 * k
+        sweep([(x + .01 * math.sin(a), .088 * math.cos(a), .088 * math.sin(a)) for a in (2 * math.pi * i / 14 for i in range(14))], .03, .03, th, (1, 0, 0), True)
+    sweep([(-.08, -.09, -.02), (-.02, -.16, -.30), (-.10, -.18, -.56), (.02, -.16, -.80)], .022, .022, th, (0, 1, 0))
+
+
+def hatch_pole():
+    """Drążek do klapy na strych: długi kij z mosiężnym hakiem na końcu."""
+    w, ir = timber((0.15, 0.085, 0.042), "x"), metal((0.30, 0.20, 0.08), .8, .35)
+    lathe((-1.45, 0, 0), [(.0, 0), (.050, .01), (.062, .05), (.055, 2.30), (.050, 2.32)], w, 14, (1, 0, 0))
+    lathe((.80, 0, 0), [(.066, 0), (.066, .22), (.040, .28), (.034, .42)], ir, 16, (1, 0, 0))
+    sweep([(1.18, 0, 0), (1.34, 0, .02), (1.44, 0, .12), (1.42, 0, .26), (1.30, 0, .32), (1.20, 0, .26)], .052, .052, ir, (0, 1, 0))
+    for x in (.86, .96):
+        rod((x, -.07, 0), (x, .07, 0), .014, flat((0.05, 0.04, 0.03)), 8)
+    for x in (-1.30, -1.24, -1.18):
+        lathe((x, 0, 0), [(.064, 0), (.064, .02)], flat((0.03, 0.025, 0.02)), 14, (1, 0, 0))
+
+
+def father_doll():
+    """Lalka ojca: drewniana, w czarnym surduciku, z prawdziwym skórzanym paskiem. Nie ma twarzy."""
+    sk, bk, tr = timber((0.27, 0.19, 0.115), "z"), flat((0.020, 0.019, 0.023), .9), flat((0.060, 0.055, 0.055), .9)
+    le, br, wh = flat((0.13, 0.055, 0.022), .5), metal((0.5, 0.33, 0.10), .9, .25), flat((0.42, 0.39, 0.32), .9)
+    lathe((0, 0, .58), [(.0, 0), (.13, .02), (.185, .12), (.195, .22), (.17, .34), (.10, .42), (0, .44)], sk, 22); rod((0, 0, .46), (0, 0, .62), .07, sk, 12)
+    lathe((0, 0, .80), [(.200, 0), (.208, .08), (.17, .19), (.09, .25), (0, .26)], flat((0.030, 0.022, 0.016), .7), 20); bx(-.20, -.215, .84, .20, -.10, .89, flat((0.030, 0.022, 0.016), .7))
+    lathe((0, 0, -.30), [(.20, 0), (.215, .10), (.19, .28), (.225, .52), (.235, .66), (.16, .78), (.07, .82)], bk, 22)
+    bx(-.055, -.245, .22, .055, -.17, .47, wh); bx(-.018, -.255, .10, .018, -.20, .44, flat((0.10, 0.02, 0.02)))
+    lathe((0, 0, -.06), [(.214, 0), (.222, .01), (.222, .08), (.214, .09)], le, 24); bx(-.055, -.245, -.075, .055, -.205, .045, br); bx(-.030, -.250, -.050, .030, -.240, .020, le)
+    sweep([(.06, -.23, -.02), (.16, -.225, -.05), (.21, -.20, -.18), (.20, -.20, -.34)], .070, .016, le, (0, 1, 0))
+    for s in (-1, 1):
+        lathe((s * .105, 0, -.98), [(.075, 0), (.082, .10), (.095, .70)], tr, 14); bx(s * .105 - .075, -.17, -1.04, s * .105 + .075, .07, -.94, flat((0.02, 0.014, 0.012), .4))
+        kit.beam((s * .24, 0, .38), (s * .34, 0, .05), .125, bk); kit.beam((s * .34, 0, .05), (s * .35, -.05, -.24), .105, bk); lathe((s * .35, -.055, -.38), [(0, 0), (.055, .03), (.060, .10), (.045, .16)], sk, 12)
+
+
+def bell_heart():
+    """Serce dzwonka dla służby: kuta gruszka na krótkim pręcie, na końcu ucho do zawieszenia. Mniejsze od dłoni."""
+    ir, br = metal((0.19, 0.17, 0.155), .8, .4), metal((0.40, 0.27, 0.10), .8, .35)
+    lathe((0, 0, -1.02), [(0, 0), (.14, .03), (.26, .14), (.31, .30), (.27, .48), (.15, .64), (.085, .76), (.075, .90)], ir, 26)
+    rod((0, 0, -.20), (0, 0, .62), .068, ir, 14)
+    lathe((0, 0, -.16), [(.095, 0), (.11, .03), (.11, .09), (.095, .12)], br, 18); lathe((0, 0, .46), [(.095, 0), (.11, .03), (.11, .09), (.095, .12)], br, 18)
+    sweep([(.16 * math.sin(a), 0, .76 - .16 * math.cos(a)) for a in (2 * math.pi * i / 22 for i in range(22))], .060, .060, ir, (0, 1, 0), True)
+    rag = flat((0.34, 0.31, 0.25), .95)      # ojciec owinął je szmatką, żeby nie brzęknęło
+    for k in range(5):
+        z = -.02 + .062 * k
+        sweep([(.090 * math.cos(a), .090 * math.sin(a), z + .02 * math.sin(a)) for a in (2 * math.pi * i / 16 for i in range(16))], .07, .035, rag, (0, 0, 1), True)
+    sweep([(.08, -.05, .22), (.20, -.10, .14), (.26, -.10, -.02), (.34, -.08, -.10)], .09, .016, rag, (0, 1, 0))
+
+
+ITEMS = {"cellar_key": (cellar_key, 16, 2.5), "case_key": (case_key, 16, 2.5), "study_key": (study_key, 16, 2.5), "hatch_pole": (hatch_pole, 14, 3.2), "father_doll": (father_doll, 20, 2.4), "bell_heart": (bell_heart, 16, 2.4), "satchel": (satchel, 24, 2.75), "crank": (crank, 16, 2.5), "maid_key": (maid_key, 16, 2.5), "villa_key": (villa_key, 16, 2.4), "rope": (rope, 14, 2.6), "hay_hook": (hay_hook, 14, 2.6), "rope_hook": (rope_hook, 14, 2.6), "guest_key": (guest_key, 16, 2.5), "medal": (medal, 16, 2.5), "antidote": (antidote, 14, 2.5), "backpack": (backpack, 24, 2.75), "medicine": (medicine, 14, 2.6), "barn_key": (barn_key, 16, 2.5), "molotov": (molotov, 14, 2.9), "bottle": (bottle, 14, 2.6), "crowbar": (crowbar, 12, 2.5), "shop_key": (shop_key, 16, 2.5), "church_key": (church_key, 16, 2.4), "clock_hand": (clock_hand, 14, 2.5), "town_hall_key": (town_hall_key, 16, 2.5), "foreman_key": (foreman_key, 16, 2.5), "mayor_key": (mayor_key, 16, 2.4), "cutters": (cutters, 14, 2.9), "gear": (gear, 24, 2.4), "axle": (axle, 24, 2.9), "clockwork": (clockwork, 14, 2.6), "revolver": (revolver, 14, 2.75), "shotgun": (shotgun, 14, 3.1), "shells": (shells, 24, 2.4), "rifle": (rifle, 14, 3.35), "slugs": (slugs, 24, 2.4), "axe": (axe, 14, 3.0), "knife": (knife, 14, 2.6), "pipe": (pipe, 14, 3.75), "ammo": (ammo, 28, 2.5), "book": (book, 22, 2.35), "pen": (pen, 10, 2.5), "bandage": (bandage, 24, 2.2)}
 TURNS, COLS = 24, 6
 ICON, ROOM = (120, 72), (110, 62)  # rozmiar ikony i miejsce, które ma w niej zająć przedmiot
 VIEW = (320, 240)
@@ -440,4 +682,5 @@ def main(only):
 
 
 ICONS_ONLY = "--ikony" in sys.argv
-main([a for a in sys.argv[1:] if not a.startswith("--")])
+if __name__ == "__main__":  # villa_rooms.py bierze stąd sam model strzelby
+    main([a for a in sys.argv[1:] if not a.startswith("--")])

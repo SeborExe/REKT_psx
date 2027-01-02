@@ -46,6 +46,9 @@ var _side := 1.0
 var _steps := 0.0
 
 
+var loud := 0.0  # w scence nogi stukają tak głośno (dB), wszystko jedno, jak daleko stoi gracz; 0: jak zwykle
+
+
 func _init() -> void:
 	heart = "hips"
 	radius = 0.34
@@ -138,6 +141,30 @@ func _foot_of_wall() -> bool:
 	_wall = found["wall"]
 	_at = Vector2(found["at"], LOW)
 	return true
+
+
+## W scence: wisi na nici głową w dół, brzuchem do kogoś, kto stoi w punkcie facing.
+func hang(at: Vector3, facing: Vector2) -> void:
+	position = Vector3(at.x, 0, at.z)
+	_spot = at
+	var out := Vector3(facing.x - at.x, 0, facing.y - at.z).normalized()
+	_lay = Basis(Vector3.DOWN.cross(-out).normalized() * -1.0, -out, Vector3.DOWN).orthonormalized().get_rotation_quaternion()
+	_place()
+
+
+## Obraca się w powietrzu nogami do podłogi: k rośnie od 0 (wisi w punkcie from) do 1 (stoi).
+func drop(from: Vector3, facing: float, k: float) -> void:
+	_spot = from.lerp(position, k * k)
+	_lay = _lay.slerp(Quaternion(Vector3.UP, facing), k)
+	_place()
+
+
+## I spada z nici na nogi.
+func land(facing: float) -> void:
+	yaw = facing
+	_spot = position
+	_lay = Quaternion(Vector3.UP, yaw)
+	_place()
 
 
 func _place() -> void:
@@ -317,6 +344,7 @@ func _physics_process(delta: float) -> void:
 func _settle(delta: float) -> void:
 	var up := perched() or airborne()
 	collision_layer = 0 if up or dead() else 4
+	collision_mask = 1 if dead() else 5  # gracz przechodzi nad martwym i go nie przesuwa
 	velocity += _push
 	_push *= exp(-6.0 * delta)
 	if not up:
@@ -446,6 +474,13 @@ func _crawl(delta: float, pace: float) -> bool:
 	return true
 
 
+## Do scenki: przechodzi kawałek wzdłuż ściany, tam, gdzie ma więcej miejsca.
+func prowl() -> void:
+	if perched():
+		_whim = 9.0
+		_goal = Vector2(_at.x + (1.7 if _at.x < _length() / 2.0 else -1.7), maxf(LOW, _wall["top"] - 0.25))
+
+
 ## Do scenki: schodzi po ścianie w stronę gracza, choć jeszcze go nie goni.
 func creep() -> void:
 	if perched():
@@ -566,7 +601,7 @@ func _tap(delta: float, dist: float) -> void:
 	_steps -= delta * anim.speed_scale
 	if _steps <= 0.0 and anim.current_animation == "walk" and dist < 12.0:
 		_steps = 0.15
-		Sfx.play_any("spider_tap", 3, -9.0 - dist * 1.3)
+		Sfx.play_any("spider_tap", 3, loud if loud < 0.0 else -9.0 - dist * 1.3)
 
 
 # ---------------------------------------------------------------- trafienia ---

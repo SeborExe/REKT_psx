@@ -27,7 +27,8 @@ uniform int wall_count = 0;
 uniform vec4 bodies[BODIES];   // xyz: stopy tych, którzy rzucają cień w świetle latarki, w: wysokość
 uniform int body_count = 0;
 uniform float mist = 0.35;
-uniform float water_level = -0.9;
+uniform float water_level = -0.9; // niżej leży morze, pod dachem nic
+const vec4 BASIN = vec4(-17.0, 44.1, -13.88, 49.0); // basen w ogrodzie czwórki (x0, z0, x1, z1): suche dno leży niżej niż próg wody, a falować nie może
 uniform float heart = 0.0;     // uderzenie serca, od 0 do 1: mięso puchnie i ciemnieje od krwi
 uniform float rage = 0.0;      // 1, gdy jaskinia chce kogoś zatrzymać: ściany falują mocniej i szybciej
 uniform vec4 bulges[2];        // xyz: miejsce, w którym coś pcha się przez ścianę, w: jak bardzo
@@ -35,6 +36,12 @@ uniform int stain_count = 0;
 uniform vec4 stain_at[STAINS];   // xyz: rana, w: jak daleko poleciała krew
 uniform vec4 stain_way[STAINS];  // xyz: kierunek, w: siła
 uniform vec4 stain_more[STAINS]; // x: ziarno, y: wiek w sekundach, z: 1, gdy krew jest zielona
+
+// drzwi w murze, które właśnie ktoś otwiera: skrzydło z obrazka obraca się w głąb ciemności, a kto za nim stoi, tego widać
+uniform vec4 door_at;            // xyz: środek progu w płaszczyźnie ściany, w: jak szeroko otwarte, w radianach
+uniform vec4 door_out = vec4(0.0, 0.0, 1.0, 0.5);  // xyz: kierunek do pokoju, w: połowa szerokości
+uniform vec4 door_side = vec4(1.0, 0.0, 0.0, 2.1); // xyz: kierunek od zawiasów do klamki, w: wysokość
+uniform bool door_double = false;
 
 varying vec2 screen;
 
@@ -70,6 +77,20 @@ float swell(vec3 p, float t) {
 vec3 world_at(vec2 uv, float z, mat4 proj, mat4 inv_view) {
 	vec2 ndc = vec2(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0);
 	return (inv_view * vec4(ndc.x / proj[0][0] * z, ndc.y / abs(proj[1][1]) * z, -z, 1.0)).xyz;
+}
+
+// Punkt skrzydła w miejscu, przez które patrzy ten piksel, tak jak wyglądał przy zamkniętych drzwiach. way: 1 dla skrzydła z zawiasami po lewej, -1 po prawej.
+bool leaf(vec3 eye, vec3 ray, float way, out vec3 hit, out vec3 shut) {
+	float wide = door_double ? door_out.w : door_out.w * 2.0;
+	vec3 side = door_side.xyz * way;
+	vec3 hinge = door_at.xyz - side * door_out.w;
+	vec3 along = side * cos(door_at.w) - door_out.xyz * sin(door_at.w);
+	vec3 n = door_out.xyz * cos(door_at.w) + side * sin(door_at.w);
+	float t = dot(hinge - eye, n) / dot(ray, n);
+	hit = eye + ray * t;
+	float a = dot(hit - hinge, along), h = hit.y - door_at.y;
+	shut = hinge + side * a + vec3(0.0, h, 0.0) + door_out.xyz * 0.03;
+	return t > 0.0 && a > 0.0 && a < wide && h < door_side.w && h > 0.0;
 }
 
 // Ściana albo podłoga w tym pikselu: z sąsiednich punktów bierzemy bliższe, żeby nie liczyć przez krawędź mebla.
@@ -128,7 +149,10 @@ float torch_shade(vec3 wp, float grain, mat4 proj, mat4 view) {
 		}
 		float gap = -p.z - read_depth(q);
 		if (gap > 0.05 - 0.012 * p.z && gap < 0.55) {
-			hidden += 1.0;
+			vec2 side = vec2(3.0 / float(textureSize(depth_map, 0).x), 0.0); // cień liny albo pręta wychodził jako gęsta kratka, więc rzeczy węższe niż kilka pikseli nie rzucają go wcale
+			if (min(read_depth(q - side), read_depth(q + side)) < -p.z - 0.05) {
+				hidden += 1.0;
+			}
 		}
 	}
 	return shade * (1.0 - min(hidden, 1.0));
@@ -182,23 +206,45 @@ float stain(int i, vec3 wp, vec3 n) {
 	return out_;
 }
 
+bool is_sea(vec3 p) {
+	return p.y < water_level && !(p.x > BASIN.x && p.x < BASIN.z && p.z > BASIN.y && p.z < BASIN.w);
+}
+
 void fragment() {
 	vec2 uv = vec2(screen.x * 0.5 + 0.5, 0.5 - screen.y * 0.5);
 	float z = read_depth(uv);
 	bool sky = z > far * 0.9;
 	vec3 wp = world_at(uv, z, PROJECTION_MATRIX, INV_VIEW_MATRIX);
 
-	if (!sky && wp.y < water_level) {
+	bool passage = false, beyond = false;
+	if (door_at.w > 0.001 && !sky) {
+		vec3 d = wp - door_at.xyz;
+		float out_ = dot(d, door_out.xyz);
+		if (out_ > -0.1 && out_ < 0.16 && abs(dot(d, door_side.xyz)) < door_out.w - 0.01 && d.y < door_side.w - 0.005 && d.y > 0.012) {
+			vec3 eye = INV_VIEW_MATRIX[3].xyz, ray = normalize(wp - eye), hit, shut;
+			passage = true;
+			beyond = !leaf(eye, ray, 1.0, hit, shut) && !(door_double && leaf(eye, ray, -1.0, hit, shut));
+			if (beyond) {
+				z += 9.0;
+			} else {
+				vec3 p = (VIEW_MATRIX * vec4(shut, 1.0)).xyz;
+				uv = vec2(p.x * PROJECTION_MATRIX[0][0], p.y * abs(PROJECTION_MATRIX[1][1])) / -p.z * vec2(0.5, -0.5) + 0.5;
+				wp = hit;
+				z = -(VIEW_MATRIX * vec4(hit, 1.0)).z;
+			}
+		}
+	}
+	if (!sky && is_sea(wp)) {
 		// falowanie: przesuwamy próbkę, ale tylko w obrębie wody
 		float t = floor(TIME * 12.0) / 12.0;
 		float a = sin(wp.z * 1.7 + t * 1.9) + sin(wp.x * 1.1 - t * 1.3 + wp.z * 0.6);
 		vec2 uv2 = uv + vec2(a * 1.5 / 320.0, sin(wp.x * 0.9 + t * 1.6) * 1.2 / 240.0) * clamp(14.0 / z, 0.3, 1.5);
-		if (world_at(uv2, read_depth(uv2), PROJECTION_MATRIX, INV_VIEW_MATRIX).y < water_level) {
+		if (is_sea(world_at(uv2, read_depth(uv2), PROJECTION_MATRIX, INV_VIEW_MATRIX))) {
 			uv = uv2;
 		}
 	}
 	// żywe mięso: próbka ucieka za wybrzuszeniem, ale nigdy poza mięso ani przez krawędź
-	float alive = sky ? 0.0 : clamp((1.0 - texture(colour_map, uv).a) * 2.0, 0.0, 1.0), rise = 0.0;
+	float alive = sky || passage ? 0.0 : clamp((1.0 - texture(colour_map, uv).a) * 2.0, 0.0, 1.0), rise = 0.0;
 	vec3 lean = vec3(0.0);
 	if (alive > 0.25) {
 		float t = floor(TIME * 15.0) / 15.0;
@@ -254,7 +300,7 @@ void fragment() {
 		c = tonemap_srgb(light_from_srgb(c) + more * torch_at.w * vec3(1.0, 0.93, 0.78));
 	}
 
-	if (!sky && wp.y > water_level && stain_count > 0) {
+	if (!sky && !passage && !is_sea(wp) && stain_count > 0) {
 		vec3 n = surface(uv, z, wp, PROJECTION_MATRIX, INV_VIEW_MATRIX);
 		float red = 0.0, green = 0.0;
 		for (int i = 0; i < min(stain_count, STAINS); i++) {
@@ -303,6 +349,11 @@ void fragment() {
 	m = smoothstep(0.38, 0.85, m) * low * clamp((z - 3.0) / 16.0, 0.0, 1.0) * mist;
 	c = mix(c, tonemap_srgb(fog_color * 1.9), m);
 
+	if (beyond) { // za progiem jest ciemno
+		c = vec3(0.012, 0.010, 0.009);
+	} else if (passage) {
+		c *= mix(1.0, 0.45, sin(door_at.w));
+	}
 	ALBEDO = grade(c);
 	// odrobina zapasu, żeby stopy nie wtapiały się w grunt
 	vec4 clip = PROJECTION_MATRIX * vec4(0.0, 0.0, -(z * 1.006 + 0.05), 1.0);

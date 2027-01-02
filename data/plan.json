@@ -1,0 +1,56 @@
+{
+	"floors": [
+		{"id": "strych", "name": "STRYCH", "rooms": [
+			{"name": "Suszarnia", "rect": [-24.6, 4.4, -13.1, 21.5], "in": "willa_strych"},
+			{"name": "Skład\nmebli", "rect": [-13.1, 4.4, 4.9, 21.5], "at": [-3.5, 10.5], "in": "willa_strych"},
+			{"name": "Kąt\npod skosem", "rect": [4.9, 4.4, 16.3, 21.5], "in": "willa_strych"}
+		], "doors": [[-13.1, 12, "y"], [4.9, 12, "y"]], "hatch": [-9.4, 16.9]},
+		{"id": "pietro", "name": "PIERWSZE PIĘTRO", "rooms": [
+			{"kind": "void", "rect": [-5.1, 0.1, 5.1, 9.1]},
+			{"kind": "stairs", "rect": [-5.1, 9.1, 5.1, 14.9], "in": "willa_wschod"},
+			{"name": "Pokoje\ngościnne", "rect": [-24.7, -1.5, -15.7, 14.9], "in": "willa_goscinne"},
+			{"name": "Pokój\nzabaw", "rect": [-15.7, 0.1, -5.1, 14.9], "in": "willa_zabaw"},
+			{"name": "Garderoba", "rect": [5.1, -0.1, 17.4, 14.9], "in": "willa_garderoba"},
+			{"name": "Korytarz", "rect": [-24.7, 14.9, -5.1, 17.6], "in": "willa_pietro"},
+			{"rect": [-5.1, 14.9, 16.4, 17.6], "in": "willa_wschod"},
+			{"kind": "stairs", "rect": [-24.7, 17.6, -19.9, 25.8], "in": "willa_pietro"},
+			{"name": "Dziad-\nkowie", "rect": [-19.9, 17.6, -13.9, 25.8], "in": "willa_dziadkowie"},
+			{"name": "Szwal-\nnia", "rect": [-13.9, 17.6, -7.6, 33.8], "at": [-10.75, 24.5], "in": "willa_szwalnia"},
+			{"name": "Łazienka", "rect": [-7.6, 17.6, -1.2, 33.8], "at": [-4.4, 28.4]},
+			{"name": "Pokój\ncórki", "rect": [-1.2, 17.6, 7.6, 25.8], "in": "willa_corki"},
+			{"name": "Sypialnia", "rect": [7.6, 17.6, 16.4, 25.8], "in": "willa_rodzice"},
+			{"kind": "void", "rect": [17.6, 3.6, 43.6, 17.1]},
+			{"kind": "void", "rect": [16.6, 17.1, 43.6, 27.4]}
+		], "doors": [[-22.4, 17.6, "x"], [-17, 17.6, "x"], [-10.7, 17.6, "x"], [3.4, 17.6, "x"], [12, 17.6, "x"], [-20.3, 14.9, "x"], [-10.4, 14.9, "x"], [10.8, 14.9, "x"], [-2.5, 14.9, "x"], [-5.1, 16.2, "y", "up_meat", "dolls_done"], [-6.6, 17.6, "x", "up_bath", ""]], "hatch": [-9.4, 16.3]},
+		{"id": "parter", "name": "PARTER", "rooms": [
+			{"name": "Hol", "rect": [-5.1, 0.1, 5.1, 14.4], "at": [0, 3.2], "in": "willa"},
+			{"kind": "stairs", "rect": [-2.3, 6.3, 2.3, 11.4]},
+			{"kind": "stairs", "rect": [-2.3, 11.4, 2.3, 14.4]},
+			{"name": "Biblio-\nteka", "rect": [-15.7, 0.1, -5.1, 14.4], "in": "willa"},
+			{"name": "Gabinet", "rect": [-24.7, -1.5, -15.7, 7.1], "in": "willa_gabinet"},
+			{"name": "Pokój\nmuzyczny", "rect": [-24.7, 7.1, -15.7, 14.4], "in": "willa_muzyczny"},
+			{"name": "Salonik", "rect": [5.1, -0.1, 17.4, 5.4]},
+			{"rect": [5.1, 5.4, 17.6, 7.8], "in": "willa"},
+			{"name": "Pokój\nz kominkiem", "rect": [5.1, 7.8, 16.4, 14.4], "in": "willa"},
+			{"name": "Jadalnia", "rect": [-13.9, 14.4, 8.1, 23.4], "in": "willa"},
+			{"name": "Pokój\nsłużby", "rect": [-20, 14.4, -13.9, 23.4], "in": "willa_sluzba"},
+			{"rect": [-24.7, 14.4, -20, 17.6], "in": "willa_sluzba"},
+			{"kind": "stairs", "rect": [-24.7, 17.6, -20, 25.8], "in": "willa_galeria"},
+			{"rect": [-20, 23.4, 8.1, 25.8], "in": "willa_galeria"},
+			{"name": "Kuchnia", "rect": [8.1, 14.4, 16.4, 25.8], "in": "willa_kuchnia"},
+			{"name": "Oranżeria", "rect": [-13.9, 25.8, -1.2, 33.8], "in": "willa_galeria"},
+			{"name": "Sala balowa", "rect": [17.6, 3.6, 43.6, 17.1], "in": "willa_balowa"},
+			{"name": "Powozownia", "rect": [16.6, 17.1, 43.6, 27.4], "in": "willa_powozownia"}
+		], "doors": [[0, 0.1, "x"], [-5.1, 6, "y"], [5.1, 6.6, "y"], [-15.7, 3.4, "y", "villa_study", "open_villa_study"], [-15.7, 10.7, "y"], [-9.5, 14.4, "x"], [10.7, 7.8, "x"], [11, 5.4, "x", "villa_shut", ""], [17.6, 6.6, "y"],
+			[6.6, 14.4, "x"], [-13.9, 18.5, "y", "villa_maids", "open_villa_maids"], [8.1, 18.5, "y", "villa_kitchen", "villa_kitchen_open"], [-17, 23.4, "x"], [8.1, 24.6, "y"], [-20, 24.6, "y"], [-20, 16, "y"], [-7.5, 25.8, "x"], [30, 17.1, "x"], [-2.4, 13, "y", "villa_cellar", "open_villa_cellar"]]},
+		{"id": "piwnica", "name": "PIWNICA", "rooms": [
+			{"kind": "stairs", "rect": [-2.4, 11.5, 2.4, 14.4]},
+			{"name": "Korytarz", "rect": [-15.7, 8.9, 16.4, 11.5], "in": "willa_podziemie"},
+			{"name": "Winiarnia", "rect": [-15.7, 11.5, -2.4, 20.1], "in": "willa_winiarnia"},
+			{"name": "Kotłownia", "rect": [2.4, 11.5, 16.4, 20.1], "in": "willa_kotlownia"},
+			{"name": "Pralnia", "rect": [-15.7, 0.3, -5.1, 8.9], "in": "willa_pralnia"},
+			{"name": "Spiżarnia", "rect": [-5.1, 0.3, 5.1, 8.9], "in": "willa_spizarnia"},
+			{"name": "Izba\nsłużby", "rect": [5.1, 0.3, 16.4, 8.9], "in": "willa_izba"}
+		], "doors": [[0, 11.5, "x"], [-9, 11.5, "x"], [9.4, 11.5, "x"], [-10.4, 8.9, "x"], [0, 8.9, "x"], [10.7, 8.9, "x"]]}
+	]
+}

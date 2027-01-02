@@ -4,16 +4,37 @@ extends CanvasLayer
 
 const FONT_SIZE := 18
 const LINES := 400
-const KINDS := {"zombie": "zombie", "z": "zombie", "wieprz": "pig", "swinia": "pig", "pig": "pig", "rzeznik": "butcher", "butcher": "butcher", "scierwo": "meat", "mieso": "meat", "latajacy": "meat", "meat": "meat", "pajak": "spider", "spider": "spider", "niemy": "mute", "mute": "mute"}
+const KINDS := {"zombie": "zombie", "z": "zombie", "wieprz": "pig", "swinia": "pig", "pig": "pig", "rzeznik": "butcher", "butcher": "butcher", "scierwo": "meat", "mieso": "meat", "latajacy": "meat", "meat": "meat", "pajak": "spider", "spider": "spider", "niemy": "mute", "mute": "mute", "doktor": "doctor", "doctor": "doctor"}
 ## Nazwy rzeczy po polsku, żeby nie trzeba było znać tych z kodu.
-const THINGS := {"noz": "knife", "rura": "pipe", "siekiera": "axe", "mysliwska": "rifle", "rewolwer": "revolver", "strzelba": "shotgun", "dwururka": "shotgun", "naboje": "ammo", "srut": "shells", "kule": "slugs", "bandaz": "bandage", "lekarstwo": "medicine", "lek": "medicine", "antidotum": "antidote", "plecak": "backpack", "butelka": "bottle", "whisky": "bottle", "alkohol": "bottle", "koktajl": "molotov", "molotow": "molotov", "pioro": "pen", "lom": "crowbar",
-	"klucz_sklep": "shop_key", "klucz_stodola": "barn_key", "wskazowka": "clock_hand", "klucz_kosciol": "church_key", "medalion": "medal"}
+const THINGS := {"noz": "knife", "rura": "pipe", "siekiera": "axe", "mysliwska": "rifle", "rewolwer": "revolver", "strzelba": "shotgun", "dwururka": "shotgun", "naboje": "ammo", "srut": "shells", "kule": "slugs", "bandaz": "bandage", "lekarstwo": "medicine", "lek": "medicine", "antidotum": "antidote", "plecak": "backpack", "torba": "satchel", "butelka": "bottle", "whisky": "bottle", "alkohol": "bottle", "koktajl": "molotov", "molotow": "molotov", "pioro": "pen", "lom": "crowbar",
+	"klucz_sklep": "shop_key", "klucz_stodola": "barn_key", "wskazowka": "clock_hand", "klucz_ratusz": "town_hall_key", "klucz_16": "foreman_key", "klucz_krata": "mayor_key", "nozyce": "cutters", "kolo": "gear", "os": "axle", "kolo_na_osi": "clockwork", "klucz_kosciol": "church_key", "lina": "rope", "hak": "hay_hook", "lina_z_hakiem": "rope_hook", "klucz_krzyzyk": "guest_key", "klucz_sluzba": "maid_key", "klucz_willa": "villa_key", "korba": "crank", "klucz_gabinet": "study_key", "drazek": "hatch_pole", "lalka": "father_doll", "kluczyk": "case_key", "klucz_piwnica": "cellar_key", "serce": "bell_heart", "medalion": "medal"}
 const AMOUNTS := {"ammo": 24, "shells": 12, "slugs": 9, "bandage": 3, "medicine": 2, "antidote": 2, "bottle": 2, "molotov": 3, "pen": 3}
 ## Etapy: miejsce startu, co już załatwione i co jest w kieszeniach. Te z flagą "day" dzieją się przed zmrokiem, "noc" i "pies" to początek pierwszej nocy, a reszta jest po walce przy psie.
 const BEFORE_HOLE := ["day", "crowbar", "hut_knife", "hut_bed", "sailor", "house5", "notes"]
 const BEFORE_ITEMS := {"knife": 1, "revolver": 1, "ammo": 6, "crowbar": 1, "bottle": 2}
 const WOKEN := ["woke", "crowbar", "hut_knife", "hut_bed", "sailor", "house5", "notes", "cold", "hole", "cave_bottle", "chase", "met_pig"]
 const AT_NIGHT := ["woke", "met_zombie", "dead_pies", "alone"]
+const AFTER_CLOCK := AT_NIGHT + ["letter", "notebook", "suitcases", "pipe", "open_shop", "shotgun", "hand", "mayor_letter", "backroom", "met_butcher", "dead_rzeznik", "shop_crate", "shop_meat", "open_barn13", "axe", "clock_hand_in", "clock_open", "town_hall_key", "window"]
+const AFTER_BOARD := AFTER_CLOCK + ["open_town_hall", "mark_tag_board", "register", "payroll", "widow", "tag_board"]
+const AFTER_TAGS := AFTER_BOARD + ["foreman_key", "tower_ammo"]
+const AFTER_CUTTERS := AFTER_TAGS + ["wheel_note", "open_house16", "foreman_diary", "cutters", "axle"]
+const AFTER_TOWER := AFTER_CUTTERS + ["open_chained", "hydra", "mark_furnaces", "furnaces", "gear", "clock_runs", "tower_window", "met_meat", "dead_tower_window_0", "medal_ratusz", "medal_1"]
+## Droga do kościoła: zapiski księdza, lina z hakiem, balkon z pająkiem i kasetka.
+const AFTER_NOTES := AFTER_TOWER + ["mark_church", "priest_notes"]
+const AFTER_HOOK := AFTER_NOTES + ["barn_spider", "met_spider", "dead_stodola_0", "rope", "hay_hook"]
+const AFTER_SPIDER := AFTER_HOOK + ["climbed", "balcony", "priest_spider", "met_spider", "dead_priest_spider_0", "seen_casket"]
+const AFTER_CASKET := AFTER_SPIDER + ["open_priest_stairs", "casket_open", "casket"]
+## Droga do willi: list gospodyni, karta pacjentki, korba z szopy, basen i doktor w jaskini pod nim.
+const AFTER_CHURCH := AFTER_CASKET + ["open_church", "congregation", "slab_moved", "slab", "medal", "medal_2"]
+const AFTER_MAID := AFTER_CHURCH + ["maid_letter", "maid_suitcase", "satchel", "maid_bar", "maid_apron", "maid_cabinet"]
+const AFTER_SURGERY := AFTER_MAID + ["patient", "doc_case", "doc_drawer", "doc_night"]
+const AFTER_POOL := AFTER_SURGERY + ["crank", "mark_pool", "pool_dry", "grate_open"]
+const AFTER_CAVE := AFTER_POOL + ["cave_down", "pool_rope", "cave_crate", "cave_bag", "met_doctor", "dead_jaskinia_basen_0", "doctor_key"]
+const IN_VILLA := AFTER_CAVE + ["dead_medal_ratusz_4", "open_villa", "met_haunt"]
+const IN_ATTIC := IN_VILLA + ["villa_plan", "open_villa_maids", "sew_machine", "hatch_pole", "open_villa_study", "gab_desk", "gab_drawer", "gab_drawing", "open_up_hatch"]
+const BEHIND_MEAT := IN_ATTIC + ["father_doll_put", "att_house", "dolls_done"]
+const IN_CELLAR := BEHIND_MEAT + ["par_night", "barricade_fell", "open_villa_cellar"]
+const LATER_ITEMS := {"revolver": 1, "ammo": 10, "crowbar": 1, "bandage": 2, "shotgun": 1, "shells": 4, "axe": 1, "backpack": 1}
 const STAGES := {
 	"start": {"room": "", "at": Story.START, "yaw": PI / 2.0, "flags": ["day"], "items": {}},
 	"dom5": {"room": "dom", "flags": ["day", "crowbar", "hut_knife", "hut_bed", "sailor", "house5"], "items": {"knife": 1, "revolver": 1, "ammo": 6, "crowbar": 1, "bottle": 1}},
@@ -27,23 +48,65 @@ const STAGES := {
 	"port": {"room": "", "at": Story.START, "yaw": PI / 2.0, "flags": AT_NIGHT, "items": {}},
 	"dom": {"room": "", "at": Vector2(636, 688), "yaw": 0.0, "flags": AT_NIGHT, "items": {"revolver": 1, "ammo": 10, "crowbar": 1}},
 	"sklep": {"room": "sklep", "flags": AT_NIGHT + ["letter", "suitcases", "pipe", "open_shop"], "items": {"revolver": 1, "ammo": 10, "pipe": 1, "crowbar": 1, "bandage": 1}},
-	"burmistrz": {"room": "burmistrz", "flags": AT_NIGHT + ["letter", "suitcases", "pipe", "open_shop", "shotgun", "hand", "shop_crate", "shop_meat", "open_barn13", "axe"], "items": {"revolver": 1, "ammo": 10, "pipe": 1, "crowbar": 1, "bandage": 2, "shotgun": 1, "shells": 4, "axe": 1, "clock_hand": 1}},
-	"kosciol": {"room": "", "at": Vector2(564, 477), "yaw": PI / 2.0, "flags": AT_NIGHT + ["letter", "suitcases", "pipe", "open_shop", "shotgun", "hand", "shop_crate", "shop_meat", "open_barn13", "axe", "rifle", "clock_hand_in", "clock_open", "church_key", "window"], "items": {"revolver": 1, "ammo": 10, "pipe": 1, "crowbar": 1, "bandage": 2, "shotgun": 1, "shells": 4, "axe": 1, "rifle": 1, "slugs": 2, "church_key": 1, "backpack": 1}},
-	"podziemia": {"room": "podziemia", "flags": AT_NIGHT + ["letter", "suitcases", "pipe", "open_shop", "shotgun", "hand", "backroom", "met_butcher", "dead_rzeznik", "shop_crate", "shop_meat", "open_barn13", "axe", "rifle", "clock_hand_in", "clock_open", "church_key", "window", "open_church", "congregation", "slab_moved", "slab"], "items": {"revolver": 1, "ammo": 10, "pipe": 1, "crowbar": 1, "bandage": 2, "shotgun": 1, "shells": 4, "axe": 1, "rifle": 1, "slugs": 2, "backpack": 1}},
+	"burmistrz": {"room": "burmistrz", "flags": AT_NIGHT + ["letter", "notebook", "suitcases", "pipe", "open_shop", "shotgun", "hand", "shop_crate", "shop_meat", "open_barn13", "axe"], "items": {"revolver": 1, "ammo": 10, "pipe": 1, "crowbar": 1, "bandage": 2, "shotgun": 1, "shells": 4, "axe": 1, "clock_hand": 1}},
+	"ratusz": {"room": "", "at": Vector2(703, 643), "yaw": PI / 2.0, "flags": AFTER_CLOCK, "items": LATER_ITEMS, "gives": {"town_hall_key": 1}},
+	"tablica": {"room": "ratusz", "at": Vector2(-1.2, 2.7), "yaw": PI, "flags": AFTER_CLOCK + ["open_town_hall", "register", "payroll", "widow"], "items": LATER_ITEMS},
+	"wieza": {"room": "wieza", "flags": AFTER_BOARD, "items": LATER_ITEMS},
+	"sztygar": {"room": "sztygar", "flags": AFTER_TAGS + ["wheel_note", "open_house16"], "items": LATER_ITEMS},
+	"kopalnia": {"room": "kopalnia14", "flags": AFTER_CUTTERS + ["open_chained"], "items": LATER_ITEMS, "gives": {"axle": 1}},
+	"piece": {"room": "kopalnia14", "at": Vector2(5.95, 1.7), "yaw": PI, "flags": AFTER_CUTTERS + ["open_chained", "hydra"], "items": LATER_ITEMS, "gives": {"axle": 1}},
+	"wylom": {"room": "ratusz", "at": Vector2(-1.2, 2.7), "yaw": PI, "flags": AFTER_TOWER, "items": LATER_ITEMS},
+	"mechanizm": {"room": "wieza", "flags": AFTER_CUTTERS + ["open_chained", "hydra", "mark_furnaces", "furnaces", "gear"], "items": LATER_ITEMS, "gives": {"clockwork": 1}},
+	"pietro9": {"room": "pietro9", "flags": AFTER_TAGS + ["mayor_key", "open_mayor_gate"], "items": LATER_ITEMS},
+	"ksiadz": {"room": "", "at": Vector2(745, 372), "yaw": PI, "flags": AFTER_TOWER + ["mark_church"], "items": LATER_ITEMS, "gives": {"medal": 1}},
+	"lina": {"room": "stodola", "flags": AFTER_NOTES, "items": LATER_ITEMS, "gives": {"medal": 1}},
+	"hak": {"room": "stodola11", "flags": AFTER_NOTES + ["barn_spider", "met_spider", "dead_stodola_0", "rope"], "items": LATER_ITEMS, "gives": {"medal": 1, "rope": 1}},
+	"balkon": {"room": "", "at": Vector2(732, 378), "yaw": PI, "flags": AFTER_HOOK, "items": LATER_ITEMS, "gives": {"medal": 1, "rope_hook": 1}},
+	"groby": {"room": "", "at": Vector2(821, 622), "yaw": PI / 2.0, "flags": AFTER_SPIDER + ["open_priest_stairs"], "items": LATER_ITEMS, "gives": {"medal": 1, "rope_hook": 1}},
+	"kasetka": {"room": "ksiadz_gora", "at": Vector2(2.75, -1.35), "yaw": PI / 2.0, "flags": AFTER_SPIDER, "items": LATER_ITEMS, "gives": {"medal": 1, "rope_hook": 1}},
+	"kosciol": {"room": "", "at": Vector2(800, 524), "yaw": PI / 2.0, "flags": AFTER_CASKET, "items": LATER_ITEMS, "gives": {"church_key": 1, "medal": 1, "rope_hook": 1}},
+	"podziemia": {"room": "podziemia", "flags": AFTER_CASKET + ["open_church", "congregation", "slab_moved", "slab"], "items": LATER_ITEMS, "gives": {"medal": 1, "rope_hook": 1}},
+	"gospodyni": {"room": "", "at": Vector2(640, 597.5), "yaw": 0.0, "flags": AFTER_CHURCH, "items": LATER_ITEMS, "gives": {"medal": 2, "rope_hook": 1}},
+	"doktor": {"room": "", "at": Vector2(587, 836), "yaw": PI, "flags": AFTER_MAID, "items": LATER_ITEMS, "gives": {"medal": 2, "rope_hook": 1, "maid_key": 1}},
+	"szopa": {"room": "", "at": Vector2(634, 366), "yaw": PI / 2.0, "flags": AFTER_SURGERY, "items": LATER_ITEMS, "gives": {"medal": 2, "rope_hook": 1, "maid_key": 1}},
+	"korba": {"room": "", "at": Vector2(530, 921), "yaw": PI / 2.0, "flags": AFTER_SURGERY + ["crank"], "items": LATER_ITEMS, "gives": {"medal": 2, "rope_hook": 1, "maid_key": 1, "crank": 1}},
+	"basen": {"room": "", "at": Vector2(530, 921), "yaw": PI / 2.0, "flags": AFTER_SURGERY + ["crank", "mark_pool", "pool_dry"], "items": LATER_ITEMS, "gives": {"medal": 2, "rope_hook": 1, "maid_key": 1}},
+	"studnia": {"room": "jaskinia_basen", "flags": AFTER_POOL + ["pool_rope"], "items": LATER_ITEMS, "gives": {"medal": 2, "maid_key": 1}},
+	"willa": {"room": "", "at": Vector2(1107, 360), "yaw": 0.0, "flags": AFTER_CAVE + ["dead_medal_ratusz_4"], "items": LATER_ITEMS, "gives": {"medal": 2, "maid_key": 1, "villa_key": 1}},
+	"parter": {"room": "willa", "flags": IN_VILLA, "items": LATER_ITEMS, "gives": {"medal": 2, "maid_key": 1}},
+	"kuchnia": {"room": "willa", "at": Vector2(6.3, 18.5), "yaw": PI / 2.0, "flags": IN_VILLA + ["villa_plan"], "items": LATER_ITEMS, "gives": {"medal": 2, "maid_key": 1}},
+	"sluzba": {"room": "willa_sluzba", "flags": IN_VILLA + ["villa_plan", "open_villa_maids"], "items": LATER_ITEMS, "gives": {"medal": 2, "pen": 1}},
+	"schody": {"room": "willa_galeria", "at": Vector2(-21.8, 24.6), "yaw": -PI / 2.0, "flags": IN_VILLA + ["villa_plan", "open_villa_maids"], "items": LATER_ITEMS, "gives": {"medal": 2}},
+	"pietro": {"room": "willa_pietro", "at": Vector2(-22.4, 18.2), "yaw": 0.0, "flags": IN_VILLA + ["villa_plan", "open_villa_maids"], "items": LATER_ITEMS, "gives": {"medal": 2}},
+	"gabinet": {"room": "willa", "at": Vector2(-14.2, 3.4), "yaw": -PI / 2.0, "flags": IN_VILLA + ["villa_plan", "open_villa_maids", "sew_machine", "hatch_pole", "tried_villa_study"], "items": LATER_ITEMS, "gives": {"medal": 2, "study_key": 1, "hatch_pole": 1}},
+	"klapa": {"room": "willa_pietro", "at": Vector2(-10.6, 16.4), "yaw": PI / 2.0, "flags": IN_VILLA + ["villa_plan", "open_villa_maids", "sew_machine", "hatch_pole", "open_villa_study", "gab_desk", "gab_drawer", "gab_drawing"], "items": LATER_ITEMS, "gives": {"medal": 2, "hatch_pole": 1, "father_doll": 1, "bell_heart": 1}},
+	"strych": {"room": "willa_strych", "at": Vector2(-9.1, 15.1), "yaw": 0.0, "flags": IN_ATTIC, "items": LATER_ITEMS, "gives": {"medal": 2, "father_doll": 1, "bell_heart": 1}},
+	"domek": {"room": "willa_strych", "at": Vector2(13.2, 12.95), "yaw": PI / 2.0, "flags": IN_ATTIC, "items": LATER_ITEMS, "gives": {"medal": 2, "father_doll": 1, "bell_heart": 1}},
+	"gablota": {"room": "willa_gabinet", "at": Vector2(-18.1, 5.0), "yaw": PI, "flags": IN_ATTIC + ["att_box"], "items": LATER_ITEMS, "gives": {"medal": 2, "case_key": 1, "bell_heart": 1}},
+	"mieso": {"room": "willa_pietro", "at": Vector2(-10.6, 16.9), "yaw": PI / 2.0, "flags": BEHIND_MEAT, "items": LATER_ITEMS, "gives": {"medal": 2, "bell_heart": 1}},
+	"corka": {"room": "willa_corki", "at": Vector2(3.4, 18.7), "yaw": PI, "flags": BEHIND_MEAT, "items": LATER_ITEMS, "gives": {"medal": 2, "bell_heart": 1}},
+	"sypialnia": {"room": "willa_rodzice", "at": Vector2(12.0, 18.9), "yaw": PI, "flags": BEHIND_MEAT, "items": LATER_ITEMS, "gives": {"medal": 2, "bell_heart": 1}},
+	"garderoba": {"room": "willa_garderoba", "at": Vector2(10.8, 13.8), "yaw": 0.0, "flags": BEHIND_MEAT, "items": LATER_ITEMS, "gives": {"medal": 2, "bell_heart": 1}},
+	"barykada": {"room": "willa_wschod", "at": Vector2(6.6, 16.3), "yaw": -PI / 2.0, "flags": BEHIND_MEAT + ["par_night"], "items": LATER_ITEMS, "gives": {"medal": 2, "bell_heart": 1, "cellar_key": 1}},
+	"piwnica": {"room": "willa", "at": Vector2(0.0, 4.7), "yaw": 0.0, "flags": BEHIND_MEAT + ["par_night", "barricade_fell"], "items": LATER_ITEMS, "gives": {"medal": 2, "bell_heart": 1, "cellar_key": 1}},
+	"dzwonki": {"room": "willa_izba", "at": Vector2(10.7, 3.4), "yaw": 0.0, "flags": IN_CELLAR, "items": LATER_ITEMS, "gives": {"medal": 2, "bell_heart": 1}},
+	"walka": {"room": "willa_izba", "at": Vector2(10.75, 1.6), "yaw": PI, "flags": IN_CELLAR + ["izb_board", "bell_heart_put", "bells_done"], "items": LATER_ITEMS, "gives": {"medal": 2}},
+	"medalion": {"room": "willa_izba", "at": Vector2(13.4, 2.6), "yaw": 0.0, "flags": IN_CELLAR + ["izb_board", "bell_heart_put", "bells_done", "dead_niemy_willa"], "items": LATER_ITEMS, "gives": {"medal": 2}},
 }
 
 ## Pierwsze spotkania: like to etap, z którego bierze się reszta, plus: co jeszcze już się stało, gives: co jeszcze jest w kieszeniach.
 const MEETINGS := {
 	"zombie": {"like": "pies"},
-	"spider": {"like": "dom", "room": "dom", "at": Vector2(3.2, -2.35), "yaw": -PI / 2.0, "plus": ["letter", "attic_window"], "gives": {"antidote": 1}},
+	"spider": {"like": "balkon", "room": "ksiadz_gora", "plus": ["climbed", "balcony"], "gives": {"antidote": 1}},  # spuszcza się na nici, gdy podejdzie się do ciała
 	"butcher": {"like": "sklep", "room": "sklep", "at": Vector2(-1.4, -0.2), "yaw": -PI / 2.0, "plus": ["shotgun", "hand"], "gives": {"shotgun": 1, "shells": 4, "clock_hand": 1}},
-	"meat": {"like": "burmistrz", "room": "", "at": Vector2(655, 715), "yaw": PI, "plus": ["backroom", "dead_rzeznik"]},
-	"pig": {"like": "kosciol", "at": Vector2(700, 552), "yaw": PI / 2.0},
-	"mute": {"like": "kosciol", "room": "willa"},
+	"meat": {"like": "mechanizm"},  # wlatuje przez okno, gdy zegar ruszy
+	"pig": {"like": "ksiadz", "at": Vector2(700, 552), "yaw": PI / 2.0, "plus": ["medal_2"]},
+	"mute": {"like": "willa", "at": Vector2(1107, 353.5), "yaw": 0.0},  # przechodzi za łukiem, gdy Marek wejdzie do willi
+	"doctor": {"like": "studnia", "at": Vector2(5.9, 0.7), "yaw": PI / 2.0},
 }
-const ENEMIES := "zombie|wieprz|rzeznik|scierwo|pajak|niemy"
+const ENEMIES := "zombie|wieprz|rzeznik|scierwo|pajak|niemy|doktor"
 ## Inne nazwy pokojów, pod którymi można ich szukać w poleceniu „pokoj”.
-const ROOM_NAMES := {"brat": "pokoj", "pokoj_brata": "pokoj", "bezpieczny": "schronienie", "zapis": "schronienie", "krypta": "podziemia", "nora": "pod_wieza", "wieza": "pod_wieza", "villa": "willa", "port": "chata"}
+const ROOM_NAMES := {"brat": "pokoj", "pokoj_brata": "pokoj", "bezpieczny": "schronienie", "zapis": "schronienie", "krypta": "podziemia", "nora": "pod_wieza", "villa": "willa", "parter": "willa", "hol": "willa", "kuchnia": "willa_kuchnia", "jadalnia": "willa", "gabinet": "willa_gabinet", "muzyczny": "willa_muzyczny", "balowa": "willa_balowa", "powozownia": "willa_powozownia", "sluzba": "willa_sluzba", "galeria": "willa_galeria", "oranzeria": "willa_galeria", "studnia": "jaskinia_basen", "port": "chata"}
 
 var is_open := false
 var overlay := false       # podgląd położenia, kamery i liczby klatek
@@ -295,13 +358,14 @@ func _complete() -> void:
 func _register() -> void:
 	var none := func() -> Array: return []
 	var places := func() -> Array: return range(1, 18).map(func(n: int) -> String: return str(n)) + Story.ROOMS.keys() + _spot_names()
-	var kinds := func() -> Array: return ["zombie", "wieprz", "rzeznik", "scierwo", "pajak"]
+	var kinds := func() -> Array: return Array(ENEMIES.split("|"))
 	var things := func() -> Array: return ["wszystko", "bron"] + THINGS.keys()
 	_commands = {
 		"pomoc": [["help", "?"], "", "lista poleceń", _help, none],
 		"bog": [["god"], "", "nic nie rani bohatera", func(_a: Array) -> void: Game.god = _flip("Nieśmiertelność", Game.god), none],
 		"amunicja": [["ammo"], "", "naboje się nie kończą", func(_a: Array) -> void: Game.endless = _flip("Amunicja bez końca", Game.endless), none],
 		"duch": [["ghost", "notarget"], "", "przeciwnicy nie widzą bohatera", _ghost, none],
+		"oczy": [["eyes", "fps"], "", "jaskinia pod basenem z oczu Marka albo ze zwykłych kamer", _eyes, none],
 		"noclip": [["przenikanie"], "", "bohater przechodzi przez ściany", _noclip, none],
 		"zdrowie": [["hp", "health"], "<1-100>", "ustawia zdrowie", _health, none],
 		"kieszenie": [["pockets"], "<8 do 12>", "ustawia liczbę miejsc w ekwipunku", _pockets, []],
@@ -317,7 +381,8 @@ func _register() -> void:
 		"pokoj": [["room", "teleport"], "<nazwa>", "przenosi do dowolnego pokoju; bez nazwy pokazuje listę", _room, func() -> Array: return Story.ROOMS.keys()],
 		"spotkanie": [["meet"], "<%s>" % ENEMIES, "zaczyna w miejscu, w którym gracz pierwszy raz spotyka tego przeciwnika", _first, func() -> Array: return Array(ENEMIES.split("|"))],
 		"etap": [["stage"], "<%s>" % "|".join(STAGES.keys()), "zaczyna grę od wybranego momentu", _stage, func() -> Array: return STAGES.keys()],
-		"scenka": [["scene"], "<wieprz|rzeznik|scierwo|pajak|zaplecze>", "powtarza pierwsze spotkanie z potworem albo wejście rzeźnika do sklepu", _meeting, func() -> Array: return ["wieprz", "rzeznik", "scierwo", "pajak", "zaplecze"]],
+		"scenka": [["scene"], "<wieprz|rzeznik|scierwo|pajak|niemy|zaplecze>", "powtarza pierwsze spotkanie z potworem albo wejście rzeźnika do sklepu", _meeting, func() -> Array: return ["wieprz", "rzeznik", "scierwo", "pajak", "niemy", "zaplecze"]],
+		"anomalia": [["omen"], "<%s>" % "|".join(Villa.SEEN_FROM.keys()), "pokazuje wybraną anomalię w willi; bez nazwy mówi, które wylosowała ta gra", _omen, func() -> Array: return Villa.SEEN_FROM.keys()],
 		"flagi": [["flags"], "[fragment nazwy]", "pokazuje, co gra już zapamiętała", _flags, none],
 		"flaga": [["flag"], "<nazwa> [0|1]", "przełącza flagę; część zmian widać dopiero po: restart", _flag, func() -> Array: return Game.flags.keys()],
 		"mapa": [["map"], "", "odkrywa wszystkie miejsca na mapie", _map, none],
@@ -372,6 +437,13 @@ func _ghost(_args: Array) -> void:
 	var w := _world()
 	if w:
 		w.unseen = _flip("Duch", w.unseen)
+
+
+func _eyes(_args: Array) -> void:
+	Game.eyes = _flip("Widok z oczu w jaskini", Game.eyes)
+	if _main.world and _main.world.eyes.active and not Game.eyes:
+		_main.world.eyes.leave()
+		_main.world.camera_name = ""
 
 
 func _noclip(_args: Array) -> void:
@@ -608,7 +680,7 @@ func _first(args: Array) -> void:
 		stage.erase("yaw")
 	stage["flags"] += m.get("plus", [])
 	for other: String in MEETINGS:  # scenki pozostałych już były, więc żadna się nie wtrąci
-		if other != kind:
+		if other not in [kind, "doctor"]:  # doktor leży w wodzie, dopóki nikt go nie ruszy
 			stage["flags"].append("met_" + other)
 	stage["items"].merge(m.get("gives", {}), true)
 	_begin(stage)
@@ -627,15 +699,19 @@ func _stage(args: Array) -> void:
 ## Zaczyna od podanego etapu, tak jakby wszystko przed nim już się wydarzyło.
 func _begin(stage: Dictionary) -> void:
 	Game.reset()
+	for bag: String in Game.BAGS:  # torby znalezione po drodze: najpierw miejsce, potem rzeczy
+		if bag in stage["flags"]:
+			Game.add_pockets(Game.BAGS[bag])
 	if "day" in stage["flags"]:
 		Game.begin()
 	for f: String in stage["flags"]:
-		Game.flags[f] = true
-	for item: String in stage["items"]:
-		Game.give(item, stage["items"][item])
-		if Game.WEAPONS.has(item):
-			Game.loaded[item] = Game.WEAPONS[item]["holds"]
-			Game.weapon = item
+		Game.flags[f] = true if not f.begins_with("mark_") else "puzzle" if f.trim_prefix("mark_") in Story.PUZZLES else "locked"
+	for list: String in ["items", "gives"]:
+		for item: String in stage.get(list, {}):
+			Game.give(item, stage[list][item])
+			if Game.WEAPONS.has(item):
+				Game.loaded[item] = Game.WEAPONS[item]["holds"]
+				Game.weapon = item
 	var at := Vector2.ZERO
 	var yaw: float = stage.get("yaw", 0.0)
 	if stage["room"] != "":
@@ -677,16 +753,24 @@ func _meeting(args: Array) -> void:
 		_backroom(w)
 		return
 	var kind: String = KINDS.get(args[0] if args else "", "")
-	if w == null or kind in ["", "zombie"]:
-		bad("Do wyboru: wieprz, rzeznik, scierwo, pajak, zaplecze")
+	if w == null or kind in ["", "zombie", "doctor"]:
+		bad("Do wyboru: wieprz, rzeznik, scierwo, pajak, niemy, zaplecze")
+		return
+	if kind == "mute":
+		_first(["niemy"])
 		return
 	Game.flags.erase("met_" + kind)
-	if kind == "spider":  # jego scenka dzieje się na ścianie, więc w domu przy placu
-		w.move_player(World.in_room("dom", Vector2(3.2, -2.35)), -PI / 2.0)
-		var late: Dictionary = Story.LATE["letter"][0]
-		var e := w.add_enemy(kind, "konsola_%d" % Time.get_ticks_usec(), World.in_room("dom", late["at"]), 0.0, "wall")
+	if kind == "spider":  # schodzi ze ściany, więc w większej stodole, zamiast tego, który tam siedzi
+		for old in w.enemies.filter(func(o: Enemy) -> bool: return o.id == "stodola_0"):
+			w.enemies.erase(old)
+			old.queue_free()
+		var there: Dictionary = Story.ROOMS["stodola"]["zombies"][0]
+		Game.flags.erase(there["scene"])
+		w.move_player(World.in_room("stodola", Vector2(0.4, -0.6)), 0.0)
+		var e := w.add_enemy(kind, "konsola_%d" % Time.get_ticks_usec(), World.in_room("stodola", there["at"]), there["yaw"], there["mode"])
 		e.wakes = 0.0
-		e.set_meta("camera", late["camera"])
+		e.set_meta("camera", there["camera"])
+		e.set_meta("scene", there["scene"])
 		if _panel.visible:
 			toggle()
 		return
@@ -697,6 +781,27 @@ func _meeting(args: Array) -> void:
 	w.add_enemy(kind, "konsola_%d" % Time.get_ticks_usec(), Vector2(at.x, at.z), rad_to_deg(w.player.yaw) + 60.0, "feed").wakes = 0.0
 	if _panel.visible:
 		toggle()
+
+
+## Anomalie w willi: lista wylosowanych albo jedna z nich na życzenie.
+func _omen(args: Array) -> void:
+	var w := _world()
+	if w == null:
+		return
+	if args.is_empty():
+		for n: String in Villa.SEEN_FROM:
+			say("%s: %s" % [n, {"drawn": "wylosowana, jeszcze się nie zdarzyła", "done": "już była"}.get(str(Game.flags.get("omen_" + n, "")), "w tej grze jej nie będzie")])
+		return
+	if not Villa.SEEN_FROM.has(args[0]):
+		bad("Do wyboru: " + ", ".join(Villa.SEEN_FROM.keys()))
+	elif Game.day():
+		bad("To działa dopiero w nocy.")
+	elif _main._busy:
+		bad("Najpierw zamknij okno albo poczekaj na koniec scenki.")
+	else:
+		say(_main.villa.conjure(args[0]))
+		if _panel.visible:
+			toggle()
 
 
 ## Sklep w chwili, gdy bohater ma już wskazówkę zegara i rusza do drzwi.

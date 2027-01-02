@@ -25,7 +25,8 @@ const SPREAD := 0.24                   # pół kąta, w którym rozchodzi się �
 const CELL := 0.4                      # oczko siatki, po której szybcy przeciwnicy szukają drogi
 const GIRTH := 0.28                    # tyle miejsca potrzebuje najgrubszy z nich
 const GIRTH_INDOORS := 0.36            # w pokojach przejścia są węższe
-const ROOM_SIZE := 20.0                 # tak daleko od środka pokoju wciąż jest się w pokoju
+const ROOM_SIZE := 20.0                 # tak daleko od środka pokoju wciąż jest się w pokoju, chyba że pokój podaje własny obszar (area w rooms.json)
+const BLIND := 0.2                     # bok oczka w data/blind.json
 const WOOD := [Rect2(478, 625, 66, 29), Rect2(534, 643, 60, 28), Rect2(511, 673, 53, 11), Rect2(741, 511, 29, 48), Rect2(729, 212, 22, 50)]
 
 signal interacted(spot: Dictionary)
@@ -34,8 +35,10 @@ signal player_poisoned(now: bool)
 signal place_found(number: int)
 
 static var _data := {}
+static var _areas := {}  # pokój: prostokąt, który zajmuje w świecie
 static var _walls := {}  # pokój: patrz walls_of()
 static var _smoke: Texture2D
+static var _blind := {}  # kamera: miejsca, w których nie widać z niej Marka, i kamera, która go tam pokaże
 
 var camera: Camera3D
 var camera_name := ""
@@ -56,6 +59,10 @@ var stains := Stains.new()  # krew na ścianach, podłodze i meblach
 var spots: Array[Dictionary] = []
 var pools: Array[Sprite3D] = []  # kałuże krwi, w które można wdepnąć
 var footprints: Footprints
+var shots := 0           # ile razy padł strzał: w willi słychać go na całym piętrze
+var eyes: Eyes           # widok z oczu Marka w jaskini pod basenem
+
+var _quad: MeshInstance3D
 
 var _bg: ShaderMaterial
 var _room := {}  # pokój, który pokazuje kamera, pusty na dworze
@@ -76,6 +83,7 @@ var _halo: MeshInstance3D  # blask szkła, gdy latarka patrzy w kamerę
 var _sparks := {}
 var _paths := {}  # którędy da się przejść: siatka miasteczka pod "", siatki pokoi pod ich nazwami
 var _props := {}
+var _door := {}            # drzwi, które ktoś właśnie otwiera: patrz open_door()
 
 
 static func data() -> Dictionary:
@@ -85,6 +93,9 @@ static func data() -> Dictionary:
 		_data["rooms"] = inside["rooms"]
 		for room: String in _data["rooms"]:
 			_data["rooms"][room]["name"] = room
+			if _data["rooms"][room].has("area"):
+				var a: Array = _data["rooms"][room]["area"]
+				_areas[room] = Rect2(a[0], a[1], a[2] - a[0], a[3] - a[1]).abs()
 		_data["cameras"].merge(inside["cameras"])
 		for list: String in ["lights", "colliders", "occluders"]:
 			_data[list].append_array(inside[list])
@@ -94,7 +105,10 @@ static func data() -> Dictionary:
 ## Pokój, w którym leży punkt, albo pusty słownik.
 static func room_at(p: Vector3) -> Dictionary:
 	for room: Dictionary in data()["rooms"].values():
-		if vec(room["offset"]).distance_to(p) < ROOM_SIZE:
+		if _areas.has(room["name"]):
+			if (_areas[room["name"]] as Rect2).has_point(Vector2(p.x, p.z)):
+				return room
+		elif vec(room["offset"]).distance_to(p) < ROOM_SIZE:
 			return room
 	return {}
 
@@ -154,6 +168,8 @@ func build() -> void:
 	_build_paths(d["colliders"])
 	footprints = Footprints.new(self)
 	add_child(footprints)
+	eyes = Eyes.new(self)
+	add_child(eyes)
 
 
 ## Lampy, które świecą na postacie. Światło z okien zależy od pory, a blask kominka od stanu domu.
@@ -161,10 +177,13 @@ func relight() -> void:
 	_lights.clear()
 	for l: Dictionary in data()["lights"]:
 		var home: bool = l.has("pos") and room_name(vec(l["pos"])) in ["dom", "pietro"]
+		var crypt: bool = l.has("stan") and l.has("pos") and room_name(vec(l["pos"])) == "podziemia"
+		if crypt and l["stan"] != int(Game.flags.get("crypt_dark", false)):  # świece w komorze są w danych dwa razy: z medalionem i bez niego. Stoją na ziemi, więc na postać świecą mocniej, niż by wynikało z odległości
+			continue
 		var gone: Array = l["bez"] if l.get("bez") is Array else [l.get("bez", -1)]
 		if home and (gone.has(float(hearth)) or l.get("stan", float(hearth)) != hearth):
 			continue
-		_lights.append({"pos": vec(l["pos"]), "color": vec(l["color"]), "power": l["power"] * (l.get("day", 1.0) if Game.day() and not late else 1.0), "flicker": l["flicker"]})
+		_lights.append({"pos": vec(l["pos"]), "color": vec(l["color"]), "power": l["power"] * (3.0 if crypt else 1.0) * (Eyes.GLOOM if eyes and eyes.active and l.has("ukryte") else 1.0) * (l.get("day", 1.0) if Game.day() and not late else 1.0), "flicker": l["flicker"]})
 
 
 func _build_camera() -> void:
@@ -183,6 +202,7 @@ func _build_camera() -> void:
 	quad.position.z = -1.0
 	quad.extra_cull_margin = 16000.0
 	camera.add_child(quad)
+	_quad = quad
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color.BLACK
@@ -214,7 +234,7 @@ func _build_paths(list: Array) -> void:
 	_paths[""] = _grid(Rect2(-130, -130, 260, 260), CELL, GIRTH, list)
 	for room: Dictionary in data()["rooms"].values():
 		var o := vec(room["offset"])
-		_paths[room["name"]] = _grid(Rect2(o.x - 12.0, o.z - 12.0, 24, 24), CELL / 2.0, GIRTH_INDOORS, list)
+		_paths[room["name"]] = _grid(_areas.get(room["name"], Rect2(o.x - 12.0, o.z - 12.0, 24, 24)), CELL / 2.0, GIRTH_INDOORS, list)
 		_wall_off(_paths[room["name"]], Vector2(room["start"][0], room["start"][1]))
 
 
@@ -233,6 +253,28 @@ func _grid(area: Rect2, cell: float, girth: float, list: Array) -> AStarGrid2D:
 		var to := Vector2i((r.end / cell).floor())
 		grid.fill_solid_region(Rect2i(from, to - from + Vector2i.ONE).intersection(grid.region))
 	return grid
+
+
+## Coś, czego nie ma w danych pokoju, stanęło na drodze: potwory i scenki zaczynają to obchodzić.
+## Oddaje zajęte oczka siatki, żeby unbar() mogło je zwolnić, gdy rzecz pojedzie dalej.
+func bar(at: Vector3, radius: float) -> Array[Vector2i]:
+	var grid: AStarGrid2D = _paths[World.room_name(at)]
+	var r := Rect2(at.x, at.z, 0, 0).grow(radius + GIRTH_INDOORS)
+	var from := Vector2i((r.position / grid.cell_size).ceil())
+	var to := Vector2i((r.end / grid.cell_size).floor())
+	var taken: Array[Vector2i] = []
+	for x in range(from.x, to.x + 1):
+		for y in range(from.y, to.y + 1):
+			var c := Vector2i(x, y)
+			if grid.is_in_boundsv(c) and not grid.is_point_solid(c):
+				grid.set_point_solid(c)
+				taken.append(c)
+	return taken
+
+
+func unbar(room: String, taken: Array[Vector2i]) -> void:
+	for c in taken:
+		_paths[room].set_point_solid(c, false)
 
 
 ## Zostawia tylko to, dokąd da się dojść od wejścia. Bez tego za najbliższe wolne miejsce uchodziłaby pustka za ścianą albo kąt za ławką.
@@ -343,11 +385,11 @@ func add_player(at: Vector3, yaw: float) -> void:
 	_choose_camera()
 
 
-## kind: "zombie", "pig", "butcher", "meat", "spider" albo "mute", mode: patrz Enemy.begin, model: który z zombie.
+## kind: "zombie", "pig", "butcher", "meat", "spider", "mute" albo "doctor", mode: patrz Enemy.begin, model: który z zombie.
 func add_enemy(kind: String, id: String, at: Vector2, yaw_deg: float, mode := "wander", model := 0) -> Enemy:
-	var e: Enemy = {"zombie": Zombie, "pig": Pig, "butcher": Butcher, "meat": Meat, "spider": Spider, "mute": Mute}[kind].new()
+	var e: Enemy = {"zombie": Zombie, "pig": Pig, "butcher": Butcher, "meat": Meat, "spider": Spider, "mute": Mute, "haunt": Haunt, "doctor": Doctor}[kind].new()
 	add_child(e)
-	e.setup(Zombie.MODELS[model % Zombie.MODELS.size()] if kind == "zombie" else kind, self)
+	e.setup(Zombie.MODELS[model % Zombie.MODELS.size()] if kind == "zombie" else "mute" if kind == "haunt" else kind, self)
 	e.kind = kind
 	e.id = id
 	e.position = Vector3(at.x, 0, at.y)
@@ -401,7 +443,7 @@ func figure(model: String) -> Actor:
 	return null
 
 
-## spot: id, at (Vector2), r (zasięg), spark (czy błyska).
+## spot: id, at (Vector2), r (zasięg), spark (czy błyska), spark_at (gdzie na mapie, jeśli nie w at), lit (flaga, po której błysk czeka jeszcze na światło latarki).
 func add_spot(spot: Dictionary) -> void:
 	spots.append(spot)
 	if spot.get("spark", false):
@@ -410,8 +452,11 @@ func add_spot(spot: Dictionary) -> void:
 		s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		s.shaded = false
 		s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-		s.position = Vector3(spot["at"].x, spot.get("height", 0.8), spot["at"].y)
+		var p: Vector2 = px(spot["spark_at"]) if spot.has("spark_at") else spot["at"]
+		s.position = Vector3(p.x, spot.get("height", 0.8), p.y)
 		s.visible = false
+		if spot.has("lit") and not Game.flags.get(spot["id"] + "_lit", false):
+			s.set_meta("lit", spot["lit"])
 		add_child(s)
 		_sparks[spot["id"]] = s
 
@@ -441,13 +486,42 @@ func _in_zone(cam_name: String, p: Vector3, kind: String) -> bool:
 
 
 ## Kamera zostaje, dopóki gracz jest w jej szerszej strefie "hold", żeby na granicy nic nie migało.
+## Tam, gdzie Marek wyszedłby poza kadr albo schował się za czymś, pokazuje go inna kamera. Takie miejsca wylicza tools/check_cameras.py.
 func camera_for(p: Vector3, current := "") -> String:
+	var wanted := _zone_camera(p, current)
+	if not blind().has(wanted):
+		return wanted
+	var table: Dictionary = blind()[wanted]
+	var c := Vector2i(roundi(p.x / BLIND), roundi(p.z / BLIND))
+	var better: String = table.get("%d,%d" % [c.x, c.y], "")
+	if better != "":
+		return better
+	if current != wanted and _cams.has(current) and _in_frame(current, p):  # wraca dopiero o krok dalej, żeby na granicy nic nie migało
+		for x in range(-2, 3):
+			for y in range(-2, 3):
+				if table.get("%d,%d" % [c.x + x, c.y + y], "") == current:
+					return current
+	return wanted
+
+
+func _zone_camera(p: Vector3, current: String) -> String:
 	if _cams.has(current) and _in_zone(current, p, "hold"):
 		return current
 	for cam_name: String in _cams:
 		if _in_zone(cam_name, p, "zone"):
 			return cam_name
 	return current
+
+
+## Czy głowa kogoś, kto tu stoi, mieści się w kadrze tej kamery.
+func _in_frame(cam_name: String, p: Vector3) -> bool:
+	return cam_name != camera_name or camera.is_position_in_frustum(p + Vector3.UP * 1.45)
+
+
+static func blind() -> Dictionary:
+	if _blind.is_empty():
+		_blind = JSON.parse_string(FileAccess.get_file_as_string("res://data/blind.json"))
+	return _blind
 
 
 ## Kamera, z której najlepiej widać kogoś, kto stoi w danym miejscu. Do scenek, więc strefy mają mniejsze znaczenie niż kadr.
@@ -472,24 +546,79 @@ func camera_on(p: Vector3) -> String:
 func _choose_camera() -> void:
 	if camera_locked:
 		return
+	if eyes.wanted():
+		if not eyes.active:
+			camera_name = ""
+			dim = 1.0
+			_room = World.room_at(player.position)
+			_quad.visible = false
+			eyes.enter()
+		return
 	var wanted := camera_for(player.global_position, camera_name)
 	if wanted != camera_name and wanted != "":
 		set_camera(wanted)
 
 
+const WIDE_OPEN := 1.45       # o tyle radianów odchyla się skrzydło
+
+## Otwiera drzwi w obrazku: te z pokoju room, które są najbliżej miejsca near. Skrzydło odchyla się w głąb muru, więc z każdej strony wygląda to tak samo dobrze.
+func open_door(room: String, near: Vector3, time := 0.55) -> bool:
+	var best := {}
+	for d: Dictionary in data()["rooms"].get(room, {}).get("doors", []):
+		if vec(d["at"]).distance_to(near) < (vec(best["at"]).distance_to(near) if best else 2.5):
+			best = d
+	if best.is_empty():
+		return false
+	if _door.get("is", {}) != best:
+		_door = {"is": best, "open": 0.0}
+	_door["goal"] = 1.0
+	_door["pace"] = 1.0 / maxf(time, 0.01)
+	return true
+
+
+func shut_door(time := 0.5) -> void:
+	if _door:
+		_door["goal"] = 0.0
+		_door["pace"] = 1.0 / maxf(time, 0.01)
+
+
+## Jak szeroko otwarte są drzwi, które ktoś ostatnio ruszył, od 0 do 1.
+func door_open() -> float:
+	return _door.get("open", 0.0)
+
+
+func move_door(delta: float) -> void:
+	if _door.is_empty():
+		return
+	_door["open"] = move_toward(_door["open"], _door["goal"], _door["pace"] * delta)
+	var d: Dictionary = _door["is"]
+	var at := vec(d["at"])
+	_bg.set_shader_parameter("door_at", Vector4(at.x, at.y, at.z, WIDE_OPEN * smoothstep(0.0, 1.0, _door["open"])))
+	var out := vec(d["out"])
+	_bg.set_shader_parameter("door_out", Vector4(out.x, out.y, out.z, d["wide"] / 2.0))
+	var side := vec(d["side"])
+	_bg.set_shader_parameter("door_side", Vector4(side.x, side.y, side.z, d["high"]))
+	_bg.set_shader_parameter("door_double", d["wide"] > 1.4)
+	if _door["open"] == 0.0 and _door["goal"] == 0.0:
+		_door = {}
+
+
 func set_camera(cam_name: String) -> void:
 	camera_name = cam_name
 	dim = 1.0
+	eyes.leave()
+	_quad.visible = true
 	var c: Dictionary = data()["cameras"][cam_name]
 	camera.global_transform = Transform3D(Basis(vec(c["right"]), vec(c["up"]), vec(c["back"])), vec(c["pos"]))
 	camera.fov = c["fov"]
 	_room = data()["rooms"].get(c["room"], {})
+	_bg.set_shader_parameter("water_level", -0.9 if _room.is_empty() or Story.ROOMS[_room["name"]].get("water", false) else -99.0)  # w domach nisko leżą tylko schody
 	_bg.set_shader_parameter("mist", 0.0 if not _room.is_empty() else 0.22 if Game.day() else 0.35)
 	_fog(_bg)
 	var picture: String = changed.get(cam_name, cam_name)
 	_bg.set_shader_parameter("image_on", load(BG_PATH % picture))
-	var dim: String = picture + "_off"  # po zgaszonym ogniu nie ma już czemu migotać
-	_bg.set_shader_parameter("image_off", load(BG_PATH % (dim if c["flicker"] and ResourceLoader.exists(BG_PATH % dim) else picture)))
+	var dim: String = picture + "_off"  # jest tylko tam, gdzie coś migocze: po zgaszonym ogniu już nie, a w kopalni dopiero po rozpaleniu pieców
+	_bg.set_shader_parameter("image_off", load(BG_PATH % (dim if ResourceLoader.exists(BG_PATH % dim) else picture)))
 	_bg.set_shader_parameter("depth_map", load(BG_PATH % (picture + "_depth")))
 	_bg.set_shader_parameter("colour_map", load(BG_PATH % (picture + "_kolor")))
 	_bg.set_shader_parameter("side_map", load(BG_PATH % (picture + "_strona")))
@@ -502,6 +631,19 @@ func set_camera(cam_name: String) -> void:
 		a.lit.refresh = 0.0
 	for g in gibs:
 		g.lit.refresh = 0.0
+
+
+## W scenkach i na zbliżeniach świat stoi, więc przedmioty trzeba oświetlić od nowa ręcznie.
+func relight_things() -> void:
+	for g in gibs:
+		g.lit.update(self, g.global_position + Vector3(0, 0.15, 0), 1.0)
+
+
+## Klatka ruchu w scence: samo tło, bez głębi, bo nic przed nim wtedy nie chodzi. Klatki liczy tools/blender/render.py, frames().
+func show_frame(picture: String, k: int) -> void:
+	var image: Texture2D = load(BG_PATH % ("%s_%02d" % [picture, k]))
+	_bg.set_shader_parameter("image_on", image)
+	_bg.set_shader_parameter("image_off", image)
 
 
 func actors() -> Array[Actor]:
@@ -554,7 +696,7 @@ func _torchlight(delta: float) -> void:
 		_halo = _make_halo()
 	var to := camera.global_position - at
 	var glare := pow(maxf(way.dot(to.normalized()), 0.0), 3.0) * _torch
-	_halo.visible = glare > 0.02
+	_halo.visible = glare > 0.02 and not eyes.active
 	_halo.global_position = at + to.normalized() * 0.05
 	_halo.scale = Vector3.ONE * (0.10 + 0.42 * glare * sqrt(dim)) * (1.0 + 0.05 * to.length())
 	if _torch == 0.0:
@@ -582,8 +724,18 @@ func _torchlight(delta: float) -> void:
 	_bg.set_shader_parameter("body_count", mini(standing.size(), BODIES))
 
 
+## Czy snop latarki pada na to miejsce. Liczy się kierunek w poziomie, bo z bliska wysoki przedmiot jest już nad osią snopa.
+func torch_on(p: Vector3) -> bool:
+	if torch_power() < 1.0:
+		return false
+	var at := player.torch_point()
+	var way := player.torch_way()
+	var to := Vector2(p.x - at.x, p.z - at.z)
+	return to.length() < 5.0 and to.normalized().dot(Vector2(way.x, way.z).normalized()) > 0.87
+
+
 func torch_power() -> float:
-	return TORCH * _torch * dim
+	return TORCH * _torch * dim * (Eyes.TORCH if eyes.active else 1.0)
 
 
 static func _gap(r: Rect2, p: Vector2) -> float:
@@ -665,6 +817,7 @@ func _physics_process(delta: float) -> void:
 	if player == null:
 		return
 	_choose_camera()
+	move_door(delta)
 	_firelight(delta)
 	_torchlight(delta)
 	var shadows: Array[Vector4] = []
@@ -681,8 +834,8 @@ func _physics_process(delta: float) -> void:
 		a.update_lights(delta)
 		_moonlight(a.material)
 		if a == player:  # odbite światło własnej latarki
-			a.material.set_shader_parameter("bounce", Vector3(1.0, 0.92, 0.76) * 0.034 * _torch)
-		if not a.grounded:
+			a.material.set_shader_parameter("bounce", Vector3(1.0, 0.92, 0.76) * (0.15 if eyes.active else 0.034) * _torch)
+		if not a.grounded or not a.visible:  # bohater, którego scenka schowała, nie rzuca cienia
 			continue
 		var hips := a.bone_position("hips")
 		shadows.append(Vector4(hips.x, 0.0, hips.z, 0.62))
@@ -697,16 +850,30 @@ func _physics_process(delta: float) -> void:
 		stains.paint(_bg)
 	stains.grow(delta)
 	_bg.set_shader_parameter("flash", Vector4(_flash_pos.x, _flash_pos.y, _flash_pos.z, _flash))
+	if eyes.active:
+		eyes.light(_bg.get_shader_parameter("torch_at"), _bg.get_shader_parameter("torch_dir"), _bg.get_shader_parameter("flash"), _bg.get_shader_parameter("fires"))
 	var beat := fposmod(Time.get_ticks_msec() / 1000.0, 1.7)
-	for s: Sprite3D in _sparks.values():
+	for id: String in _sparks:
+		var s: Sprite3D = _sparks[id]
+		if s.has_meta("lit"):
+			if not Game.flags.get(s.get_meta("lit"), false) or not torch_on(s.global_position):
+				continue
+			s.remove_meta("lit")
+			Game.flags[id + "_lit"] = true
 		var k := maxf(0.0, 1.0 - absf(beat - 0.2) / 0.2)
-		s.visible = k > 0.05
+		s.visible = k > 0.05 and not _cut_off(s.global_position)
 		s.pixel_size = 0.0034 * camera.global_position.distance_to(s.global_position) * k
 	_find_places()
 	if player.state == Player.State.FREE and Input.is_action_just_pressed("action"):
 		var spot := spot_in_reach()
 		if not spot.is_empty():
 			interacted.emit(spot)
+
+
+## Ta kamera stoi za ścianą, a wszystko, co jest zaraz za nią, na obrazie wycięto. Błysk świeciłby tam nad pustą podłogą.
+func _cut_off(p: Vector3) -> bool:
+	var near: float = data()["cameras"].get(camera_name, {}).get("near", 0.0)
+	return near > 0.0 and not eyes.active and (camera.global_position - p).dot(camera.global_basis.z) < near
 
 
 ## Ustawia i oświetla kogoś, kto pojawił się, gdy gra stoi.
@@ -738,14 +905,16 @@ func _find_places() -> void:
 	var p := Vector2(player.position.x, player.position.z)
 	for s in spots:
 		var key := "place_%d" % s.get("place", 0)
-		if s.has("place") and not Game.flags.get(key, false) and p.distance_to(s["at"]) < maxf(s["r"] + 1.0, 3.2):
+		if s.has("place") and not Game.flags.get(key, false) and p.distance_to(s["at"]) < maxf(s["r"] + 1.0, 5.0):
 			Game.flags[key] = true
 			place_found.emit(s["place"])
 			return
 
 
-## Po czym się tu chodzi: "wood", "stone" albo "flesh".
+## Po czym się tu chodzi: "wood", "stone", "flesh" albo "water".
 func ground(p: Vector3) -> String:
+	if not _room.is_empty() and Story.ROOMS[_room["name"]].get("water", false):
+		return "water"
 	var meat: bool = fleshy() and (_room.get("pulse", false) or Vector2(p.x, p.z).distance_to(in_room("dom", Vector2(-0.9, -2.5))) < 1.35)
 	return "flesh" if meat else "wood" if on_wood(p) else "stone"
 
@@ -754,7 +923,8 @@ func on_wood(p: Vector3) -> bool:
 	if not _room.is_empty():
 		var room: Dictionary = Story.ROOMS[_room["name"]]
 		var o := vec(_room["offset"])
-		return not room.get("stone", false) and not (room.get("tiles", Rect2()) as Rect2).has_point(Vector2(p.x - o.x, o.z - p.z))
+		var at := Vector2(p.x - o.x, o.z - p.z)
+		return not room.get("stone", false) and not (room.get("tiles", Rect2()) as Rect2).has_point(at) or (room.get("planks", Rect2()) as Rect2).has_point(at)
 	var m := map_px(p)
 	return WOOD.any(func(r: Rect2) -> bool: return r.has_point(m))
 
@@ -769,6 +939,10 @@ func spot_in_reach() -> Dictionary:
 		var d := to.length()
 		var ahead := f.dot(to / maxf(d, 0.01))
 		var score := d * (1.6 - ahead)  # z dwóch miejsc obok siebie wygrywa to, na które się patrzy
+		if s.has("item") and Game.flags.get(s["id"], false):  # a puste ustępuje temu, w którym coś jeszcze jest
+			score *= 2.5
+		elif s.get("eager", false):  # a to, bez czego nie da się pójść dalej, wygrywa z sąsiadami
+			score *= 0.75
 		if d < s.get("r", 1.2) and (d < 0.45 or ahead > 0.25) and score < best_d:
 			best = s
 			best_d = score
@@ -851,8 +1025,9 @@ func in_danger(reach := 12.0) -> bool:
 func _on_fired(origin: Vector3, direction: Vector3, locked: Enemy) -> void:
 	_flash = 1.0
 	_flash_pos = origin
+	shots += 1
 	var long := Game.two_handed()
-	_muzzle_flash(origin, 1.8 if long else 1.0)
+	_muzzle_flash(origin, (1.8 if long else 1.0) * (0.4 if eyes.active else 1.0))
 	if long:
 		smoke(origin, direction)
 	if Game.weapon == "shotgun":
@@ -868,7 +1043,7 @@ func _on_fired(origin: Vector3, direction: Vector3, locked: Enemy) -> void:
 		to.y = 0.0
 		if to.length() < (18.0 if long else 14.0):
 			z.hear()
-		if locked or z.lying():
+		if locked or z.lying() or eyes.active:  # z oczu trafia tylko to, co pod celownikiem
 			continue
 		var off := absf(direction.signed_angle_to(to, Vector3.UP))
 		if to.length() < nearest and off < atan2(0.45, to.length()) + deg_to_rad(3.0) and sees(origin, z.global_position + Vector3.UP):
@@ -909,15 +1084,23 @@ func _buckshot(origin: Vector3, direction: Vector3, locked: Enemy) -> void:
 		z.blast(clampf(remap(d, 1.5, 9.0, 8.0, 2.0), 2.0, 8.0) / hit.size(), to.normalized() if d > 0.3 else direction, clampf(1.0 - (d - 1.6) / 3.6, 0.0, 1.0) / hit.size())
 
 
+## Gdzie dosięgnie go ostrze: z oczu Marka tam, gdzie patrzy, a z kamery w najbliższy kawałek ciała.
+func touch(target: Enemy, from: Vector3) -> Vector3:
+	return eyes.touched(target)[1] if eyes.active and not target.upright() else target.near_point(from)
+
+
 ## Cios z góry dosięga jednego leżącego, cięcie nożem najbliższego przed bohaterem, a zamach rurą dwóch.
 func _on_struck(target: Enemy, blow: String) -> void:
 	var from := player.global_position
 	if target and not target.upright():
-		var gap := target.near_point(from) - from
+		var at := touch(target, from)
+		var gap := at - from
 		gap.y = 0.0
+		if eyes.active:
+			target.hit_part = eyes.touched(target)[0]
 		if gap.length() < Player.STAB_REACH:
 			if blow == "hew":
-				target.hew(player.facing(), from + player.facing() * gap.length())
+				target.hew(player.facing(), at if eyes.active else from + player.facing() * gap.length())
 			else:
 				target.stab(player.facing(), blow == "smash")
 		return

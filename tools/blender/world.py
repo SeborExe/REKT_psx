@@ -89,12 +89,21 @@ WALK["wyspa_brzeg"] = (366, 738, 412, 758)
 # dlatego drzewa, żywopłoty i trawa rosną tam, gdzie rosły, a tylko to, co wchodziło w zadaszenie, znika.
 SHELTER = (675, 552, 697, 594)
 WALK["zadaszenie"] = SHELTER
-OLD_WALK = {k: q for k, q in WALK.items() if k != "zadaszenie"}
+# Podejście pod same drzwi ratusza: żywopłot wzdłuż fasady ma tu przerwę. Dodane później, więc tak samo jak zadaszenie nie rusza losowania.
+PORCH = (705, 636, 717, 650)
+WALK["ratusz_prog"] = PORCH
+OLD_WALK = {k: q for k, q in WALK.items() if k not in ("zadaszenie", "ratusz_prog")}
 
 
 def in_shelter(x, y, m=0.0):
     a, b, c, d = rc(*SHELTER)
     return a - m < x < c + m and b - m < y < d + m
+
+
+def at_porch(x, y):
+    """Od słupa do słupa ganku, żeby krzaki nie wchodziły w światło drzwi."""
+    a, b, c, d = rc(*PORCH)
+    return a < x < c and b - 1.15 < y < d + 1.15
 
 
 def ground_strip(name, mat, z=0.0, grow=1.0):
@@ -176,6 +185,17 @@ def terrace(k, h, mat, rail=True):
         for a, b in (((q[0], q[1]), (q[2], q[1])), ((q[2], q[1]), (q[2], q[3])), ((q[2], q[3]), (q[0], q[3])), ((q[0], q[3]), (q[0], q[1]))):
             railing((*a, h + .14), (*b, h + .14))
     return q
+
+
+class Raised(Face):
+    """Ściana, której piętro liczy się od podanej wysokości."""
+
+    def __init__(self, side, at, z):
+        super().__init__(side, at)
+        self.z = z
+
+    def p(self, u, d, z):
+        return super().p(u, d, z + self.z)
 
 
 def railing(a, b, h=.95):
@@ -692,11 +712,11 @@ def houses():
     dress(w, q[1], q[3], 2, (Y(935),), 3.0, (7,), (2,), DOOR(GREEN)); w.door(Y(935), mat=DOOR(BROWN)); n.lantern(X(600), 2.6, True, WARM, 230)
     terrace("4t", 3.0, pl(.40, .37, .30)); t = B("4t")
     tn = Face("N", t[3]); tn.window(X(541), 1.0, shutters=DOOR(GREEN)); tn.window(X(556), 1.0, shutters=DOOR(GREEN), lit=True); tw = Face("W", t[0]); tw.window(Y(868), 1.0); tw.window(Y(890), 1.0, boarded=True)
-    px0, py0, px1, py1 = rc(538, 914, 557, 944)
+    px0, py0, px1, py1 = rc(*POOL)
     mt = slabs((0.40, 0.38, 0.31), .7, .5)
     for a in ((px0 - .45, py0 - .45, px1 + .45, py0), (px0 - .45, py1, px1 + .45, py1 + .45), (px0 - .45, py0, px0, py1), (px1, py0, px1 + .45, py1)):
         bx(a[0], a[1], -.3, a[2], a[3], .22, mt)
-    bx(px0, py0, -.2, px1, py1, .06, water()); cr(px0 - .45, py0 - .45, px1 + .45, py1 + .45)
+    pool(px0, py0, px1, py1, mt); cr(px0 - .45, py0 - .45, px1 + .45, py1 + .45)
     lantern_post(X(524), Y(948), True, WARM, 130, rot=.8); cc(X(524), Y(948), .15)
     # 5: dom mieszkalny
     q, s, n, w, e = cottage("5", 5.8, brick(*RED), WOODROOF("y"), "y", 3.2)
@@ -721,7 +741,7 @@ def houses():
     q, s, n, w, e = cottage("7", 9.0, stone((0.30, 0.285, 0.26), 1.2), SLATE("y"), "y", 3.0, False)
     tr = stone((0.36, 0.34, 0.31), 1.0, False)
     c = (q[1] + q[3]) / 2
-    w.cornice(q[1], q[3], 4.6, .22, tr); w.cornice(q[1], q[3], 8.8, .4, tr); w.door(c, 1.8, 2.8, DOOR((0.08, 0.05, 0.03)))
+    w.cornice(q[1], q[3], 4.6, .22, tr); w.cornice(q[1], q[3], 8.8, .4, tr); town_hall_door(w, c)
     for u in (c - 3.4, c + 3.4):
         w.window(u, 1.2, 1.1, 1.9); w.window(u, 5.4, 1.1, 1.9, lit=u > c)
     lathe(w.p(c, 0, 6.6), [(1.15, 0), (1.15, .08)], tr, 24, (-1, 0, 0)); lathe(w.p(c, .08, 6.6), [(1.0, 0), (1.0, .02)], glow((0.85, 0.8, 0.55), .5), 24, (-1, 0, 0))
@@ -761,11 +781,7 @@ def houses():
     # 14: góra to save room, dół to prywatna kopalnia
     q, s, n, w, e = cottage("14", 6.0, stone((0.23, 0.22, 0.205), 1.1), SLATE("x"), "x", 2.6)
     w.door(Y(416), 1.4, 2.4, DOOR(BROWN)); w.window(Y(404), 1.0, boarded=True); w.window(Y(405), 3.9, lit=(1.0, .62, .28)); w.window(Y(427), 3.9)
-    for a, b in ((-.8, .8), (.8, -.8)):  # łańcuchy
-        p0, p1 = w.p(Y(416) + a, .10, .5), w.p(Y(416) + b, .10, 2.1)
-        for i in range(17):
-            t_ = i / 16; lathe([p0[k] + (p1[k] - p0[k]) * t_ for k in range(3)], [(.055, -.02), (.055, .02)], metal((0.12, 0.12, 0.13), .55), 7, (1, 0, 0))
-    w.box(Y(416) - .13, Y(416) + .13, .06, .18, 1.16, 1.42, metal((0.25, 0.17, 0.05), .7))
+    chains(w, Y(416))
     t = terrace("14s", 3.0, stone((0.23, 0.22, 0.205), 1.1)); tw = Face("W", t[0]); tw.window(Y(446), 1.0, boarded=True); tw.window(Y(462), 1.0); ts = Face("S", t[1]); ts.window(X(736), 1.0); ts.window(X(755), 1.0, boarded=True); w.lantern(Y(424.5), 2.7, True, WARM, 190)
     stp = stone((0.26, 0.25, 0.23), .8, False)
     te = Face("E", t[2]); n_ = 14  # schody na górę od strony zbocza
@@ -773,21 +789,92 @@ def houses():
         y = Y(474) + i * .30
         bx(t[2], y, 0, t[2] + 1.3, y + .31, 3.0 * (i + 1) / n_, stp)
     cr(t[2], Y(474) + .5, t[2] + 1.35, Y(436)); cr(t[2], Y(474), t[2] + 1.35, Y(436)); bx(t[2], Y(474) + n_ * .30, 0, t[2] + 1.3, q[1], 3.0, stp)
-    s14 = Face("S", q[1]); s14.window(X(784), 4.0, .9, 1.1, lit=(1.0, .62, .28)); s14.lantern(X(776), 5.1, True, WARM, 150)
+    # wejście na górze schodów: podest, drzwi pod daszkiem, a obok nich latarnia i okno pokoju
+    s14 = Raised("S", q[1], 3.0); ux, oak = t[2] + .65, planks((0.15, 0.10, 0.06), .2, "z")
+    s14.door(ux, 1.0, 2.05, DOOR(BROWN)); s14.box(ux - .34, ux + .34, .30, .78, .012, .03, flat((0.10, 0.045, 0.03), .9))
+    for a in (-.74, .74):
+        beam(s14.p(ux + a, .04, 1.95), s14.p(ux + a, .82, 2.36), .09, oak); beam(s14.p(ux + a, .06, 2.38), s14.p(ux + a, .98, 2.34), .09, oak)
+    v = [s14.p(ux + a, d, z) for d, z in ((0, 2.82), (1.15, 2.36)) for a in (-.95, .95)] + [s14.p(ux + a, d, z) for d, z in ((0, 2.74), (1.15, 2.28)) for a in (-.95, .95)]
+    mesh(v, [(0, 1, 3, 2), (4, 6, 7, 5), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)], SLATE("x"), "daszek")
+    s14.window(X(788.5), 1.0, .9, 1.1, lit=(1.0, .62, .28)); s14.lantern(ux + 1.12, 1.75, True, WARM, 170)
+    top = Y(474) + n_ * .30
+    railing((t[2] + 1.24, top, 3.0), (t[2] + 1.24, q[1] - .06, 3.0)); railing((t[2] + 1.24, Y(474) + .16, .22), (t[2] + 1.24, top, 3.0))
     BLOCK.append((t[0], t[1], t[2], t[3]))
     # 15: dom księdza
     q, s, n, w, e = cottage("15", 6.2, pl(.46, .44, .40), SLATE("y"), "y", 4.2)
-    s.door(X(745), 1.2, 2.3, DOOR((0.06, 0.045, 0.04))); dress(s, q[0], q[2], 2, (X(745),), 2.6, (1, 7), (), DOOR(BROWN)); limb(s, q[0], q[2], 2.95, 6.2)
+    s.door(X(745), 1.2, 2.3, DOOR((0.06, 0.045, 0.04))); dress(s, q[0], q[2], 2, (X(745),), 2.6, (1, 7), (), DOOR(BROWN), skip=(7,)); limb(s, q[0], q[2], 2.95, 6.2)
     n.door(X(740), 1.0, 2.1, DOOR(BROWN)); dress(n, q[0], q[2], 2, (X(740),), 2.6, (9,), (4,), DOOR(BROWN)); dress(w, q[1], q[3], 2, (), 3.0, (), (1,), DOOR(BROWN))
     wd = planks((0.13, 0.085, 0.05), .2, "z")
     s.box(X(728), X(762), 0, 1.7, 2.85, 3.0, planks((0.20, 0.14, 0.085), .2, "x")); railing(s.p(X(728), 1.65, 3.0), s.p(X(762), 1.65, 3.0)); railing(s.p(X(728), 0, 3.0), s.p(X(728), 1.65, 3.0)); railing(s.p(X(762), 0, 3.0), s.p(X(762), 1.65, 3.0))
     for u in (X(729), X(761)):
         o = s.p(u, 1.6, 0); beam(o, (o[0], o[1], 2.9), .16, wd); cc(o[0], o[1], .16)
     s.lantern(X(753), 2.2, True, WARM, 230)
+    balcony_door(s, (q[0] + q[2]) / 2); hung_rope(s, X(733), 1.65); broken_ladder(s, X(737.5), 1.65)
     # 16: duży dom za mostkiem
     q, s, n, w, e = cottage("16", 6.4, planks((0.17, 0.12, 0.075), .26, "x"), WOODROOF("y"), "y", 5.0); cottage("16w", 4.4, planks((0.17, 0.12, 0.075), .26, "x"), WOODROOF("y"), "y", 1.6, False)
     s.door(X(740), 1.3, 2.4, DOOR(OXBLOOD)); dress(s, q[0], q[2], 2, (X(740),), 2.6, (4, 8), (1,), DOOR(OXBLOOD)); limb(s, q[0], q[2], 2.95, 6.4); s.lantern(X(752), 2.6, True, WARM, 230)
     villa()
+
+
+def town_hall_door(f, u, w=1.8, h=2.8):
+    """Drzwi ratusza. Po scence z dzwonem (render.py --wylom) zostaje po nich dziura, przez którą widać środek (obraz z views.py), i deski."""
+    before = set(bpy.data.objects)
+    f.door(u, w, h, DOOR((0.08, 0.05, 0.03)))
+    for o in set(bpy.data.objects) - before:
+        o["ratusz"] = "cale"
+    before = set(bpy.data.objects)
+    import rooms  # dopiero tutaj, bo rooms.py sam potrzebuje tego pliku
+    path = os.path.join(rooms.VIEWS, "ratusz_wnetrze_E.png")
+    fr = stone((0.24, 0.23, 0.21), salted=False)
+    f.box(u - w / 2, u + w / 2, -.05, .02, 0, h, rooms.night(path, "E") if os.path.exists(path) else flat((0.004, 0.003, 0.002), .95))
+    for s in (-1, 1):
+        f.box(u + s * w / 2, u + s * (w / 2 + .16), 0, .12, 0, h + .16, fr)
+    f.box(u - w / 2 - .2, u + w / 2 + .2, 0, .17, h, h + .2, fr); f.box(u - w / 2 - .12, u + w / 2 + .12, 0, .32, 0, .12, fr)
+    rr, wd = random.Random(23), DOOR((0.10, 0.063, 0.038))
+    for s, top in ((-1, 2.3), (1, 1.15)):  # po obu stronach zostało po poszarpanej desce
+        a, b = u + s * w / 2, u + s * (w / 2 - .24)
+        mesh([f.p(x, o, z) for o in (.02, .07) for x, z in ((a, .12), (b, .12), (b - s * .05, top * .55), (b + s * .06, top * .62), (b + s * .02, top * .9), (a - s * .10, top), (a, top * .93))], [tuple(range(7)), tuple(range(13, 6, -1))] + [(i, i + 7, (i + 1) % 7 + 7, (i + 1) % 7) for i in range(7)], wd, "deska")
+    for i in range(6):  # kilka spadło na zewnątrz
+        box(f.p(u + rr.uniform(-1.5, 1.5), rr.uniform(.5, 1.5), .03 + .03 * (i % 2)), (rr.uniform(.6, 1.5), rr.uniform(.13, .19), .035), DOOR((0.10, 0.063, 0.038)), rr.uniform(0, 180))
+    kit.lamp(f.p(u, .75, 1.5), WARM, 26, .3, export=False)
+    for o in set(bpy.data.objects) - before:
+        o["ratusz"], o.hide_render = "wylamane", True
+
+
+def chains(f, u):
+    """Łańcuchy z kłódką na dolnych drzwiach czternastki. Po przecięciu (render.py --lancuch) leżą na bruku obok progu, a drzwi są zwyczajne."""
+    before = set(bpy.data.objects)
+    steel, brass = metal((0.12, 0.12, 0.13), .55), metal((0.25, 0.17, 0.05), .7)
+    for a, b in ((-.8, .8), (.8, -.8)):
+        p0, p1 = f.p(u + a, .10, .5), f.p(u + b, .10, 2.1)
+        for i in range(17):
+            t_ = i / 16; lathe([p0[k] + (p1[k] - p0[k]) * t_ for k in range(3)], [(.055, -.02), (.055, .02)], steel, 7, (1, 0, 0))
+    f.box(u - .13, u + .13, .06, .18, 1.16, 1.42, brass)
+    for o in set(bpy.data.objects) - before:
+        o["lancuch"] = "caly"
+    before, bright = set(bpy.data.objects), metal((0.34, 0.34, 0.36), .72, .38)
+
+    def lying(path):  # ogniwa na przemian na płask i na sztorc
+        path = [Vector(q) for q in path]
+        far = [0.0]
+        for p0, p1 in zip(path, path[1:]):
+            far.append(far[-1] + (p1 - p0).length)
+        n = int(far[-1] / .112)
+        for i in range(n):
+            d = far[-1] * i / n
+            k = next(j for j in range(len(path) - 1) if far[j + 1] >= d)
+            c, way = path[k].lerp(path[k + 1], (d - far[k]) / (far[k + 1] - far[k])), (path[k + 1] - path[k]).normalized()
+            side = Vector((-way.y, way.x, 0)) if i % 2 else Vector((0, 0, 1))
+            sweep([c + way * .084 * math.cos(q) + side * .050 * math.sin(q) for q in (m * math.pi / 5 for m in range(10))], .028, .028, bright, way.cross(side), True)
+    spot = lambda a, o, z=.05: f.p(u + a, o, z)
+    lying([spot(-1.45 + .34 * math.cos(k * .62) * (1 - k * .022), .95 + .30 * math.sin(k * .62) * (1 - k * .022), .05 + .006 * k) for k in range(22)])  # zwinięty z boku
+    lying([spot(-1.12, .95), spot(-.85, .70), spot(-.60, .82), spot(-.30, .62), spot(.10, .74), spot(.45, .60)])
+    lying([spot(-.98, .10, 1.35), spot(-.97, .11, .9), spot(-1.0, .13, .45), spot(-1.02, .22, .06), spot(-1.12, .48), spot(-.96, .74), spot(-1.10, .98)])  # ten został na haku
+    box(spot(-.62, 1.15, .0), (.30, .30, .12), brass, 24)
+    q = Vector(spot(-.62, 1.15, .06))
+    sweep([q + Vector((.11 * math.cos(k), .11 * math.sin(k), 0)) + Vector((-.16, .10, 0)) for k in (j * .42 + .5 for j in range(8))], .035, .035, steel)
+    for o in set(bpy.data.objects) - before:
+        o["lancuch"], o.hide_render = "przeciety", True
 
 
 def barn(f, u, w, h, chained=False):
@@ -840,12 +927,346 @@ def church():
     for i, (px, py) in enumerate([(a, b) for b in (604, 620, 636, 652) for a in (806, 818, 830, 860, 872)]):
         x, y = X(px) + kit.R.uniform(-.25, .25), Y(py) + kit.R.uniform(-.2, .2)
         if i % 5 == 3:
-            beam((x, y, 0), (x, y, 1.5), .14, tr); beam((x - .4, y, 1.05), (x + .4, y, 1.05), .14, tr); cc(x, y, .3)
+            fresh_grave(x, y, i, NAMES.get(i)); cc(x, y, .3); cr(x - .34, y - 1.95, x + .34, y - .35)
+            continue
+        elif i in PRIESTS:
+            for lo, hi in ((.55, .8), (.7, 1.2), (-9, 9), (-9, 9)):  # losowanie idzie dalej tak, jakby stały tu zwykłe płyty
+                kit.R.uniform(lo, hi)
+            priests_grave(X(px), Y(py), i, *PRIESTS[i]); cr(X(px) - .30, Y(py) - .12, X(px) + .30, Y(py) + .12); cr(X(px) - .34, Y(py) - 1.85, X(px) + .34, Y(py) - .30)
+            continue
+        elif i == 19:
+            for lo, hi in ((.55, .8), (.7, 1.2), (-9, 9), (-9, 9)):
+                kit.R.uniform(lo, hi)
+            star_grave(X(px), Y(py)); cr(X(px) - .42, Y(py) - .2, X(px) + .42, Y(py) + .2)
         else:
             box((x, y, -.03), (kit.R.uniform(.55, .8), .17, kit.R.uniform(.7, 1.2)), stone((0.25, 0.25, 0.24), .8, False), kit.R.uniform(-9, 9), kit.R.uniform(-9, 9)); cr(x - .42, y - .2, x + .42, y + .2)
         heap((x, y - .85, -.05), .55, .16, ground(), i, 1.5)
     dead_tree(*P2(880, 600), 6.0, 5); cc(*P2(880, 600), .35); dead_tree(*P2(800, 656), 5.4, 7); cc(*P2(800, 656), .35)
     lantern_post(X(853.5), Y(616), True, COLD, 170, rot=3.1); cc(X(853.5), Y(616), .15); lantern_post(X(838), Y(655), True, WARM, 140); cc(X(838), Y(655), .15)
+
+
+NAMES = {3: "DUDEK", 8: "KRUK", 18: "SOWA"}  # czwarty krzyż nie ma nazwiska
+
+
+## Trzej, których ksiądz pochował sam: znak zamiast słów i data, z drugiej strony ścieżki niż krzyże górników. Tak samo opisuje je Story.LOOK.
+PRIESTS = {2: ("kielich", "11 X 1987"), 7: ("klos", "6 X 1987"), 12: ("ryba", "9 X 1987")}
+
+
+POOL = (538, 914, 557, 944)
+POOL_DEEP = 1.24  # nie głębiej, bo na 1.35 pod całym miasteczkiem leży tafla morza
+POOL_LEVELS = (.06, -.10, -.28, -.48, -.69, -.89, -1.07, -1.19)  # tafla w kolejnych klatkach, gdy basen się opróżnia
+
+
+def drain_hole(px0, py0, px1, py1):
+    """Wycina z terenu prostokąt pod basenem, żeby po spuszczeniu wody było widać dno, a nie trawę."""
+    import bmesh
+    me = bpy.data.objects["land"].data
+    bm = bmesh.new(); bm.from_mesh(me)
+    a, b, c, d = px0 - .2, py0 - .2, px1 + .2, py1 + .2
+    near = lambda: [f for f in bm.faces if a - 2 < f.calc_center_median().x < c + 2 and b - 2 < f.calc_center_median().y < d + 2]
+    for co, no in (((a, 0, 0), (1, 0, 0)), ((c, 0, 0), (1, 0, 0)), ((0, b, 0), (0, 1, 0)), ((0, d, 0), (0, 1, 0))):
+        fs = near()
+        bmesh.ops.bisect_plane(bm, geom=fs + list({e for f in fs for e in f.edges}) + list({v for f in fs for v in f.verts}), plane_co=co, plane_no=no)
+    inner = [f for f in near() if a < f.calc_center_median().x < c and b < f.calc_center_median().y < d]
+    bmesh.ops.delete(bm, geom=inner, context="FACES")
+    bm.to_mesh(me); bm.free()
+
+
+def pool(x0, y0, x1, y1, rim):
+    """Basen doktora. "basen" na obiekcie mówi, w jakim stanie go widać: woda, krata (sucho, krata leży na dnie), otwarta (krata podważona), korba (na zaworze siedzi korba)."""
+    drain_hole(x0, y0, x1, y1)
+    D = POOL_DEEP
+    # wszystko w basenie jest matowe i brunatne: niebieskie, gładkie kafle wyglądały jak resztka wody
+    rr = random.Random(31)
+    pale, silt = [flat(c, .96, .7, .8) for c in ((0.190, 0.170, 0.130), (0.165, 0.145, 0.108), (0.135, 0.115, 0.082))], flat((0.070, 0.050, 0.030), .97, 1.0, .5)
+    tile = flat((0.125, 0.098, 0.066), .97, .9, .6)
+    for a in ((x0 - .16, y0 - .16, x0, y1 + .16), (x1, y0 - .16, x1 + .16, y1 + .16), (x0, y0 - .16, x1, y0), (x0, y1, x1, y1 + .16)):
+        bx(a[0], a[1], -D, a[2], a[3], .02, tile)
+    grime_ = [flat(c, .97, .8, .8) for c in ((0.105, 0.085, 0.056), (0.085, 0.064, 0.040))]
+    rows = 5
+    for along, lo, hi, q, side in (("x", x0, x1, y0, 1), ("x", x0, x1, y1, -1), ("y", y0, y1, x0, 1), ("y", y0, y1, x1, -1)):
+        n = round((hi - lo) / .27)
+        for i in range(n):
+            for j in range(rows):  # im niżej, tym brudniejsze, a kilku kafli brakuje
+                if j and rr.random() < .06:
+                    continue
+                u0, u1 = lo + i * (hi - lo) / n + .007, lo + (i + 1) * (hi - lo) / n - .007
+                z1, z0 = -.01 - j * (D - .01) / rows - .006, -.01 - (j + 1) * (D - .01) / rows + .006
+                m = rr.choice(grime_) if rr.random() < (.08, .15, .3, .55, .9)[j] else pale[min(2, int(rr.random() ** 1.5 * 3))]
+                c, d = sorted((q, q + side * rr.uniform(.008, .013)))
+                bx(*((u0, c, z0, u1, d, z1) if along == "x" else (c, u0, z0, d, u1, z1)), m)
+    cx, cy, r = (x0 + x1) / 2 + .15, (y0 + y1) / 2 - .35, .62
+    # dno z otworem na środku, a pod nim ciemna studnia
+    for a in ((x0, y0, cx - r, y1), (cx + r, y0, x1, y1), (cx - r, y0, cx + r, cy - r), (cx - r, cy + r, cx + r, y1)):
+        bx(a[0], a[1], -D - .2, a[2], a[3], -D - .010, flat((0.040, 0.030, 0.020), .97, .9, .6))
+    # suche dno: osobne kafle z brudnymi fugami
+    nx, ny = round((x1 - x0) / .27), round((y1 - y0) / .27)
+    for i in range(nx):
+        for j in range(ny):
+            a, b = x0 + (i + .5) * (x1 - x0) / nx, y0 + (j + .5) * (y1 - y0) / ny
+            if max(abs(a - cx), abs(b - cy)) < r + .02 or rr.random() < .05:  # kilku brakuje
+                continue
+            hx, hy = (x1 - x0) / nx / 2 - .007, (y1 - y0) / ny / 2 - .007
+            o = bx(-hx, -hy, -.03, hx, hy, 0, pale[min(2, int(rr.random() ** 1.5 * 3))])
+            o.matrix_world = Matrix.Translation((a, b, -D + rr.uniform(-.004, .003))) @ Matrix.Rotation(rr.uniform(-.012, .012), 4, "X") @ Matrix.Rotation(rr.uniform(-.012, .012), 4, "Y")
+    st = stone((0.24, 0.23, 0.20), .7, False)
+    for a in ((-r, -r, r, -r + .10), (-r, r - .10, r, r), (-r, -r + .10, -r + .10, r - .10), (r - .10, -r + .10, r, r - .10)):
+        bx(cx + a[0], cy + a[1], -D - .9, cx + a[2], cy + a[3], -D + .03, st)
+    bx(cx - r, cy - r, -1.345, cx + r, cy + r, -1.335, flat((0.002, 0.002, 0.003), .95))
+    for i in range(16):  # zaschnięty muł pod ścianami i w smugach, którymi woda spłynęła do otworu
+        a, b = ((x0 + .10, rr.uniform(y0, y1)), (x1 - .10, rr.uniform(y0, y1)), (rr.uniform(x0, x1), y0 + .10), (rr.uniform(x0, x1), y1 - .10))[i % 4]
+        heap((min(max(a, x0 + .2), x1 - .2), min(max(b, y0 + .2), y1 - .2), -D), rr.uniform(.14, .26), .03, silt, 60 + i, .35)
+    rr = random.Random(12)
+    for i in range(30):  # muł i liście na dnie
+        a, b = rr.uniform(x0 + .15, x1 - .15), rr.uniform(y0 + .15, y1 - .15)
+        if max(abs(a - cx), abs(b - cy)) > r + .14:
+            heap((a, b, -D), rr.uniform(.06, .22), .025, silt if i % 3 else flat((0.095, 0.055, 0.018), .9, .6, .6), i, .5)
+    ir = metal((0.085, 0.060, 0.042), .8, .45)
+    for x in (-.17, .17):  # drabinka przy zachodnim brzegu
+        rod((x0 + .10, y0 + 1.0 + x, -D), (x0 + .10, y0 + 1.0 + x, .62), .018, ir); rod((x0 + .10, y0 + 1.0 + x, .62), (x0 - .20, y0 + 1.0 + x, .50), .018, ir); rod((x0 - .20, y0 + 1.0 + x, .50), (x0 - .20, y0 + 1.0 + x, .22), .018, ir)
+    for k in range(4):
+        rod((x0 + .10, y0 + .83, -.25 - .32 * k), (x0 + .10, y0 + 1.17, -.25 - .32 * k), .015, ir)
+
+    def state(names, make, *a):
+        before = set(bpy.data.objects)
+        make(*a)
+        for o in set(bpy.data.objects) - before:
+            o["basen"], o.hide_render = names, "woda" not in names.split()
+    state("woda", lambda: bx(x0, y0, -.2, x1, y1, .06, water()))
+    def sheet():
+        o = bx(x0 + .002, y0 + .002, -.03, x1 - .002, y1 - .002, 0, water()); o.name = "tafla"
+    state("ubywa", sheet)
+
+    def moonlight():  # w suchym basenie dno leżałoby w zupełnym cieniu i nie byłoby widać kraty
+        for q, k in (((cx - .2, cy + .1, -.10), 15), ((x0 + .6, y1 - .8, -.35), 5), ((x1 - .6, y0 + .8, -.35), 5)):
+            lamp(q, (0.80, 0.80, 0.78), k * .8, .35, export=False).visible_glossy = False
+    state("krata otwarta ubywa", moonlight)
+
+    def grate(M):
+        ir = metal((0.20, 0.105, 0.050), .55, .6)  # rdza, żeby odcinała się od kafli
+        parts = [bx(-r + .02, k * .17 - .02, 0, r - .02, k * .17 + .02, .035, ir) for k in range(-3, 4)] + [bx(k * .17 - .02, -r + .02, -.012, k * .17 + .02, r - .02, .022, ir) for k in range(-3, 4)]
+        for q in ((-r, -r, r, -r + .06), (-r, r - .06, r, r), (-r, -r, -r + .06, r), (r - .06, -r, r, r)):
+            parts.append(bx(q[0], q[1], -.02, q[2], q[3], .045, ir))
+        for o in parts:
+            o.matrix_world = M @ o.matrix_world
+    state("krata", grate, Matrix.Translation((cx, cy, -D + .04)))
+    state("otwarta", grate, Matrix.Translation((cx + .50, cy + .98, -D + .33)) @ Matrix.Rotation(math.radians(14), 4, "Z") @ Matrix.Rotation(math.radians(-28), 4, "X"))
+    # zawór na zachodnim brzegu: rura z kołnierzem i czworokątny trzpień bez pokrętła
+    vx, vy = x0 - .24, Y(921)
+    def valve():
+        lathe((vx, vy, .22), [(.16, 0), (.16, .03), (.07, .04), (.07, .52), (.12, .54), (.12, .60), (.05, .62), (.05, .70)], ir, 18)
+        for i in range(6):
+            a = i * math.pi / 3
+            lathe((vx + .125 * math.cos(a), vy + .125 * math.sin(a), .25), [(.018, 0), (.018, .02)], ir, 6)
+        bx(vx - .022, vy - .022, .90, vx + .022, vy + .022, 1.04, metal((0.24, 0.225, 0.19), .5, .35))
+        rod((vx, vy, .42), (vx + .20, vy, .42), .055, ir); rod((vx + .20, vy, .42), (vx + .20, vy, -.4), .055, ir)
+    changed(valve)
+    def crank():
+        st_ = metal((0.20, 0.15, 0.10), .7, .4)
+        lathe((vx, vy, .97), [(.05, 0), (.05, .07)], st_, 12); beam((vx, vy, 1.01), (vx - .30, vy + .10, 1.01), .045, st_, .025); rod((vx - .28, vy + .093, 1.01), (vx - .28, vy + .093, 1.17), .018, timber((0.17, 0.10, 0.055), "z"), 10)
+    state("krata otwarta ubywa", crank)
+    # krew od drzwi do ogrodu aż na brzeg basenu
+    from houses import blood, smear
+    def trail():
+        gx, gy = X(567), Y(935)
+        blood(gx - .55, gy + .05, .34, 61, .012); smear((gx - .5, gy), (x1 + .75, gy + .35), .42, 62); smear((x1 + .75, gy + .35), (x1 + .72, gy + 1.5), .40, 63); smear((x1 + .72, gy + 1.5), (x1 + .10, gy + 1.7), .44, 64)
+        before = set(bpy.data.objects)
+        blood(x1 + .20, gy + 1.7, .20, 65, 0); smear((x1 + .24, gy + .3), (x1 + .20, gy + 1.7), .30, 66); smear((x1 + .22, gy + 1.75), (x1 + .01, gy + 1.85), .34, 67)
+        for o in set(bpy.data.objects) - before:
+            o.location.z += .226
+    if not kit.DAY:
+        changed(trail)
+
+
+def changed(make, *a):
+    """Rzeczy dodane później, gdy reszta obrazów była już gotowa: render.py --zmiana szuka ujęć, w których je widać."""
+    before = set(bpy.data.objects)
+    make(*a)
+    for o in set(bpy.data.objects) - before:
+        o["zmiana"] = True
+
+
+@kit.material
+def weathered(g, c, low=.45):
+    """Deska, która stała lata na deszczu, zanim trafiła na grób: szara, spękana, każda inna, z zaciekami od gwoździ, mchem i błotem od dołu."""
+    one, pos = g.n("NewGeometry").outputs["Random Per Island"], g.pos()
+    grain = g.noise(g.scaled(pos, (30.0, 30.0, 1.5)), 1.6, 7.0, .74)
+    k = g.math("ADD", g.math("MULTIPLY", one, .45), g.math("MULTIPLY", grain, .75))
+    col = g.mix(g.step(k, .25, 1.0), tuple(v * .30 for v in c), tuple(v * 1.25 for v in c))
+    crack = g.step(g.noise(g.scaled(pos, (42.0, 42.0, .9)), 1.0, 3.0, .6), .60, .65)
+    col = g.mix(g.math("MULTIPLY", crack, .9), col, (0.009, 0.007, 0.006))
+    blot = g.noise(pos, 5.0, 6.0, .7)
+    col = g.mix(g.step(blot, .52, .72, 0.0, .65), col, (0.030, 0.026, 0.021))
+    h = g.math("ADD", g.height(), g.math("MULTIPLY", g.math("SUBTRACT", blot, .5), 1.1))
+    col = g.mix(g.step(h, low + .42, low, 0.0, .85), col, (0.026, 0.034, 0.014))  # mech
+    col = g.mix(g.step(h, low + .08, low - .15, 0.0, .95), col, (0.034, 0.023, 0.015))  # błoto
+    g.out(col, .93, g.bump(g.math("SUBTRACT", grain, crack), .9, .012))
+
+
+@kit.material
+def burnt(g, seed=0.0):
+    """Znak wypalony w desce i starty przez pogodę: miejscami już go nie widać."""
+    pos = g.pos()
+    fine, wide = g.noise(g.scaled(pos, (60.0, 60.0, 9.0)), 1.0, 5.0, .7), g.noise(pos, 13.0, 4.0, .6)
+    k = g.math("ADD", g.math("MULTIPLY", fine, .55), g.math("MULTIPLY", wide, .55))
+    char = g.n("BsdfPrincipled", {"Base Color": g.mix(wide, (0.007, 0.006, 0.005), (0.022, 0.014, 0.009)), "Roughness": .95})
+    both = g.n("MixShader", {0: g.step(k, .36, .47, .10, .97), 1: g.n("BsdfTransparent").outputs[0], 2: char.outputs[0]})
+    g.t.links.new(both.outputs[0], g.n("OutputMaterial").inputs[0])
+
+
+def priests_grave(x, y, seed, kind, date):
+    """Stare deski zbite pod daszkiem z blachy, a na nich wypalony znak i data. Kopiec jest niższy i starszy o kilka dni niż te przy krzyżach."""
+    import signs
+
+    def make():
+        rr = random.Random(seed * 7)
+        wood, char, rust = weathered((0.150, 0.132, 0.108)), burnt(), metal((0.030, 0.020, 0.015), .20, .90)
+        before = set(bpy.data.objects)
+        for a in (-.27, .27):
+            beam((x + a, y + .040, -.1), (x + a, y + .040, 1.16), .075, weathered((0.120, 0.104, 0.084)), .06)
+        u = -.33
+        for w in rr.choice(((.20, .25, .21), (.24, .19, .23), (.17, .27, .22))):  # trzy deski, każda ucięta gdzie indziej
+            lo, hi, t = .40 + rr.uniform(-.09, .05), 1.17 + rr.uniform(-.02, .02), rr.uniform(-.006, .006)
+            v = []
+            for d in (-.0275 + t, .0075 + t):
+                v += [(x + u + .004, y + d, lo + rr.uniform(-.03, .03)), (x + u + w * .55, y + d, lo + rr.uniform(-.05, .02)), (x + u + w - .004, y + d, lo + rr.uniform(-.03, .03)), (x + u + w - .004, y + d, hi), (x + u + .004, y + d, hi)]
+            mesh(v, [(0, 1, 2, 3, 4), (9, 8, 7, 6, 5)] + [(k, k + 5, (k + 1) % 5 + 5, (k + 1) % 5) for k in range(5)], wood, "deska")
+            for z in (.53, 1.12):
+                lathe((x + u + w / 2 + rr.uniform(-.03, .03), y - .030, z), [(.011, 0), (.009, .006), (.002, .008)], rust, 7, (0, -1, 0))
+            u += w
+        for s_ in (-1, 1):  # daszek z zardzewiałej blachy
+            mesh([(x + s_ * .43, y - .11, 1.11), (x + s_ * .43, y + .11, 1.11), (x, y + .11, 1.32), (x, y - .11, 1.32), (x + s_ * .43, y - .11, 1.125), (x + s_ * .43, y + .11, 1.125), (x, y + .11, 1.335), (x, y - .11, 1.335)], kit.BOX_F, rust, "daszek")
+        mesh([(x - .33, y - .02, 1.15), (x + .33, y - .02, 1.15), (x, y - .02, 1.315)], [(0, 1, 2)], wood, "szczyt")
+        f = Face("S", y - .0275)
+        signs.emblem(f, x, .905, .34, kind, char, None, .008)
+        pen = x - .066 * (len(date) - 1) / 2
+        for ch in date:  # litery wypalane po jednej, więc żadna nie stoi równo
+            if ch != " ":
+                ob = kit.text(ch, f.p(pen, .009, .625 + rr.uniform(-.007, .007)), .112 * rr.uniform(.92, 1.06), char, "S", False, .0015)
+                ob.rotation_euler[1] = math.radians(rr.uniform(-7, 7))
+            pen += .066
+        bpy.context.view_layer.update()
+        lean = Matrix.Translation((x, y, 0)) @ Matrix.Rotation(math.radians(rr.choice((-1, 1)) * rr.uniform(2.0, 4.5)), 4, "Y") @ Matrix.Rotation(math.radians(rr.uniform(-3, 2)), 4, "X") @ Matrix.Translation((-x, -y, 0))
+        for o in set(bpy.data.objects) - before:
+            o.matrix_world = lean @ o.matrix_world
+        for k in range(16):  # trawa i chwast przy słupkach
+            a = rr.choice((-.27, .27)) + rr.uniform(-.09, .09)
+            rod((x + a, y + rr.uniform(-.06, .02), 0), (x + a + rr.uniform(-.06, .06), y - rr.uniform(.0, .10), rr.uniform(.10, .24)), .004, flat((0.045, 0.055, 0.022), .9), 4)
+        n, m = 13, 9
+        soil = flat((0.056, 0.036, 0.022), .97, 1.0, .7)
+        v = [(x + (j / (m - 1) - .5) * .80 * (1 - .22 * abs(2 * i / (n - 1) - 1) ** 3) + rr.uniform(-.02, .02), y - .26 - 1.55 * i / (n - 1) + rr.uniform(-.03, .03),
+              -.04 + (.26 * math.sin(math.pi * j / (m - 1)) ** .7 * math.sin(math.pi * (.06 + .88 * i / (n - 1))) ** .5 + rr.uniform(-.018, .028)) * (0 < j < m - 1 and 0 < i < n - 1)) for i in range(n) for j in range(m)]
+        mesh(v, [(i * m + j, (i + 1) * m + j, (i + 1) * m + j + 1, i * m + j + 1) for i in range(n - 1) for j in range(m - 1)], soil, "kopiec", True)
+        for k in range(26):
+            a, d = rr.uniform(0, 6.28), rr.uniform(.6, 1.1)
+            r_ = rr.uniform(.02, .06)
+            heap((x + .44 * d * math.cos(a), y - 1.05 + .9 * d * math.sin(a), rr.uniform(-.01, .02)), r_, r_ * 1.1, soil, k)
+        lathe((x + .24, y - .36, .05), [(.045, 0), (.05, .10), (.04, .12)], flat((0.30, 0.05, 0.03), .3), 12)  # wypalony znicz
+    changed(make)
+
+
+def star_grave(x, y):
+    """Stary kamień pod murem z wykutą gwiazdą i zatartym nazwiskiem."""
+    import signs
+
+    def make():
+        st = flat((0.235, 0.235, 0.220), .93, .8, .8)
+        box((x, y, -.03), (.70, .17, 1.02), st)
+        lathe((x, y + .084, .97), [(0, 0), (.35, 0), (.35, .168), (0, .168)], st, 26, (0, -1, 0))
+        f = Face("S", y - .085)
+        signs.emblem(f, x, .94, .34, "gwiazda", flat((0.050, 0.050, 0.046), .95), None, .004)
+        kit.text("1962", f.p(x, .006, .50), .12, flat((0.055, 0.055, 0.050), .95), "S", True, .003)
+        for z, w in ((.70, .42), (.64, .30)):  # tu było nazwisko
+            f.box(x - w / 2, x + w / 2, -.006, .012 - .010, z, z + .035, flat((0.17, 0.17, 0.16), .95, .8, .8))
+    changed(make)
+
+
+def balcony_door(s, u):
+    """Oszklone drzwi balkonowe na piętrze domu księdza, za nimi pali się lampa. Jedno skrzydło jest uchylone, a przez poręcz wisi sutanna."""
+    def make():
+        z, w, h = 3.02, 1.15, 2.05
+        fr, hot = DOOR((0.16, 0.12, 0.085)), glow((1.0, 0.5, 0.16), 1.3)
+        s.box(u - w / 2, u + w / 2, -.05, .012, z, z + h, hot)
+        for a, b, c, d in ((-w / 2 - .12, -w / 2, 0, h + .12), (w / 2, w / 2 + .12, 0, h + .12), (-w / 2, w / 2, h, h + .12), (-w / 2, w / 2, 0, .42)):
+            s.box(u + a, u + b, -.02, .09, z + c, z + d, fr)
+        for a in (-w / 2, -.055, .0, w / 2 - .055):
+            s.box(u + a, u + a + .055, 0, .06, z, z + h, fr)
+        for k in (.42, .98, 1.52):
+            s.box(u - w / 2, u + w / 2, 0, .05, z + k - .02, z + k + .02, fr)
+        import rooms
+        rooms.curtain(Face("S", s.c - 1.60), X(752), X(756.5), 2.95, 4.04, rooms.cloth((0.014, 0.013, 0.015)), 4, .10)
+    changed(make)
+
+
+def broken_ladder(s, u, o):
+    """Ułamana drabina: góra została na poręczy balkonu, a dół leży na bruku. Po tym widać, że ktoś tędy wchodził."""
+    def make():
+        rr, wd = random.Random(6), planks((0.26, 0.185, 0.110), .2, "z")
+        for a, z, snap in ((-.21, 1.78, .16), (.21, 2.12, -.10)):
+            beam(s.p(u + a + .10, o + .42, z), s.p(u + a, o + .06, 4.10), .055, wd, .075)
+            for k in range(4):  # drzazgi na złamaniu
+                beam(s.p(u + a + .10 + rr.uniform(-.02, .02), o + .42, z + .05), s.p(u + a + .10 + rr.uniform(-.03, .03), o + .44 + rr.uniform(-.03, .03), z - rr.uniform(.05, .20)), .014, wd)
+        for z in (2.36, 2.74, 3.12, 3.50, 3.88):
+            t = (4.10 - z) / 2.32
+            c, d = u + .10 * t, o + .06 + .36 * t
+            if z == 2.36:  # ostatni szczebel wisi na jednym gwoździu
+                beam(s.p(c - .20, d, z), s.p(c + .02, d + .05, z - .30), .040, wd)
+            else:
+                beam(s.p(c - .25, d + .03, z), s.p(c + .25, d + .03, z), .040, wd, .05)
+        for a in (0, .40):
+            beam(s.p(u - 1.75, o - .95 + a, .06), s.p(u - a * .5, o - .63 + a, .07), .055, wd, .075)
+        for k in range(4):
+            c = u - 1.50 + .36 * k
+            beam(s.p(c, o - .97 + .065 * k, .11), s.p(c - .02, o - .43 + .065 * k, .11), .040, wd, .05)
+        beam(s.p(u + .30, o - .75, .04), s.p(u + .62, o - .42, .04), .040, wd, .05); beam(s.p(u - .35, o + .10, .04), s.p(u + .10, o + .22, .04), .03, wd)
+    changed(make)
+
+
+def hung_rope(s, u, o):
+    """Lina z hakiem zaczepionym o poręcz balkonu: tylko w scence, render.py --lina."""
+    before = set(bpy.data.objects)
+    hemp = flat((0.40, 0.31, 0.18), .95, .8, .5)
+    top = 4.02
+    kit.rope(s.p(u, o + .07, top - .05), s.p(u + .10, o + .16, .25), .022, hemp, .0, 14)
+    sweep([s.p(u + .10, o + .16, .26), s.p(u + .16, o + .20, .05), s.p(u + .34, o + .10, .03), s.p(u + .40, o - .12, .03), s.p(u + .24, o - .20, .03), s.p(u + .14, o - .02, .035)], .04, .04, hemp)
+    st = metal((0.17, 0.165, 0.16), .72, .34)
+    line = [s.p(u, o + .07, top - .10), s.p(u, o + .06, top + .06), s.p(u, o, top + .11), s.p(u, o - .10, top + .05), s.p(u, o - .12, top - .10), s.p(u, o - .05, top - .15)]
+    for a, b in zip(line, line[1:]):
+        rod(a, b, .016, st, 8)
+    for k in range(4):
+        lathe(s.p(u, o + .07, top - .20 + .035 * k), [(.026, 0), (.032, .016), (.026, .032)], hemp, 10)
+    for ob in set(bpy.data.objects) - before:
+        ob["lina"], ob.hide_render = True, True
+
+
+def fresh_grave(x, y, seed, name):
+    """Świeży grób: krzyż z jasnych desek i ciemna, niedawno usypana ziemia. Te z nazwiskiem mają jeszcze tabliczkę i palący się znicz."""
+    rr = random.Random(seed)
+    wd, soil = timber((0.30, 0.205, 0.115), "z"), flat((0.050, 0.030, 0.018), .97, 1.0, .7)
+    lean = rr.uniform(-.05, .05)
+    beam((x, y, -.1), (x + lean, y, 1.55), .13, wd, .07); beam((x - .42, y - .05, 1.12), (x + .42, y - .05, 1.08), .13, timber((0.27, 0.18, 0.10), "x"), .05)
+    n, m = 15, 9  # podłużny kopiec z grudami
+    v = [(x + (j / (m - 1) - .5) * .86 * (1 - .22 * abs(2 * i / (n - 1) - 1) ** 3) + rr.uniform(-.02, .02), y - .30 - 1.70 * i / (n - 1) + rr.uniform(-.03, .03),
+          -.04 + (.34 * math.sin(math.pi * j / (m - 1)) ** .7 * math.sin(math.pi * (.06 + .88 * i / (n - 1))) ** .5 + rr.uniform(-.018, .030)) * (0 < j < m - 1 and 0 < i < n - 1)) for i in range(n) for j in range(m)]
+    mesh(v, [(i * m + j, (i + 1) * m + j, (i + 1) * m + j + 1, i * m + j + 1) for i in range(n - 1) for j in range(m - 1)], soil, "kopiec", True)
+    for k in range(46):
+        a, d = rr.uniform(0, 6.28), rr.uniform(.6, 1.15)
+        r_ = rr.uniform(.025, .075)
+        heap((x + .48 * d * math.cos(a), y - 1.15 + 1.0 * d * math.sin(a), rr.uniform(-.01, .02)), r_, r_ * 1.1, soil, k)
+    if not name:
+        return
+    board = f"tabliczka_{seed}"
+    box((x + lean * .6, y - .115, .80), (.52, .025, .20), flat((0.44, 0.38, 0.27), .85, .2, .4), 0, 0, rr.uniform(-4, 4)).name = board
+    kit.text(name, (x + lean * .6, y - .132, .90), .125, flat((0.02, 0.015, 0.012), .8), "S", True, .003)
+    cx, cy = x + .30, y - .52  # znicz w czerwonym szkle
+    lathe((cx, cy, .10), [(.055, 0), (.065, .02), (.065, .15), (.05, .17)], glow((1.0, 0.12, 0.03), 3.2), 12).visible_shadow = False
+    lathe((cx, cy, .27), [(.065, 0), (.05, .03), (.012, .06), (.0, .08)], metal((0.30, 0.22, 0.08), .7, .4), 12)
+    if not kit.DAY:
+        lamp((cx, cy - .05, .42), (1.0, 0.30, 0.10), 17, .06, export=False)
+    if name == "KRUK":  # zamiast ciała leży tu tylko kask
+        lathe((x - .05, y - 1.05, .26), [(.165, 0), (.15, .02), (.135, .08), (.09, .13), (.0, .15)], metal((0.16, 0.13, 0.05), .62, .45), 20); lathe((x - .05, y - 1.20, .34), [(.035, 0), (.035, .03)], metal((0.34, 0.25, 0.10), .7, .3), 10, (0, -1, .3))
+    if name == "DUDEK":  # łopata wciąż tkwi w ziemi
+        beam((x - .30, y - 1.75, .05), (x - .42, y - 1.95, 1.20), .035, timber((0.20, 0.13, 0.075), "z")); beam((x - .27, y - 1.70, -.05), (x - .315, y - 1.775, .24), .19, IRON(), .015)
 
 
 def announcement(f, u, z):
@@ -894,10 +1315,43 @@ def warning(x, y, r):
         blot(ground(x + .3 + 1.9 * t + rr.uniform(-.12, .12), y - .5 + 1.9 * t * t + rr.uniform(-.10, .10)), rr.uniform(.025, .075), 20 + i, dry if i % 3 else red)
 
 
+def behind_villa(d, y0, west, back, east, north):
+    """Skrzydło z salą balową, szklana galeria i oranżeria od ogrodu. Okna wypadają tam, gdzie w środku (villa.py i villa_rooms.py), d i y0 to próg drzwi."""
+    _, e_s, e_n, _, e_e = east
+    _, _, n_n, n_w, n_e = north
+    for u in (20.3, 24.4, 28.5, 32.7, 36.8, 40.9):
+        e_s.window(d + u, .8, 1.5, 4.9)
+    for u in (7.2, 10.35, 13.5):
+        e_e.window(y0 + u, .8, 1.5, 4.9)
+    for s in (-1, 1):         # brama powozowni
+        e_n.box(d + 26.6 + s * .02, d + 26.6 + s * 1.75, 0, .09, .02, 3.1, planks((0.125, 0.082, 0.050), .24, "z", .8))
+    for u in (34.0, 40.3):
+        e_n.window(d + u, 1.5, 1.1, 1.3, boarded=True)
+    for u in (.6, 10.7, 21.5):
+        west.window(y0 + u, 1.4, 1.2, 2.1); west.window(y0 + u, 5.0, 1.2, 2.1)
+    for u in (10.6, 13.9):
+        back.window(d + u, 1.15, 1.2, 1.5)
+    ir, sill = metal((0.050, 0.060, 0.054), .6, .5), stone((0.30, 0.28, 0.25), 1.1, False)
+    for f, a, b, h in ((back, d - 19.6, d - 13.9, 3.4), (back, d - 1.1, d + 8.0, 3.4), (n_n, d - 13.7, d - 1.3, 3.9), (n_w, y0 + 25.9, y0 + 33.7, 3.9), (n_e, y0 + 25.9, y0 + 33.7, 3.9)):
+        f.box(a, b, 0, .10, 0, .55, sill); f.box(a, b, 0, .02, .55, h, kit.glass()); f.box(a, b, 0, .10, h - .1, h, ir)
+        k = round((b - a) / 1.03)
+        for i in range(k + 1):
+            u = a + (b - a) * i / k
+            f.box(u - .03, u + .03, 0, .07, .55, h, ir)
+        for z in (1.5, 2.5):
+            f.box(a, b, 0, .05, z - .02, z + .02, ir)
+    wd = timber((0.14, 0.11, 0.08), "z")       # huśtawka
+    for s in (-1, 1):
+        for k in (-1, 1):
+            beam((d + 3.5 + s * 1.15, y0 + 32.5, 2.55), (d + 3.5 + s * 1.35, y0 + 32.5 + k * .95, 0), .10, wd)
+        rod((d + 3.5 + s * .25, y0 + 32.5, .6), (d + 3.5 + s * .25, y0 + 32.5, 2.6), .012, ir)
+    beam((d + 2.15, y0 + 32.5, 2.60), (d + 4.85, y0 + 32.5, 2.60), .11, timber((0.14, 0.11, 0.08), "x")); box((d + 3.5, y0 + 32.5, .58), (.6, .22, .03), wd)
+
+
 def villa():
     """Wielka willa na wschodzie. Fasada od południa, reszta tylko jako bryła."""
     w, r = plaster((0.36, 0.33, 0.28), wear=.68), lambda a: tiles((0.105, 0.062, 0.042), a)
-    q, s, n, wf, e = cottage("17", 8.6, w, r("x"), "x", 6.0); cottage("17e", 8.0, w, r("x"), "x", 5.0); cottage("17n", 9.5, w, r("y"), "y", 5.0)
+    q, s, n, wf, e = cottage("17", 8.6, w, r("x"), "x", 6.0); east = cottage("17e", 8.0, w, r("x"), "x", 5.0); north = cottage("17n", 9.5, w, r("y"), "y", 5.0)
     tr = stone((0.34, 0.32, 0.29), 1.1, False)
     d = X(1107)
     for a, b, h in ((q[0] - .1, q[0] + 9, 10.2), (q[2] - 8, q[2] + 1, 10.2)):  # ryzality z własnymi szczytami
@@ -909,6 +1363,7 @@ def villa():
         f.cornice(a, b, 4.1, .2, tr); f.cornice(a, b, 7.6, .2, tr)
     for u in (d - 9, d - 6, d - 3.4, d + 3.4, d + 6, d + 9):
         s.window(u, 1.4, 1.2, 2.1, boarded=u == d - 6); s.window(u, 5.0, 1.2, 2.1)
+    changed(behind_villa, d, q[1], wf, n, east, north)
     s.door(d, 1.9, 3.0, DOOR((0.07, 0.035, 0.025))); s.window(d, 5.0, 1.6, 2.4); s.cornice(q[0], q[2], 4.1, .2, tr)
     for u in (d - 2.2, d + 2.2):
         for o in (.3, 2.0):
@@ -1202,7 +1657,7 @@ def borders():
         elif int(qx / 37) % 3 == 0:
             low_wall(a, b)
         else:
-            hedge(a, b)
+            hedge(a, b, skip=at_porch)
     for dj, di in ((1, 0), (-1, 0), (0, 1), (0, -1)):
         out = np.roll(m, (-dj, -di), (0, 1))  # sąsiad w danym kierunku
         e = m & ~out & np.roll(ok, (-dj, -di), (0, 1))
@@ -1238,7 +1693,7 @@ MOON_DAY = dict(color=(0.88, 0.94, 1.0), energy=0.24, spread=70)
 NAILED = {"9e": ("E", Y(477), 1.5, 2.6), "14": ("W", Y(416), 1.4, 2.4), "17": ("S", X(1107), 1.9, 3.0), "4": ("N", X(587), 1.2, 2.2)}  # drzwi zabite deskami do zmroku: dom, ściana, środek, szerokość, wysokość
 
 
-AJAR = {"9e": OXBLOOD, "17": (0.07, 0.035, 0.025)}
+AJAR = {"9e": OXBLOOD}
 
 
 def by_day():
@@ -1271,7 +1726,7 @@ def nail_doors():
 
 
 def break_doors():
-    """Noc: coś zerwało deski, które do zmroku trzymały te drzwi. Dom burmistrza i willa stoją otworem."""
+    """Noc: coś zerwało deski, które do zmroku trzymały te drzwi. Dom burmistrza stoi otworem, a willa jest zamknięta na klucz."""
     for k, (side, u, w, h) in NAILED.items():
         q = B(k)
         f = Face(side, {"S": q[1], "N": q[3], "W": q[0], "E": q[2]}[side])
@@ -1290,10 +1745,21 @@ def break_doors():
         box((x + dx, y + dy, .012), (rr.uniform(.7, 1.5), .19, .035), wd, r)
 
 
+def adrift():
+    """Śmieci, które wypadły nad basenem, pływają po wodzie, więc bez niej znikają. Inaczej wisiałyby w powietrzu tam, gdzie była tafla."""
+    a, b, c, d = rc(*POOL)
+    for o in bpy.data.objects:
+        if o.type == "MESH" and not o.get("basen") and len(o.data.vertices) < 50:
+            vs = [o.matrix_world @ v.co for v in o.data.vertices]
+            if vs and all(a < v.x < c and b < v.y < d and -.05 < v.z < .18 for v in vs):
+                o["basen"] = "woda"
+
+
 def build():
     height = land()
     streets(); plaza(); park(); gazebo(); houses(); shelter(); fields(); island(); lights_and_clutter(); borders(); greenery(height)
     print("zatkane szpary:", seal())
+    adrift()
     if kit.DAY:
         nail_doors()
     else:
@@ -1311,7 +1777,7 @@ def build():
 SHOTS = {
     "molo": ((466, 668, 3.4), (522, 636, 1.2), 50), "molo_dom": ((528, 694, 4.4), (560, 654, .9), 52), "pomost": ((498, 712, 3.8), (540, 674, .8), 50),
     "nabrzeze": ((598, 728, 5.6), (560, 680, .6), 50), "wieza": ((584, 794, 4.8), (566, 738, .9), 52),
-    "dom4_ulica": ((560, 770, 5.2), (584, 815, .8), 52), "dom4": ((628, 812, 4.6), (572, 838, .9), 52), "dom4_przejscie": ((530, 822, 4.6), (524, 880, .6), 50), "ogrod4": ((512, 962, 4.8), (545, 925, .7), 52),
+    "dom4_ulica": ((560, 770, 5.2), (584, 815, .8), 52), "dom4": ((628, 812, 4.6), (572, 838, .9), 52), "dom4_przejscie": ((530, 822, 4.6), (524, 880, .6), 50), "ogrod4": ((512, 962, 4.8), (545, 925, .7), 52), "basen": ((533.5, 953, 3.4), (548.5, 925, -1.5), 54),
     "tyl_zachod": ((590, 806, 4.4), (640, 788, .8), 50), "tyl_wschod": ((705, 806, 4.6), (660, 786, .9), 50), "sklep": ((668, 762, 3.6), (712, 786, 1.3), 54), "wschod_dol": ((706, 680, 4.8), (694, 735, .6), 50),
     "ratusz": ((655, 690, 3.0), (712, 640, 2.2), 56), "plac_polnoc": ((676, 630, 4.2), (620, 594, 1.0), 52), "plac_fontanna": ((645, 592, 5.8), (645, 650, .4), 52), "plac_zachod": ((578, 700, 4.6), (604, 640, .8), 50),
     "plac_wschod": ((713, 574, 4.6), (690, 612, .8), 54),
@@ -1323,15 +1789,17 @@ SHOTS = {
     "czternastka": ((703, 454, 3.8), (724, 410, 1.5), 54), "wschodnia_1": ((726, 508, 5.0), (708, 460, .8), 50), "wschodnia_2": ((698, 500, 4.8), (714, 550, .8), 50),
     "park_1": ((606, 394, 4.6), (640, 430, .8), 52), "park_2": ((700, 490, 4.8), (668, 455, .8), 52), "kapliczka": ((627, 491, 3.0), (645, 450, 1.5), 54), "studnia": ((676, 428, 3.2), (650, 402, 1.0), 54),
     "osemka_1": ((584, 512, 4.4), (628, 497, 1.0), 50), "osemka_2": ((706, 512, 4.4), (660, 498, 1.0), 50), "altanka": ((778, 584, 3.5), (753, 533, 1.0), 54), "altanka_wejscie": ((728, 500, 2.6), (755, 535, 1.0), 56),
-    "kosciol": ((768, 575, 3.2), (808, 522, 2.8), 60), "kosciol_droga": ((784, 606, 4.6), (794, 550, .9), 52), "cmentarz_1": ((800, 592, 4.2), (845, 630, .7), 52), "cmentarz_2": ((888, 668, 4.6), (850, 630, 1.2), 54), "cmentarz_3": ((836, 596, 4.4), (802, 620, .6), 54),
-    "schody": ((778, 522, 4.8), (790, 460, 1.4), 55), "droga_1": ((816, 462, 4.0), (860, 444, .9), 50), "droga_2": ((950, 460, 4.4), (905, 443, .9), 50), "droga_3": ((946, 432, 4.2), (1000, 446, .9), 50), "droga_4": ((1130, 464, 4.6), (1084, 442, .9), 54),
-    "willa_brama": ((1107, 432, 4.4), (1107, 352, 3.2), 58), "willa": ((1118, 389, 2.7), (1099, 354, 2.2), 60), "willa_podjazd": ((1166, 382, 4.4), (1120, 364, 1.0), 52),
+    "kosciol": ((768, 575, 3.2), (808, 522, 2.8), 60), "kosciol_droga": ((784, 606, 4.6), (794, 550, .9), 52), "cmentarz_1": ((800, 592, 4.2), (846.1, 642.2, .5), 58), "cmentarz_2": ((888, 668, 4.6), (843.8, 655.4, .5), 63), "cmentarz_3": ((836, 596, 4.4), (801.1, 655.4, .5), 60), "cmentarz_4": ((829, 622, 4.3), (870, 588, .5), 64),
+    "schody": ((778, 522, 4.8), (790, 460, 1.75), 55), "droga_1": ((816, 462, 4.0), (860, 444, .9), 50), "droga_2": ((950, 460, 4.4), (905, 443, .9), 50), "droga_3": ((946, 432, 4.2), (1000, 446, .9), 50), "droga_4": ((1130, 464, 4.6), (1084, 442, .9), 54),
+    "willa_brama": ((1107, 432, 4.4), (1107, 352, 3.2), 64), "willa": ((1118, 389, 2.7), (1099, 354, 2.2), 60), "willa_podjazd": ((1166, 382, 4.4), (1120, 364, 1.0), 52),
     "wyspa_brzeg": ((404, 772, 3.0), (376, 745, 1.2), 54), "wyspa_krzyz": ((372, 800, 2.4), (326, 745, 4.0), 60), "wyspa_grob": ((358, 712, 4.2), (344, 752, .6), 54), "wyspa_polnoc": ((300, 688, 4.4), (328, 730, .8), 54), "wyspa_poludnie": ((304, 806, 4.4), (336, 775, .8), 54),
     "aleja_wschod": ((775, 480, 4.2), (738, 500, .8), 54),
     "plac_poludnie_2": ((696, 701, 2.5), (650, 684, 1.0), 54),
     "piatka": ((658, 660, 3.7), (634, 698, 1.2), 56),
     "siano": ((622, 381, 3.4), (585, 374, .8), 54),
     "podjazd": ((1128, 440, 4.8), (1107, 396, .8), 52),
+    "grob_kielich": ((831.2, 612.8, 1.12), (830, 604, .83), 38), "grob_klos": ((831.2, 628.8, 1.12), (830, 620, .83), 38), "grob_ryba": ((831.2, 644.8, 1.12), (830, 636, .83), 38), "grob_gwiazda": ((872.8, 661.2, 1.12), (872, 652, .74), 40),
+    "pietnastka_balkon": ((726, 384, 1.25), (739, 366, 3.05), 58),
     "altanka_zblizenie": ((774.2, 535.2, .72), (762.4, 543.6, .95), 42),
 }
 # zadaszenie domu nr 8 i scenka z psem, pierwsza noc
@@ -1354,4 +1822,7 @@ def shot(name):
 CAMERAS = {k: shot(k) for k in SHOTS}
 CAMERAS["altanka_zblizenie"]["fill"] = [((20.6, 14.2, 2.6), COLD, 60)]
 CLAIMS = {"piatka": (618, 676, 652, 706), "zadaszenie": (675, 552, 697, 595)}  # przed tymi drzwiami ma działać właśnie ta kamera, bo z innych ich nie widać: x0, y0, x1, y1 na mapie
-CUTS = ("altanka_zblizenie", "wyspa_krzyz", "noc_drzwi", "noc_sylwetka", "pies", "pies_zblizenie", "pies_marek")  # ujęcia tylko do scenek, bez stref
+for k_ in ("grob_kielich", "grob_klos", "grob_ryba", "grob_gwiazda"):
+    x_, y_, z_ = CAMERAS[k_]["pos"]
+    CAMERAS[k_]["fill"] = [((x_ - .5, y_ + .1, z_ + .7), (1.0, .80, .56), 14)]
+CUTS = ("basen", "grob_kielich", "grob_klos", "grob_ryba", "grob_gwiazda", "pietnastka_balkon", "altanka_zblizenie", "wyspa_krzyz", "noc_drzwi", "noc_sylwetka", "pies", "pies_zblizenie", "pies_marek")  # ujęcia tylko do scenek, bez stref
